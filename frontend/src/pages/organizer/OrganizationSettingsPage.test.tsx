@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiClientError } from '../../api/client';
@@ -33,11 +33,12 @@ const profile = (changes: Partial<OrganizationProfile> = {}): OrganizationProfil
   ...changes,
 });
 
-const goTo = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const goTo = (name: string) =>
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${name}`) }));
 
-function open() {
+function open(entry = '/organizer/settings') {
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[entry]}>
       <OrganizationSettingsPage />
     </MemoryRouter>,
   );
@@ -61,15 +62,39 @@ describe('OrganizationSettingsPage', () => {
     expect(screen.queryByRole('textbox', { name: 'Display name' })).toBeNull();
   });
 
+  it('opens the section named in the link and falls back to Profile', async () => {
+    open('/organizer/settings?section=details');
+    await screen.findByRole('heading', { name: 'Statement details' });
+    expect(screen.getByRole('button', { name: 'Statement details' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    cleanup();
+    open('/organizer/settings?section=bogus');
+    await screen.findByText('Dawn Live');
+    expect(screen.getByRole('button', { name: 'Profile' })).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('moves focus to the panel heading and flags unsaved edits', async () => {
+    open();
+    await screen.findByText('Dawn Live');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Contact email' }), {
+      target: { value: 'new@example.test' },
+    });
+    expect(screen.getByRole('img', { name: 'Unsaved changes' })).toBeInTheDocument();
+    goTo('Reporting');
+    expect(screen.getByRole('heading', { name: 'Reporting' })).toHaveFocus();
+  });
+
   it('shows one section at a time and keeps unsaved edits when switching', async () => {
     open();
     await screen.findByText('Dawn Live');
-    expect(screen.getByRole('button', { name: 'Profile' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'Profile' })).toHaveAttribute('aria-current', 'true');
     expect(screen.queryByRole('button', { name: 'Save statement details' })).toBeNull();
     goTo('Statement details');
     expect(screen.getByRole('button', { name: 'Statement details' })).toHaveAttribute(
       'aria-current',
-      'page',
+      'true',
     );
     expect(screen.queryByRole('button', { name: 'Save profile' })).toBeNull();
     fireEvent.change(screen.getByLabelText('Legal name'), { target: { value: 'Draft Ltd' } });

@@ -100,7 +100,7 @@ describe('StatementsView', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('legal name or tax code is missing');
     expect(screen.getByRole('link', { name: 'Open settings' })).toHaveAttribute(
       'href',
-      '/organizer/settings',
+      '/organizer/settings?section=details',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Issue statement' }));
     await waitFor(() =>

@@ -8,6 +8,21 @@
   min-width: min(22rem, 100%);
 }
 
+.concert-directory-search {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ops-space-2, 0.5rem);
+}
+
+.concert-directory-search > .ops-field {
+  display: grid;
+  flex: 1 1 auto;
+  gap: var(--ops-space-2, 0.5rem);
+  min-width: 0;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
 .operations-shell .concert-directory-empty {
   align-items: flex-start;
   min-height: 0;
@@ -73,8 +88,7 @@
   gap: 0.4rem;
 }
 
-.concert-directory-table tbody tr:focus-within,
-.concert-directory-table tbody tr:hover {
+.concert-directory-table tbody tr:focus-within {
   background: var(--surface-2);
 }
 

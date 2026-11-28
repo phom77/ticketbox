@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { Building2, FileText, ImageUp, LineChart, Trash2, type LucideIcon } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
@@ -28,6 +36,7 @@ const sections: Array<{ id: CardName; label: string; icon: LucideIcon }> = [
   { id: 'details', label: 'organization-settings:details', icon: FileText },
   { id: 'reporting', label: 'organization-settings:reporting', icon: LineChart },
 ];
+const headingIdOf = (card: CardName) => `settings-heading-${card}`;
 const cardOf = (section: Section): CardName => (section === 'logo' ? 'profile' : section);
 const configuredEmail = import.meta.env.VITE_SUPPORT_EMAIL?.trim();
 const supportEmail =
@@ -70,6 +79,17 @@ export function OrganizationSettingsPage() {
     reporting: 0,
   });
   const [notice, setNotice] = useState<{ card: CardName; text: string }>();
+  const [dirty, setDirty] = useState<Record<CardName, boolean>>({
+    profile: false,
+    details: false,
+    reporting: false,
+  });
+  const markDirty = useCallback(
+    (card: CardName) => (value: boolean) =>
+      setDirty((current) => (current[card] === value ? current : { ...current, [card]: value })),
+    [],
+  );
+  const moveFocus = useRef(false);
   const [saving, setSaving] = useState<Section>();
   const [errors, setErrors] = useState<Errors>({});
   const [errorSection, setErrorSection] = useState<Section>();
@@ -94,6 +114,12 @@ export function OrganizationSettingsPage() {
     void load(controller.signal);
     return () => controller.abort();
   }, [load]);
+
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    document.getElementById(headingIdOf(active))?.focus();
+  }, [active]);
 
   async function save(
     section: Section,
@@ -174,8 +200,9 @@ export function OrganizationSettingsPage() {
             <button
               key={section}
               type="button"
-              aria-current={active === section ? 'page' : undefined}
+              aria-current={active === section ? 'true' : undefined}
               onClick={() => {
+                if (section !== active) moveFocus.current = true;
                 const next = new URLSearchParams(parameters);
                 next.set('section', section);
                 setParameters(next, { replace: true });
@@ -183,11 +210,18 @@ export function OrganizationSettingsPage() {
             >
               <Icon size={18} aria-hidden="true" />
               {t(label)}
+              {dirty[section] && (
+                <span
+                  className="settings-dirty"
+                  role="img"
+                  aria-label={t('organization-settings:unsavedChanges')}
+                />
+              )}
             </button>
           ))}
         </nav>
         <div className="settings-panels">
-          <div hidden={active !== 'profile'}>
+          <div hidden={active !== 'profile'} role="region" aria-labelledby={headingIdOf('profile')}>
             {notice?.card === 'profile' && (
               <p className="admin-notice" role="status">
                 {notice.text}
@@ -196,6 +230,7 @@ export function OrganizationSettingsPage() {
             <ProfileCard
               key={`profile-${reloads.profile}`}
               profile={profile}
+              onDirty={markDirty('profile')}
               busy={saving !== undefined}
               errors={fieldErrors('profile')}
               onSave={(values) =>
@@ -229,7 +264,7 @@ export function OrganizationSettingsPage() {
               }
             />
           </div>
-          <div hidden={active !== 'details'}>
+          <div hidden={active !== 'details'} role="region" aria-labelledby={headingIdOf('details')}>
             {notice?.card === 'details' && (
               <p className="admin-notice" role="status">
                 {notice.text}
@@ -238,6 +273,7 @@ export function OrganizationSettingsPage() {
             <DetailsCard
               key={`details-${reloads.details}`}
               profile={profile}
+              onDirty={markDirty('details')}
               busy={saving !== undefined}
               errors={fieldErrors('details')}
               onSave={(values) =>
@@ -245,7 +281,11 @@ export function OrganizationSettingsPage() {
               }
             />
           </div>
-          <div hidden={active !== 'reporting'}>
+          <div
+            hidden={active !== 'reporting'}
+            role="region"
+            aria-labelledby={headingIdOf('reporting')}
+          >
             {notice?.card === 'reporting' && (
               <p className="admin-notice" role="status">
                 {notice.text}
@@ -254,6 +294,7 @@ export function OrganizationSettingsPage() {
             <ReportingCard
               key={`reporting-${reloads.reporting}`}
               profile={profile}
+              onDirty={markDirty('reporting')}
               busy={saving !== undefined}
               errors={fieldErrors('reporting')}
               onSave={(zone) =>
@@ -274,21 +315,24 @@ export function OrganizationSettingsPage() {
 }
 
 function Card({
+  card,
   title,
   help,
   readOnlyNote,
   children,
 }: {
+  card: CardName;
   title: string;
   help?: string;
   readOnlyNote?: string;
   children: ReactNode;
 }) {
-  const heading = useId();
   return (
-    <section className="workspace-records-panel settings-card" aria-labelledby={heading}>
+    <div className="workspace-records-panel settings-card">
       <header className="settings-card-header">
-        <h2 id={heading}>{title}</h2>
+        <h2 id={headingIdOf(card)} tabIndex={-1}>
+          {title}
+        </h2>
         {help && <p>{help}</p>}
         {readOnlyNote && (
           <p className="workspace-records-field-note" data-testid="read-only-note">
@@ -297,7 +341,7 @@ function Card({
         )}
       </header>
       {children}
-    </section>
+    </div>
   );
 }
 
@@ -351,8 +395,10 @@ function ProfileCard({
   busy,
   errors,
   onSave,
+  onDirty,
   logo,
 }: {
+  onDirty: (dirty: boolean) => void;
   profile: OrganizationProfile;
   busy: boolean;
   errors: Errors;
@@ -364,12 +410,18 @@ function ProfileCard({
   const [phone, setPhone] = useState(profile.contactPhone ?? '');
   const [website, setWebsite] = useState(profile.website ?? '');
   const readOnly = !profile.canEditProfile;
+  const changed =
+    email !== (profile.contactEmail ?? '') ||
+    phone !== (profile.contactPhone ?? '') ||
+    website !== (profile.website ?? '');
+  useEffect(() => onDirty(changed), [changed, onDirty]);
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!readOnly) onSave({ contactEmail: email, contactPhone: phone, website });
   }
   return (
     <Card
+      card="profile"
       title={t('organization-settings:profile')}
       readOnlyNote={readOnly ? t('organization-settings:needsMembers') : undefined}
     >
@@ -516,7 +568,9 @@ function DetailsCard({
   busy,
   errors,
   onSave,
+  onDirty,
 }: {
+  onDirty: (dirty: boolean) => void;
   profile: OrganizationProfile;
   busy: boolean;
   errors: Errors;
@@ -527,8 +581,14 @@ function DetailsCard({
   const [taxCode, setTaxCode] = useState(profile.taxCode ?? '');
   const [billingAddress, setBillingAddress] = useState(profile.billingAddress ?? '');
   const readOnly = !profile.canEditStatementDetails;
+  const changed =
+    legalName !== (profile.legalName ?? '') ||
+    taxCode !== (profile.taxCode ?? '') ||
+    billingAddress !== (profile.billingAddress ?? '');
+  useEffect(() => onDirty(changed), [changed, onDirty]);
   return (
     <Card
+      card="details"
       title={t('organization-settings:details')}
       help={t('organization-settings:detailsHelp')}
       readOnlyNote={readOnly ? t('organization-settings:needsMembersOrFinance') : undefined}
@@ -586,7 +646,9 @@ function ReportingCard({
   busy,
   errors,
   onSave,
+  onDirty,
 }: {
+  onDirty: (dirty: boolean) => void;
   profile: OrganizationProfile;
   busy: boolean;
   errors: Errors;
@@ -595,8 +657,11 @@ function ReportingCard({
   const { t } = useTranslation();
   const [zone, setZone] = useState(profile.reportingTimezone);
   const readOnly = !profile.canEditProfile;
+  const changed = zone !== profile.reportingTimezone;
+  useEffect(() => onDirty(changed), [changed, onDirty]);
   return (
     <Card
+      card="reporting"
       title={t('organization-settings:reporting')}
       help={t('organization-settings:reportingHelp')}
       readOnlyNote={readOnly ? t('organization-settings:needsMembers') : undefined}

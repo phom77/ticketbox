@@ -1,17 +1,18 @@
 .organization-settings {
   max-width: 64rem;
+  container-type: inline-size;
 }
 
 .settings-layout {
   display: grid;
-  grid-template-columns: 13rem minmax(0, 1fr);
+  grid-template-columns: minmax(10rem, 13rem) minmax(0, 1fr);
   align-items: start;
   gap: var(--ops-space-5, 1.5rem);
 }
 
 .settings-nav {
   position: sticky;
-  top: 5.5rem;
+  top: calc(var(--ops-header-height, 4.5rem) + var(--ops-space-4, 1rem));
   display: grid;
   gap: var(--ops-space-1, 0.25rem);
 }
@@ -36,7 +37,7 @@
   background: var(--surface-2);
 }
 
-.settings-nav > button[aria-current='page'] {
+.settings-nav > button[aria-current='true'] {
   background: var(--ops-selection-bg, var(--surface-2));
   color: var(--violet);
 }
@@ -59,6 +60,22 @@
   display: grid;
   gap: 1rem;
   padding: 1.15rem;
+}
+
+.settings-card .settings-form {
+  padding: 0;
+}
+
+.settings-card-header h2:focus {
+  outline: none;
+}
+
+.settings-dirty {
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-start: auto;
+  border-radius: 50%;
+  background: var(--coral);
 }
 
 .settings-card-header h2 {
@@ -159,8 +176,4 @@
   .settings-card {
     padding: 0.9rem;
   }
-}
-
-.settings-card .settings-form {
-  padding: 0;
 }

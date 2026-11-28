@@ -276,6 +276,7 @@ export function StatementsView() {
             />
           </label>
         </header>
+        <p className="workspace-records-field-note statements-note">{t('statements:readyHelp')}</p>
         {eligible.content.length ? (
           <div
             className="admin-table-wrap"
@@ -608,7 +609,7 @@ function IssueDialog({
             {missing && (
               <p role="alert" className="statements-warning">
                 {t('statements:missingDetails')}{' '}
-                <Link to="/organizer/settings">{t('statements:openSettings')}</Link>
+                <Link to="/organizer/settings?section=details">{t('statements:openSettings')}</Link>
               </p>
             )}
           </div>

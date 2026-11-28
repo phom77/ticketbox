@@ -67,12 +67,7 @@
   align-items: center;
 }
 
-.statements-search {
-  flex: 1 1 18rem;
-  max-width: 28rem;
-  margin-inline-start: auto;
-}
-
+.statements-search,
 .statements-filter {
   flex: 1 1 18rem;
   max-width: 28rem;

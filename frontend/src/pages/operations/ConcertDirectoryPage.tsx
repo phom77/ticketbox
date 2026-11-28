@@ -136,13 +136,18 @@ export function ConcertDirectoryPage({ scope }: { scope: ManagementApiScope }) {
         key={query}
         onSubmit={applySearch}
       >
-        <label className="ops-field ops-field-grow">
-          {t('concert-directory:search')}
-          <span className="ops-search">
-            <Search size={18} aria-hidden="true" />
-            <input type="search" name="q" defaultValue={query} maxLength={160} />
-          </span>
-        </label>
+        <div className="concert-directory-search ops-field-grow">
+          <label className="ops-field">
+            {t('concert-directory:search')}
+            <span className="ops-search">
+              <Search size={18} aria-hidden="true" />
+              <input type="search" name="q" defaultValue={query} maxLength={160} />
+            </span>
+          </label>
+          <button className="admin-secondary-action" type="submit">
+            {t('concert-directory:apply')}
+          </button>
+        </div>
         <div className="ops-field ops-field-select">
           <span>{t('concert-directory:status')}</span>
           <WorkspaceSelect
@@ -172,9 +177,6 @@ export function ConcertDirectoryPage({ scope }: { scope: ManagementApiScope }) {
             />
           </div>
         )}
-        <button className="admin-secondary-action" type="submit">
-          {t('concert-directory:apply')}
-        </button>
       </form>
       {organizationError && (
         <p role="status">

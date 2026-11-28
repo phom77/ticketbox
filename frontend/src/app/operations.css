@@ -195,13 +195,14 @@
 .operations-navigation-close {
   position: absolute;
   z-index: 1;
-  inset: 0.75rem 0.75rem auto auto;
+  inset: calc((var(--ops-header-height) - var(--ops-control-height)) / 2)
+    calc((var(--ops-header-height) - var(--ops-control-height)) / 2) auto auto;
   display: grid;
   place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--ops-control-height);
+  height: var(--ops-control-height);
   border: 1px solid var(--ops-sidebar-line);
-  border-radius: 0.5rem;
+  border-radius: var(--ops-control-radius);
   background: var(--ops-sidebar-bg);
   color: var(--ops-sidebar-text);
 }
@@ -275,7 +276,6 @@
 /* Both rails collapse to the same header: one centred toggle in an identical row. */
 .operations-shell > .operations-sidebar[data-collapsed] .operations-brand,
 .operations-shell > .operations-concert-sidebar[data-collapsed] .operations-concert-title {
-  flex-direction: row;
   justify-content: center;
   padding-inline: 0;
 }
@@ -908,8 +908,7 @@
 .operations-shell :is(.workspace-select-trigger, .concert-picker-compact .concert-picker-trigger) {
   min-height: var(--ops-control-height);
 }
-.operations-shell
-  :is(.admin-primary-action, .admin-secondary-action, .admin-danger-action, .button) {
+.operations-shell :is(.admin-primary-action, .admin-secondary-action, .admin-danger-action) {
   box-sizing: border-box;
   border-radius: var(--ops-control-radius);
 }
