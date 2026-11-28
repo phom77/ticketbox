@@ -277,7 +277,7 @@ export const WorkspaceSelect = forwardRef<HTMLButtonElement, WorkspaceSelectProp
                 </li>
               ))}
             </ul>,
-            trigger.current?.closest('dialog, .operations-shell') ?? document.body,
+            trigger.current?.closest('dialog, [role="dialog"], .operations-shell') ?? document.body,
           )}
       </span>
     );

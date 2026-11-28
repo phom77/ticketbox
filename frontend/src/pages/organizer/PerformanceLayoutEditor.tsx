@@ -10,21 +10,41 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  AlignCenterHorizontal,
+  AlignCenterVertical,
+  AlignEndHorizontal,
+  AlignEndVertical,
+  AlignHorizontalSpaceBetween,
+  AlignStartHorizontal,
+  AlignStartVertical,
+  AlignVerticalSpaceBetween,
   Armchair,
   ArrowDownToLine,
   Copy,
   Footprints,
+  Grid3x3,
   Hand,
   ImagePlus,
   Layers,
   MapPin,
+  Maximize,
+  Minimize,
   MousePointer2,
+  PanelRightClose,
+  PanelRightOpen,
+  Pentagon,
+  Radius,
   Redo2,
+  RotateCcw,
+  RotateCw,
+  Spline,
   Square,
+  SquareDashed,
   Trash2,
   Undo2,
   UsersRound,
   Workflow,
+  type LucideIcon,
 } from 'lucide-react';
 import {
   copyLayoutTemplate,
@@ -48,15 +68,39 @@ import {
   nextSectionCode,
 } from '../../features/performance/layoutAuthoring';
 import {
+  applyOutlineHandle,
+  arcFromDrag,
+  arcSectionPolygon,
+  fitArcToMap,
+  generateArcSeatGrid,
+  inferArcSpec,
+  maxSmoothPoints,
+  reshapeArcSection,
+  smoothObject,
+  type ArcSpec,
+} from '../../features/performance/layoutCurves';
+import {
   isSimpleMapPolygon,
   mapPolygonsOverlap,
-  moveMapSelection,
   pointInMapPolygon,
   rectanglePoints,
   resizeMapSelection,
+  moveMapSelection,
 } from '../../features/performance/layoutGeometry';
 import {
-  mapBounds,
+  refPoints,
+  alignRefs,
+  allRefs,
+  deleteRefs,
+  distributeRefs,
+  moveRefs,
+  refsBounds,
+  rotateRefs,
+  selectionRef,
+  type AlignMode,
+  type ObjectRef,
+} from '../../features/performance/layoutObjects';
+import {
   readSeatCsv,
   SeatCsvError,
   seatCsvProblemKey,
@@ -87,8 +131,70 @@ const objectTools = [
   { kind: 'AISLE', icon: Footprints, label: 'performance-layout:aisle' },
   { kind: 'LANDMARK', icon: MapPin, label: 'performance-layout:landmark' },
 ] as const;
+const outlineModes = [
+  { mode: 'rectangle', icon: Square, label: 'performance-layout:rectangle' },
+  { mode: 'polygon', icon: Pentagon, label: 'performance-layout:polygon' },
+  { mode: 'curve', icon: Spline, label: 'performance-layout:curvedPolygon' },
+  { mode: 'arc', icon: Radius, label: 'performance-layout:arcSection' },
+] as const;
+const alignTools: Array<{ mode: AlignMode; icon: LucideIcon; label: string }> = [
+  { mode: 'left', icon: AlignStartVertical, label: 'performance-layout:alignLeft' },
+  { mode: 'centerX', icon: AlignCenterVertical, label: 'performance-layout:alignCenter' },
+  { mode: 'right', icon: AlignEndVertical, label: 'performance-layout:alignRight' },
+  { mode: 'top', icon: AlignStartHorizontal, label: 'performance-layout:alignTop' },
+  { mode: 'centerY', icon: AlignCenterHorizontal, label: 'performance-layout:alignMiddle' },
+  { mode: 'bottom', icon: AlignEndHorizontal, label: 'performance-layout:alignBottom' },
+];
 type ObjectKind = (typeof objectTools)[number]['kind'];
+type OutlineMode = (typeof outlineModes)[number]['mode'];
 type LayoutHistory = { past: DraftLayout[]; present: DraftLayout; future: DraftLayout[] };
+const historyLimit = 40;
+const largeHistoryLimit = 10;
+const largeLayoutSeats = 5_000;
+const degrees = (radians: number) => Math.round(((radians * 180) / Math.PI) * 10) / 10;
+const radians = (value: number) => (value * Math.PI) / 180;
+const focusable =
+  'a[href],button:not(:disabled),input:not(:disabled):not([type="hidden"]),textarea:not(:disabled),[tabindex]:not([tabindex="-1"]),[role="combobox"]:not([aria-disabled="true"])';
+
+type KeyboardLock = { lock?: (keys: string[]) => Promise<void>; unlock?: () => void };
+const keyboardLock = () => (navigator as Navigator & { keyboard?: KeyboardLock }).keyboard;
+
+function ToolButton({
+  icon: Icon,
+  label,
+  shortcut,
+  pressed,
+  disabled,
+  showLabel,
+  onClick,
+  buttonRef,
+}: {
+  icon: LucideIcon;
+  label: string;
+  shortcut?: string;
+  pressed?: boolean;
+  disabled?: boolean;
+  showLabel?: boolean;
+  onClick: () => void;
+  buttonRef?: React.Ref<HTMLButtonElement>;
+}) {
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      className="layout-editor-tool"
+      data-tooltip={shortcut ? `${label} (${shortcut})` : label}
+      data-labelled={showLabel || undefined}
+      aria-label={label}
+      aria-pressed={pressed}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <Icon size={18} aria-hidden />
+      {showLabel && <span>{label}</span>}
+    </button>
+  );
+}
 
 export function PerformanceLayoutEditor({
   performance,
@@ -125,7 +231,14 @@ export function PerformanceLayoutEditor({
   const [tool, setTool] = useState<MapCanvasTool>('select');
   const [kind, setKind] = useState<ObjectKind>(preferredZone);
   const [selection, setSelection] = useState<MapCanvasSelection>(null);
-  const [shapeMode, setShapeMode] = useState<'rectangle' | 'polygon'>('rectangle');
+  const [group, setGroup] = useState<ObjectRef[]>([]);
+  const [shapeMode, setShapeMode] = useState<OutlineMode>('rectangle');
+  const [snap, setSnap] = useState(true);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(
+    () => !window.matchMedia?.('(max-width: 1080px)').matches,
+  );
+  const [turnBy, setTurnBy] = useState('15');
   const [templates, setTemplates] = useState<LayoutTemplate[]>([]);
   const [templateId, setTemplateId] = useState('');
   const [image, setImage] = useState<string | null>(null);
@@ -140,6 +253,9 @@ export function PerformanceLayoutEditor({
   const [starterDismissed, setStarterDismissed] = useState(false);
   const [focusRequest, setFocusRequest] = useState<{ id: string; nonce: number }>();
   const sources = useRef<HTMLDetailsElement>(null);
+  const root = useRef<HTMLElement>(null);
+  const fullscreenToggle = useRef<HTMLButtonElement>(null);
+  const wasFullscreen = useRef(false);
   const inspectorId = useId();
   const venueId = venue?.id;
   const layout = history.present;
@@ -160,7 +276,13 @@ export function PerformanceLayoutEditor({
     : undefined;
   const selectedSeat = selectedRow?.seats.find((seat) => seat.id === seatId);
   const totalSeats = countSeats(layout);
-  const needsPlacement = tool === 'rectangle' || tool === 'polygon';
+  const needsPlacement = tool === 'rectangle' || tool === 'polygon' || tool === 'arc';
+  const smooth = tool === 'polygon' && shapeMode === 'curve';
+  const multiple = group.length > 1;
+  const single: ObjectRef | null = group.length === 1 ? group[0] : null;
+  const smoothBlocked = single ? refPoints(layout, single).length > maxSmoothPoints : false;
+  const hasSelection = Boolean(selectedSeat || group.length);
+  const arc = section && !selectedSeat && !multiple ? inferArcSpec(section.points) : null;
 
   useEffect(() => {
     onDirtyChange(changed);
@@ -204,10 +326,76 @@ export function PerformanceLayoutEditor({
     };
   }, [layout.backgroundUrl]);
 
+  useEffect(() => {
+    if (!fullscreen) return;
+    const syncNativeExit = () => {
+      if (!document.fullscreenElement) setFullscreen(false);
+    };
+    document.addEventListener('fullscreenchange', syncNativeExit);
+    // Without the keyboard lock the browser keeps Escape for itself; this covers focus outside the editor.
+    const escapeOutside = (event: globalThis.KeyboardEvent) => {
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        !root.current?.contains(document.activeElement)
+      )
+        exitFullscreen();
+    };
+    document.addEventListener('keydown', escapeOutside);
+    const html = document.documentElement;
+    const previous = [
+      document.body.style.overflow,
+      html.style.overflow,
+      html.style.scrollbarGutter,
+    ];
+    document.body.style.overflow = 'hidden';
+    html.style.overflow = 'hidden';
+    html.style.scrollbarGutter = 'auto';
+    root.current
+      ?.querySelector<SVGSVGElement>('[data-layout-canvas]')
+      ?.focus({ preventScroll: true });
+    return () => {
+      document.removeEventListener('fullscreenchange', syncNativeExit);
+      document.removeEventListener('keydown', escapeOutside);
+      keyboardLock()?.unlock?.();
+      [document.body.style.overflow, html.style.overflow, html.style.scrollbarGutter] = previous;
+    };
+  }, [fullscreen]);
+
+  useEffect(() => {
+    if (wasFullscreen.current && !fullscreen) fullscreenToggle.current?.focus();
+    wasFullscreen.current = fullscreen;
+  }, [fullscreen]);
+
+  useEffect(
+    () => () => {
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    },
+    [],
+  );
+
+  function enterFullscreen() {
+    setFullscreen(true);
+    if (window.matchMedia?.('(max-width: 1080px)').matches) setPanelOpen(false);
+    // The whole page goes full screen so menus that render outside the editor stay visible.
+    void document.documentElement
+      .requestFullscreen?.()
+      .then(() => keyboardLock()?.lock?.(['Escape']))
+      .catch(() => undefined);
+  }
+
+  function exitFullscreen() {
+    setFullscreen(false);
+    keyboardLock()?.unlock?.();
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  }
+
   function update(next: DraftLayout) {
     if (next === layout) return;
+    // Snapshots of big maps are costly, so they keep fewer steps.
+    const depth = countSeats(next) > largeLayoutSeats ? largeHistoryLimit : historyLimit;
     setHistory((current) => ({
-      past: [...current.past.slice(-39), current.present],
+      past: [...current.past.slice(-(depth - 1)), current.present],
       present: next,
       future: [],
     }));
@@ -222,7 +410,7 @@ export function PerformanceLayoutEditor({
       present: past[past.length - 1],
       future: [present, ...future],
     }));
-    setSelection(null);
+    chooseSelection(null);
     setTool('select');
     setError('');
     setStatus(t('performance-layout:undone'));
@@ -235,7 +423,7 @@ export function PerformanceLayoutEditor({
       present: future[0],
       future: future.slice(1),
     }));
-    setSelection(null);
+    chooseSelection(null);
     setTool('select');
     setError('');
     setStatus(t('performance-layout:redone'));
@@ -250,11 +438,24 @@ export function PerformanceLayoutEditor({
 
   const chooseSelection = useCallback((next: MapCanvasSelection) => {
     setSelection(next);
+    setGroup(selectionRef(next) ? [selectionRef(next)!] : []);
     setError('');
   }, []);
 
-  function createObject(points: Point[]) {
-    if (!isSimpleMapPolygon(points)) {
+  const chooseGroup = useCallback((refs: ObjectRef[]) => {
+    setGroup(refs);
+    setSelection(refs.length === 1 ? refs[0] : null);
+    setError('');
+  }, []);
+
+  function arcOutline(points: Point[]) {
+    const fitted = fitArcToMap(arcFromDrag(points[0], points[1]), layout.width, layout.height);
+    return fitted ? arcSectionPolygon(fitted) : null;
+  }
+
+  function createObject(drawn: Point[]) {
+    const points = tool === 'arc' ? arcOutline(drawn) : drawn;
+    if (!points || !isSimpleMapPolygon(points)) {
       setError(t('performance-layout:invalidOutline'));
       return;
     }
@@ -280,16 +481,22 @@ export function PerformanceLayoutEditor({
           { id, label, kind, code: nextSectionCode(layout.sections, label), points, rows: [] },
         ],
       });
-      setSelection({ kind: 'section', id });
+      chooseSelection({ kind: 'section', id });
     } else {
       update({ ...layout, shapes: [...layout.shapes, { kind, label, points }] });
-      setSelection({ kind: 'shape', index: layout.shapes.length });
+      chooseSelection({ kind: 'shape', index: layout.shapes.length });
     }
     setTool('select');
     setStatus(t('performance-layout:objectAdded', { name: label }));
   }
 
   function addAtAvailableSpace() {
+    if (tool === 'arc') {
+      const radius = Math.min(layout.height * 0.8, layout.width * 0.4);
+      const center = { x: layout.width / 2, y: layout.height * 0.92 };
+      createObject([center, { x: center.x - radius * 0.7, y: center.y - radius * 0.7 }]);
+      return;
+    }
     const width = layout.width * (kind === 'AISLE' ? 0.1 : kind === 'STAGE' ? 0.28 : 0.24);
     const height = layout.height * (kind === 'STAGE' ? 0.12 : kind === 'AISLE' ? 0.34 : 0.3);
     const position = availableSpace(layout, width, height);
@@ -350,12 +557,16 @@ export function PerformanceLayoutEditor({
       return;
     }
     try {
-      const generated = generateSeatGrid(section.points, {
+      const settings = {
         rows,
         seats,
         firstSeat: Number(firstSeat),
         aisle: aisle && seats > 1,
-      });
+      };
+      const arcShape = inferArcSpec(section.points);
+      const generated = arcShape
+        ? generateArcSeatGrid(arcShape, section.points, settings)
+        : generateSeatGrid(section.points, settings);
       const labels: MapSection['rows'] = [];
       for (const row of generated) {
         const label = nextRowLabel(labels);
@@ -380,60 +591,86 @@ export function PerformanceLayoutEditor({
     }
   }
 
-  function duplicateObject() {
-    const object = section ?? shape;
-    if (!object || selectedSeat || busy) return;
-    if ((section ? layout.sections.length : layout.shapes.length) >= 500) {
+  function duplicateSelection() {
+    if (selectedSeat || busy || !group.length) return;
+    const sectionRefs = group.filter((ref) => ref.kind === 'section');
+    const shapeRefs = group.filter((ref) => ref.kind === 'shape');
+    if (
+      layout.sections.length + sectionRefs.length > 500 ||
+      layout.shapes.length + shapeRefs.length > 500
+    ) {
       setError(t('performance-layout:tooManyObjects'));
       return;
     }
-    if (section && totalSeats + countSectionSeats(section) > maximumLayoutSeats) {
+    const copied = sectionRefs.reduce(
+      (total, ref) =>
+        total + countSectionSeats(layout.sections.find(({ id }) => id === ref.id) ?? { rows: [] }),
+      0,
+    );
+    if (totalSeats + copied > maximumLayoutSeats) {
       setError(t('performance-layout:seatLimit'));
       return;
     }
-    const bounds = mapBounds(object.points);
-    const placement = availableSpace(layout, bounds.width, bounds.height, bounds);
+    const bounds = refsBounds(layout, group);
+    if (!bounds) return;
+    const box = {
+      x: bounds.minX,
+      y: bounds.minY,
+      width: bounds.maxX - bounds.minX,
+      height: bounds.maxY - bounds.minY,
+    };
+    const placement = availableSpace(layout, box.width, box.height, box);
     if (!placement) {
       setError(t('performance-layout:noSpace'));
       return;
     }
     const move = ({ x, y }: Point) => ({
-      x: x + placement.x - bounds.x,
-      y: y + placement.y - bounds.y,
+      x: x + placement.x - box.x,
+      y: y + placement.y - box.y,
     });
-    const label = nextLabel(section ? layout.sections : layout.shapes, object.label);
-    if (section) {
-      const id = key();
-      update({
-        ...layout,
-        sections: [
-          ...layout.sections,
-          {
-            ...section,
-            id,
-            label,
-            code: nextSectionCode(layout.sections, label),
-            points: section.points.map(move),
-            rows: section.rows.map((row) => ({
-              ...row,
-              id: key(),
-              seats: row.seats.map((seat) => ({ ...seat, ...move(seat), id: key() })),
-            })),
-          },
-        ],
-      });
-      setSelection({ kind: 'section', id });
-    } else if (shape) {
-      update({
-        ...layout,
-        shapes: [...layout.shapes, { ...shape, label, points: shape.points.map(move) }],
-      });
-      setSelection({ kind: 'shape', index: layout.shapes.length });
+    const sections = [...layout.sections];
+    const shapes = [...layout.shapes];
+    const created: ObjectRef[] = [];
+    let name = '';
+    for (const ref of group) {
+      if (ref.kind === 'section') {
+        const original = layout.sections.find(({ id }) => id === ref.id);
+        if (!original) continue;
+        const id = key();
+        const label = nextLabel(sections, original.label);
+        name = label;
+        sections.push({
+          ...original,
+          id,
+          label,
+          code: nextSectionCode(sections, label),
+          points: original.points.map(move),
+          rows: original.rows.map((row) => ({
+            ...row,
+            id: key(),
+            seats: row.seats.map((seat) => ({ ...seat, ...move(seat), id: key() })),
+          })),
+        });
+        created.push({ kind: 'section', id });
+      } else if (layout.shapes[ref.index]) {
+        const original = layout.shapes[ref.index];
+        const label = nextLabel(shapes, original.label);
+        name = label;
+        shapes.push({ ...original, label, points: original.points.map(move) });
+        created.push({ kind: 'shape', index: shapes.length - 1 });
+      }
     }
-    setStatus(t('performance-layout:objectAdded', { name: label }));
+    update({ ...layout, sections, shapes });
+    chooseGroup(created);
+    setStatus(
+      created.length === 1
+        ? t('performance-layout:objectAdded', { name })
+        : t('performance-layout:objectsAdded', { count: created.length }),
+    );
   }
 
-  function removeObject() {
+  function removeSelection() {
+    if (busy) return;
     if (section && selectedSeat) {
       updateSection({
         ...section,
@@ -444,15 +681,16 @@ export function PerformanceLayoutEditor({
           }))
           .filter((row) => row.seats.length > 0),
       });
-      setSelection({ kind: 'section', id: section.id });
-    } else if (section) {
-      if (section.rows.length && !window.confirm(t('performances:removeSection'))) return;
-      update({ ...layout, sections: layout.sections.filter((entry) => entry.id !== section.id) });
-      setSelection(null);
-    } else if (shape) {
-      update({ ...layout, shapes: layout.shapes.filter((_, index) => index !== shapeIndex) });
-      setSelection(null);
-    }
+      chooseSelection({ kind: 'section', id: section.id });
+    } else if (group.length) {
+      const hasSeats = group.some(
+        (ref) =>
+          ref.kind === 'section' && layout.sections.find(({ id }) => id === ref.id)?.rows.length,
+      );
+      if (hasSeats && !window.confirm(t('performances:removeSection'))) return;
+      update(deleteRefs(layout, group));
+      chooseSelection(null);
+    } else return;
     setStatus(t('performance-layout:objectRemoved'));
   }
 
@@ -498,27 +736,78 @@ export function PerformanceLayoutEditor({
   }
 
   function applyGeometry(next: DraftLayout) {
-    if (next === layout) setError(t('performance-layout:moveBlocked'));
-    else update(next);
+    if (next === layout) {
+      setStatus('');
+      setError(t('performance-layout:moveBlocked'));
+    } else update(next);
+  }
+
+  function editArc(submit: FormEvent<HTMLFormElement>) {
+    submit.preventDefault();
+    if (!section || !arc) return;
+    const data = new FormData(submit.currentTarget);
+    const next: ArcSpec = {
+      ...arc,
+      innerRadius: Number(data.get('inner')),
+      outerRadius: Number(data.get('outer')),
+      startAngle: radians(Number(data.get('start'))),
+      sweep: radians(Number(data.get('sweep'))),
+    };
+    applyGeometry(reshapeArcSection(layout, section.id, next));
+  }
+
+  function turnSelection(amount: number) {
+    if (!group.length) return;
+    applyGeometry(rotateRefs(layout, group, amount));
   }
 
   function handleShortcuts(event: KeyboardEvent<HTMLElement>) {
+    const target = event.target instanceof Element ? event.target : null;
     if (
-      !editorOpen ||
-      busy ||
-      (event.target instanceof HTMLElement &&
-        event.target.closest('input,textarea,select,[contenteditable]'))
-    )
+      event.key === 'Escape' &&
+      !event.defaultPrevented &&
+      !target?.closest('[aria-expanded="true"]')
+    ) {
+      if (editorOpen && tool !== 'select') setTool('select');
+      else if (fullscreen) exitFullscreen();
       return;
-    if (!(event.ctrlKey || event.metaKey)) return;
-    if (event.key.toLowerCase() === 'z') {
-      event.preventDefault();
-      if (event.shiftKey) redo();
-      else undo();
     }
-    if (event.key.toLowerCase() === 'd' && (section || shape) && !selectedSeat) {
+    if (fullscreen && event.key === 'Tab' && root.current) {
+      const items = [...root.current.querySelectorAll<HTMLElement>(focusable)].filter(
+        (item) => item.offsetParent !== null || getComputedStyle(item).position === 'fixed',
+      );
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (first && last) {
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+      return;
+    }
+    if (!editorOpen || busy || target?.closest('input,textarea,select,[contenteditable]')) return;
+    const onCanvas = Boolean(target?.closest('[data-layout-canvas]'));
+    if ((event.key === 'Delete' || event.key === 'Backspace') && onCanvas && hasSelection) {
       event.preventDefault();
-      duplicateObject();
+      removeSelection();
+      return;
+    }
+    if (!(event.ctrlKey || event.metaKey)) return;
+    const letter = event.key.toLowerCase();
+    if (letter === 'z' || letter === 'y') {
+      event.preventDefault();
+      if (letter === 'y' || event.shiftKey) redo();
+      else undo();
+    } else if (letter === 'd' && group.length && !selectedSeat) {
+      event.preventDefault();
+      duplicateSelection();
+    } else if (letter === 'a' && onCanvas) {
+      event.preventDefault();
+      chooseGroup(allRefs(layout));
     }
   }
 
@@ -602,7 +891,7 @@ export function PerformanceLayoutEditor({
         )
           return;
         update(next);
-        setSelection(next.sections.length ? { kind: 'section', id: next.sections[0].id } : null);
+        chooseSelection(next.sections.length ? { kind: 'section', id: next.sections[0].id } : null);
         setTool('select');
         setEditing(true);
         setCanvasRevision((value) => value + 1);
@@ -622,7 +911,7 @@ export function PerformanceLayoutEditor({
     setHistory({ past: [], present: next.layout ?? blank, future: [] });
     onSave(next);
     if (resetCanvas) {
-      setSelection(null);
+      chooseSelection(null);
       setTool('select');
       setCanvasRevision((value) => value + 1);
       if (sources.current) sources.current.open = false;
@@ -672,326 +961,6 @@ export function PerformanceLayoutEditor({
   }
 
   const template = templates.find((entry) => entry.id === templateId);
-  const objectName = selectedSeat?.label ?? section?.label ?? shape?.label;
-  const currentKind = objectTools.find((entry) => entry.kind === kind)!;
-  const heading = t(editorOpen ? 'performance-layout:editorHeading' : 'performances:layout');
-  const details = (
-    <aside className="layout-editor-inspector" aria-labelledby={inspectorId}>
-      <h3 id={inspectorId}>{t('performance-layout:properties')}</h3>
-      {needsPlacement ? (
-        <>
-          <strong>{t(currentKind.label)}</strong>
-          <p>
-            {t(
-              tool === 'polygon'
-                ? 'performance-layout:polygonHelp'
-                : 'performance-layout:rectangleHelp',
-            )}
-          </p>
-          <button
-            className="button button-secondary"
-            type="button"
-            disabled={busy}
-            onClick={addAtAvailableSpace}
-          >
-            {t('performance-layout:addAtAvailableSpace')}
-          </button>
-        </>
-      ) : objectName ? (
-        <>
-          <form
-            className="layout-editor-rename"
-            key={objectName + (section?.id ?? shapeIndex)}
-            onSubmit={(event) => {
-              event.preventDefault();
-              editName(String(new FormData(event.currentTarget).get('label') ?? ''));
-            }}
-          >
-            <label>
-              {t(selectedSeat ? 'performance-layout:seatLabel' : 'performance-layout:objectName')}
-              <input
-                name="label"
-                defaultValue={objectName}
-                required
-                maxLength={selectedSeat ? 100 : 200}
-                disabled={busy}
-              />
-            </label>
-            <button className="button button-secondary" type="submit" disabled={busy}>
-              {t('performance-layout:rename')}
-            </button>
-          </form>
-          {selectedSeat ? (
-            <div className="layout-editor-seat-flags">
-              <p>{t('performances:seat', { row: selectedRow?.label, seat: selectedSeat.label })}</p>
-              <label>
-                <input
-                  type="checkbox"
-                  disabled={busy}
-                  checked={selectedSeat.accessible}
-                  onChange={(event) => editSeat({ accessible: event.target.checked })}
-                />{' '}
-                {t('performances:accessible')}
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  disabled={busy}
-                  checked={selectedSeat.restrictedView}
-                  onChange={(event) => editSeat({ restrictedView: event.target.checked })}
-                />{' '}
-                {t('performances:restrictedView')}
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  disabled={busy}
-                  checked={selectedSeat.blocked}
-                  onChange={(event) => editSeat({ blocked: event.target.checked })}
-                />{' '}
-                {t('performances:blockedSeat')}
-              </label>
-              <button
-                className="button button-secondary"
-                type="button"
-                disabled={busy || !section}
-                onClick={() => {
-                  if (section) chooseSelection({ kind: 'section', id: section.id });
-                }}
-              >
-                {t('performance-layout:backToSection')}
-              </button>
-            </div>
-          ) : (
-            section?.kind === 'ASSIGNED' && (
-              <>
-                {section.rows.length === 0 ? (
-                  <form className="layout-editor-grid-form" onSubmit={addSeatGrid}>
-                    <h4>{t('performance-layout:generateTitle')}</h4>
-                    <p>{t('performance-layout:generateHelp')}</p>
-                    <div className="layout-editor-number-fields">
-                      <label>
-                        {t('performance-layout:rows')}
-                        <input
-                          type="number"
-                          min={1}
-                          max={1000}
-                          value={gridRows}
-                          required
-                          onChange={(event) => setGridRows(event.target.value)}
-                          disabled={busy}
-                        />
-                      </label>
-                      <label>
-                        {t('performance-layout:seatsPerRow')}
-                        <input
-                          type="number"
-                          min={1}
-                          max={1000}
-                          value={gridSeats}
-                          required
-                          onChange={(event) => setGridSeats(event.target.value)}
-                          disabled={busy}
-                        />
-                      </label>
-                    </div>
-                    <label>
-                      {t('performances:firstSeat')}
-                      <input
-                        type="number"
-                        min={1}
-                        value={firstSeat}
-                        required
-                        onChange={(event) => setFirstSeat(event.target.value)}
-                        disabled={busy}
-                      />
-                    </label>
-                    <label className="layout-editor-checkbox">
-                      <input
-                        type="checkbox"
-                        checked={aisle && Number(gridSeats) >= 2}
-                        disabled={busy || Number(gridSeats) < 2}
-                        onChange={(event) => setAisle(event.target.checked)}
-                      />
-                      {t('performance-layout:centerAisle')}
-                    </label>
-                    <button
-                      className="button button-primary"
-                      disabled={busy || Number(gridRows) < 1 || Number(gridSeats) < 1}
-                    >
-                      {t('performance-layout:generateSeats', {
-                        count: Number(gridRows) * Number(gridSeats),
-                      })}
-                    </button>
-                  </form>
-                ) : (
-                  <SeatLookup
-                    key={section.id}
-                    section={section}
-                    disabled={busy}
-                    onSelect={(id) =>
-                      chooseSelection({
-                        kind: 'seat',
-                        id,
-                        sectionId: section.id,
-                      })
-                    }
-                  />
-                )}
-                {section.rows.length < 1000 && (
-                  <div className="layout-editor-row-form">
-                    <button
-                      type="button"
-                      className="button button-secondary"
-                      aria-pressed={tool === 'row'}
-                      disabled={busy}
-                      onClick={() => {
-                        setError('');
-                        setTool(tool === 'row' ? 'select' : 'row');
-                      }}
-                    >
-                      <Workflow size={17} aria-hidden />
-                      {t('performance-layout:drawRow')}
-                    </button>
-                    {tool === 'row' && (
-                      <>
-                        <p>
-                          {t('performance-layout:rowHelp', { name: nextRowLabel(section.rows) })}
-                        </p>
-                        <div className="layout-editor-number-fields">
-                          <label>
-                            {t('performances:seatCount')}
-                            <input
-                              type="number"
-                              min={1}
-                              max={1000}
-                              value={rowSeats}
-                              disabled={busy}
-                              onChange={(event) => setRowSeats(event.target.value)}
-                            />
-                          </label>
-                          <label>
-                            {t('performances:firstSeat')}
-                            <input
-                              type="number"
-                              min={1}
-                              value={rowFirst}
-                              disabled={busy}
-                              onChange={(event) => setRowFirst(event.target.value)}
-                            />
-                          </label>
-                        </div>
-                        <label>
-                          {t('performance-layout:rowCurve')}
-                          <input
-                            type="range"
-                            min={-35}
-                            max={35}
-                            value={rowCurve}
-                            disabled={busy}
-                            onChange={(event) => setRowCurve(Number(event.target.value))}
-                          />
-                        </label>
-                      </>
-                    )}
-                  </div>
-                )}
-              </>
-            )
-          )}
-          <div className="layout-editor-object-actions">
-            {!selectedSeat && (
-              <button
-                className="button button-secondary"
-                type="button"
-                disabled={busy}
-                onClick={duplicateObject}
-              >
-                <Copy size={16} aria-hidden />
-                {t('performance-layout:duplicate')}
-              </button>
-            )}
-            <button
-              className="button button-secondary layout-editor-remove"
-              type="button"
-              disabled={busy}
-              onClick={removeObject}
-            >
-              <Trash2 size={16} aria-hidden />
-              {t(selectedSeat ? 'performance-layout:removeSeat' : 'performances:remove')}
-            </button>
-          </div>
-        </>
-      ) : (
-        <p>
-          {t(
-            layout.sections.length || layout.shapes.length
-              ? 'performance-layout:selectHelp'
-              : 'performance-layout:emptyHelp',
-          )}
-        </p>
-      )}
-      {layout.sections.length > 0 && (
-        <section className="layout-editor-zones" aria-labelledby={`${inspectorId}-zones`}>
-          <h4 id={`${inspectorId}-zones`}>{t('performance-layout:zones')}</h4>
-          <p>{t('performance-layout:zonesHelp')}</p>
-          <ul>
-            {layout.sections.map((zone) => (
-              <li key={zone.id}>
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  aria-pressed={section?.id === zone.id}
-                  disabled={busy}
-                  onClick={() => {
-                    setTool('select');
-                    chooseSelection({ kind: 'section', id: zone.id });
-                    setFocusRequest((current) => ({
-                      id: zone.id,
-                      nonce: (current?.nonce ?? 0) + 1,
-                    }));
-                  }}
-                >
-                  <strong>{zone.label}</strong>
-                  <span>
-                    {zone.kind === 'GA'
-                      ? t('performance-layout:zoneCapacityStanding')
-                      : `${t('performance-layout:zoneSeated')} · ${t('performance-layout:zoneSeats', { count: countSectionSeats(zone) })}`}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <div className="layout-editor-object-list">
-        <label>
-          {t('performance-layout:mapObjects')}
-          <WorkspaceSelect
-            label={t('performance-layout:mapObjects')}
-            value={section ? section.id : shape ? 'shape-' + shapeIndex : ''}
-            disabled={busy}
-            onChange={(value) => {
-              setTool('select');
-              chooseSelection(
-                value.startsWith('shape-')
-                  ? { kind: 'shape', index: Number(value.slice(6)) }
-                  : value
-                    ? { kind: 'section', id: value }
-                    : null,
-              );
-            }}
-            options={[
-              { value: '', label: t('performance-layout:chooseObject') },
-              ...layout.sections.map(({ id, label }) => ({ value: id, label })),
-              ...layout.shapes.map(({ label }, index) => ({ value: 'shape-' + index, label })),
-            ]}
-          />
-        </label>
-      </div>
-    </aside>
-  );
-
   const sourceControls = (
     <details className="layout-editor-sources" ref={sources}>
       <summary>
@@ -1149,9 +1118,433 @@ export function PerformanceLayoutEditor({
     </details>
   );
 
+  const objectName = selectedSeat?.label ?? section?.label ?? shape?.label;
+  const currentKind = objectTools.find((entry) => entry.kind === kind)!;
+  const heading = t(editorOpen ? 'performance-layout:editorHeading' : 'performances:layout');
+  const selectedObject = section ?? shape;
+  const kindLabel = section
+    ? t(section.kind === 'GA' ? 'performance-layout:standing' : 'performance-layout:seating')
+    : shape
+      ? t(
+          objectTools.find((entry) => entry.kind === shape.kind)?.label ??
+            'performance-layout:landmark',
+        )
+      : '';
+  const details = (
+    <aside className="layout-editor-inspector" aria-labelledby={inspectorId}>
+      <h3 id={inspectorId}>{t('performance-layout:properties')}</h3>
+      {needsPlacement ? (
+        <section className="layout-editor-block">
+          <h4>{t(currentKind.label)}</h4>
+          <p>{t(`performance-layout:placeHelp_${tool}`)}</p>
+          <button
+            className="button button-secondary"
+            type="button"
+            disabled={busy}
+            onClick={addAtAvailableSpace}
+          >
+            {t(
+              tool === 'arc'
+                ? 'performance-layout:addArcDefault'
+                : 'performance-layout:addAtAvailableSpace',
+            )}
+          </button>
+        </section>
+      ) : multiple ? (
+        <section className="layout-editor-block">
+          <h4>{t('performance-layout:selectedCount', { count: group.length })}</h4>
+          <div className="layout-editor-block-title">{t('performance-layout:arrange')}</div>
+          <div
+            className="layout-editor-icon-row"
+            role="group"
+            aria-label={t('performance-layout:align')}
+          >
+            {alignTools.map(({ mode, icon, label }) => (
+              <ToolButton
+                key={mode}
+                icon={icon}
+                label={t(label)}
+                disabled={busy}
+                onClick={() => applyGeometry(alignRefs(layout, group, mode))}
+              />
+            ))}
+            <ToolButton
+              icon={AlignHorizontalSpaceBetween}
+              label={t('performance-layout:distributeHorizontally')}
+              disabled={busy || group.length < 3}
+              onClick={() => applyGeometry(distributeRefs(layout, group, 'x'))}
+            />
+            <ToolButton
+              icon={AlignVerticalSpaceBetween}
+              label={t('performance-layout:distributeVertically')}
+              disabled={busy || group.length < 3}
+              onClick={() => applyGeometry(distributeRefs(layout, group, 'y'))}
+            />
+          </div>
+        </section>
+      ) : objectName ? (
+        <>
+          <section className="layout-editor-block">
+            <form
+              className="layout-editor-rename"
+              key={objectName + (section?.id ?? shapeIndex)}
+              onSubmit={(event) => {
+                event.preventDefault();
+                editName(String(new FormData(event.currentTarget).get('label') ?? ''));
+              }}
+            >
+              <label>
+                {t(selectedSeat ? 'performance-layout:seatLabel' : 'performance-layout:objectName')}
+                <input
+                  name="label"
+                  defaultValue={objectName}
+                  required
+                  maxLength={selectedSeat ? 100 : 200}
+                  disabled={busy}
+                />
+              </label>
+              <button className="button button-secondary" type="submit" disabled={busy}>
+                {t('performance-layout:rename')}
+              </button>
+            </form>
+            {selectedObject && (
+              <dl className="layout-editor-facts">
+                <div>
+                  <dt>{t('performance-layout:type')}</dt>
+                  <dd>
+                    {kindLabel}
+                    {arc ? ` · ${t('performance-layout:arcShape')}` : ''}
+                  </dd>
+                </div>
+              </dl>
+            )}
+          </section>
+          {selectedSeat ? (
+            <section className="layout-editor-block layout-editor-seat-flags">
+              <p>{t('performances:seat', { row: selectedRow?.label, seat: selectedSeat.label })}</p>
+              <label>
+                <input
+                  type="checkbox"
+                  disabled={busy}
+                  checked={selectedSeat.accessible}
+                  onChange={(event) => editSeat({ accessible: event.target.checked })}
+                />{' '}
+                {t('performances:accessible')}
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  disabled={busy}
+                  checked={selectedSeat.restrictedView}
+                  onChange={(event) => editSeat({ restrictedView: event.target.checked })}
+                />{' '}
+                {t('performances:restrictedView')}
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  disabled={busy}
+                  checked={selectedSeat.blocked}
+                  onChange={(event) => editSeat({ blocked: event.target.checked })}
+                />{' '}
+                {t('performances:blockedSeat')}
+              </label>
+              <button
+                className="button button-secondary"
+                type="button"
+                disabled={busy || !section}
+                onClick={() => {
+                  if (section) chooseSelection({ kind: 'section', id: section.id });
+                }}
+              >
+                {t('performance-layout:backToSection')}
+              </button>
+            </section>
+          ) : (
+            <>
+              {arc && section && (
+                <form
+                  className="layout-editor-block layout-editor-arc-form"
+                  key={`${section.id}:${arc.innerRadius}:${arc.outerRadius}:${arc.startAngle}:${arc.sweep}`}
+                  onSubmit={editArc}
+                >
+                  <h4>{t('performance-layout:arcTitle')}</h4>
+                  <div className="layout-editor-number-fields">
+                    <label>
+                      {t('performance-layout:arcInner')}
+                      <input
+                        name="inner"
+                        type="number"
+                        min={0}
+                        step="any"
+                        defaultValue={Math.round(arc.innerRadius * 10) / 10}
+                        disabled={busy}
+                      />
+                    </label>
+                    <label>
+                      {t('performance-layout:arcOuter')}
+                      <input
+                        name="outer"
+                        type="number"
+                        min={1}
+                        step="any"
+                        defaultValue={Math.round(arc.outerRadius * 10) / 10}
+                        disabled={busy}
+                      />
+                    </label>
+                    <label>
+                      {t('performance-layout:arcStart')}
+                      <input
+                        name="start"
+                        type="number"
+                        step="any"
+                        defaultValue={degrees(arc.startAngle)}
+                        disabled={busy}
+                      />
+                    </label>
+                    <label>
+                      {t('performance-layout:arcSweep')}
+                      <input
+                        name="sweep"
+                        type="number"
+                        min={5}
+                        max={330}
+                        step="any"
+                        defaultValue={degrees(arc.sweep)}
+                        disabled={busy}
+                      />
+                    </label>
+                  </div>
+                  <small>{t('performance-layout:arcAngleHint')}</small>
+                  <button className="button button-secondary" type="submit" disabled={busy}>
+                    {t('performance-layout:arcApply')}
+                  </button>
+                </form>
+              )}
+              {section?.kind === 'ASSIGNED' && (
+                <section className="layout-editor-block">
+                  <h4>{t('performance-layout:seatsHeading')}</h4>
+                  {section.rows.length === 0 ? (
+                    <form className="layout-editor-grid-form" onSubmit={addSeatGrid}>
+                      <p>
+                        {t(
+                          arc
+                            ? 'performance-layout:generateArcHelp'
+                            : 'performance-layout:generateHelp',
+                        )}
+                      </p>
+                      <div className="layout-editor-number-fields">
+                        <label>
+                          {t('performance-layout:rows')}
+                          <input
+                            type="number"
+                            min={1}
+                            max={1000}
+                            value={gridRows}
+                            required
+                            onChange={(event) => setGridRows(event.target.value)}
+                            disabled={busy}
+                          />
+                        </label>
+                        <label>
+                          {t('performance-layout:seatsPerRow')}
+                          <input
+                            type="number"
+                            min={1}
+                            max={1000}
+                            value={gridSeats}
+                            required
+                            onChange={(event) => setGridSeats(event.target.value)}
+                            disabled={busy}
+                          />
+                        </label>
+                      </div>
+                      <label>
+                        {t('performances:firstSeat')}
+                        <input
+                          type="number"
+                          min={1}
+                          value={firstSeat}
+                          required
+                          onChange={(event) => setFirstSeat(event.target.value)}
+                          disabled={busy}
+                        />
+                      </label>
+                      <label className="layout-editor-checkbox">
+                        <input
+                          type="checkbox"
+                          checked={aisle && Number(gridSeats) >= 2}
+                          disabled={busy || Number(gridSeats) < 2}
+                          onChange={(event) => setAisle(event.target.checked)}
+                        />
+                        {t('performance-layout:centerAisle')}
+                      </label>
+                      <button
+                        className="button button-primary"
+                        disabled={busy || Number(gridRows) < 1 || Number(gridSeats) < 1}
+                      >
+                        {t('performance-layout:generateSeats', {
+                          count: Number(gridRows) * Number(gridSeats),
+                        })}
+                      </button>
+                    </form>
+                  ) : (
+                    <SeatLookup
+                      key={section.id}
+                      section={section}
+                      disabled={busy}
+                      onSelect={(id) =>
+                        chooseSelection({
+                          kind: 'seat',
+                          id,
+                          sectionId: section.id,
+                        })
+                      }
+                    />
+                  )}
+                  {section.rows.length < 1000 && (
+                    <button
+                      type="button"
+                      className="button button-secondary"
+                      aria-pressed={tool === 'row'}
+                      disabled={busy}
+                      onClick={() => {
+                        setError('');
+                        setTool(tool === 'row' ? 'select' : 'row');
+                      }}
+                    >
+                      <Workflow size={17} aria-hidden />
+                      {t('performance-layout:drawRow')}
+                    </button>
+                  )}
+                </section>
+              )}
+            </>
+          )}
+        </>
+      ) : (
+        <p>
+          {t(
+            layout.sections.length || layout.shapes.length
+              ? 'performance-layout:selectHelp'
+              : 'performance-layout:emptyHelp',
+          )}
+        </p>
+      )}
+      {group.length > 0 && !selectedSeat && (
+        <section className="layout-editor-block">
+          <div className="layout-editor-block-title">{t('performance-layout:transform')}</div>
+          <div className="layout-editor-turn">
+            <label>
+              {t('performance-layout:rotateBy')}
+              <input
+                type="number"
+                min={-180}
+                max={180}
+                step={1}
+                value={turnBy}
+                disabled={busy}
+                onChange={(event) => setTurnBy(event.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              className="button button-secondary"
+              disabled={busy || !Number.isFinite(Number(turnBy)) || Number(turnBy) === 0}
+              onClick={() => turnSelection(Number(turnBy))}
+            >
+              <RotateCw size={16} aria-hidden />
+              {t('performance-layout:rotate')}
+            </button>
+          </div>
+          {!multiple && (
+            <>
+              <button
+                type="button"
+                className="button button-secondary"
+                disabled={busy || smoothBlocked}
+                aria-describedby={smoothBlocked ? `${inspectorId}-smooth` : undefined}
+                onClick={() => single && applyGeometry(smoothObject(layout, single))}
+              >
+                <Spline size={16} aria-hidden />
+                {t('performance-layout:smoothOutline')}
+              </button>
+              {smoothBlocked && (
+                <p id={`${inspectorId}-smooth`} className="layout-editor-hint">
+                  {t('performance-layout:smoothTooLarge', { max: maxSmoothPoints })}
+                </p>
+              )}
+            </>
+          )}
+        </section>
+      )}
+      {layout.sections.length > 0 && (
+        <section className="layout-editor-block" aria-labelledby={`${inspectorId}-zones`}>
+          <h4 id={`${inspectorId}-zones`}>{t('performance-layout:zones')}</h4>
+          <ul className="layout-editor-zone-list">
+            {layout.sections.map((zone) => (
+              <li key={zone.id}>
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  aria-pressed={section?.id === zone.id}
+                  disabled={busy}
+                  onClick={() => {
+                    setTool('select');
+                    chooseSelection({ kind: 'section', id: zone.id });
+                    setFocusRequest((current) => ({
+                      id: zone.id,
+                      nonce: (current?.nonce ?? 0) + 1,
+                    }));
+                  }}
+                >
+                  <strong>{zone.label}</strong>
+                  <span>
+                    {zone.kind === 'GA'
+                      ? t('performance-layout:zoneCapacityStanding')
+                      : `${t('performance-layout:zoneSeated')} · ${t('performance-layout:zoneSeats', { count: countSectionSeats(zone) })}`}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section className="layout-editor-block">
+        <label>
+          {t('performance-layout:mapObjects')}
+          <WorkspaceSelect
+            label={t('performance-layout:mapObjects')}
+            value={section ? section.id : shape ? 'shape-' + shapeIndex : ''}
+            disabled={busy}
+            onChange={(value) => {
+              setTool('select');
+              chooseSelection(
+                value.startsWith('shape-')
+                  ? { kind: 'shape', index: Number(value.slice(6)) }
+                  : value
+                    ? { kind: 'section', id: value }
+                    : null,
+              );
+            }}
+            options={[
+              { value: '', label: t('performance-layout:chooseObject') },
+              ...layout.sections.map(({ id, label }) => ({ value: id, label })),
+              ...layout.shapes.map(({ label }, index) => ({ value: 'shape-' + index, label })),
+            ]}
+          />
+        </label>
+      </section>
+      {fullscreen && sourceControls}
+    </aside>
+  );
+
   return (
     <section
-      className="performance-panel layout-editor"
+      ref={root}
+      className={'performance-panel layout-editor' + (fullscreen ? ' is-fullscreen' : '')}
+      role={fullscreen ? 'dialog' : undefined}
+      aria-modal={fullscreen || undefined}
       aria-label={t('performances:layout')}
       onKeyDown={handleShortcuts}
     >
@@ -1176,6 +1569,16 @@ export function PerformanceLayoutEditor({
               {t(editorOpen ? 'performances:previewLayout' : 'performances:editLayout')}
             </button>
           )}
+          <button
+            ref={fullscreenToggle}
+            type="button"
+            className="button button-secondary"
+            aria-pressed={fullscreen}
+            onClick={fullscreen ? exitFullscreen : enterFullscreen}
+          >
+            {fullscreen ? <Minimize size={17} aria-hidden /> : <Maximize size={17} aria-hidden />}
+            {t(fullscreen ? 'performance-layout:exitFullscreen' : 'performance-layout:fullscreen')}
+          </button>
           {!readOnly && (editorOpen || changed) && (
             <button
               type="button"
@@ -1218,72 +1621,135 @@ export function PerformanceLayoutEditor({
             onAdmission={onUseAdmission}
           />
         )}
-      {editorOpen && sourceControls}
+      {editorOpen && !fullscreen && sourceControls}
       {editorOpen && (
         <div
           className="layout-editor-toolbar"
-          role="group"
+          role="toolbar"
           aria-label={t('performance-layout:tools')}
         >
-          <button
-            type="button"
-            className="layout-editor-tool"
-            aria-pressed={tool === 'select'}
-            disabled={busy}
-            onClick={() => setTool('select')}
-          >
-            <MousePointer2 size={17} aria-hidden />
-            {t('performance-layout:select')}
-          </button>
-          <button
-            type="button"
-            className="layout-editor-tool"
-            aria-pressed={tool === 'pan'}
-            disabled={busy}
-            onClick={() => setTool('pan')}
-          >
-            <Hand size={17} aria-hidden />
-            {t('performance-layout:pan')}
-          </button>
           <div className="layout-editor-tool-group">
-            {objectTools.map(({ kind: id, icon: Icon, label }) => (
-              <button
+            <ToolButton
+              icon={MousePointer2}
+              label={t('performance-layout:select')}
+              pressed={tool === 'select'}
+              disabled={busy}
+              onClick={() => setTool('select')}
+            />
+            <ToolButton
+              icon={Hand}
+              label={t('performance-layout:pan')}
+              shortcut={t('performance-layout:panShortcut')}
+              pressed={tool === 'pan'}
+              disabled={busy}
+              onClick={() => setTool('pan')}
+            />
+          </div>
+          <div
+            className="layout-editor-tool-group"
+            role="group"
+            aria-label={t('performance-layout:addGroup')}
+          >
+            {objectTools.map(({ kind: id, icon, label }) => (
+              <ToolButton
                 key={id}
-                type="button"
-                className="layout-editor-tool"
-                aria-pressed={needsPlacement && kind === id}
+                icon={icon}
+                label={t(label)}
+                showLabel
+                pressed={needsPlacement && kind === id}
                 disabled={busy}
                 onClick={() => {
                   setKind(id);
-                  setTool(shapeMode);
+                  setTool(shapeMode === 'curve' ? 'polygon' : shapeMode);
                   setCanvasRevision((value) => value + 1);
                   setError('');
                 }}
-              >
-                <Icon size={17} aria-hidden />
-                {t(label)}
-              </button>
+              />
             ))}
           </div>
-          <div className="layout-editor-tool-group">
-            <button
-              type="button"
-              className="layout-editor-tool"
+          <div
+            className="layout-editor-tool-group"
+            role="group"
+            aria-label={t('performance-layout:editGroup')}
+          >
+            <ToolButton
+              icon={Copy}
+              label={t('performance-layout:duplicate')}
+              shortcut="Ctrl+D"
+              disabled={busy || !group.length || Boolean(selectedSeat)}
+              onClick={duplicateSelection}
+            />
+            <ToolButton
+              icon={RotateCcw}
+              label={t('performance-layout:rotateLeft')}
+              disabled={busy || !group.length || Boolean(selectedSeat)}
+              onClick={() => turnSelection(-15)}
+            />
+            <ToolButton
+              icon={RotateCw}
+              label={t('performance-layout:rotateRight')}
+              disabled={busy || !group.length || Boolean(selectedSeat)}
+              onClick={() => turnSelection(15)}
+            />
+            <ToolButton
+              icon={SquareDashed}
+              label={t('performance-layout:selectAll')}
+              shortcut="Ctrl+A"
+              disabled={busy || !(layout.sections.length + layout.shapes.length)}
+              onClick={() => {
+                setTool('select');
+                chooseGroup(allRefs(layout));
+              }}
+            />
+            <ToolButton
+              icon={Trash2}
+              label={t(selectedSeat ? 'performance-layout:removeSeat' : 'performances:remove')}
+              shortcut="Del"
+              disabled={busy || !hasSelection}
+              onClick={removeSelection}
+            />
+          </div>
+          <div
+            className="layout-editor-tool-group"
+            role="group"
+            aria-label={t('performance-layout:historyGroup')}
+          >
+            <ToolButton
+              icon={Undo2}
+              label={t('performance-layout:undo')}
+              shortcut="Ctrl+Z"
               disabled={busy || !history.past.length}
               onClick={undo}
-            >
-              <Undo2 size={17} aria-hidden />
-              {t('performance-layout:undo')}
-            </button>
-            <button
-              type="button"
-              className="layout-editor-tool"
+            />
+            <ToolButton
+              icon={Redo2}
+              label={t('performance-layout:redo')}
+              shortcut="Ctrl+Shift+Z"
               disabled={busy || !history.future.length}
               onClick={redo}
-            >
-              <Redo2 size={17} aria-hidden />
-              {t('performance-layout:redo')}
-            </button>
+            />
+          </div>
+          <div
+            className="layout-editor-tool-group layout-editor-tool-end"
+            role="group"
+            aria-label={t('performance-layout:viewGroup')}
+          >
+            <ToolButton
+              icon={Grid3x3}
+              label={t('performance-layout:snap')}
+              pressed={snap}
+              onClick={() => setSnap(!snap)}
+            />
+            <ToolButton
+              icon={panelOpen ? PanelRightClose : PanelRightOpen}
+              label={t(
+                panelOpen
+                  ? 'performance-layout:hideProperties'
+                  : 'performance-layout:showProperties',
+              )}
+              pressed={panelOpen}
+              onClick={() => setPanelOpen(!panelOpen)}
+            />
           </div>
         </div>
       )}
@@ -1293,48 +1759,101 @@ export function PerformanceLayoutEditor({
           role="group"
           aria-label={t('performance-layout:outline')}
         >
-          <button
-            className="layout-editor-tool"
-            type="button"
-            aria-pressed={shapeMode === 'rectangle'}
-            disabled={busy}
-            onClick={() => {
-              setShapeMode('rectangle');
-              setTool('rectangle');
-            }}
-          >
-            {t('performance-layout:rectangle')}
-          </button>
-          <button
-            className="layout-editor-tool"
-            type="button"
-            aria-pressed={shapeMode === 'polygon'}
-            disabled={busy}
-            onClick={() => {
-              setShapeMode('polygon');
-              setTool('polygon');
-            }}
-          >
-            {t('performance-layout:polygon')}
-          </button>
+          {outlineModes.map(({ mode, icon, label }) => (
+            <ToolButton
+              key={mode}
+              icon={icon}
+              label={t(label)}
+              showLabel
+              pressed={shapeMode === mode}
+              disabled={busy}
+              onClick={() => {
+                setShapeMode(mode);
+                setTool(mode === 'curve' ? 'polygon' : mode);
+              }}
+            />
+          ))}
         </div>
       )}
-      <div className={'layout-editor-main' + (editorOpen ? ' is-editing' : '')}>
+      {editorOpen && tool === 'row' && section && (
+        <div
+          className="layout-editor-outline layout-editor-row-options"
+          role="group"
+          aria-label={t('performance-layout:rowOptions', { name: nextRowLabel(section.rows) })}
+        >
+          <strong>
+            {t('performance-layout:rowOptions', { name: nextRowLabel(section.rows) })}
+          </strong>
+          <label>
+            {t('performances:seatCount')}
+            <input
+              type="number"
+              min={1}
+              max={1000}
+              value={rowSeats}
+              disabled={busy}
+              onChange={(event) => setRowSeats(event.target.value)}
+            />
+          </label>
+          <label>
+            {t('performances:firstSeat')}
+            <input
+              type="number"
+              min={1}
+              value={rowFirst}
+              disabled={busy}
+              onChange={(event) => setRowFirst(event.target.value)}
+            />
+          </label>
+          <label className="layout-editor-curve">
+            <span>
+              {t('performance-layout:rowCurve')} <strong>{`${rowCurve}%`}</strong>
+            </span>
+            <input
+              type="range"
+              min={-35}
+              max={35}
+              value={rowCurve}
+              disabled={busy}
+              onChange={(event) => setRowCurve(Number(event.target.value))}
+            />
+          </label>
+        </div>
+      )}
+      <div
+        className={
+          'layout-editor-main' +
+          (editorOpen ? ' is-editing' : '') +
+          (editorOpen && !panelOpen ? ' is-panel-closed' : '')
+        }
+      >
         <PerformanceMapCanvas
           layout={layout}
           image={image}
           tool={editorOpen ? tool : 'select'}
           selection={selection}
+          group={group}
           readOnly={!editorOpen}
           disabled={busy}
           resetKey={canvasRevision}
           focusRequest={focusRequest}
+          snap={snap}
+          smooth={smooth}
+          rowCurve={rowCurve}
+          rowSeats={Number(rowSeats)}
+          fill={editorOpen || fullscreen}
+          fullscreen={fullscreen}
           onSelect={chooseSelection}
+          onGroupChange={chooseGroup}
           onDraw={(points) => (tool === 'row' ? addRow(points) : createObject(points))}
           onMove={(target, delta) => applyGeometry(moveMapSelection(layout, target, delta))}
+          onMoveGroup={(refs, delta) => applyGeometry(moveRefs(layout, refs, delta))}
           onResize={(target, corner) => applyGeometry(resizeMapSelection(layout, target, corner))}
+          onReshape={(target, handle, point) =>
+            applyGeometry(applyOutlineHandle(layout, target, handle, point))
+          }
         />
-        {editorOpen && details}
+        {editorOpen && panelOpen && details}
       </div>
     </section>
   );
@@ -1435,7 +1954,7 @@ function availableSpace(layout: DraftLayout, width: number, height: number, near
   }
 }
 
-function countSectionSeats(section: MapSection) {
+function countSectionSeats(section: Pick<MapSection, 'rows'>) {
   return section.rows.reduce((total, row) => total + row.seats.length, 0);
 }
 

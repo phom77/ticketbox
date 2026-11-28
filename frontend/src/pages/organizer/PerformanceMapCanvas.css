@@ -13,6 +13,7 @@
   --ops-map-blocked-fill: #9caac0;
 }
 .performance-map-canvas-stage {
+  position: relative;
   overflow: hidden;
   background: var(--ink);
   border: 1px solid var(--line);
@@ -42,9 +43,27 @@
 .performance-map-canvas-viewport:is(
   [data-tool='rectangle'],
   [data-tool='polygon'],
-  [data-tool='row']
+  [data-tool='row'],
+  [data-tool='arc']
 ) {
   cursor: crosshair;
+}
+.performance-map-canvas[data-fill='true'] {
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+  min-height: 0;
+}
+.performance-map-canvas[data-fill='true'] .performance-map-canvas-stage {
+  min-height: 0;
+}
+.performance-map-canvas[data-fill='true'] .performance-map-canvas-viewport {
+  height: 100%;
+}
+.performance-map-canvas-page {
+  fill: var(--surface);
+  stroke: var(--line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 .performance-map-canvas-grid-dot {
   fill: var(--line);
@@ -128,8 +147,18 @@
 .performance-map-canvas-selection rect {
   stroke-dasharray: 4 3;
 }
-[data-map-resize] {
+[data-map-handle] {
+  cursor: pointer;
+}
+[data-map-handle='resize'] {
   cursor: nwse-resize;
+}
+[data-handle-kind='vertex'],
+[data-handle-kind='arc'] {
+  cursor: move;
+}
+[data-handle-kind='edge'] {
+  cursor: grab;
 }
 .performance-map-canvas-grip-hit {
   fill: transparent;
@@ -143,17 +172,32 @@
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
-[data-map-resize]:focus-visible {
+[data-handle-kind='edge'] .performance-map-canvas-grip {
+  fill: var(--coral);
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+[data-map-handle]:focus-visible {
   outline: none;
 }
-[data-map-resize]:focus-visible .performance-map-canvas-grip {
+[data-map-handle]:focus-visible .performance-map-canvas-grip {
   fill: var(--coral);
   stroke: var(--cream);
   stroke-width: 3;
 }
+.performance-map-canvas-ghost,
+.performance-map-canvas-box {
+  pointer-events: none;
+  stroke: var(--coral);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  fill: color-mix(in srgb, var(--coral) 14%, transparent);
+}
+.performance-map-canvas-ghost {
+  stroke-dasharray: 5 3;
+}
 .performance-map-canvas-footer,
-.performance-map-canvas-controls,
-.performance-map-canvas-zoom {
+.performance-map-canvas-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -165,23 +209,55 @@
   font-size: 0.9375rem;
 }
 .performance-map-canvas-footer p {
+  margin: 0;
   flex: 1 1 16rem;
 }
 .performance-map-canvas-controls .button {
-  min-height: 2.75rem;
+  min-height: 2.5rem;
+}
+.performance-map-canvas-stage .performance-map-canvas-controls {
+  position: absolute;
+  inset-block-end: 0.6rem;
+  inset-inline-start: 0.6rem;
+  width: auto;
 }
 .performance-map-canvas-zoom {
-  gap: 0.2rem;
-  flex-wrap: nowrap;
+  position: absolute;
+  inset-block-end: 0.6rem;
+  inset-inline-end: 0.6rem;
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.2rem;
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
 }
-.performance-map-canvas-zoom .button {
-  width: 2.75rem;
-  padding: 0.5rem;
-  justify-content: center;
+.performance-map-canvas-zoom-button {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--cream);
+}
+.performance-map-canvas-zoom-button:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.performance-map-canvas-zoom-button:disabled {
+  opacity: 0.45;
+}
+.performance-map-canvas-zoom-button:focus-visible {
+  outline: 2px solid var(--ops-focus-ring, var(--coral));
+  outline-offset: 1px;
 }
 .performance-map-canvas-zoom span {
   min-width: 2.8rem;
   text-align: center;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 .performance-map-canvas-note {
@@ -202,10 +278,18 @@
 }
 @media (max-width: 40rem) {
   .performance-map-canvas-viewport {
-    height: clamp(15rem, 36dvh, 22rem);
+    height: clamp(15rem, 45dvh, 24rem);
   }
   .performance-map-canvas-controls {
-    justify-content: space-between;
     width: 100%;
+  }
+  /* Drawing buttons sit across the top so they never cover the zoom group at the bottom. */
+  .performance-map-canvas-stage .performance-map-canvas-controls {
+    inset-block: 0.6rem auto;
+    inset-inline: 0.6rem;
+    width: auto;
+  }
+  .performance-map-canvas-stage .performance-map-canvas-controls .button {
+    flex: 1 1 8rem;
   }
 }
