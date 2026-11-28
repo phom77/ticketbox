@@ -11,7 +11,9 @@ import {
   type SalesSummary,
 } from '../../api/sales';
 import { dashboardTime } from '../operations-dashboard/dashboardContext';
-import { formatPercent, integer, money } from './salesFormat';
+import { CurrencyNote } from './CurrencyNote';
+import { formatPercent, integer } from './salesFormat';
+import { useDisplayMoney, type DisplayMoney } from './useDisplayMoney';
 import { presetRange, reportingToday } from './salesPeriod';
 import '../operations-dashboard/dashboard.css';
 import './reporting.css';
@@ -119,6 +121,7 @@ function SalesStrip({ finance }: { finance: boolean }) {
     return { day, week };
   }, []);
   const [result, retry] = useSection(load);
+  const display = useDisplayMoney();
   return (
     <Section
       title={t('operations-dashboard:salesStrip')}
@@ -131,10 +134,23 @@ function SalesStrip({ finance }: { finance: boolean }) {
       }
     >
       {({ day, week }) => (
-        <dl className="sales-strip">
-          <Period label={t('operations-dashboard:salesToday')} summary={day} finance={finance} />
-          <Period label={t('operations-dashboard:salesLast7')} summary={week} finance={finance} />
-        </dl>
+        <>
+          <dl className="sales-strip">
+            <Period
+              label={t('operations-dashboard:salesToday')}
+              summary={day}
+              finance={finance}
+              display={display}
+            />
+            <Period
+              label={t('operations-dashboard:salesLast7')}
+              summary={week}
+              finance={finance}
+              display={display}
+            />
+          </dl>
+          {finance && <CurrencyNote display={display} />}
+        </>
       )}
     </Section>
   );
@@ -144,10 +160,12 @@ function Period({
   label,
   summary,
   finance,
+  display,
 }: {
   label: string;
   summary: SalesSummary;
   finance: boolean;
+  display: DisplayMoney;
 }) {
   const { t } = useTranslation();
   return (
@@ -158,12 +176,14 @@ function Period({
       </dd>
       {finance && summary.netSales !== undefined && (
         <dd>
-          {t('operations-dashboard:salesNetAmount', { amount: money.format(summary.netSales) })}
+          {t('operations-dashboard:salesNetAmount', { amount: display.format(summary.netSales) })}
         </dd>
       )}
       {finance && summary.grossSales !== undefined && (
         <p className="operations-dashboard-caption">
-          {t('operations-dashboard:salesGrossAmount', { amount: money.format(summary.grossSales) })}
+          {t('operations-dashboard:salesGrossAmount', {
+            amount: display.format(summary.grossSales),
+          })}
         </p>
       )}
     </div>

@@ -1,12 +1,15 @@
-import { dateFormatter, numberFormatter } from '../../data/formatters';
+import { currency, dateFormatter, numberFormatter } from '../../data/formatters';
 import type { SalesGrouping, SalesTrendBucket } from '../../api/sales';
 import type { TrendPoint } from './TrendChart';
 
 export const integer = numberFormatter();
-export const money = numberFormatter({
+/** VND as "₫2,000,000" in English and "2.000.000 ₫" in Vietnamese; the glyph comes from the money font stack. */
+export const money = currency;
+/** USD with the plain "$" sign in both languages. */
+export const usd = numberFormatter({
   style: 'currency',
-  currency: 'VND',
-  maximumFractionDigits: 0,
+  currency: 'USD',
+  currencyDisplay: 'narrowSymbol',
 });
 const percent = numberFormatter({ maximumFractionDigits: 1 });
 

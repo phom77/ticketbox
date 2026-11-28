@@ -20,9 +20,12 @@ import org.ticketbox.ticketing.reporting.application.dto.SalesReportResponses.Br
 import org.ticketbox.ticketing.reporting.application.dto.SalesReportResponses.BreakdownRow;
 import org.ticketbox.ticketing.reporting.application.dto.SalesReportResponses.Report;
 import org.ticketbox.ticketing.reporting.application.dto.SalesReportResponses.TrendBucket;
+import org.ticketbox.ticketing.reporting.application.port.ExchangeRateStore.Rate;
 import org.ticketbox.ticketing.reporting.application.port.SalesReportExporter;
 
 import java.io.ByteArrayOutputStream;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -36,14 +39,15 @@ import java.util.stream.Collectors;
 public class SalesReportExportService implements SalesReportExporter {
     private static final List<String> FIGURE_HEAD = List.of("Tickets sold", "Tickets refunded", "Net tickets",
             "Orders", "Gross sales (VND)", "Refunds (VND)", "Net sales (VND)");
+    private static final List<String> USD_HEAD = List.of("Gross sales (USD)", "Refunds (USD)", "Net sales (USD)");
 
     @Override
-    public RevenueReportExport export(Report report, String format) {
+    public RevenueReportExport export(Report report, String format, Rate usd) {
         String kind = format == null ? "" : format.trim().toLowerCase(Locale.ROOT);
-        String name = filename(report);
+        String name = filename(report, usd);
         return switch (kind) {
-            case "csv" -> new RevenueReportExport(csv(report), "text/csv;charset=UTF-8", name + ".csv");
-            case "pdf" -> new RevenueReportExport(pdf(report), "application/pdf", name + ".pdf");
+            case "csv" -> new RevenueReportExport(csv(report, usd), "text/csv;charset=UTF-8", name + ".csv");
+            case "pdf" -> new RevenueReportExport(pdf(report, usd), "application/pdf", name + ".pdf");
             default -> throw new AppException(ErrorCode.INVALID_REQUEST, "error.revenue.unsupported-format");
         };
     }
@@ -51,53 +55,83 @@ public class SalesReportExportService implements SalesReportExporter {
     /** A titled table: the shape both formats are rendered from. */
     private record Table(String title, List<String> head, List<List<String>> rows) {}
 
-    private static List<Table> tables(Report report) {
+    /** VND amounts converted at the platform rate, rounded half up to cents; empty when no USD columns are wanted. */
+    private static List<String> usdCells(Rate usd, Long gross, Long refunds, Long net) {
+        if (usd == null) return List.of();
+        return java.util.stream.Stream.of(gross, refunds, net).map(vnd -> new BigDecimal(vnd == null ? 0 : vnd)
+                .divide(usd.vndPerUsd(), 2, RoundingMode.HALF_UP).toPlainString()).toList();
+    }
+
+    private static List<String> join(List<String> left, List<String> right) {
+        List<String> all = new ArrayList<>(left);
+        all.addAll(right);
+        return all;
+    }
+
+    private static List<String> usdHead(Rate usd) {
+        return usd == null ? List.of() : USD_HEAD;
+    }
+
+    private static List<Table> tables(Report report, Rate usd) {
         var s = report.summary();
         List<Table> tables = new ArrayList<>();
-        tables.add(new Table("Report", List.of("Scope", "Name", "From", "To", "Timezone", "Provisional"),
-                List.of(List.of(s.scope().type(), Objects.toString(s.scope().name(), "All events"),
-                        s.from().toString(), s.to().toString(), s.timezone(), s.provisional() ? "yes" : "no"))));
+        List<String> reportHead = new ArrayList<>(List.of("Scope", "Name", "From", "To", "Timezone", "Provisional"));
+        List<String> reportRow = new ArrayList<>(List.of(s.scope().type(), Objects.toString(s.scope().name(), "All events"),
+                s.from().toString(), s.to().toString(), s.timezone(), s.provisional() ? "yes" : "no"));
+        if (usd != null) {
+            reportHead.add("USD rate (VND per USD)");
+            reportHead.add("USD rate effective from");
+            reportRow.add(usd.vndPerUsd().toPlainString());
+            reportRow.add(usd.effectiveFrom().toString());
+        }
+        tables.add(new Table("Report", reportHead, List.of(reportRow)));
         List<String> head = new ArrayList<>(FIGURE_HEAD);
         head.add("Capacity");
         head.add("Sell-through (%)");
-        tables.add(new Table("Summary", head, List.of(List.of(Long.toString(s.ticketsSold()),
+        head.addAll(usdHead(usd));
+        tables.add(new Table("Summary", head, List.of(join(List.of(Long.toString(s.ticketsSold()),
                 Long.toString(s.ticketsRefunded()), Long.toString(s.netTickets()), Long.toString(s.orders()),
                 Long.toString(s.grossSales()), Long.toString(s.refunds()), Long.toString(s.netSales()),
-                Objects.toString(s.capacity(), ""), Objects.toString(s.sellThrough(), "")))));
+                Objects.toString(s.capacity(), ""), Objects.toString(s.sellThrough(), "")),
+                usdCells(usd, s.grossSales(), s.refunds(), s.netSales())))));
         var buckets = report.trend().buckets();
         List<String> trendHead = new ArrayList<>(List.of("Period start (" + report.trend().groupBy() + ")"));
         trendHead.addAll(FIGURE_HEAD);
-        tables.add(new Table("Trend", trendHead, buckets.stream().map(SalesReportExportService::trendRow).toList()));
-        tables.add(breakdown("Performances", report.performances(), "Performance"));
+        trendHead.addAll(usdHead(usd));
+        tables.add(new Table("Trend", trendHead, buckets.stream().map(b -> trendRow(b, usd)).toList()));
+        tables.add(breakdown("Performances", report.performances(), "Performance", usd));
         if (report.offers() != null) {
-            tables.add(breakdown("Ticket types", report.offers(), "Ticket type"));
+            tables.add(breakdown("Ticket types", report.offers(), "Ticket type", usd));
         }
         return tables;
     }
 
-    private static List<String> trendRow(TrendBucket b) {
-        return List.of(b.start().toString(), Long.toString(b.ticketsSold()), Long.toString(b.ticketsRefunded()),
+    private static List<String> trendRow(TrendBucket b, Rate usd) {
+        return join(List.of(b.start().toString(), Long.toString(b.ticketsSold()), Long.toString(b.ticketsRefunded()),
                 Long.toString(b.netTickets()), Long.toString(b.orders()), Long.toString(b.grossSales()),
-                Long.toString(b.refunds()), Long.toString(b.netSales()));
+                Long.toString(b.refunds()), Long.toString(b.netSales())),
+                usdCells(usd, b.grossSales(), b.refunds(), b.netSales()));
     }
 
-    private static Table breakdown(String title, Breakdown breakdown, String label) {
+    private static Table breakdown(String title, Breakdown breakdown, String label, Rate usd) {
         List<String> head = new ArrayList<>(List.of(label, "Detail", "Performance", "Starts at"));
         head.addAll(FIGURE_HEAD);
-        return new Table(title, head, breakdown.rows().stream().map(SalesReportExportService::row).toList());
+        head.addAll(usdHead(usd));
+        return new Table(title, head, breakdown.rows().stream().map(r -> row(r, usd)).toList());
     }
 
-    private static List<String> row(BreakdownRow r) {
-        return List.of(Objects.toString(r.label(), ""), Objects.toString(r.detail(), ""),
+    private static List<String> row(BreakdownRow r, Rate usd) {
+        return join(List.of(Objects.toString(r.label(), ""), Objects.toString(r.detail(), ""),
                 Objects.toString(r.performanceTitle(), ""), Objects.toString(r.startsAt(), ""),
                 Long.toString(r.ticketsSold()), Long.toString(r.ticketsRefunded()), Long.toString(r.netTickets()),
                 Long.toString(r.orders()), Long.toString(r.grossSales()), Long.toString(r.refunds()),
-                Long.toString(r.netSales()));
+                Long.toString(r.netSales())),
+                usdCells(usd, r.grossSales(), r.refunds(), r.netSales()));
     }
 
-    private static byte[] csv(Report report) {
+    private static byte[] csv(Report report, Rate usd) {
         StringBuilder out = new StringBuilder().append((char) 0xFEFF);
-        for (Table table : tables(report)) {
+        for (Table table : tables(report, usd)) {
             out.append(field(table.title())).append("\r\n");
             out.append(line(table.head()));
             table.rows().forEach(row -> out.append(line(row)));
@@ -122,7 +156,7 @@ public class SalesReportExportService implements SalesReportExporter {
         return "\"" + text.replace("\"", "\"\"") + "\"";
     }
 
-    private static byte[] pdf(Report report) {
+    private static byte[] pdf(Report report, Rate usd) {
         try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             Document document = new Document(PageSize.A4.rotate(), 28, 28, 28, 28);
             PdfWriter.getInstance(document, output);
@@ -132,7 +166,7 @@ public class SalesReportExportService implements SalesReportExporter {
             Font heading = new Font(unicode, 10, Font.BOLD);
             Font body = new Font(unicode, 8);
             document.add(new Paragraph("TicketBox sales report", title));
-            for (Table table : tables(report)) {
+            for (Table table : tables(report, usd)) {
                 Paragraph caption = new Paragraph(table.title(), heading);
                 caption.setSpacingBefore(10);
                 document.add(caption);
@@ -156,7 +190,7 @@ public class SalesReportExportService implements SalesReportExporter {
         return cell;
     }
 
-    private static String filename(Report report) {
+    private static String filename(Report report, Rate usd) {
         var s = report.summary();
         String scope = "ORGANIZATION".equals(s.scope().type()) ? "all-events"
                 : Objects.toString(s.scope().name(), s.scope().type().toLowerCase(Locale.ROOT));
@@ -165,6 +199,6 @@ public class SalesReportExportService implements SalesReportExporter {
         if (clean.isBlank()) {
             clean = "sales";
         }
-        return clean + "-sales-" + s.from() + "-to-" + s.to();
+        return clean + "-sales-" + s.from() + "-to-" + s.to() + (usd == null ? "" : "-usd");
     }
 }

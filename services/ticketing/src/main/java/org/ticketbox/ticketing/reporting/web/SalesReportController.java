@@ -11,6 +11,9 @@ import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.ticketbox.ticketing.application.error.AppException;
+import org.ticketbox.ticketing.application.error.ErrorCode;
+import org.ticketbox.ticketing.reporting.application.ExchangeRateService;
 import org.ticketbox.ticketing.reporting.application.RevenueReportExport;
 import org.ticketbox.ticketing.reporting.application.SalesReportService;
 import org.ticketbox.ticketing.reporting.application.dto.SalesReportResponses.Breakdown;
@@ -39,10 +42,12 @@ import java.util.UUID;
 public class SalesReportController {
     private final SalesReportService sales;
     private final SalesReportExporter exporter;
+    private final ExchangeRateService rates;
 
-    public SalesReportController(SalesReportService sales, SalesReportExporter exporter) {
+    public SalesReportController(SalesReportService sales, SalesReportExporter exporter, ExchangeRateService rates) {
         this.sales = sales;
         this.exporter = exporter;
+        this.rates = rates;
     }
 
     @GetMapping("/summary")
@@ -112,8 +117,13 @@ public class SalesReportController {
             @RequestParam(required = false) UUID eventId, @RequestParam(required = false) UUID performanceId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-            @RequestParam String format) {
-        RevenueReportExport file = exporter.export(sales.report(organization, zone, eventId, performanceId, from, to), format);
+            @RequestParam String format, @RequestParam(required = false) String currency) {
+        var usd = "USD".equalsIgnoreCase(currency) ? rates.current() : null;
+        if ("USD".equalsIgnoreCase(currency) && usd == null) {
+            throw new AppException(ErrorCode.INVALID_REQUEST, "error.exchange-rate.missing");
+        }
+        RevenueReportExport file = exporter.export(
+                sales.report(organization, zone, eventId, performanceId, from, to), format, usd);
         ContentDisposition disposition = ContentDisposition.attachment()
                 .filename(file.filename(), StandardCharsets.UTF_8).build();
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(file.contentType()))

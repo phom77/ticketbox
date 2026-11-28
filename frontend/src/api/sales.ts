@@ -143,13 +143,23 @@ export function filenameFromDisposition(header: unknown): string | undefined {
   return plain ? plain[1].trim() : undefined;
 }
 
+/** The platform's VND per USD display rate. */
+export type UsdRate = { vndPerUsd: number; effectiveFrom: string };
+
+/** The rate in force today, or undefined when the platform has not set one. */
+export async function getUsdRate(signal?: AbortSignal): Promise<UsdRate | undefined> {
+  const rate = await apiGet<UsdRate | null>('/api/organizer/exchange-rate/usd', signal);
+  return rate ?? undefined;
+}
+
 export async function exportSalesReport(
   input: SalesQuery,
   format: 'csv' | 'pdf',
   signal?: AbortSignal,
+  currency?: 'USD',
 ): Promise<{ blob: Blob; filename?: string }> {
   const response = await api.get<unknown, { data: Blob; headers: Record<string, unknown> }>(
-    `${base}/export?${query(input, { format })}`,
+    `${base}/export?${query(input, currency ? { format, currency } : { format })}`,
     { responseType: 'blob', includeHeaders: true, signal },
   );
   return {

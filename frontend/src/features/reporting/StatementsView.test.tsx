@@ -16,6 +16,19 @@ vi.mock('../../api/sales', () => ({
 }));
 const profiles = vi.hoisted(() => ({ getOrganizationProfile: vi.fn() }));
 vi.mock('../../api/organizationProfile', () => profiles);
+vi.mock('./useDisplayMoney', async () => {
+  const { money } = await import('./salesFormat');
+  return {
+    useDisplayMoney: () => ({
+      chosen: 'VND',
+      currency: 'VND',
+      rateMissing: false,
+      convert: (vnd: number) => vnd,
+      formatConverted: (amount: number) => money.format(amount),
+      format: (vnd: number) => money.format(vnd),
+    }),
+  };
+});
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('../../components/feedback/toast-context', () => ({ useToast: () => toast }));
 vi.mock('../organizations/OrganizationProvider', () => ({

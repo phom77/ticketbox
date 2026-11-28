@@ -355,7 +355,7 @@ select {
 }
 h1,
 h2 {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-dong), 'Manrope', sans-serif;
   letter-spacing: -0.055em;
   text-wrap: balance;
 }
@@ -375,7 +375,8 @@ h2 em {
   border: 1px solid transparent;
   border-radius: 3px;
   font:
-    700 13px/1 'Manrope',
+    700 13px/1 var(--font-dong),
+    'Manrope',
     sans-serif;
   transition:
     transform 0.2s ease,
@@ -5414,10 +5415,32 @@ button.back-link {
   }
 }
 
+/* Some UI fonts (Arial, Liberation Sans) draw the dong sign as a tiny raised glyph. Use a local font that has a proper one. */
+@font-face {
+  font-family: 'TicketBox Dong';
+  font-weight: 400 500;
+  src:
+    local('Noto Sans'), local('Noto Sans Regular'), local('NotoSans-Regular'), local('Segoe UI'),
+    local('Roboto'), local('Roboto Regular'), local('Roboto-Regular'), local('DejaVu Sans'),
+    local('DejaVuSans'), local('Helvetica Neue'), local('SF Pro Text'), local('Inter');
+  unicode-range: U+20AB;
+}
+
+@font-face {
+  font-family: 'TicketBox Dong';
+  font-weight: 600 900;
+  src:
+    local('Noto Sans Bold'), local('NotoSans-Bold'), local('Segoe UI Bold'), local('SegoeUI-Bold'),
+    local('Roboto Bold'), local('Roboto-Bold'), local('DejaVu Sans Bold'), local('DejaVuSans-Bold'),
+    local('Helvetica Neue Bold'), local('SF Pro Text Bold'), local('Inter Bold');
+  unicode-range: U+20AB;
+}
+
 /* Marketplace refresh — utility-first ticket discovery inspired by leading ticket platforms. */
 :root {
   color-scheme: light;
   font-family:
+    'TicketBox Dong',
     Inter,
     ui-sans-serif,
     -apple-system,
@@ -5435,6 +5458,11 @@ button.back-link {
   --coral-light: #1457d9;
   --violet: #003b95;
   --cream: #182133;
+  /* Base stack with the dong face first; other stacks put --font-dong in front so the sign never falls back to a tiny glyph. */
+  --font-dong: 'TicketBox Dong';
+  --font-money:
+    var(--font-dong), Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    sans-serif;
 }
 
 html,
