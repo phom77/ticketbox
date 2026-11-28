@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 import org.ticketbox.catalog.application.port.Upload;
 import org.ticketbox.catalog.concert.application.port.PosterImageStore;
 import org.ticketbox.catalog.concert.application.port.PosterStorage;
-import org.ticketbox.catalog.config.CloudinaryProperties;
+import org.ticketbox.catalog.config.PosterProperties;
 
 /** Stores poster bytes in Catalog's own database and serves them from an immutable public URL. */
 @Slf4j
@@ -18,7 +18,7 @@ class DatabasePosterStorage {
     private final PosterImageStore images;
     private final long maxBytes;
 
-    DatabasePosterStorage(PosterImageStore images, CloudinaryProperties properties) {
+    DatabasePosterStorage(PosterImageStore images, PosterProperties properties) {
         this.images = images;
         this.maxBytes = properties.maxFileSize().toBytes();
     }

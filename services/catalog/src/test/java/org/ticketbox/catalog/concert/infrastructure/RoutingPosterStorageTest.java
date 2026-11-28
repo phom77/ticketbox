@@ -19,7 +19,7 @@ import org.springframework.util.unit.DataSize;
 import org.ticketbox.catalog.application.error.AppException;
 import org.ticketbox.catalog.concert.application.port.PosterImageStore;
 import org.ticketbox.catalog.concert.application.port.PosterStorage.StoredPoster;
-import org.ticketbox.catalog.config.CloudinaryProperties;
+import org.ticketbox.catalog.config.PosterProperties;
 import org.ticketbox.catalog.support.TestUpload;
 
 class RoutingPosterStorageTest {
@@ -42,7 +42,7 @@ class RoutingPosterStorageTest {
                 rows.remove(id);
             }
         };
-        var properties = new CloudinaryProperties("", "", "", "folder", DataSize.ofMegabytes(5));
+        var properties = new PosterProperties(DataSize.ofMegabytes(5));
         storage = new RoutingPosterStorage(cloudinary, new DatabasePosterStorage(images, properties));
     }
 
