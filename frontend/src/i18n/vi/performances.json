@@ -256,12 +256,12 @@
   "mapZoomIn": "Phóng to",
   "mapZoomOut": "Thu nhỏ",
   "mapZoomFit": "Vừa khung",
-  "mapCanvasSelectHelp": "Bấm để chọn hoặc kéo để di chuyển. Dùng phím mũi tên để dịch chuyển mục đang chọn.",
+  "mapCanvasSelectHelp": "Kéo để di chuyển. Nhấn Shift hoặc kéo khung để chọn nhiều. Phím mũi tên dịch chuyển nhẹ.",
   "mapCanvasPanHelp": "Kéo sơ đồ để xem vùng khác.",
   "mapCanvasRectangleHelp": "Kéo từ một góc sang góc đối diện.",
   "mapCanvasPolygonHelp": "Bấm lần lượt quanh đường viền, sau đó chọn Hoàn tất đường viền.",
   "mapCanvasRowHelp": "Kéo từ ghế đầu đến ghế cuối hàng.",
-  "mapCanvasKeyboardDraw": "Trên sơ đồ, dùng phím mũi tên để di chuyển và phím cách để đặt điểm.",
+  "mapCanvasKeyboardDraw": "Trên sơ đồ, dùng phím mũi tên để di chuyển và phím Enter để đặt điểm.",
   "mapCanvasFinishOutline": "Hoàn tất đường viền",
   "mapCanvasCancelDrawing": "Hủy thao tác vẽ",
   "mapCanvasInvalidOutline": "Đường viền phải tạo thành một vùng kín và không tự cắt.",
@@ -400,5 +400,12 @@
   "classifyPromptHelp": "Sự kiện này chưa có thể loại và dòng chính nên người mua chưa tìm thấy theo dòng. Hãy chọn trong thông tin sự kiện.",
   "classificationMissingIssue": "Hãy chọn thể loại và dòng chính trong thông tin sự kiện.",
   "categoryOptional": "Thể loại (không bắt buộc)",
-  "categoryNone": "Chưa chọn thể loại"
+  "categoryNone": "Chưa chọn thể loại",
+  "mapCanvasArcHelp": "Kéo từ tâm của đường cong ra ngoài, rồi chỉnh bằng các tay nắm.",
+  "mapCanvasHandle_arc-start": "Kéo để đổi góc bắt đầu",
+  "mapCanvasHandle_arc-end": "Kéo để đổi góc kết thúc",
+  "mapCanvasHandle_arc-inner": "Kéo để đổi bán kính trong",
+  "mapCanvasHandle_arc-outer": "Kéo để đổi bán kính ngoài",
+  "mapCanvasBend": "Kéo để uốn cong cạnh này",
+  "mapCanvasVertex": "Kéo để di chuyển góc này"
 }

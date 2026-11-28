@@ -12,6 +12,15 @@ import { useTranslation } from 'react-i18next';
 import type { DraftLayout } from '../../api/performanceManagement';
 import type { Point, Seat } from '../../api/performances';
 import {
+  applyOutlineHandle,
+  arcFromDrag,
+  arcHandlePoint,
+  arcHandles,
+  arcSectionPolygon,
+  inferArcSpec,
+  smoothPolygon,
+} from '../../features/performance/layoutCurves';
+import {
   clampMapMove,
   isSimpleMapPolygon,
   mapResizeScale,
@@ -21,44 +30,75 @@ import {
   resizeMapSelection,
   type MapCanvasSelection,
 } from '../../features/performance/layoutGeometry';
-import { mapBounds, mapSeatRadius } from '../../features/performance/layoutTools';
+import {
+  clampRefsMove,
+  moveRefs,
+  refPoints,
+  refsBounds,
+  refsInBox,
+  sameRef,
+  selectionRef,
+  toggleRef,
+  type ObjectRef,
+} from '../../features/performance/layoutObjects';
+import { mapBounds, mapSeatRadius, seatsAlongRow } from '../../features/performance/layoutTools';
 import './PerformanceMapCanvas.css';
 
-export type { MapCanvasSelection };
-export type MapCanvasTool = 'select' | 'pan' | 'rectangle' | 'polygon' | 'row';
+export type { MapCanvasSelection, ObjectRef };
+export type MapCanvasTool = 'select' | 'pan' | 'rectangle' | 'polygon' | 'row' | 'arc';
 
 type Item = NonNullable<MapCanvasSelection>;
 type Camera = Point & { zoom: number };
+type Mode = 'pan' | 'move' | 'moveGroup' | 'resize' | 'handle' | 'box' | 'draw' | 'toggle';
 type Gesture = {
   pointerId: number;
+  mode: Mode;
   matrix: DOMMatrix;
   origin: Point;
   screenStart: Point;
   camera: Camera;
   selection: MapCanvasSelection;
-  resize: Point | null;
-  panning: boolean;
+  handle: string | null;
+  anchor: Point | null;
+  extend: boolean;
 };
+type Handle = { id: string; x: number; y: number; kind: 'resize' | 'vertex' | 'edge' | 'arc' };
 
 type Props = {
   layout: DraftLayout;
   image: string | null;
   tool: MapCanvasTool;
   selection: MapCanvasSelection;
+  /** Every selected section or shape; defaults to the selected object. */
+  group?: ObjectRef[];
   readOnly: boolean;
   disabled?: boolean;
   resetKey?: string | number;
+  snap?: boolean;
+  /** Smooths a freeform outline into a curve when it is finished. */
+  smooth?: boolean;
+  /** Bend of the row being drawn, as a percentage of its length. */
+  rowCurve?: number;
+  rowSeats?: number;
+  /** Fills the height of its container instead of a fixed height. */
+  fill?: boolean;
   onSelect: (selection: MapCanvasSelection) => void;
+  onGroupChange?: (refs: ObjectRef[]) => void;
   onDraw: (points: Point[]) => void;
   onMove: (selection: Item, delta: Point) => void;
+  onMoveGroup?: (refs: ObjectRef[], delta: Point) => void;
   onResize?: (selection: Item, corner: Point) => void;
+  onReshape?: (target: ObjectRef, handle: string, point: Point) => void;
   /** Zooms to a zone when its id changes or the nonce increases (zone list). */
   focusRequest?: { id: string; nonce: number };
+  /** Returns to the whole map when the number increases. */
+  fitRequest?: number;
 };
 
 const fit: Camera = { x: 0, y: 0, zoom: 1 };
 const maxZoom = 12;
 const maxVisibleSeats = 2_000;
+const maxHandlePoints = 16;
 const zero: Point = { x: 0, y: 0 };
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const pointsAttribute = (points: Point[]) => points.map(({ x, y }) => `${x},${y}`).join(' ');
@@ -71,6 +111,7 @@ const instructions: Record<MapCanvasTool, string> = {
   rectangle: 'performances:mapCanvasRectangleHelp',
   polygon: 'performances:mapCanvasPolygonHelp',
   row: 'performances:mapCanvasRowHelp',
+  arc: 'performances:mapCanvasArcHelp',
 };
 
 const directions: Record<string, Point> = {
@@ -113,11 +154,10 @@ function selectionAt(target: EventTarget) {
   return null;
 }
 
-function selectedOutline(layout: DraftLayout, selection: MapCanvasSelection) {
-  if (selection?.kind === 'section')
-    return layout.sections.find(({ id }) => id === selection.id)?.points ?? [];
-  if (selection?.kind === 'shape') return layout.shapes[selection.index]?.points ?? [];
-  return [];
+function isRectangle(points: Point[]) {
+  if (points.length !== 4) return false;
+  const { minX, minY, maxX, maxY } = polygonBounds(points);
+  return points.every(({ x, y }) => (x === minX || x === maxX) && (y === minY || y === maxY));
 }
 
 export function PerformanceMapCanvas({
@@ -125,14 +165,24 @@ export function PerformanceMapCanvas({
   image,
   tool,
   selection,
+  group,
   readOnly,
   disabled = false,
   resetKey,
+  snap = false,
+  smooth = false,
+  rowCurve = 0,
+  rowSeats = 12,
+  fill = false,
   onSelect,
+  onGroupChange,
   onDraw,
   onMove,
+  onMoveGroup,
   onResize,
+  onReshape,
   focusRequest,
+  fitRequest,
 }: Props) {
   const { t, i18n } = useTranslation('performances');
   const percent = useMemo(
@@ -141,8 +191,17 @@ export function PerformanceMapCanvas({
   );
   const svg = useRef<SVGSVGElement>(null);
   const gesture = useRef<Gesture | null>(null);
+  const pointers = useRef(new Map<number, Point>());
+  const pinch = useRef<{
+    distance: number;
+    camera: Camera;
+    anchor: Point;
+    matrix: DOMMatrix;
+  } | null>(null);
+  const spaceHeld = useRef(false);
   const [cameraState, setCamera] = useState(fit);
   const [panning, setPanning] = useState(false);
+  const [spaceDown, setSpaceDown] = useState(false);
   const [preview, setPreview] = useState<{ gesture: Gesture; end: Point } | null>(null);
   const [draft, setDraft] = useState<{
     token: string;
@@ -161,42 +220,27 @@ export function PerformanceMapCanvas({
     width: layout.width / camera.zoom,
     height: layout.height / camera.zoom,
   };
-  const placing = currentTool === 'rectangle' || currentTool === 'polygon' || currentTool === 'row';
+  const placing =
+    currentTool === 'rectangle' ||
+    currentTool === 'polygon' ||
+    currentTool === 'row' ||
+    currentTool === 'arc';
+  const twoPoint = currentTool === 'row' || currentTool === 'arc';
   const gesturePreview = preview && !disabled ? preview : null;
-  const activeSelection = gesturePreview?.gesture.selection;
-  const canResize = Boolean(onResize) && !disabled && !readOnly && currentTool === 'select';
-  const outline = canResize ? selectedOutline(layout, selection) : [];
-  const resizeBounds = outline.length ? polygonBounds(outline) : null;
+  const groupRefs = useMemo(() => {
+    if (group) return group;
+    const single = selectionRef(selection);
+    return single ? [single] : [];
+  }, [group, selection]);
+  const multiple = groupRefs.length > 1;
+  const single = !multiple ? (groupRefs[0] ?? null) : null;
+  const editable = !disabled && !readOnly && currentTool === 'select';
+  const gridSize = Math.max(1, Math.min(layout.width, layout.height) / 24);
+  const snapStep = gridSize / 2;
   const step = Math.min(viewport.width, viewport.height) / 100;
-
-  function mapPoint(clientX: number, clientY: number, matrix: DOMMatrix) {
-    const { x, y } = new DOMPoint(clientX, clientY).matrixTransform(matrix);
-    return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
-  }
-
-  function mapEdge(point: Point) {
-    return { x: clamp(point.x, 0, layout.width), y: clamp(point.y, 0, layout.height) };
-  }
-
-  function zoom(factor: number) {
-    setCamera((previous) => zoomCamera(layout, previous, factor));
-  }
-
-  useEffect(() => {
-    const target = svg.current;
-    if (!target || disabled) return;
-    function magnify(event: WheelEvent) {
-      if ((!event.ctrlKey && !event.metaKey) || event.deltaY === 0) return;
-      const transform = target?.getScreenCTM()?.inverse();
-      if (!transform) return;
-      event.preventDefault();
-      const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(transform);
-      const factor = event.deltaY < 0 ? 1.15 : 1 / 1.15;
-      setCamera((previous) => zoomCamera(layout, previous, factor, { x, y }));
-    }
-    target.addEventListener('wheel', magnify, { passive: false });
-    return () => target.removeEventListener('wheel', magnify);
-  }, [disabled, layout]);
+  const ringSize = viewport.width / 120;
+  const labelSize = Math.min(layout.width, layout.height) / 28;
+  const draftDot = viewport.width / 190;
 
   const layoutDetails = useMemo(() => {
     let seatCount = 0;
@@ -208,6 +252,72 @@ export function PerformanceMapCanvas({
     }
     return { radii, seatCount };
   }, [layout.height, layout.sections, layout.width]);
+
+  const handles = useMemo<Handle[]>(() => {
+    if (!editable || !single) return [];
+    const points = refPoints(layout, single);
+    if (!points.length) return [];
+    const bounds = polygonBounds(points);
+    const result: Handle[] = [];
+    const arc = single.kind === 'section' ? inferArcSpec(points) : null;
+    if (arc) {
+      for (const handle of arcHandles)
+        result.push({ id: handle, kind: 'arc', ...arcHandlePoint(arc, handle) });
+      return result;
+    }
+    if (points.length <= maxHandlePoints) {
+      if (!isRectangle(points))
+        points.forEach(({ x, y }, index) =>
+          result.push({ id: `vertex:${index}`, kind: 'vertex', x, y }),
+        );
+      points.forEach((a, index) => {
+        const b = points[(index + 1) % points.length];
+        result.push({ id: `edge:${index}`, kind: 'edge', x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+      });
+    }
+    if (onResize) result.push({ id: 'resize', kind: 'resize', x: bounds.maxX, y: bounds.maxY });
+    return result;
+  }, [editable, layout, onResize, single]);
+
+  function mapPoint(clientX: number, clientY: number, matrix: DOMMatrix) {
+    const { x, y } = new DOMPoint(clientX, clientY).matrixTransform(matrix);
+    return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
+  }
+
+  function mapEdge(point: Point) {
+    return { x: clamp(point.x, 0, layout.width), y: clamp(point.y, 0, layout.height) };
+  }
+
+  function snapped(point: Point, alt = false) {
+    if (!snap || alt) return point;
+    return {
+      x: Math.round(point.x / snapStep) * snapStep,
+      y: Math.round(point.y / snapStep) * snapStep,
+    };
+  }
+
+  function zoom(factor: number) {
+    setCamera((previous) => zoomCamera(layout, previous, factor));
+  }
+
+  const wheelZoom = !readOnly && !disabled;
+  useEffect(() => {
+    const target = svg.current;
+    if (!target || disabled) return;
+    function magnify(event: WheelEvent) {
+      const focused = wheelZoom && (fill || document.activeElement === target);
+      if ((!event.ctrlKey && !event.metaKey && !focused) || event.deltaY === 0) return;
+      const transform = target?.getScreenCTM()?.inverse();
+      if (!transform) return;
+      event.preventDefault();
+      const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(transform);
+      const delta = event.deltaMode === 1 ? event.deltaY * 20 : event.deltaY;
+      const factor = clamp(Math.exp(-delta * (event.ctrlKey ? 0.01 : 0.0018)), 0.6, 1.7);
+      setCamera((previous) => zoomCamera(layout, previous, factor, { x, y }));
+    }
+    target.addEventListener('wheel', magnify, { passive: false });
+    return () => target.removeEventListener('wheel', magnify);
+  }, [disabled, fill, layout, wheelZoom]);
 
   const visibleSeats = useMemo(() => {
     const seats = new Map<string, Array<{ seat: Seat; rowLabel: string }>>();
@@ -278,12 +388,21 @@ export function PerformanceMapCanvas({
   ]);
 
   function finish(points: Point[]) {
-    if (currentTool !== 'row' && !isSimpleMapPolygon(points)) {
+    let result = points;
+    if (currentTool === 'polygon' && smooth) {
+      try {
+        result = smoothPolygon(points, { bounds: { width: layout.width, height: layout.height } });
+      } catch {
+        setDraft({ ...current, message: t('performances:mapCanvasInvalidOutline') });
+        return;
+      }
+    }
+    if (!twoPoint && !isSimpleMapPolygon(result)) {
       setDraft({ ...current, message: t('performances:mapCanvasInvalidOutline') });
       return;
     }
     setDraft({ token, points: [] });
-    onDraw(points);
+    onDraw(result);
   }
 
   function place(point: Point) {
@@ -292,7 +411,7 @@ export function PerformanceMapCanvas({
     if (newest && distance(point, newest) < step / 4) return;
     if (currentTool === 'polygon') {
       if (points.length >= 3 && distance(point, points[0]) < step * 1.1) finish(points);
-      else if (points.length < 128) setDraft({ token, points: [...points, point] });
+      else if (points.length < (smooth ? 60 : 128)) setDraft({ token, points: [...points, point] });
     } else if (points.length) {
       finish(currentTool === 'rectangle' ? rectanglePoints(points[0], point) : [points[0], point]);
     } else {
@@ -300,85 +419,206 @@ export function PerformanceMapCanvas({
     }
   }
 
+  /** The pointer position a gesture works with, after snapping. */
+  function resolve(active: Gesture, raw: Point, alt: boolean) {
+    const delta = { x: raw.x - active.origin.x, y: raw.y - active.origin.y };
+    if (
+      active.mode === 'moveGroup' ||
+      (active.mode === 'move' && active.selection?.kind !== 'seat')
+    ) {
+      const bounds = refsBounds(
+        layout,
+        active.mode === 'moveGroup'
+          ? groupRefs
+          : [selectionRef(active.selection)].filter((ref): ref is ObjectRef => Boolean(ref)),
+      );
+      if (bounds && snap && !alt) {
+        const target = snapped({ x: bounds.minX + delta.x, y: bounds.minY + delta.y });
+        return {
+          x: active.origin.x + target.x - bounds.minX,
+          y: active.origin.y + target.y - bounds.minY,
+        };
+      }
+      return raw;
+    }
+    if ((active.mode === 'handle' || active.mode === 'resize') && active.anchor) {
+      const target = snapped(offset(active.anchor, delta), alt);
+      return {
+        x: active.origin.x + target.x - active.anchor.x,
+        y: active.origin.y + target.y - active.anchor.y,
+      };
+    }
+    if (active.mode === 'draw' || active.mode === 'box') return mapEdge(snapped(raw, alt));
+    return raw;
+  }
+
+  function startPinch() {
+    const [first, second] = [...pointers.current.values()];
+    const transform = svg.current?.getScreenCTM()?.inverse();
+    if (!first || !second || !transform) return;
+    clearPointer();
+    const middle = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+    pinch.current = {
+      distance: Math.max(distance(first, second), 1),
+      camera,
+      anchor: mapPoint(middle.x, middle.y, transform),
+      matrix: transform,
+    };
+    setPanning(true);
+  }
+
   function startPointer(event: PointerEvent<SVGSVGElement>) {
-    if (disabled || gesture.current || (event.button !== 0 && event.button !== 1)) return;
+    if (disabled) return;
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.current.size === 2) {
+      event.currentTarget.setPointerCapture(event.pointerId);
+      startPinch();
+      return;
+    }
+    if (gesture.current || (event.button !== 0 && event.button !== 1)) return;
     const transform = event.currentTarget.getScreenCTM()?.inverse();
     if (!transform) return;
     const point = mapPoint(event.clientX, event.clientY, transform);
-    const explicitPan = currentTool === 'pan' || event.button === 1;
-    const resize =
-      !explicitPan &&
-      resizeBounds &&
-      event.target instanceof Element &&
-      event.target.closest('[data-map-resize]')
-        ? { x: resizeBounds.maxX, y: resizeBounds.maxY }
+    const explicitPan = currentTool === 'pan' || event.button === 1 || spaceHeld.current;
+    const handleElement =
+      !explicitPan && editable && event.target instanceof Element
+        ? event.target.closest('[data-map-handle]')
         : null;
-    const target = resize
+    const handleId = handleElement?.getAttribute('data-map-handle') ?? null;
+    const handle = handleId ? handles.find((entry) => entry.id === handleId) : undefined;
+    const hit = handle
       ? selection
       : !explicitPan && currentTool === 'select'
         ? selectionAt(event.target)
         : null;
-    const panning =
-      explicitPan || (currentTool === 'select' && camera.zoom > 1 && (readOnly || !target));
+    const hitRef = selectionRef(hit);
+    let mode: Mode | null = null;
+    if (explicitPan) mode = 'pan';
+    else if (handle) mode = handle.kind === 'resize' ? 'resize' : 'handle';
+    else if (currentTool === 'select') {
+      if (hitRef && event.shiftKey && !readOnly && onGroupChange) mode = 'toggle';
+      else if (hitRef && multiple && groupRefs.some((ref) => sameRef(ref, hitRef)) && !readOnly)
+        mode = 'moveGroup';
+      else if (hit) mode = 'move';
+      else if (readOnly) mode = camera.zoom > 1 ? 'pan' : null;
+      else mode = 'box';
+    } else if (placing) mode = 'draw';
+    if (!mode) return;
     if (
-      !panning &&
-      !resize &&
+      mode !== 'pan' &&
+      mode !== 'resize' &&
+      mode !== 'handle' &&
       (point.x < 0 || point.x > layout.width || point.y < 0 || point.y > layout.height)
     )
       return;
-    if (!explicitPan && currentTool === 'select') onSelect(target);
+    if (mode === 'toggle' && hitRef) onGroupChange?.(toggleRef(groupRefs, hitRef));
+    else if (mode === 'move') onSelect(hit);
+    else if (mode === 'box' && !event.shiftKey) onSelect(null);
+    if (mode === 'toggle') {
+      event.currentTarget.focus({ preventScroll: true });
+      return;
+    }
     gesture.current = {
       pointerId: event.pointerId,
+      mode,
       matrix: transform,
       origin: point,
       screenStart: { x: event.clientX, y: event.clientY },
       camera,
-      selection: target,
-      resize,
-      panning,
+      selection:
+        mode === 'box' || mode === 'draw' || mode === 'pan'
+          ? null
+          : mode === 'moveGroup'
+            ? hit
+            : hit,
+      handle: handle?.id ?? null,
+      anchor: handle ? { x: handle.x, y: handle.y } : null,
+      extend: event.shiftKey,
     };
-    if (panning) setPanning(true);
+    if (mode === 'pan') setPanning(true);
     event.currentTarget.focus({ preventScroll: true });
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
   function trackPointer(event: PointerEvent<SVGSVGElement>) {
+    if (pointers.current.has(event.pointerId))
+      pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const zooming = pinch.current;
+    if (zooming && pointers.current.size >= 2) {
+      const [first, second] = [...pointers.current.values()];
+      const factor = distance(first, second) / zooming.distance;
+      const middle = mapPoint((first.x + second.x) / 2, (first.y + second.y) / 2, zooming.matrix);
+      const zoomed = zoomCamera(layout, zooming.camera, factor, zooming.anchor);
+      setCamera(
+        restrictCamera(layout, {
+          ...zoomed,
+          x: zoomed.x + (zooming.anchor.x - middle.x) / (zoomed.zoom / zooming.camera.zoom),
+          y: zoomed.y + (zooming.anchor.y - middle.y) / (zoomed.zoom / zooming.camera.zoom),
+        }),
+      );
+      return;
+    }
     const active = gesture.current;
     if (!active || event.pointerId !== active.pointerId || disabled) return;
-    const end = mapPoint(event.clientX, event.clientY, active.matrix);
-    if (active.panning) {
+    const raw = mapPoint(event.clientX, event.clientY, active.matrix);
+    if (active.mode === 'pan') {
       setCamera(
         restrictCamera(layout, {
           ...active.camera,
-          x: active.camera.x + active.origin.x - end.x,
-          y: active.camera.y + active.origin.y - end.y,
+          x: active.camera.x + active.origin.x - raw.x,
+          y: active.camera.y + active.origin.y - raw.y,
         }),
       );
-    } else if (
-      currentTool === 'rectangle' ||
-      currentTool === 'row' ||
-      (!readOnly && active.selection)
-    ) {
-      setPreview({ gesture: active, end });
+    } else if (!readOnly || active.mode === 'draw') {
+      setPreview({ gesture: active, end: resolve(active, raw, event.altKey) });
     }
   }
 
   function completePointer(event: PointerEvent<SVGSVGElement>) {
+    pointers.current.delete(event.pointerId);
+    if (pinch.current) {
+      if (pointers.current.size < 2) {
+        pinch.current = null;
+        setPanning(false);
+      }
+      return;
+    }
     const active = gesture.current;
     if (!active || event.pointerId !== active.pointerId) return;
     clearPointer();
-    if (disabled || active.panning) return;
-    const end = mapPoint(event.clientX, event.clientY, active.matrix);
+    if (disabled || active.mode === 'pan') return;
+    const raw = mapPoint(event.clientX, event.clientY, active.matrix);
+    const end = resolve(active, raw, event.altKey);
     const dragged = distance(active.screenStart, { x: event.clientX, y: event.clientY }) >= 4;
     const delta = { x: end.x - active.origin.x, y: end.y - active.origin.y };
-    if (currentTool === 'select' && active.selection && dragged && !readOnly) {
-      if (active.resize && onResize) commitResize(active.selection, offset(active.resize, delta));
-      else commitMove(active.selection, delta);
+    const target = active.selection;
+    if (active.mode === 'move' && target && dragged && !readOnly) commitMove(target, delta);
+    else if (active.mode === 'moveGroup') {
+      if (dragged) commitGroupMove(delta);
+      else onSelect(target);
+    } else if (active.mode === 'resize' && target && dragged && onResize && active.anchor)
+      commitResize(target, offset(active.anchor, delta));
+    else if (active.mode === 'handle' && dragged && active.handle && active.anchor) {
+      const ref = selectionRef(target);
+      if (ref) commitHandle(ref, active.handle, offset(active.anchor, delta));
+    } else if (active.mode === 'box' && dragged) {
+      const lower = { x: Math.min(active.origin.x, end.x), y: Math.min(active.origin.y, end.y) };
+      const upper = { x: Math.max(active.origin.x, end.x), y: Math.max(active.origin.y, end.y) };
+      const found = refsInBox(layout, {
+        minX: lower.x,
+        minY: lower.y,
+        maxX: upper.x,
+        maxY: upper.y,
+      });
+      const refs = active.extend
+        ? [...groupRefs, ...found.filter((ref) => !groupRefs.some((entry) => sameRef(entry, ref)))]
+        : found;
+      onGroupChange?.(refs);
     }
-    if (!placing) return;
+    if (active.mode !== 'draw') return;
     const point = mapEdge(end);
     if (dragged && currentTool === 'rectangle') finish(rectanglePoints(active.origin, point));
-    else if (dragged && currentTool === 'row' && distance(active.origin, point) >= step / 4)
+    else if (dragged && twoPoint && distance(active.origin, point) >= step / 4)
       finish([active.origin, point]);
     else place(point);
   }
@@ -389,11 +629,26 @@ export function PerformanceMapCanvas({
     setPreview(null);
   }
 
+  function dropPointer(event: PointerEvent<SVGSVGElement>) {
+    pointers.current.delete(event.pointerId);
+    if (pointers.current.size < 2) pinch.current = null;
+    clearPointer();
+  }
+
   function commitMove(target: Item, delta: Point) {
     if (moveMapSelection(layout, target, delta) !== layout) {
       setDraft({ ...current, message: undefined });
       onMove(target, delta);
     } else if (target.kind === 'seat' || target.kind === 'section') {
+      setDraft({ ...current, message: t('performances:mapCanvasMoveBlocked') });
+    }
+  }
+
+  function commitGroupMove(delta: Point) {
+    if (moveRefs(layout, groupRefs, delta) !== layout) {
+      setDraft({ ...current, message: undefined });
+      onMoveGroup?.(groupRefs, delta);
+    } else {
       setDraft({ ...current, message: t('performances:mapCanvasMoveBlocked') });
     }
   }
@@ -407,10 +662,31 @@ export function PerformanceMapCanvas({
     }
   }
 
+  function commitHandle(target: ObjectRef, handle: string, point: Point) {
+    if (applyOutlineHandle(layout, target, handle, point) !== layout) {
+      setDraft({ ...current, message: undefined });
+      onReshape?.(target, handle, point);
+    } else {
+      setDraft({ ...current, message: t('performances:mapCanvasMoveBlocked') });
+    }
+  }
+
   function handleKey(event: KeyboardEvent<SVGSVGElement>) {
     if (disabled || event.ctrlKey || event.metaKey || event.altKey) return;
     const key = event.key;
+    const keyboardDrawing = placing && Boolean(current.cursor);
+    if (key === ' ' && !keyboardDrawing && !event.repeat) {
+      event.preventDefault();
+      spaceHeld.current = true;
+      setSpaceDown(true);
+      return;
+    }
+    if (key === ' ' && !keyboardDrawing) {
+      event.preventDefault();
+      return;
+    }
     if (key === 'Escape') {
+      if (current.points.length || gesture.current) event.stopPropagation();
       clearPointer();
       setDraft({ token, points: [] });
       return;
@@ -425,23 +701,30 @@ export function PerformanceMapCanvas({
       zoom(1 / 1.5);
       return;
     }
+    if (key === '0') {
+      event.preventDefault();
+      setCamera(fit);
+      return;
+    }
     const direction = directions[key];
     const center = { x: viewport.x + viewport.width / 2, y: viewport.y + viewport.height / 2 };
     const cursor = current.cursor ?? center;
+    const focusedHandle =
+      event.target instanceof Element ? event.target.closest('[data-map-handle]') : null;
     if (direction) {
       event.preventDefault();
       const stride = step * (event.shiftKey ? 5 : 1);
       const delta = { x: direction.x * stride, y: direction.y * stride };
+      const handle = focusedHandle
+        ? handles.find((entry) => entry.id === focusedHandle.getAttribute('data-map-handle'))
+        : undefined;
       if (placing) setDraft({ ...current, cursor: mapEdge(offset(cursor, delta)) });
-      else if (
-        canResize &&
-        resizeBounds &&
-        selection &&
-        event.target instanceof Element &&
-        event.target.hasAttribute('data-map-resize')
-      ) {
-        commitResize(selection, offset({ x: resizeBounds.maxX, y: resizeBounds.maxY }, delta));
-      } else if (currentTool === 'select' && selection && !readOnly) commitMove(selection, delta);
+      else if (handle && selection) {
+        const point = offset(handle, delta);
+        if (handle.kind === 'resize') commitResize(selection, point);
+        else if (single) commitHandle(single, handle.id, point);
+      } else if (editable && multiple) commitGroupMove(delta);
+      else if (currentTool === 'select' && selection && !readOnly) commitMove(selection, delta);
       else
         setCamera(
           restrictCamera(layout, {
@@ -463,30 +746,110 @@ export function PerformanceMapCanvas({
     }
   }
 
-  const previewDelta = gesturePreview
-    ? {
-        x: gesturePreview.end.x - gesturePreview.gesture.origin.x,
-        y: gesturePreview.end.y - gesturePreview.gesture.origin.y,
-      }
-    : zero;
-  const moved = activeSelection ? clampMapMove(layout, activeSelection, previewDelta) : zero;
+  function handleKeyUp(event: KeyboardEvent<SVGSVGElement>) {
+    if (event.key === ' ') {
+      spaceHeld.current = false;
+      setSpaceDown(false);
+    }
+  }
+
+  const previewDelta = useMemo(
+    () =>
+      gesturePreview
+        ? {
+            x: gesturePreview.end.x - gesturePreview.gesture.origin.x,
+            y: gesturePreview.end.y - gesturePreview.gesture.origin.y,
+          }
+        : zero,
+    [gesturePreview],
+  );
+  const dragging = gesturePreview?.gesture;
+  const activeSelection =
+    dragging?.mode === 'move' || dragging?.mode === 'resize' ? dragging.selection : null;
+  const groupDragging = dragging?.mode === 'moveGroup';
+  const moved = activeSelection
+    ? clampMapMove(layout, activeSelection, previewDelta)
+    : groupDragging
+      ? clampRefsMove(layout, groupRefs, previewDelta)
+      : zero;
   const scale =
-    activeSelection && gesturePreview?.gesture.resize
-      ? mapResizeScale(layout, activeSelection, offset(gesturePreview.gesture.resize, previewDelta))
+    activeSelection && dragging?.mode === 'resize' && dragging.anchor
+      ? mapResizeScale(layout, activeSelection, offset(dragging.anchor, previewDelta))
       : null;
   const dragTransform = scale
     ? `translate(${scale.minX} ${scale.minY}) scale(${scale.scaleX} ${scale.scaleY}) translate(${-scale.minX} ${-scale.minY})`
     : `translate(${moved.x} ${moved.y})`;
-  const draftEnd = gesturePreview && placing ? mapEdge(gesturePreview.end) : null;
-  const draftPoints =
-    draftEnd && gesturePreview && currentTool === 'rectangle'
-      ? rectanglePoints(gesturePreview.gesture.origin, draftEnd)
-      : draftEnd && gesturePreview && currentTool === 'row'
-        ? [gesturePreview.gesture.origin, draftEnd]
-        : current.points;
-  const labelSize = Math.min(layout.width, layout.height) / 28;
-  const ringSize = viewport.width / 120;
+  const isDragged = (ref: ObjectRef) =>
+    groupDragging
+      ? groupRefs.some((entry) => sameRef(entry, ref))
+      : activeSelection !== null && sameRef(selectionRef(activeSelection), ref);
+  const draftEnd = gesturePreview && dragging?.mode === 'draw' ? mapEdge(gesturePreview.end) : null;
+  const draftPoints = useMemo(
+    () =>
+      draftEnd && gesturePreview && currentTool === 'rectangle'
+        ? rectanglePoints(gesturePreview.gesture.origin, draftEnd)
+        : draftEnd && gesturePreview && twoPoint
+          ? [gesturePreview.gesture.origin, draftEnd]
+          : current.points,
+    [current.points, currentTool, draftEnd, gesturePreview, twoPoint],
+  );
+  const box =
+    gesturePreview && dragging?.mode === 'box'
+      ? rectanglePoints(dragging.origin, gesturePreview.end)
+      : null;
+  const arcPreview = useMemo(() => {
+    if (currentTool !== 'arc' || draftPoints.length !== 2) return [];
+    try {
+      return arcSectionPolygon(arcFromDrag(draftPoints[0], draftPoints[1]));
+    } catch {
+      return [];
+    }
+  }, [currentTool, draftPoints]);
+  const rowPreview = useMemo(() => {
+    if (currentTool !== 'row' || draftPoints.length !== 2) return [];
+    const length = distance(draftPoints[0], draftPoints[1]);
+    try {
+      return seatsAlongRow(
+        draftPoints[0],
+        draftPoints[1],
+        clamp(rowSeats || 1, 1, 200),
+        (length * rowCurve) / 100,
+      );
+    } catch {
+      return [];
+    }
+  }, [currentTool, draftPoints, rowCurve, rowSeats]);
+  const smoothPreview = useMemo(() => {
+    if (currentTool !== 'polygon' || !smooth || current.points.length < 3) return [];
+    try {
+      return smoothPolygon(current.points, {
+        bounds: { width: layout.width, height: layout.height },
+      });
+    } catch {
+      return [];
+    }
+  }, [current.points, currentTool, layout.height, layout.width, smooth]);
+  const handleGhost = useMemo(() => {
+    if (!dragging || dragging.mode !== 'handle' || !dragging.handle || !dragging.anchor) return [];
+    const ref = selectionRef(dragging.selection);
+    if (!ref) return [];
+    const next = applyOutlineHandle(
+      layout,
+      ref,
+      dragging.handle,
+      offset(dragging.anchor, previewDelta),
+      { checkSeats: layoutDetails.seatCount <= maxVisibleSeats },
+    );
+    return next === layout ? [] : refPoints(next, ref);
+  }, [dragging, layout, layoutDetails.seatCount, previewDelta]);
+  const selectionBox = useMemo(() => {
+    if (!editable || !groupRefs.length || (single && !onResize)) return null;
+    return refsBounds(layout, groupRefs);
+  }, [editable, groupRefs, layout, onResize, single]);
   const pressToFit = () => setCamera(fit);
+  useEffect(() => {
+    if (fitRequest) setCamera(fit);
+  }, [fitRequest]);
   useEffect(() => {
     if (!focusRequest) return;
     const zone = layout.sections.find(({ id: zoneId }) => zoneId === focusRequest.id);
@@ -507,11 +870,11 @@ export function PerformanceMapCanvas({
     // Only a new request moves the camera, not later edits to the layout.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusRequest]);
-  const gridSize = Math.max(1, Math.min(layout.width, layout.height) / 24);
-  const draftDot = viewport.width / 190;
+
+  const inGroup = (ref: ObjectRef) => groupRefs.some((entry) => sameRef(entry, ref));
 
   return (
-    <div className="performance-map-canvas">
+    <div className="performance-map-canvas" data-fill={fill}>
       <div className="performance-map-canvas-stage">
         <svg
           ref={svg}
@@ -521,16 +884,21 @@ export function PerformanceMapCanvas({
           tabIndex={0}
           aria-label={t('performances:mapCanvasLabel')}
           aria-describedby={id}
-          data-tool={currentTool}
+          data-tool={spaceDown ? 'pan' : currentTool}
           data-read-only={readOnly}
           data-zoomed={camera.zoom > 1}
           data-panning={panning}
           onPointerDown={startPointer}
           onPointerMove={trackPointer}
           onPointerUp={completePointer}
-          onPointerCancel={clearPointer}
-          onLostPointerCapture={clearPointer}
+          onPointerCancel={dropPointer}
+          onLostPointerCapture={dropPointer}
           onKeyDown={handleKey}
+          onKeyUp={handleKeyUp}
+          onBlur={() => {
+            spaceHeld.current = false;
+            setSpaceDown(false);
+          }}
         >
           <defs>
             <pattern
@@ -551,6 +919,11 @@ export function PerformanceMapCanvas({
             </clipPath>
           </defs>
           <g clipPath={`url(#${id}-view)`}>
+            <rect
+              className="performance-map-canvas-page"
+              width={layout.width}
+              height={layout.height}
+            />
             <rect width={layout.width} height={layout.height} fill={`url(#${id}-grid)`} />
             {image && (
               <image
@@ -562,16 +935,13 @@ export function PerformanceMapCanvas({
             )}
             {layout.shapes.map((shape, index) => {
               const bounds = polygonBounds(shape.points);
+              const ref: ObjectRef = { kind: 'shape', index };
               return (
                 <g
                   key={index}
                   data-map-shape={index}
-                  data-selected={selection?.kind === 'shape' && selection.index === index}
-                  transform={
-                    activeSelection?.kind === 'shape' && activeSelection.index === index
-                      ? dragTransform
-                      : undefined
-                  }
+                  data-selected={inGroup(ref)}
+                  transform={isDragged(ref) ? dragTransform : undefined}
                 >
                   <polygon
                     className="performance-map-canvas-shape"
@@ -598,20 +968,15 @@ export function PerformanceMapCanvas({
               const bounds = polygonBounds(section.points);
               const seats = visibleSeats.seats.get(section.id) ?? [];
               const radius = layoutDetails.radii.get(section.id) ?? 1;
+              const ref: ObjectRef = { kind: 'section', id: section.id };
               const active =
-                selection?.kind === 'seat'
-                  ? selection.sectionId === section.id
-                  : selection?.kind === 'section' && selection.id === section.id;
+                selection?.kind === 'seat' ? selection.sectionId === section.id : inGroup(ref);
               return (
                 <g
                   key={section.id}
                   data-map-section={section.id}
                   data-selected={active}
-                  transform={
-                    activeSelection?.kind === 'section' && activeSelection.id === section.id
-                      ? dragTransform
-                      : undefined
-                  }
+                  transform={isDragged(ref) ? dragTransform : undefined}
                 >
                   <polygon
                     className="performance-map-canvas-section"
@@ -657,36 +1022,79 @@ export function PerformanceMapCanvas({
                 </g>
               );
             })}
-            {resizeBounds && (
+            {selectionBox && (
               <g
                 className="performance-map-canvas-selection"
-                transform={activeSelection ? dragTransform : undefined}
+                transform={activeSelection || groupDragging ? dragTransform : undefined}
               >
                 <rect
-                  x={resizeBounds.minX}
-                  y={resizeBounds.minY}
-                  width={resizeBounds.maxX - resizeBounds.minX}
-                  height={resizeBounds.maxY - resizeBounds.minY}
+                  x={selectionBox.minX}
+                  y={selectionBox.minY}
+                  width={selectionBox.maxX - selectionBox.minX}
+                  height={selectionBox.maxY - selectionBox.minY}
                 />
-                <g data-map-resize tabIndex={0} aria-label={t('performances:mapCanvasResize')}>
-                  <title>{t('performances:mapCanvasResize')}</title>
-                  <circle
-                    className="performance-map-canvas-grip-hit"
-                    cx={resizeBounds.maxX}
-                    cy={resizeBounds.maxY}
-                    r={ringSize}
-                  />
-                  <circle
-                    className="performance-map-canvas-grip"
-                    cx={resizeBounds.maxX}
-                    cy={resizeBounds.maxY}
-                    r={ringSize}
-                  />
-                </g>
               </g>
+            )}
+            {handleGhost.length > 0 && (
+              <polygon
+                className="performance-map-canvas-ghost"
+                points={pointsAttribute(handleGhost)}
+              />
+            )}
+            {handles.length > 0 && (
+              <g
+                className="performance-map-canvas-handles"
+                transform={activeSelection && dragging?.mode === 'move' ? dragTransform : undefined}
+              >
+                {handles.map((handle) => {
+                  const focusable = handle.kind === 'resize' || handle.kind === 'arc';
+                  const label = t(
+                    handle.kind === 'resize'
+                      ? 'performances:mapCanvasResize'
+                      : handle.kind === 'arc'
+                        ? `performances:mapCanvasHandle_${handle.id}`
+                        : handle.kind === 'edge'
+                          ? 'performances:mapCanvasBend'
+                          : 'performances:mapCanvasVertex',
+                  );
+                  return (
+                    <g
+                      key={handle.id}
+                      data-map-handle={handle.id}
+                      data-handle-kind={handle.kind}
+                      tabIndex={focusable ? 0 : undefined}
+                      aria-label={focusable ? label : undefined}
+                      aria-hidden={focusable ? undefined : true}
+                    >
+                      <title>{label}</title>
+                      <circle
+                        className="performance-map-canvas-grip-hit"
+                        cx={handle.x}
+                        cy={handle.y}
+                        r={ringSize}
+                      />
+                      <circle
+                        className="performance-map-canvas-grip"
+                        cx={handle.x}
+                        cy={handle.y}
+                        r={handle.kind === 'edge' ? ringSize * 0.7 : ringSize}
+                      />
+                    </g>
+                  );
+                })}
+              </g>
+            )}
+            {box && (
+              <polygon className="performance-map-canvas-box" points={pointsAttribute(box)} />
             )}
             {draftPoints.length > 0 && (
               <g className="performance-map-canvas-draft">
+                {arcPreview.length > 0 && <polygon points={pointsAttribute(arcPreview)} />}
+                {smoothPreview.length > 0 && <polygon points={pointsAttribute(smoothPreview)} />}
+                {rowPreview.length > 0 &&
+                  rowPreview.map(({ x, y }, index) => (
+                    <circle key={index} cx={x} cy={y} r={Math.max(draftDot * 1.2, 0.5)} />
+                  ))}
                 {currentTool === 'rectangle' && draftPoints.length === 4 ? (
                   <polygon points={pointsAttribute(draftPoints)} />
                 ) : (
@@ -707,6 +1115,65 @@ export function PerformanceMapCanvas({
             )}
           </g>
         </svg>
+        {placing && current.points.length > 0 && (
+          <div className="performance-map-canvas-controls">
+            {currentTool === 'polygon' && (
+              <button
+                type="button"
+                className="button button-secondary"
+                disabled={disabled || current.points.length < 3}
+                onClick={() => finish(current.points)}
+              >
+                {t('performances:mapCanvasFinishOutline')}
+              </button>
+            )}
+            <button
+              type="button"
+              className="button button-secondary"
+              disabled={disabled}
+              onClick={() => setDraft({ token, points: [] })}
+            >
+              {t('performances:mapCanvasCancelDrawing')}
+            </button>
+          </div>
+        )}
+        <div
+          className="performance-map-canvas-zoom"
+          role="group"
+          aria-label={t('performances:mapCanvasZoom')}
+        >
+          <button
+            type="button"
+            className="performance-map-canvas-zoom-button"
+            disabled={disabled || camera.zoom <= 1}
+            aria-label={t('performances:mapZoomOut')}
+            title={t('performances:mapZoomOut')}
+            onClick={() => zoom(1 / 1.5)}
+          >
+            <Minus size={16} aria-hidden />
+          </button>
+          <span>{percent.format(camera.zoom)}</span>
+          <button
+            type="button"
+            className="performance-map-canvas-zoom-button"
+            disabled={disabled || camera.zoom >= maxZoom}
+            aria-label={t('performances:mapZoomIn')}
+            title={t('performances:mapZoomIn')}
+            onClick={() => zoom(1.5)}
+          >
+            <Plus size={16} aria-hidden />
+          </button>
+          <button
+            type="button"
+            className="performance-map-canvas-zoom-button"
+            disabled={disabled || camera.zoom <= 1}
+            aria-label={t('performances:mapZoomFit')}
+            title={t('performances:mapZoomFit')}
+            onClick={pressToFit}
+          >
+            <Maximize2 size={16} aria-hidden />
+          </button>
+        </div>
       </div>
       <div className="performance-map-canvas-footer">
         <p id={id}>
@@ -722,67 +1189,6 @@ export function PerformanceMapCanvas({
             </span>
           )}
         </p>
-        <div className="performance-map-canvas-controls">
-          {placing && current.points.length > 0 && (
-            <>
-              {currentTool === 'polygon' && (
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  disabled={disabled || current.points.length < 3}
-                  onClick={() => finish(current.points)}
-                >
-                  {t('performances:mapCanvasFinishOutline')}
-                </button>
-              )}
-              <button
-                type="button"
-                className="button button-secondary"
-                disabled={disabled}
-                onClick={() => setDraft({ token, points: [] })}
-              >
-                {t('performances:mapCanvasCancelDrawing')}
-              </button>
-            </>
-          )}
-          <div
-            className="performance-map-canvas-zoom"
-            role="group"
-            aria-label={t('performances:mapCanvasZoom')}
-          >
-            <button
-              type="button"
-              className="button button-secondary"
-              disabled={disabled || camera.zoom <= 1}
-              aria-label={t('performances:mapZoomOut')}
-              title={t('performances:mapZoomOut')}
-              onClick={() => zoom(1 / 1.5)}
-            >
-              <Minus size={16} />
-            </button>
-            <span>{percent.format(camera.zoom)}</span>
-            <button
-              type="button"
-              className="button button-secondary"
-              disabled={disabled || camera.zoom >= maxZoom}
-              aria-label={t('performances:mapZoomIn')}
-              title={t('performances:mapZoomIn')}
-              onClick={() => zoom(1.5)}
-            >
-              <Plus size={16} />
-            </button>
-            <button
-              type="button"
-              className="button button-secondary"
-              disabled={disabled || camera.zoom <= 1}
-              aria-label={t('performances:mapZoomFit')}
-              title={t('performances:mapZoomFit')}
-              onClick={pressToFit}
-            >
-              <Maximize2 size={16} />
-            </button>
-          </div>
-        </div>
       </div>
       {visibleSeats.limited && (
         <p className="performance-map-canvas-note">{t('performance-layout:hiddenSeatsHint')}</p>

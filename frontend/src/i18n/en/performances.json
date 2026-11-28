@@ -258,12 +258,12 @@
   "mapZoomIn": "Zoom in",
   "mapZoomOut": "Zoom out",
   "mapZoomFit": "Fit map",
-  "mapCanvasSelectHelp": "Select or drag an item. Use arrow keys to move the selected item.",
+  "mapCanvasSelectHelp": "Drag to move. Shift-click or drag a box to select several. Arrow keys nudge.",
   "mapCanvasPanHelp": "Drag the map to look around.",
   "mapCanvasRectangleHelp": "Drag from one corner to the opposite corner.",
   "mapCanvasPolygonHelp": "Click around the edge, then choose Finish outline.",
   "mapCanvasRowHelp": "Drag between the seats at either end of the row.",
-  "mapCanvasKeyboardDraw": "On the canvas, use arrows to move and Space to place a point.",
+  "mapCanvasKeyboardDraw": "On the canvas, use arrows to move and Enter to place a point.",
   "mapCanvasFinishOutline": "Finish outline",
   "mapCanvasCancelDrawing": "Cancel drawing",
   "mapCanvasInvalidOutline": "The outline must enclose an area and cannot cross itself.",
@@ -408,5 +408,12 @@
   "classifyPromptHelp": "This event has no category or main genre yet, so buyers cannot find it by genre. Choose them in the event details.",
   "classificationMissingIssue": "Choose a category and a main genre in the event details.",
   "categoryOptional": "Category (optional)",
-  "categoryNone": "No category"
+  "categoryNone": "No category",
+  "mapCanvasArcHelp": "Drag outwards from the centre of the curve, then adjust the handles.",
+  "mapCanvasHandle_arc-start": "Drag to change the start angle",
+  "mapCanvasHandle_arc-end": "Drag to change the end angle",
+  "mapCanvasHandle_arc-inner": "Drag to change the inner radius",
+  "mapCanvasHandle_arc-outer": "Drag to change the outer radius",
+  "mapCanvasBend": "Drag to bend this edge",
+  "mapCanvasVertex": "Drag to move this corner"
 }
