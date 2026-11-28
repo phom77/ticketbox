@@ -54,6 +54,11 @@
       "type": "string",
       "description": "IANA time zone id"
     },
+    "reportingCurrency": {
+      "type": "string",
+      "enum": ["VND", "USD"],
+      "description": "Optional display currency of the organization's sales reports. Absent means VND. Stored amounts stay in VND."
+    },
     "version": {
       "type": "integer",
       "minimum": 0
