@@ -74,6 +74,7 @@ import {
   fitArcToMap,
   generateArcSeatGrid,
   inferArcSpec,
+  maxSmoothPoints,
   reshapeArcSection,
   smoothObject,
   type ArcSpec,
@@ -87,6 +88,7 @@ import {
   moveMapSelection,
 } from '../../features/performance/layoutGeometry';
 import {
+  refPoints,
   alignRefs,
   allRefs,
   deleteRefs,
@@ -146,11 +148,16 @@ const alignTools: Array<{ mode: AlignMode; icon: LucideIcon; label: string }> = 
 type ObjectKind = (typeof objectTools)[number]['kind'];
 type OutlineMode = (typeof outlineModes)[number]['mode'];
 type LayoutHistory = { past: DraftLayout[]; present: DraftLayout; future: DraftLayout[] };
-const historyLimit = 100;
+const historyLimit = 40;
+const largeHistoryLimit = 10;
+const largeLayoutSeats = 5_000;
 const degrees = (radians: number) => Math.round(((radians * 180) / Math.PI) * 10) / 10;
 const radians = (value: number) => (value * Math.PI) / 180;
 const focusable =
   'a[href],button:not(:disabled),input:not(:disabled):not([type="hidden"]),textarea:not(:disabled),[tabindex]:not([tabindex="-1"]),[role="combobox"]:not([aria-disabled="true"])';
+
+type KeyboardLock = { lock?: (keys: string[]) => Promise<void>; unlock?: () => void };
+const keyboardLock = () => (navigator as Navigator & { keyboard?: KeyboardLock }).keyboard;
 
 function ToolButton({
   icon: Icon,
@@ -273,6 +280,7 @@ export function PerformanceLayoutEditor({
   const smooth = tool === 'polygon' && shapeMode === 'curve';
   const multiple = group.length > 1;
   const single: ObjectRef | null = group.length === 1 ? group[0] : null;
+  const smoothBlocked = single ? refPoints(layout, single).length > maxSmoothPoints : false;
   const hasSelection = Boolean(selectedSeat || group.length);
   const arc = section && !selectedSeat && !multiple ? inferArcSpec(section.points) : null;
 
@@ -324,6 +332,16 @@ export function PerformanceLayoutEditor({
       if (!document.fullscreenElement) setFullscreen(false);
     };
     document.addEventListener('fullscreenchange', syncNativeExit);
+    // Without the keyboard lock the browser keeps Escape for itself; this covers focus outside the editor.
+    const escapeOutside = (event: globalThis.KeyboardEvent) => {
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        !root.current?.contains(document.activeElement)
+      )
+        exitFullscreen();
+    };
+    document.addEventListener('keydown', escapeOutside);
     const html = document.documentElement;
     const previous = [
       document.body.style.overflow,
@@ -338,6 +356,8 @@ export function PerformanceLayoutEditor({
       ?.focus({ preventScroll: true });
     return () => {
       document.removeEventListener('fullscreenchange', syncNativeExit);
+      document.removeEventListener('keydown', escapeOutside);
+      keyboardLock()?.unlock?.();
       [document.body.style.overflow, html.style.overflow, html.style.scrollbarGutter] = previous;
     };
   }, [fullscreen]);
@@ -358,18 +378,24 @@ export function PerformanceLayoutEditor({
     setFullscreen(true);
     if (window.matchMedia?.('(max-width: 1080px)').matches) setPanelOpen(false);
     // The whole page goes full screen so menus that render outside the editor stay visible.
-    void document.documentElement.requestFullscreen?.().catch(() => undefined);
+    void document.documentElement
+      .requestFullscreen?.()
+      .then(() => keyboardLock()?.lock?.(['Escape']))
+      .catch(() => undefined);
   }
 
   function exitFullscreen() {
     setFullscreen(false);
+    keyboardLock()?.unlock?.();
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
   }
 
   function update(next: DraftLayout) {
     if (next === layout) return;
+    // Snapshots of big maps are costly, so they keep fewer steps.
+    const depth = countSeats(next) > largeLayoutSeats ? largeHistoryLimit : historyLimit;
     setHistory((current) => ({
-      past: [...current.past.slice(-(historyLimit - 1)), current.present],
+      past: [...current.past.slice(-(depth - 1)), current.present],
       present: next,
       future: [],
     }));
@@ -1432,15 +1458,23 @@ export function PerformanceLayoutEditor({
             </button>
           </div>
           {!multiple && (
-            <button
-              type="button"
-              className="button button-secondary"
-              disabled={busy}
-              onClick={() => single && applyGeometry(smoothObject(layout, single))}
-            >
-              <Spline size={16} aria-hidden />
-              {t('performance-layout:smoothOutline')}
-            </button>
+            <>
+              <button
+                type="button"
+                className="button button-secondary"
+                disabled={busy || smoothBlocked}
+                aria-describedby={smoothBlocked ? `${inspectorId}-smooth` : undefined}
+                onClick={() => single && applyGeometry(smoothObject(layout, single))}
+              >
+                <Spline size={16} aria-hidden />
+                {t('performance-layout:smoothOutline')}
+              </button>
+              {smoothBlocked && (
+                <p id={`${inspectorId}-smooth`} className="layout-editor-hint">
+                  {t('performance-layout:smoothTooLarge', { max: maxSmoothPoints })}
+                </p>
+              )}
+            </>
           )}
         </section>
       )}
@@ -1807,7 +1841,8 @@ export function PerformanceLayoutEditor({
           smooth={smooth}
           rowCurve={rowCurve}
           rowSeats={Number(rowSeats)}
-          fill={editorOpen}
+          fill={editorOpen || fullscreen}
+          fullscreen={fullscreen}
           onSelect={chooseSelection}
           onGroupChange={chooseGroup}
           onDraw={(points) => (tool === 'row' ? addRow(points) : createObject(points))}

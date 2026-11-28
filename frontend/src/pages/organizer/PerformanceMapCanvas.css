@@ -237,8 +237,8 @@
 .performance-map-canvas-zoom-button {
   display: inline-grid;
   place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.5rem;
+  height: 2.5rem;
   border: 0;
   border-radius: 0.4rem;
   background: transparent;
@@ -278,9 +278,18 @@
 }
 @media (max-width: 40rem) {
   .performance-map-canvas-viewport {
-    height: clamp(15rem, 36dvh, 22rem);
+    height: clamp(15rem, 45dvh, 24rem);
   }
   .performance-map-canvas-controls {
     width: 100%;
+  }
+  /* Drawing buttons sit across the top so they never cover the zoom group at the bottom. */
+  .performance-map-canvas-stage .performance-map-canvas-controls {
+    inset-block: 0.6rem auto;
+    inset-inline: 0.6rem;
+    width: auto;
+  }
+  .performance-map-canvas-stage .performance-map-canvas-controls .button {
+    flex: 1 1 8rem;
   }
 }

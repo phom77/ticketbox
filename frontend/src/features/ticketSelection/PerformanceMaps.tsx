@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { Layout, MapSection, Point } from '../../api/performances';
+import { arcLabelPoint } from '../performance/layoutCurves';
 import { mapBounds, mapSeatRadius, sectionViewBox } from '../performance/layoutTools';
 import { formatPrice } from '../price/price';
 import { stockLevel } from './selection';
@@ -68,6 +69,7 @@ export function VenueMap({
           area.height / 3,
           area.width / Math.max(section.code.length, 3),
         );
+        const arcLabel = arcLabelPoint(section.points);
         const choose = () => level !== 'sold' && onSelect(section.id);
         return (
           <g
@@ -97,8 +99,8 @@ export function VenueMap({
             {size >= layout.width / 130 && (
               <text
                 className="ts-section-label"
-                x={area.x + area.width / 2}
-                y={area.y + area.height / 2}
+                x={arcLabel?.x ?? area.x + area.width / 2}
+                y={arcLabel?.y ?? area.y + area.height / 2}
                 fontSize={size}
               >
                 {info.held ? '✓ ' : ''}

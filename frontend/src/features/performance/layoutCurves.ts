@@ -251,6 +251,20 @@ export function reshapeArcSection(
   });
 }
 
+/** Largest outline that can still be smoothed (each edge needs at least two samples). */
+export const maxSmoothPoints = Math.floor(maxPoints / 2);
+
+/** Where to label an arc section: halfway round the sweep and halfway between its radii. */
+export function arcLabelPoint(points: Point[]): Point | null {
+  const spec = inferArcSpec(points);
+  if (!spec) return null;
+  return polar(
+    spec.center,
+    (spec.innerRadius + spec.outerRadius) / 2,
+    spec.startAngle + spec.sweep / 2,
+  );
+}
+
 /** Closed Catmull-Rom style smoothing of a polygon, returned as a plain point list. */
 export function smoothPolygon(
   points: Point[],
@@ -324,27 +338,6 @@ export function bendEdge(
     };
   });
   return [...points.slice(0, index + 1), ...curve, ...points.slice(index + 1)];
-}
-
-/** Seats evenly spaced along an arc of a circle, for rows that follow a curved section. */
-export function arcRowSeats(
-  center: Point,
-  radius: number,
-  startAngle: number,
-  sweep: number,
-  count: number,
-): Point[] {
-  if (
-    !Number.isInteger(count) ||
-    count < 1 ||
-    count > 1000 ||
-    !(radius > 0) ||
-    !Number.isFinite(sweep)
-  )
-    throw new RangeError('Invalid row dimensions');
-  return Array.from({ length: count }, (_, index) =>
-    polar(center, radius, startAngle + (count === 1 ? sweep / 2 : (sweep * index) / (count - 1))),
-  );
 }
 
 type ArcGridSettings = { rows: number; seats: number; firstSeat: number; aisle: boolean };

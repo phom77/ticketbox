@@ -167,6 +167,31 @@ describe('PerformanceLayoutEditor', () => {
     expect(screen.getByRole('dialog')).toBeVisible();
   });
 
+  it('lets the page scroll over an unfocused inline canvas but zooms in full screen', () => {
+    open();
+    const wheel = () => {
+      const event = new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true });
+      canvas().dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(wheel()).toBe(false);
+    canvas().focus();
+    expect(wheel()).toBe(true);
+    canvas().blur();
+    fireEvent.click(screen.getByRole('button', { name: 'Full screen' }));
+    canvas().blur();
+    expect(wheel()).toBe(true);
+  });
+
+  it('opens select menus inside the full screen editor so they stay on top', () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Full screen' }));
+    const dialog = screen.getByRole('dialog', { name: 'Venue layout' });
+    const select = within(dialog).getAllByRole('combobox')[0];
+    fireEvent.click(select);
+    expect(screen.getByRole('listbox').closest('[role="dialog"]')).toBe(dialog);
+  });
+
   it('collapses the properties panel', () => {
     open();
     expect(screen.getByRole('heading', { name: 'Properties' })).toBeVisible();

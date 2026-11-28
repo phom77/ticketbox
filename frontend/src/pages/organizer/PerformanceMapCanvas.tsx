@@ -16,8 +16,10 @@ import {
   arcFromDrag,
   arcHandlePoint,
   arcHandles,
+  arcLabelPoint,
   arcSectionPolygon,
   inferArcSpec,
+  maxSmoothPoints,
   smoothPolygon,
 } from '../../features/performance/layoutCurves';
 import {
@@ -82,6 +84,8 @@ type Props = {
   rowSeats?: number;
   /** Fills the height of its container instead of a fixed height. */
   fill?: boolean;
+  /** The editor is full screen: the wheel zooms without Ctrl. */
+  fullscreen?: boolean;
   onSelect: (selection: MapCanvasSelection) => void;
   onGroupChange?: (refs: ObjectRef[]) => void;
   onDraw: (points: Point[]) => void;
@@ -103,6 +107,7 @@ const zero: Point = { x: 0, y: 0 };
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const pointsAttribute = (points: Point[]) => points.map(({ x, y }) => `${x},${y}`).join(' ');
 const offset = (point: Point, delta: Point) => ({ x: point.x + delta.x, y: point.y + delta.y });
+const refKey = (ref: ObjectRef) => (ref.kind === 'section' ? `s:${ref.id}` : `h:${ref.index}`);
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 const instructions: Record<MapCanvasTool, string> = {
@@ -174,6 +179,7 @@ export function PerformanceMapCanvas({
   rowCurve = 0,
   rowSeats = 12,
   fill = false,
+  fullscreen = false,
   onSelect,
   onGroupChange,
   onDraw,
@@ -232,6 +238,7 @@ export function PerformanceMapCanvas({
     const single = selectionRef(selection);
     return single ? [single] : [];
   }, [group, selection]);
+  const groupKeys = useMemo(() => new Set(groupRefs.map(refKey)), [groupRefs]);
   const multiple = groupRefs.length > 1;
   const single = !multiple ? (groupRefs[0] ?? null) : null;
   const editable = !disabled && !readOnly && currentTool === 'select';
@@ -245,12 +252,15 @@ export function PerformanceMapCanvas({
   const layoutDetails = useMemo(() => {
     let seatCount = 0;
     const radii = new Map<string, number>();
+    const arcLabels = new Map<string, Point>();
     const fallback = Math.min(layout.width, layout.height) / 200;
     for (const section of layout.sections) {
       for (const row of section.rows) seatCount += row.seats.length;
+      const arcLabel = arcLabelPoint(section.points);
+      if (arcLabel) arcLabels.set(section.id, arcLabel);
       radii.set(section.id, mapSeatRadius(section.rows, mapBounds(section.points)) || fallback);
     }
-    return { radii, seatCount };
+    return { radii, arcLabels, seatCount };
   }, [layout.height, layout.sections, layout.width]);
 
   const handles = useMemo<Handle[]>(() => {
@@ -300,16 +310,16 @@ export function PerformanceMapCanvas({
     setCamera((previous) => zoomCamera(layout, previous, factor));
   }
 
-  const wheelZoom = !readOnly && !disabled;
   useEffect(() => {
     const target = svg.current;
     if (!target || disabled) return;
     function magnify(event: WheelEvent) {
-      const focused = wheelZoom && (fill || document.activeElement === target);
+      // Inline, the page keeps its scroll unless the canvas has focus (or Ctrl pinches).
+      const focused = fullscreen || document.activeElement === target;
       if ((!event.ctrlKey && !event.metaKey && !focused) || event.deltaY === 0) return;
-      const transform = target?.getScreenCTM()?.inverse();
-      if (!transform) return;
       event.preventDefault();
+      const transform = target?.getScreenCTM?.()?.inverse();
+      if (!transform) return;
       const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(transform);
       const delta = event.deltaMode === 1 ? event.deltaY * 20 : event.deltaY;
       const factor = clamp(Math.exp(-delta * (event.ctrlKey ? 0.01 : 0.0018)), 0.6, 1.7);
@@ -317,7 +327,7 @@ export function PerformanceMapCanvas({
     }
     target.addEventListener('wheel', magnify, { passive: false });
     return () => target.removeEventListener('wheel', magnify);
-  }, [disabled, fill, layout, wheelZoom]);
+  }, [disabled, fullscreen, layout]);
 
   const visibleSeats = useMemo(() => {
     const seats = new Map<string, Array<{ seat: Seat; rowLabel: string }>>();
@@ -393,7 +403,15 @@ export function PerformanceMapCanvas({
       try {
         result = smoothPolygon(points, { bounds: { width: layout.width, height: layout.height } });
       } catch {
-        setDraft({ ...current, message: t('performances:mapCanvasInvalidOutline') });
+        setDraft({
+          ...current,
+          message: t(
+            points.length > maxSmoothPoints
+              ? 'performances:mapCanvasSmoothTooLarge'
+              : 'performances:mapCanvasInvalidOutline',
+            { max: maxSmoothPoints },
+          ),
+        });
         return;
       }
     }
@@ -478,7 +496,7 @@ export function PerformanceMapCanvas({
     if (gesture.current || (event.button !== 0 && event.button !== 1)) return;
     const transform = event.currentTarget.getScreenCTM()?.inverse();
     if (!transform) return;
-    const point = mapPoint(event.clientX, event.clientY, transform);
+    const raw = mapPoint(event.clientX, event.clientY, transform);
     const explicitPan = currentTool === 'pan' || event.button === 1 || spaceHeld.current;
     const handleElement =
       !explicitPan && editable && event.target instanceof Element
@@ -497,18 +515,19 @@ export function PerformanceMapCanvas({
     else if (handle) mode = handle.kind === 'resize' ? 'resize' : 'handle';
     else if (currentTool === 'select') {
       if (hitRef && event.shiftKey && !readOnly && onGroupChange) mode = 'toggle';
-      else if (hitRef && multiple && groupRefs.some((ref) => sameRef(ref, hitRef)) && !readOnly)
-        mode = 'moveGroup';
+      else if (hitRef && multiple && groupKeys.has(refKey(hitRef)) && !readOnly) mode = 'moveGroup';
       else if (hit) mode = 'move';
       else if (readOnly) mode = camera.zoom > 1 ? 'pan' : null;
       else mode = 'box';
     } else if (placing) mode = 'draw';
     if (!mode) return;
+    // Drawing starts on the grid too, so rectangles, rows and arcs begin where they snap.
+    const point = mode === 'draw' ? mapEdge(snapped(raw, event.altKey)) : raw;
     if (
       mode !== 'pan' &&
       mode !== 'resize' &&
       mode !== 'handle' &&
-      (point.x < 0 || point.x > layout.width || point.y < 0 || point.y > layout.height)
+      (raw.x < 0 || raw.x > layout.width || raw.y < 0 || raw.y > layout.height)
     )
       return;
     if (mode === 'toggle' && hitRef) onGroupChange?.(toggleRef(groupRefs, hitRef));
@@ -611,7 +630,7 @@ export function PerformanceMapCanvas({
         maxY: upper.y,
       });
       const refs = active.extend
-        ? [...groupRefs, ...found.filter((ref) => !groupRefs.some((entry) => sameRef(entry, ref)))]
+        ? [...groupRefs, ...found.filter((ref) => !groupKeys.has(refKey(ref)))]
         : found;
       onGroupChange?.(refs);
     }
@@ -734,7 +753,7 @@ export function PerformanceMapCanvas({
         );
     } else if (
       placing &&
-      key === 'Enter' &&
+      (key === 'f' || key === 'F') &&
       currentTool === 'polygon' &&
       current.points.length >= 3
     ) {
@@ -781,7 +800,7 @@ export function PerformanceMapCanvas({
     : `translate(${moved.x} ${moved.y})`;
   const isDragged = (ref: ObjectRef) =>
     groupDragging
-      ? groupRefs.some((entry) => sameRef(entry, ref))
+      ? groupKeys.has(refKey(ref))
       : activeSelection !== null && sameRef(selectionRef(activeSelection), ref);
   const draftEnd = gesturePreview && dragging?.mode === 'draw' ? mapEdge(gesturePreview.end) : null;
   const draftPoints = useMemo(
@@ -871,7 +890,7 @@ export function PerformanceMapCanvas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusRequest]);
 
-  const inGroup = (ref: ObjectRef) => groupRefs.some((entry) => sameRef(entry, ref));
+  const inGroup = (ref: ObjectRef) => groupKeys.has(refKey(ref));
 
   return (
     <div className="performance-map-canvas" data-fill={fill}>
@@ -968,6 +987,7 @@ export function PerformanceMapCanvas({
               const bounds = polygonBounds(section.points);
               const seats = visibleSeats.seats.get(section.id) ?? [];
               const radius = layoutDetails.radii.get(section.id) ?? 1;
+              const arcLabel = layoutDetails.arcLabels.get(section.id);
               const ref: ObjectRef = { kind: 'section', id: section.id };
               const active =
                 selection?.kind === 'seat' ? selection.sectionId === section.id : inGroup(ref);
@@ -1006,11 +1026,13 @@ export function PerformanceMapCanvas({
                   ))}
                   <text
                     className="performance-map-canvas-label"
-                    x={(bounds.minX + bounds.maxX) / 2}
+                    x={arcLabel?.x ?? (bounds.minX + bounds.maxX) / 2}
                     y={
-                      section.kind === 'ASSIGNED'
-                        ? bounds.minY + labelSize
-                        : (bounds.minY + bounds.maxY) / 2
+                      arcLabel
+                        ? arcLabel.y
+                        : section.kind === 'ASSIGNED'
+                          ? bounds.minY + labelSize
+                          : (bounds.minY + bounds.maxY) / 2
                     }
                     fontSize={Math.min(
                       labelSize,
@@ -1047,7 +1069,6 @@ export function PerformanceMapCanvas({
                 transform={activeSelection && dragging?.mode === 'move' ? dragTransform : undefined}
               >
                 {handles.map((handle) => {
-                  const focusable = handle.kind === 'resize' || handle.kind === 'arc';
                   const label = t(
                     handle.kind === 'resize'
                       ? 'performances:mapCanvasResize'
@@ -1062,9 +1083,9 @@ export function PerformanceMapCanvas({
                       key={handle.id}
                       data-map-handle={handle.id}
                       data-handle-kind={handle.kind}
-                      tabIndex={focusable ? 0 : undefined}
-                      aria-label={focusable ? label : undefined}
-                      aria-hidden={focusable ? undefined : true}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={label}
                     >
                       <title>{label}</title>
                       <circle
@@ -1185,7 +1206,11 @@ export function PerformanceMapCanvas({
           {placing && (
             <span className="performance-map-canvas-sr">
               {' '}
-              {t('performances:mapCanvasKeyboardDraw')}
+              {t(
+                currentTool === 'polygon'
+                  ? 'performances:mapCanvasKeyboardDrawOutline'
+                  : 'performances:mapCanvasKeyboardDraw',
+              )}
             </span>
           )}
         </p>

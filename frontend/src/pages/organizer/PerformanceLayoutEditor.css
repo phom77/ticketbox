@@ -500,3 +500,31 @@
   border: 1px solid var(--line);
   border-radius: 0.5rem;
 }
+.layout-editor-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+/* Tooltips at the ends of the toolbar stay inside it instead of being cut off. */
+.layout-editor-toolbar
+  > .layout-editor-tool-group:first-child
+  > .layout-editor-tool:first-child::after {
+  inset-inline-start: 0;
+  transform: none;
+}
+.layout-editor-toolbar
+  > .layout-editor-tool-group:last-child
+  > .layout-editor-tool:last-child::after {
+  inset-inline: auto 0;
+  transform: none;
+}
+@media (max-width: 560px), (hover: none) {
+  /* The toolbar scrolls sideways here, which would clip a tooltip; each button has a label already. */
+  .layout-editor-tool:not([data-labelled])::after {
+    display: none;
+  }
+}
+/* A select opened while the editor is full screen renders inside it, above the editor. */
+.layout-editor.is-fullscreen .workspace-select-popup {
+  z-index: 1100;
+}

@@ -4,7 +4,7 @@ import {
   applyOutlineHandle,
   arcFitsMap,
   arcFromDrag,
-  arcRowSeats,
+  arcLabelPoint,
   arcSectionPolygon,
   arcWithHandle,
   bendEdge,
@@ -135,14 +135,20 @@ describe('arc sections', () => {
 });
 
 describe('arc seats', () => {
-  it('places a row on an arc', () => {
-    const seats = arcRowSeats({ x: 0, y: 0 }, 100, 0, Math.PI / 2, 5);
-    expect(seats).toHaveLength(5);
-    expect(seats[0]).toEqual({ x: 100, y: 0 });
-    expect(seats[4].x).toBeCloseTo(0);
-    expect(seats[4].y).toBeCloseTo(100);
-    for (const seat of seats) expect(Math.hypot(seat.x, seat.y)).toBeCloseTo(100, 1);
-    expect(() => arcRowSeats({ x: 0, y: 0 }, 0, 0, 1, 3)).toThrow(RangeError);
+  it('labels an arc section at its mid-angle and mid-radius', () => {
+    const label = arcLabelPoint(arcSectionPolygon(spec));
+    expect(label).not.toBeNull();
+    const middle = spec.startAngle + spec.sweep / 2;
+    const radius = (spec.innerRadius + spec.outerRadius) / 2;
+    expect(label!.x).toBeCloseTo(spec.center.x + radius * Math.cos(middle), 0);
+    expect(label!.y).toBeCloseTo(spec.center.y + radius * Math.sin(middle), 0);
+    expect(
+      arcLabelPoint([
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+        { x: 1, y: 1 },
+      ]),
+    ).toBeNull();
   });
 
   it('fills an arc section with concentric rows inside its outline', () => {

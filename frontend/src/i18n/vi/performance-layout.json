@@ -138,7 +138,6 @@
   "distributeHorizontally": "Phân bố đều theo chiều ngang",
   "distributeVertically": "Phân bố đều theo chiều dọc",
   "type": "Loại",
-  "seatsLabel": "Ghế",
   "arcShape": "Vòng cung",
   "arcTitle": "Hình vòng cung",
   "arcInner": "Bán kính trong",
@@ -153,6 +152,7 @@
   "rotateBy": "Xoay (°)",
   "rotate": "Xoay",
   "smoothOutline": "Làm mượt đường viền",
+  "smoothTooLarge": "Không thể làm mượt đường viền có hơn {{max}} điểm. Hãy bớt điểm trước.",
   "rowOptions": "Hàng {{name}}",
   "objectsAdded_other": "Đã thêm {{count}} đối tượng."
 }

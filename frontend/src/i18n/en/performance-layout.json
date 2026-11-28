@@ -141,7 +141,6 @@
   "distributeHorizontally": "Distribute horizontally",
   "distributeVertically": "Distribute vertically",
   "type": "Type",
-  "seatsLabel": "Seats",
   "arcShape": "Arc",
   "arcTitle": "Arc shape",
   "arcInner": "Inner radius",
@@ -156,6 +155,7 @@
   "rotateBy": "Rotate by (°)",
   "rotate": "Rotate",
   "smoothOutline": "Smooth outline",
+  "smoothTooLarge": "Outlines with more than {{max}} points cannot be smoothed. Remove some points first.",
   "rowOptions": "Row {{name}}",
   "objectsAdded_one": "Added {{count}} object.",
   "objectsAdded_other": "Added {{count}} objects."
