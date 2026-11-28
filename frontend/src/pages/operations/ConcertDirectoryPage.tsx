@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ArrowRight, BarChart3, Eye, Search } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { ManagementApiScope } from '../../api/admin';
 import {
@@ -129,18 +130,26 @@ export function ConcertDirectoryPage({ scope }: { scope: ManagementApiScope }) {
           )
         }
       />
-      <div className="concert-directory-filters">
-        <form key={query} onSubmit={applySearch}>
-          <label className="admin-field">
+      <form
+        className="ops-toolbar concert-directory-filters"
+        role="search"
+        key={query}
+        onSubmit={applySearch}
+      >
+        <div className="concert-directory-search ops-field-grow">
+          <label className="ops-field">
             {t('concert-directory:search')}
-            <input type="search" name="q" defaultValue={query} maxLength={160} />
+            <span className="ops-search">
+              <Search size={18} aria-hidden="true" />
+              <input type="search" name="q" defaultValue={query} maxLength={160} />
+            </span>
           </label>
           <button className="admin-secondary-action" type="submit">
             {t('concert-directory:apply')}
           </button>
-        </form>
-        <label className="admin-field">
-          {t('concert-directory:status')}
+        </div>
+        <div className="ops-field ops-field-select">
+          <span>{t('concert-directory:status')}</span>
           <WorkspaceSelect
             label={t('concert-directory:status')}
             value={status}
@@ -153,10 +162,10 @@ export function ConcertDirectoryPage({ scope }: { scope: ManagementApiScope }) {
               ...statuses.map((value) => ({ value, label: t(eventStatusKey(value)) })),
             ]}
           />
-        </label>
+        </div>
         {scope === 'admin' && (
-          <label className="admin-field">
-            {t('concert-directory:organization')}
+          <div className="ops-field ops-field-select">
+            <span>{t('concert-directory:organization')}</span>
             <WorkspaceSelect
               label={t('concert-directory:organization')}
               value={organizationId}
@@ -166,9 +175,9 @@ export function ConcertDirectoryPage({ scope }: { scope: ManagementApiScope }) {
                 ...organizations.map(({ id, name }) => ({ value: id, label: name })),
               ]}
             />
-          </label>
+          </div>
         )}
-      </div>
+      </form>
       {organizationError && (
         <p role="status">
           {t('concert-directory:organizationsUnavailable')}{' '}
@@ -267,26 +276,29 @@ export function ConcertDirectoryPage({ scope }: { scope: ManagementApiScope }) {
                     <td>
                       <div className="event-row-actions">
                         <Link
-                          className="admin-table-primary"
+                          className="admin-primary-action ops-compact"
                           to={concertPath(scope, concert)}
                           state={{ directorySearch: parameters.toString() }}
                         >
+                          <ArrowRight size={16} aria-hidden="true" />
                           {t('concert-directory:open')}
                         </Link>
                         <Link
-                          className="admin-table-primary"
+                          className="admin-secondary-action ops-compact"
                           to={`/organizer/events/${encodeURIComponent(concert.id)}/preview`}
                         >
+                          <Eye size={16} aria-hidden="true" />
                           {t('concert-directory:preview')}
                         </Link>
                         <Link
-                          className="admin-table-primary"
+                          className="admin-secondary-action ops-compact"
                           to={`/organizer/reports?${new URLSearchParams(
                             concert.legacyConcertId
                               ? { concertId: concert.legacyConcertId }
                               : { eventId: concert.id },
                           )}`}
                         >
+                          <BarChart3 size={16} aria-hidden="true" />
                           {t('concert-directory:report')}
                         </Link>
                       </div>

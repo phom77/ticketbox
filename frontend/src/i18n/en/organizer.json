@@ -157,7 +157,7 @@
   "organizationMembersPage_noMembers": "This organization has no members yet.",
   "organizationMembersPage_searchMembers": "Search members",
   "refundQueue_title": "Refund requests",
-  "refundQueue_intro": "Buyers ask for a full refund until 24 hours before doors. Approve to send the request to our team for the refund, or decline with a note the buyer will see.",
+  "refundQueue_intro": "Approve to send a request to our team for the refund, or decline with a note the buyer will see. Buyers can request a refund until 24 hours before doors open.",
   "refundQueue_filter": "Filter requests",
   "refundQueue_tabWaiting": "Waiting for you",
   "refundQueue_tabApproved": "Approved",

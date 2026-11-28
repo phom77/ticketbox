@@ -24,8 +24,10 @@ import { currency, numberFormatter } from '../../data/formatters';
 import { PerformanceCheckinPanel } from './PerformanceCheckinPanel';
 import { PerformanceStaffPanel } from './PerformanceStaffPanel';
 import { PerformanceLayoutEditor } from './PerformanceLayoutEditor';
-import { PerformanceSeatAssignments } from './PerformanceSeatAssignments';
+import { TicketTabs } from './TicketTabs';
+import { PerformanceSeatAssignments, type SeatAssignTarget } from './PerformanceSeatAssignments';
 import { PerformanceSaleEditor } from './PerformanceSaleEditor';
+import { PerformanceTicketSummary } from './PerformanceTicketSummary';
 import { PerformanceTicketSetup } from './PerformanceTicketSetup';
 import {
   canPriceSellingModel,
@@ -91,6 +93,8 @@ export function PerformanceWorkspace({
   const [pane, setPane] = useState<'map' | 'pricing' | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
   const [mapFocus, setMapFocus] = useState(false);
+  const [ticketTab, setTicketTab] = useState<'types' | 'seats'>('types');
+  const [assignTarget, setAssignTarget] = useState<SeatAssignTarget | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState(false);
@@ -476,13 +480,6 @@ export function PerformanceWorkspace({
                   <div className="performance-ticket-path-heading">
                     <div>
                       <h3>{model ? t(sellingModelLabels[model]) : t('performances:saleConfig')}</h3>
-                      <p>
-                        {t(
-                          model === 'admission'
-                            ? 'performances:setupAdmissionNext'
-                            : 'performances:setupMappedNext',
-                        )}
-                      </p>
                     </div>
                     {!immutable && (
                       <button
@@ -670,32 +667,20 @@ export function PerformanceWorkspace({
                   className="performance-panel performance-ticket-pane"
                   aria-label={t('performances:saleConfig')}
                 >
-                  <div className="performance-ticket-path-heading">
-                    <div>
-                      <h3 ref={activePane === 'pricing' ? paneHeading : undefined} tabIndex={-1}>
-                        {t('performances:setupTaskTickets')}
-                      </h3>
-                      {!immutable && (
-                        <p>
-                          {t(
-                            model === 'admission'
-                              ? 'performances:setupAdmissionPricingHelp'
-                              : 'performances:setupMappedPricingHelp',
-                          )}
-                        </p>
-                      )}
-                    </div>
-                    {hasMap && (
-                      <button
-                        type="button"
-                        className="button button-secondary"
-                        disabled={saving}
-                        onClick={() => openPane('map')}
-                      >
-                        {t('performances:setupOpenMap')}
-                      </button>
-                    )}
-                  </div>
+                  <h3
+                    className="ticket-pane-title"
+                    ref={activePane === 'pricing' ? paneHeading : undefined}
+                    tabIndex={-1}
+                  >
+                    {t('performances:setupTaskTickets')}
+                  </h3>
+                  <PerformanceTicketSummary
+                    model={model}
+                    sale={sale}
+                    layout={draft.layout}
+                    disabled={saving}
+                    onOpenMap={hasMap || mapRequired ? () => openPane('map') : undefined}
+                  />
                   {immutable && <p>{t('performances:layoutLockedAfterPublication')}</p>}
                   {layoutDirty && <p role="status">{t('performances:saveLayoutBeforeSale')}</p>}
                   {setup.orphanedPools > 0 && (
@@ -706,25 +691,58 @@ export function PerformanceWorkspace({
                       {t('performances:setupSeatsToPrice', { count: setup.unassignedSeats })}
                     </p>
                   )}
-                  <PerformanceSeatAssignments
-                    sections={assignedSections}
-                    sale={sale}
-                    setSale={replaceSale}
-                    performance={performance}
-                    readOnly={immutable || saleDisabled}
-                  />
-                  <PerformanceSaleEditor
-                    sale={sale}
-                    setSale={replaceSale}
-                    layout={draft.layout}
-                    performance={performance}
-                    immutable={immutable}
-                    disabled={saleDisabled || (immutable && !canRevise)}
-                    editedDates={editedDates}
-                    dateErrors={dateErrors}
-                    onDateChange={editOfferDate}
-                    onResetDates={resetOfferDates}
-                  />
+                  {assignedSections.length > 0 && (
+                    <TicketTabs
+                      label={t('performances:setupTaskTickets')}
+                      active={ticketTab}
+                      onChange={setTicketTab}
+                      unassignedSeats={setup.unassignedSeats}
+                    />
+                  )}
+                  <div
+                    role={assignedSections.length > 0 ? 'tabpanel' : undefined}
+                    id="ticket-panel-types"
+                    aria-labelledby={assignedSections.length > 0 ? 'ticket-tab-types' : undefined}
+                    hidden={ticketTab !== 'types' && assignedSections.length > 0}
+                  >
+                    <PerformanceSaleEditor
+                      sale={sale}
+                      setSale={replaceSale}
+                      layout={draft.layout}
+                      performance={performance}
+                      immutable={immutable}
+                      disabled={saleDisabled || (immutable && !canRevise)}
+                      editedDates={editedDates}
+                      dateErrors={dateErrors}
+                      onDateChange={editOfferDate}
+                      onResetDates={resetOfferDates}
+                      onAssignSeats={
+                        assignedSections.length > 0
+                          ? (target) => {
+                              setAssignTarget(target ? { ...target } : null);
+                              setTicketTab('seats');
+                            }
+                          : undefined
+                      }
+                    />
+                  </div>
+                  {assignedSections.length > 0 && (
+                    <div
+                      role="tabpanel"
+                      id="ticket-panel-seats"
+                      aria-labelledby="ticket-tab-seats"
+                      hidden={ticketTab !== 'seats'}
+                    >
+                      <PerformanceSeatAssignments
+                        sections={assignedSections}
+                        sale={sale}
+                        setSale={replaceSale}
+                        readOnly={immutable || saleDisabled}
+                        onAddTicketType={() => setTicketTab('types')}
+                        target={assignTarget}
+                      />
+                    </div>
+                  )}
                   <div className="performance-flow-actions">
                     {!immutable ? (
                       <>
