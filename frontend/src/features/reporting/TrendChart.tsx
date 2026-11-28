@@ -2,7 +2,6 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
-  useRef,
   useState,
   type KeyboardEvent,
   type PointerEvent,
@@ -28,6 +27,10 @@ export type TrendPoint = {
 export type TrendMoney = {
   convert: (vnd: number) => number;
   format: (converted: number) => string;
+  /** Currency code shown as a hint on the axis and series label. */
+  unit?: string;
+  /** Converted amounts are estimates, so readouts carry a leading "≈". */
+  approximate?: boolean;
 };
 
 type Series = 'tickets' | 'revenue';
@@ -67,11 +70,13 @@ export function TrendChart({
   const [series, setSeries] = useState<Series>('tickets');
   const [activeIndex, setActiveIndex] = useState(Math.max(0, points.length - 1));
   const [pointer, setPointer] = useState(false);
-  const frame = useRef<HTMLDivElement>(null);
+  const [keyboard, setKeyboard] = useState(false);
+  // A callback ref so the observer attaches when the frame first appears, for example after an empty state.
+  const [frame, setFrame] = useState<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(720);
   useEffect(() => setActiveIndex(Math.max(0, points.length - 1)), [points]);
   useLayoutEffect(() => {
-    const element = frame.current;
+    const element = frame;
     if (!element) return;
     const measure = () => {
       if (element.clientWidth > 0) setWidth(Math.max(280, Math.round(element.clientWidth)));
@@ -81,13 +86,16 @@ export function TrendChart({
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [points.length]);
+  }, [frame]);
 
   const mode: Series = hasRevenue ? series : 'tickets';
   const value = (point: TrendPoint) =>
     mode === 'revenue' ? money.convert(point.revenue ?? 0) : point.tickets;
   const format = (amount: number) =>
-    mode === 'revenue' ? money.format(amount) : integer.format(amount);
+    mode === 'revenue'
+      ? `${money.approximate ? '≈ ' : ''}${money.format(amount)}`
+      : integer.format(amount);
+  const unit = mode === 'revenue' ? money.unit : undefined;
   const empty = points.every((point) => point.tickets === 0 && (point.revenue ?? 0) === 0);
 
   const header = (
@@ -108,6 +116,7 @@ export function TrendChart({
                 onClick={() => setSeries(option)}
               >
                 {t(`operations-reports:salesSeries_${option}`)}
+                {option === 'revenue' && money.unit ? ` (${money.unit})` : ''}
               </button>
             ))}
           </div>
@@ -155,6 +164,7 @@ export function TrendChart({
     const box = event.currentTarget.getBoundingClientRect();
     const x = ((event.clientX - box.left) / (box.width || width)) * width;
     const index = Math.round(((x - padding.left) / innerWidth) * (points.length - 1));
+    setKeyboard(false);
     setActiveIndex(Math.min(points.length - 1, Math.max(0, index || 0)));
   }
 
@@ -172,27 +182,32 @@ export function TrendChart({
               : undefined;
     if (next === undefined) return;
     event.preventDefault();
+    setKeyboard(true);
     setActiveIndex(Math.min(last, Math.max(0, next)));
   }
 
+  // The SVG scales with its frame, so the tooltip is placed in percentages of the same viewBox.
   const tooltipLeft = Math.min(Math.max(active.x, 84), width - 84);
 
   return (
     <div className="trend-panel">
       {header}
-      <p className="trend-readout" aria-live="polite">
+      <p className="trend-readout" aria-live={keyboard ? 'polite' : 'off'}>
         <span>{active.point.label}</span>
         <strong>{format(value(active.point))}</strong>
       </p>
       <div
-        ref={frame}
+        ref={setFrame}
         className="trend-frame"
         role="group"
         tabIndex={0}
         aria-label={t(`operations-reports:salesChartDescription_${mode}`)}
         onKeyDown={onKeyDown}
         onFocus={() => setPointer(true)}
-        onBlur={() => setPointer(false)}
+        onBlur={() => {
+          setPointer(false);
+          setKeyboard(false);
+        }}
       >
         <svg
           className="trend-chart"
@@ -203,9 +218,22 @@ export function TrendChart({
           aria-labelledby={`${id}-title`}
           onPointerMove={nearest}
           onPointerEnter={() => setPointer(true)}
-          onPointerLeave={() => setPointer(false)}
+          onPointerLeave={(event) => {
+            // After a touch tap the pointer "leaves" at once; keep the tooltip until focus moves away.
+            if (event.pointerType !== 'touch') setPointer(false);
+          }}
         >
           <title id={`${id}-title`}>{t('operations-reports:salesChartTitle')}</title>
+          {unit && (
+            <text
+              x={padding.left - 8}
+              y={padding.top - 4}
+              textAnchor="end"
+              className="trend-axis trend-unit"
+            >
+              {unit}
+            </text>
+          )}
           {ticks.map((tick) => (
             <g key={tick}>
               <line
@@ -267,7 +295,10 @@ export function TrendChart({
           <div
             className="trend-tooltip"
             role="presentation"
-            style={{ left: tooltipLeft, top: Math.max(0, active.y - 58) }}
+            style={{
+              left: `${(tooltipLeft / width) * 100}%`,
+              top: `${(Math.max(0, active.y - 58) / height) * 100}%`,
+            }}
           >
             <span>{active.point.label}</span>
             <strong>{format(value(active.point))}</strong>

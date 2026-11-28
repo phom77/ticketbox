@@ -39,10 +39,10 @@ public class ExchangeRateService {
 
     @Transactional
     public Rate set(BigDecimal vndPerUsd, LocalDate effectiveFrom, UUID actor) {
-        if (vndPerUsd == null || effectiveFrom == null || vndPerUsd.scale() > 2
+        if (vndPerUsd == null || effectiveFrom == null || vndPerUsd.stripTrailingZeros().scale() > 2
                 || vndPerUsd.compareTo(MIN) < 0 || vndPerUsd.compareTo(MAX) > 0) {
             throw new AppException(ErrorCode.INVALID_REQUEST, "error.exchange-rate.invalid");
         }
-        return store.insert(vndPerUsd, effectiveFrom, actor);
+        return store.insert(vndPerUsd.setScale(2, java.math.RoundingMode.UNNECESSARY), effectiveFrom, actor);
     }
 }

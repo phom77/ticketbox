@@ -201,7 +201,7 @@ describe('Reports > Sales', () => {
     expect(screen.getByRole('button', { name: /export csv/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /export pdf/i })).toBeInTheDocument();
     expect(screen.getByText(/provisional: some performances/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Revenue' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Revenue/ })).toBeInTheDocument();
   });
 
   it('shows ticket figures only to a member without finance', async () => {
@@ -215,7 +215,7 @@ describe('Reports > Sales', () => {
     expect(screen.queryByText('Gross sales')).toBeNull();
     expect(screen.queryByText('Net sales', { selector: 'span' })).toBeNull();
     expect(screen.queryByRole('button', { name: /export/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Revenue' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Revenue/ })).toBeNull();
   });
 
   it('reports a refused request with the permission state', async () => {

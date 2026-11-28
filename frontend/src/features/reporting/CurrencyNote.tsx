@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { dateFormatter } from '../../data/formatters';
+import { dateFormatter, numberFormatter } from '../../data/formatters';
 import { InfoTip } from '../../components/InfoTip';
-import { money } from './salesFormat';
 import type { DisplayMoney } from './useDisplayMoney';
 
+const rateFormat = numberFormatter({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const rateDate = dateFormatter({ dateStyle: 'medium', timeZone: 'UTC' });
 
 /** Says which rate converted the amounts on screen, or that USD is unavailable. Renders nothing for VND. */
@@ -13,7 +13,7 @@ export function CurrencyNote({ display }: { display: DisplayMoney }) {
     return (
       <p className="sales-note currency-note" role="note">
         {t('operations-reports:currencyUsdNote', {
-          rate: money.format(display.rate.vndPerUsd),
+          rate: rateFormat.format(display.rate.vndPerUsd),
           date: rateDate.format(new Date(`${display.rate.effectiveFrom}T00:00:00Z`)),
         })}
         <InfoTip label={t('operations-reports:currencyUsdInfoLabel')}>
@@ -26,6 +26,13 @@ export function CurrencyNote({ display }: { display: DisplayMoney }) {
     return (
       <p className="sales-note currency-note" role="status">
         {t('operations-reports:currencyRateMissing')}
+      </p>
+    );
+  }
+  if (display.rateError) {
+    return (
+      <p className="sales-note currency-note" role="status">
+        {t('operations-reports:currencyRateError')}
       </p>
     );
   }

@@ -27,8 +27,8 @@ import { useToast } from '../../components/feedback/toast-context';
 import { dateFormatter } from '../../data/formatters';
 import { useOrganization } from '../organizations/OrganizationProvider';
 import { CurrencyNote } from './CurrencyNote';
-import { integer } from './salesFormat';
-import { useDisplayMoney } from './useDisplayMoney';
+import { integer, money } from './salesFormat';
+import { useDisplayMoney, type DisplayMoney } from './useDisplayMoney';
 import './StatementsView.css';
 
 const dateTime = dateFormatter({ dateStyle: 'medium', timeStyle: 'short' });
@@ -85,6 +85,18 @@ function Pager({
         {t('statements:nextPage')}
       </button>
     </nav>
+  );
+}
+
+/** Statements are VND documents: VND first, with the converted amount as a secondary line. */
+function StatementMoney({ display, vnd }: { display: DisplayMoney; vnd: number }) {
+  return (
+    <>
+      {money.format(vnd)}
+      {display.currency === 'USD' && (
+        <small className="money-secondary">{display.format(vnd)}</small>
+      )}
+    </>
   );
 }
 
@@ -313,7 +325,9 @@ export function StatementsView() {
                       </small>
                     </th>
                     <td>{row.endsAt ? dateTime.format(new Date(row.endsAt)) : '–'}</td>
-                    <td>{display.format(row.netSales)}</td>
+                    <td>
+                      <StatementMoney display={display} vnd={row.netSales} />
+                    </td>
                     <td>
                       {row.statementNumber ? (
                         <>
@@ -421,7 +435,9 @@ export function StatementsView() {
                     </th>
                     <td>{statement.scope.title}</td>
                     <td>{dateTime.format(new Date(statement.issuedAt))}</td>
-                    <td>{display.format(statement.totals.netSales)}</td>
+                    <td>
+                      <StatementMoney display={display} vnd={statement.totals.netSales} />
+                    </td>
                     <td>
                       {statement.status === 'SUPERSEDED' ? (
                         <small className="statements-badge">

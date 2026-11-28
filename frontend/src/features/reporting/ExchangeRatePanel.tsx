@@ -36,6 +36,16 @@ export function ExchangeRatePanel() {
     return () => controller.abort();
   }, [load]);
 
+  const superseded =
+    data && effectiveFrom && effectiveFrom <= reportingToday()
+      ? data.history
+          .filter(
+            (entry) =>
+              entry.effectiveFrom > effectiveFrom && entry.effectiveFrom <= reportingToday(),
+          )
+          .sort((a, b) => (a.effectiveFrom < b.effectiveFrom ? 1 : -1))[0]
+      : undefined;
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     const value = Number(rate.replace(',', '.'));
@@ -108,6 +118,11 @@ export function ExchangeRatePanel() {
               {t('operations-reports:rateSave')}
             </button>
           </form>
+          {superseded && (
+            <p role="note" className="workspace-records-field-note">
+              {t('operations-reports:rateSuperseded', { date: asDay(superseded.effectiveFrom) })}
+            </p>
+          )}
           {error && (
             <p role="alert" className="settings-field-error">
               {error}

@@ -355,7 +355,7 @@ select {
 }
 h1,
 h2 {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-dong), 'Manrope', sans-serif;
   letter-spacing: -0.055em;
   text-wrap: balance;
 }
@@ -375,7 +375,8 @@ h2 em {
   border: 1px solid transparent;
   border-radius: 3px;
   font:
-    700 13px/1 'Manrope',
+    700 13px/1 var(--font-dong),
+    'Manrope',
     sans-serif;
   transition:
     transform 0.2s ease,
@@ -5457,6 +5458,11 @@ button.back-link {
   --coral-light: #1457d9;
   --violet: #003b95;
   --cream: #182133;
+  /* Base stack with the dong face first; other stacks put --font-dong in front so the sign never falls back to a tiny glyph. */
+  --font-dong: 'TicketBox Dong';
+  --font-money:
+    var(--font-dong), Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    sans-serif;
 }
 
 html,

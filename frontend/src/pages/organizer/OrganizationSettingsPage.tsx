@@ -16,6 +16,7 @@ import {
 } from '../../api/organizationProfile';
 import { useToast } from '../../components/feedback/toast-context';
 import { useOrganization } from '../../features/organizations/OrganizationProvider';
+import { resetDisplayMoney } from '../../features/reporting/useDisplayMoney';
 import { TimezonePicker } from '../../features/organizations/TimezonePicker';
 import './WorkspaceRecords.css';
 import './OrganizationSettingsPage.css';
@@ -226,13 +227,14 @@ export function OrganizationSettingsPage() {
         busy={saving !== undefined}
         errors={fieldErrors('reporting')}
         onSave={(zone, currency) =>
-          save('reporting', () =>
-            updateOrganizationProfile(
+          save('reporting', () => {
+            resetDisplayMoney();
+            return updateOrganizationProfile(
               id,
               { ...contact, reportingTimezone: zone, reportingCurrency: currency },
               profile.version,
-            ),
-          )
+            );
+          })
         }
       />
     </div>

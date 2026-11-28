@@ -79,7 +79,7 @@ describe('Sales report in USD', () => {
     open();
     expect(await screen.findByText('≈ $40.00')).toBeInTheDocument();
     expect(screen.getByText('≈ $48.00')).toBeInTheDocument();
-    expect(screen.getByRole('note')).toHaveTextContent(/USD at 1 USD = ₫25,000/);
+    expect(screen.getByRole('note')).toHaveTextContent(/USD at 1 USD = 25,000\.00 VND/);
     fireEvent.click(screen.getByRole('button', { name: /export csv/i }));
     await waitFor(() =>
       expect(api.exportSalesReport).toHaveBeenCalledWith(
@@ -106,6 +106,15 @@ describe('Sales report in USD', () => {
         undefined,
       ),
     );
+  });
+
+  it('says the rate could not be loaded, apart from a rate that is not set', async () => {
+    profiles.getOrganizationProfile.mockResolvedValue({ reportingCurrency: 'USD' });
+    api.getUsdRate.mockRejectedValue(new Error('offline'));
+    open();
+    expect(await screen.findByText(/could not load the usd exchange rate/i)).toBeInTheDocument();
+    expect(screen.queryByText(/no exchange rate is set yet/i)).toBeNull();
+    expect(screen.getByText('₫1,000,000')).toBeInTheDocument();
   });
 
   it('stays in VND for an organization that kept the default', async () => {

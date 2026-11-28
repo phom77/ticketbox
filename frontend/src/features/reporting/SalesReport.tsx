@@ -503,7 +503,12 @@ function SalesBody({
       <section className="sales-section" aria-labelledby="sales-trend-heading">
         <TrendChart
           points={bucketPoints(trend.buckets, trend.groupBy)}
-          money={{ convert: display.convert, format: display.formatConverted }}
+          money={{
+            convert: display.convert,
+            format: display.formatConverted,
+            unit: display.currency,
+            approximate: display.currency === 'USD',
+          }}
           title={<h2 id="sales-trend-heading">{t('operations-reports:salesTrend')}</h2>}
           actions={
             <label className="sales-group-by">

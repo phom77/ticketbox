@@ -154,7 +154,7 @@
   "reconciliationClearEvent": "Hiển thị mọi sự kiện",
   "salesCaption": "{{from}} – {{to}} · {{zone}}",
   "salesCaptionInfoLabel": "Cách tính ngày",
-  "currencyUsdNote": "Số tiền hiển thị bằng USD theo tỷ giá 1 USD = {{rate}} (tỷ giá ngày {{date}}).",
+  "currencyUsdNote": "Số tiền hiển thị bằng USD theo tỷ giá 1 USD = {{rate}} VND (tỷ giá ngày {{date}}). Giá trị có dấu ≈ là số xấp xỉ.",
   "currencyUsdInfoLabel": "Về số tiền USD",
   "currencyUsdInfo": "Quy đổi từ số tiền VND đã lưu, chỉ để hiển thị. Tệp xuất có cả cột VND và USD.",
   "currencyRateMissing": "Bạn đã chọn USD nhưng chưa có tỷ giá. Số tiền đang hiển thị bằng VND.",
@@ -169,5 +169,7 @@
   "rateSaved": "Đã lưu tỷ giá.",
   "rateSaveFailed": "Không lưu được tỷ giá.",
   "rateInvalid": "Nhập tỷ giá từ 1 đến 1.000.000 và chọn ngày.",
-  "rateHistory": "Lịch sử tỷ giá"
+  "rateHistory": "Lịch sử tỷ giá",
+  "currencyRateError": "Không tải được tỷ giá USD. Số tiền đang hiển thị bằng VND.",
+  "rateSuperseded": "Đã có tỷ giá hiệu lực từ {{date}}, nên tỷ giá này sẽ không được áp dụng hôm nay."
 }

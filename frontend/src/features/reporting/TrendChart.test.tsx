@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TrendChart, type TrendPoint } from './TrendChart';
 import { niceTicks } from './trendScale';
 
@@ -101,6 +101,58 @@ describe('TrendChart', () => {
   it('shows an empty state without points', () => {
     render(<TrendChart points={[]} />);
     expect(screen.getByText(/no sales/i)).toBeInTheDocument();
+  });
+
+  it('measures the frame when it appears after an empty state', () => {
+    const observed: Element[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(element: Element) {
+          observed.push(element);
+        }
+        disconnect() {}
+      },
+    );
+    try {
+      const { rerender } = render(<TrendChart points={[]} />);
+      expect(observed).toHaveLength(0);
+      rerender(<TrendChart points={points(false)} />);
+      expect(observed).toHaveLength(1);
+      expect(observed[0]).toHaveClass('trend-frame');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('marks converted amounts as approximate and names the currency', () => {
+    render(
+      <TrendChart
+        points={points(true)}
+        money={{
+          convert: (vnd) => vnd / 25000,
+          format: (usd) => `$${usd.toFixed(2)}`,
+          unit: 'USD',
+          approximate: true,
+        }}
+      />,
+    );
+    const revenue = screen.getByRole('button', { name: /revenue \(usd\)/i });
+    fireEvent.click(revenue);
+    expect(document.querySelector('.trend-readout')).toHaveTextContent('≈ $20.00');
+    expect(document.querySelector('.trend-unit')).toHaveTextContent('USD');
+  });
+
+  it('announces only keyboard moves and keeps the tooltip after a touch tap', () => {
+    render(<TrendChart points={points(false)} />);
+    const readout = document.querySelector('.trend-readout') as HTMLElement;
+    expect(readout).toHaveAttribute('aria-live', 'off');
+    fireEvent.keyDown(screen.getByRole('group'), { key: 'ArrowLeft' });
+    expect(readout).toHaveAttribute('aria-live', 'polite');
+    const svg = document.querySelector('svg.trend-chart') as SVGElement;
+    fireEvent.pointerEnter(svg, { pointerType: 'touch' });
+    fireEvent.pointerLeave(svg, { pointerType: 'touch' });
+    expect(document.querySelector('.trend-tooltip')).not.toBeNull();
   });
 
   it('rounds the scale to readable ticks that include zero', () => {

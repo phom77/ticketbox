@@ -58,13 +58,7 @@
 .sales-strip,
 .sales-table,
 .money-figure {
-  font-family:
-    'TicketBox Dong',
-    Inter,
-    ui-sans-serif,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
+  font-family: var(--font-money);
   font-variant-numeric: tabular-nums;
 }
 
@@ -77,6 +71,13 @@
 
 .sales-filter-row:has(> :only-child) {
   grid-template-columns: minmax(0, 28rem);
+}
+
+@media (max-width: 40rem) {
+  .sales-filter-row,
+  .sales-filter-row:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .sales-toolbar {
@@ -426,8 +427,37 @@
 }
 
 .info-tip:hover .info-tip-text,
-.info-tip:focus-within .info-tip-text {
+.info-tip:focus-within .info-tip-text,
+.info-tip.is-open .info-tip-text {
   display: block;
+}
+
+/* Touch targets: primary controls reach 44px on coarse pointers. */
+@media (pointer: coarse) {
+  .sales-presets button,
+  .trend-switch button,
+  .sales-filters select,
+  .sales-group-by select,
+  .sales-actions button,
+  .sales-actions a {
+    min-block-size: 2.75rem;
+  }
+
+  .info-tip-button {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+}
+
+.trend-unit {
+  font-weight: 600;
+}
+
+.money-secondary {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
 }
 
 .currency-note {

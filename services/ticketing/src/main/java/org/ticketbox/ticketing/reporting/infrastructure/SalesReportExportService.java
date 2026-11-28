@@ -44,7 +44,7 @@ public class SalesReportExportService implements SalesReportExporter {
     @Override
     public RevenueReportExport export(Report report, String format, Rate usd) {
         String kind = format == null ? "" : format.trim().toLowerCase(Locale.ROOT);
-        String name = filename(report);
+        String name = filename(report, usd);
         return switch (kind) {
             case "csv" -> new RevenueReportExport(csv(report, usd), "text/csv;charset=UTF-8", name + ".csv");
             case "pdf" -> new RevenueReportExport(pdf(report, usd), "application/pdf", name + ".pdf");
@@ -190,7 +190,7 @@ public class SalesReportExportService implements SalesReportExporter {
         return cell;
     }
 
-    private static String filename(Report report) {
+    private static String filename(Report report, Rate usd) {
         var s = report.summary();
         String scope = "ORGANIZATION".equals(s.scope().type()) ? "all-events"
                 : Objects.toString(s.scope().name(), s.scope().type().toLowerCase(Locale.ROOT));
@@ -199,6 +199,6 @@ public class SalesReportExportService implements SalesReportExporter {
         if (clean.isBlank()) {
             clean = "sales";
         }
-        return clean + "-sales-" + s.from() + "-to-" + s.to();
+        return clean + "-sales-" + s.from() + "-to-" + s.to() + (usd == null ? "" : "-usd");
     }
 }

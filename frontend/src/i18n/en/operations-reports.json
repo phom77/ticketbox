@@ -155,7 +155,7 @@
   "reconciliationClearEvent": "Show all events",
   "salesCaption": "{{from}} – {{to}} · {{zone}}",
   "salesCaptionInfoLabel": "How dates are counted",
-  "currencyUsdNote": "Amounts shown in USD at 1 USD = {{rate}} (rate of {{date}}).",
+  "currencyUsdNote": "Amounts shown in USD at 1 USD = {{rate}} VND (rate of {{date}}). Values marked ≈ are approximate.",
   "currencyUsdInfoLabel": "About USD amounts",
   "currencyUsdInfo": "Converted from the stored VND amounts for display only. Exports include both VND and USD columns.",
   "currencyRateMissing": "USD is selected, but no exchange rate is set yet. Amounts are shown in VND.",
@@ -170,5 +170,7 @@
   "rateSaved": "Exchange rate saved.",
   "rateSaveFailed": "Could not save the exchange rate.",
   "rateInvalid": "Enter a rate between 1 and 1,000,000 and a date.",
-  "rateHistory": "Exchange rate history"
+  "rateHistory": "Exchange rate history",
+  "currencyRateError": "Could not load the USD exchange rate. Amounts are shown in VND.",
+  "rateSuperseded": "A rate effective {{date}} is already in force, so this rate will not apply today."
 }

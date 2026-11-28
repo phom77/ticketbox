@@ -54,8 +54,10 @@ public class ExchangeRateController {
     }
 
     @PostMapping("/api/admin/exchange-rates/usd")
-    public ResponseEntity<ApiResponse<History>> set(Authentication authentication, @RequestBody SetRate request) {
-        rates.set(request.vndPerUsd(), request.effectiveFrom(), UUID.fromString(authentication.getName()));
+    public ResponseEntity<ApiResponse<History>> set(Authentication authentication, @RequestBody(required = false) SetRate request) {
+        // A missing body is the same invalid request as a missing field, not a server error.
+        var body = request == null ? new SetRate(null, null) : request;
+        rates.set(body.vndPerUsd(), body.effectiveFrom(), UUID.fromString(authentication.getName()));
         return history();
     }
 
