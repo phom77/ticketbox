@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ImageUp, Trash2 } from 'lucide-react';
+import { Building2, FileText, ImageUp, LineChart, Trash2, type LucideIcon } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { ApiClientError } from '../../api/client';
 import {
   getOrganizationProfile,
@@ -22,6 +23,11 @@ import './OrganizationSettingsPage.css';
 type Errors = Record<string, string>;
 type Section = 'profile' | 'details' | 'reporting' | 'logo';
 type CardName = 'profile' | 'details' | 'reporting';
+const sections: Array<{ id: CardName; label: string; icon: LucideIcon }> = [
+  { id: 'profile', label: 'organization-settings:profile', icon: Building2 },
+  { id: 'details', label: 'organization-settings:details', icon: FileText },
+  { id: 'reporting', label: 'organization-settings:reporting', icon: LineChart },
+];
 const cardOf = (section: Section): CardName => (section === 'logo' ? 'profile' : section);
 const configuredEmail = import.meta.env.VITE_SUPPORT_EMAIL?.trim();
 const supportEmail =
@@ -50,6 +56,11 @@ export function OrganizationSettingsPage() {
   const toast = useToast();
   const organization = useOrganization();
   const id = organization?.selected?.id;
+  const [parameters, setParameters] = useSearchParams();
+  const requested = parameters.get('section');
+  const active: CardName = sections.some((item) => item.id === requested)
+    ? (requested as CardName)
+    : 'profile';
   const [profile, setProfile] = useState<OrganizationProfile>();
   const [failed, setFailed] = useState(false);
   // Only the card that was saved is re-keyed, so unsaved edits in the other cards survive a conflict.
@@ -155,81 +166,109 @@ export function OrganizationSettingsPage() {
   return (
     <div className="workspace-records organization-settings">
       <header className="workspace-records-header">
-        <div>
-          <h1>{t('organization-settings:title')}</h1>
-          <p>{t('organization-settings:intro')}</p>
-        </div>
+        <h1>{t('organization-settings:title')}</h1>
       </header>
-      {notice?.card === 'profile' && (
-        <p className="admin-notice" role="status">
-          {notice.text}
-        </p>
-      )}
-      <ProfileCard
-        key={`profile-${reloads.profile}`}
-        profile={profile}
-        busy={saving !== undefined}
-        errors={fieldErrors('profile')}
-        onSave={(values) =>
-          save('profile', () =>
-            updateOrganizationProfile(
-              id,
-              { ...values, reportingTimezone: profile.reportingTimezone },
-              profile.version,
-            ),
-          )
-        }
-        logo={
-          <LogoField
-            profile={profile}
-            busy={saving !== undefined}
-            onChoose={(file) =>
-              save(
-                'logo',
-                () => uploadOrganizationLogo(id, file, profile.version),
-                t('organization-settings:logoSaved'),
-              )
-            }
-            onRemove={() =>
-              save(
-                'logo',
-                () => removeOrganizationLogo(id, profile.version),
-                t('organization-settings:logoRemoved'),
-              )
-            }
-          />
-        }
-      />
-      {notice?.card === 'details' && (
-        <p className="admin-notice" role="status">
-          {notice.text}
-        </p>
-      )}
-      <DetailsCard
-        key={`details-${reloads.details}`}
-        profile={profile}
-        busy={saving !== undefined}
-        errors={fieldErrors('details')}
-        onSave={(values) =>
-          save('details', () => updateStatementDetails(id, values, profile.version))
-        }
-      />
-      {notice?.card === 'reporting' && (
-        <p className="admin-notice" role="status">
-          {notice.text}
-        </p>
-      )}
-      <ReportingCard
-        key={`reporting-${reloads.reporting}`}
-        profile={profile}
-        busy={saving !== undefined}
-        errors={fieldErrors('reporting')}
-        onSave={(zone) =>
-          save('reporting', () =>
-            updateOrganizationProfile(id, { ...contact, reportingTimezone: zone }, profile.version),
-          )
-        }
-      />
+      <div className="settings-layout">
+        <nav className="settings-nav" aria-label={t('organization-settings:sections')}>
+          {sections.map(({ id: section, label, icon: Icon }) => (
+            <button
+              key={section}
+              type="button"
+              aria-current={active === section ? 'page' : undefined}
+              onClick={() => {
+                const next = new URLSearchParams(parameters);
+                next.set('section', section);
+                setParameters(next, { replace: true });
+              }}
+            >
+              <Icon size={18} aria-hidden="true" />
+              {t(label)}
+            </button>
+          ))}
+        </nav>
+        <div className="settings-panels">
+          <div hidden={active !== 'profile'}>
+            {notice?.card === 'profile' && (
+              <p className="admin-notice" role="status">
+                {notice.text}
+              </p>
+            )}
+            <ProfileCard
+              key={`profile-${reloads.profile}`}
+              profile={profile}
+              busy={saving !== undefined}
+              errors={fieldErrors('profile')}
+              onSave={(values) =>
+                save('profile', () =>
+                  updateOrganizationProfile(
+                    id,
+                    { ...values, reportingTimezone: profile.reportingTimezone },
+                    profile.version,
+                  ),
+                )
+              }
+              logo={
+                <LogoField
+                  profile={profile}
+                  busy={saving !== undefined}
+                  onChoose={(file) =>
+                    save(
+                      'logo',
+                      () => uploadOrganizationLogo(id, file, profile.version),
+                      t('organization-settings:logoSaved'),
+                    )
+                  }
+                  onRemove={() =>
+                    save(
+                      'logo',
+                      () => removeOrganizationLogo(id, profile.version),
+                      t('organization-settings:logoRemoved'),
+                    )
+                  }
+                />
+              }
+            />
+          </div>
+          <div hidden={active !== 'details'}>
+            {notice?.card === 'details' && (
+              <p className="admin-notice" role="status">
+                {notice.text}
+              </p>
+            )}
+            <DetailsCard
+              key={`details-${reloads.details}`}
+              profile={profile}
+              busy={saving !== undefined}
+              errors={fieldErrors('details')}
+              onSave={(values) =>
+                save('details', () => updateStatementDetails(id, values, profile.version))
+              }
+            />
+          </div>
+          <div hidden={active !== 'reporting'}>
+            {notice?.card === 'reporting' && (
+              <p className="admin-notice" role="status">
+                {notice.text}
+              </p>
+            )}
+            <ReportingCard
+              key={`reporting-${reloads.reporting}`}
+              profile={profile}
+              busy={saving !== undefined}
+              errors={fieldErrors('reporting')}
+              onSave={(zone) =>
+                save('reporting', () =>
+                  updateOrganizationProfile(
+                    id,
+                    { ...contact, reportingTimezone: zone },
+                    profile.version,
+                  ),
+                )
+              }
+            />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -241,7 +280,7 @@ function Card({
   children,
 }: {
   title: string;
-  help: string;
+  help?: string;
   readOnlyNote?: string;
   children: ReactNode;
 }) {
@@ -250,7 +289,7 @@ function Card({
     <section className="workspace-records-panel settings-card" aria-labelledby={heading}>
       <header className="settings-card-header">
         <h2 id={heading}>{title}</h2>
-        <p>{help}</p>
+        {help && <p>{help}</p>}
         {readOnlyNote && (
           <p className="workspace-records-field-note" data-testid="read-only-note">
             {readOnlyNote}
@@ -332,7 +371,6 @@ function ProfileCard({
   return (
     <Card
       title={t('organization-settings:profile')}
-      help={t('organization-settings:profileHelp')}
       readOnlyNote={readOnly ? t('organization-settings:needsMembers') : undefined}
     >
       <div className="settings-name">
@@ -582,6 +620,7 @@ function ReportingCard({
             {errors.reportingTimezone}
           </p>
         )}
+        {/* Reporting preferences share this card: add further fields (such as display currency) above the save button. */}
         {!readOnly && (
           <div className="workspace-records-actions">
             <button className="admin-primary-action" type="submit" disabled={busy}>

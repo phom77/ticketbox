@@ -33,6 +33,8 @@ const profile = (changes: Partial<OrganizationProfile> = {}): OrganizationProfil
   ...changes,
 });
 
+const goTo = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
 function open() {
   render(
     <MemoryRouter>
@@ -52,9 +54,28 @@ describe('OrganizationSettingsPage', () => {
     expect(await screen.findByText('Dawn Live')).toBeVisible();
     expect(screen.queryByTestId('read-only-note')).toBeNull();
     expect(screen.getByRole('button', { name: 'Save profile' })).toBeEnabled();
+    goTo('Statement details');
     expect(screen.getByRole('button', { name: 'Save statement details' })).toBeEnabled();
+    goTo('Reporting');
     expect(screen.getByRole('button', { name: 'Save timezone' })).toBeEnabled();
     expect(screen.queryByRole('textbox', { name: 'Display name' })).toBeNull();
+  });
+
+  it('shows one section at a time and keeps unsaved edits when switching', async () => {
+    open();
+    await screen.findByText('Dawn Live');
+    expect(screen.getByRole('button', { name: 'Profile' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('button', { name: 'Save statement details' })).toBeNull();
+    goTo('Statement details');
+    expect(screen.getByRole('button', { name: 'Statement details' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.queryByRole('button', { name: 'Save profile' })).toBeNull();
+    fireEvent.change(screen.getByLabelText('Legal name'), { target: { value: 'Draft Ltd' } });
+    goTo('Profile');
+    goTo('Statement details');
+    expect(screen.getByLabelText('Legal name')).toHaveValue('Draft Ltd');
   });
 
   it('shows statement details as editable and the rest as read-only for a finance member', async () => {
@@ -65,6 +86,7 @@ describe('OrganizationSettingsPage', () => {
     expect(screen.getByLabelText('Contact email')).toHaveAttribute('readonly');
     expect(screen.queryByRole('button', { name: 'Save profile' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Choose a logo' })).toBeNull();
+    goTo('Statement details');
     expect(screen.getByLabelText('Legal name')).not.toHaveAttribute('readonly');
     expect(screen.getByRole('button', { name: 'Save statement details' })).toBeEnabled();
   });
@@ -85,6 +107,7 @@ describe('OrganizationSettingsPage', () => {
     });
     open();
     fireEvent.change(await screen.findByLabelText('Legal name'), { target: { value: 'Dawn Ltd' } });
+    goTo('Statement details');
     fireEvent.click(screen.getByRole('button', { name: 'Save statement details' }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Settings saved'));
     expect(api.updateStatementDetails).toHaveBeenCalledWith(
@@ -100,6 +123,7 @@ describe('OrganizationSettingsPage', () => {
     );
     open();
     fireEvent.change(await screen.findByLabelText(/^Tax code/), { target: { value: '123' } });
+    goTo('Statement details');
     fireEvent.click(screen.getByRole('button', { name: 'Save statement details' }));
     expect(await screen.findByText('Enter a tax code of 10 digits')).toBeVisible();
     expect(screen.getByLabelText(/^Tax code/)).toHaveAttribute('aria-invalid', 'true');

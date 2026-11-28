@@ -28,9 +28,22 @@
   --ops-sidebar-active: #284675;
   --ops-surface-shadow: 0 12px 32px rgb(16 24 40 / 0.14);
   --ops-gutter: clamp(1.25rem, 2vw, 2.25rem);
-  --ops-primary-sidebar-width: 13.75rem;
+  --ops-primary-sidebar-width: 14rem;
   --ops-concert-sidebar-width: 14rem;
   --ops-rail-width: 4.25rem;
+  --ops-header-height: 4.5rem;
+  --ops-rail-pad: 1.25rem;
+  /* Control sizing: every workspace button, input and select uses one of these two heights. */
+  --ops-control-height: 2.75rem;
+  --ops-control-height-compact: 2.25rem;
+  --ops-control-radius: 0.5rem;
+  /* Spacing scale for gaps and padding in workspace layouts. */
+  --ops-space-1: 0.25rem;
+  --ops-space-2: 0.5rem;
+  --ops-space-3: 0.75rem;
+  --ops-space-4: 1rem;
+  --ops-space-5: 1.5rem;
+  --ops-space-6: 2rem;
   grid-template-columns: var(--ops-primary-sidebar-width) minmax(0, 1fr);
   background: var(--ink);
   color: var(--cream);
@@ -78,7 +91,8 @@
 }
 
 .operations-shell .operations-topbar {
-  min-height: 4.5rem;
+  box-sizing: border-box;
+  min-height: var(--ops-header-height);
   gap: 1rem;
   padding-inline: var(--ops-gutter);
   border-color: var(--line);
@@ -127,9 +141,11 @@
   justify-content: space-between;
   gap: 0.5rem;
   flex: none;
-  min-height: 4.5rem;
+  box-sizing: border-box;
+  height: var(--ops-header-height);
+  min-height: 0;
   margin: 0;
-  padding-inline: 1.25rem;
+  padding-inline: var(--ops-rail-pad);
   border-block-end: 1px solid var(--ops-sidebar-line);
   font-size: 1rem;
   font-weight: 750;
@@ -195,7 +211,9 @@
   align-items: center;
   gap: 0.5rem;
   flex: none;
-  min-height: 4.5rem;
+  box-sizing: border-box;
+  height: var(--ops-header-height);
+  min-height: 0;
   padding-inline: 1rem 3.75rem;
   border: 0;
   border-block-end: 1px solid var(--ops-sidebar-line);
@@ -210,8 +228,10 @@
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  min-height: 4.5rem;
-  padding-inline: 1.25rem;
+  box-sizing: border-box;
+  height: var(--ops-header-height);
+  min-height: 0;
+  padding-inline: var(--ops-rail-pad);
   border-color: var(--ops-sidebar-line);
 }
 
@@ -233,10 +253,10 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--ops-control-height);
+  height: var(--ops-control-height);
   border: 1px solid var(--ops-sidebar-line);
-  border-radius: 0.5rem;
+  border-radius: var(--ops-control-radius);
   background: transparent;
   color: var(--ops-sidebar-text);
   cursor: pointer;
@@ -252,15 +272,15 @@
   display: none;
 }
 
-.operations-shell > .operations-sidebar[data-collapsed] .operations-brand {
-  flex-direction: column;
-  justify-content: center;
-  padding: 0.5rem 0;
-}
-
-.operations-concert-sidebar[data-collapsed] .operations-concert-title {
+/* Both rails collapse to the same header: one centred toggle in an identical row. */
+.operations-shell > .operations-sidebar[data-collapsed] .operations-brand,
+.operations-shell > .operations-concert-sidebar[data-collapsed] .operations-concert-title {
+  flex-direction: row;
   justify-content: center;
   padding-inline: 0;
+}
+.operations-shell > .operations-sidebar[data-collapsed] .operations-brand-copy {
+  display: none;
 }
 
 .operations-shell
@@ -278,7 +298,7 @@
 }
 
 .operations-shell .operations-nav {
-  gap: 0.25rem;
+  gap: var(--ops-space-1);
   padding: 0.9rem 0.75rem;
   overflow: auto;
   overscroll-behavior: contain;
@@ -379,8 +399,8 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--ops-control-height);
+  height: var(--ops-control-height);
   border: 1px solid var(--ops-input-line);
   border-radius: 0.5rem;
   background: var(--surface);
@@ -543,7 +563,7 @@
 
 .operations-shell
   :is(.admin-primary-action, .admin-secondary-action, .admin-danger-action, .button) {
-  min-height: 2.75rem;
+  min-height: var(--ops-control-height);
   font-size: 0.9375rem;
   line-height: 1.25;
 }
@@ -616,7 +636,7 @@
     .admin-toolbar select,
     .admin-table select
   ) {
-  min-height: 2.75rem;
+  min-height: var(--ops-control-height);
   border-color: var(--ops-input-line);
   background: var(--surface);
   color: var(--cream);
@@ -867,7 +887,7 @@
   gap: 0.45rem;
 }
 .operations-shell .concert-picker-compact .concert-picker-trigger {
-  min-height: 2.75rem;
+  min-height: var(--ops-control-height);
   padding: 0.45rem 0.7rem;
 }
 .operations-shell .concert-picker-compact .concert-picker-popover {
@@ -882,4 +902,154 @@
 .operations-shell .order-support-queue-header label > span {
   font-size: 0.875rem;
   color: var(--cream);
+}
+
+/* Shared control sizing and workspace toolbar building blocks */
+.operations-shell :is(.workspace-select-trigger, .concert-picker-compact .concert-picker-trigger) {
+  min-height: var(--ops-control-height);
+}
+.operations-shell
+  :is(.admin-primary-action, .admin-secondary-action, .admin-danger-action, .button) {
+  box-sizing: border-box;
+  border-radius: var(--ops-control-radius);
+}
+.operations-shell
+  :is(.admin-primary-action, .admin-secondary-action, .admin-danger-action, .button).ops-compact {
+  min-height: var(--ops-control-height-compact);
+  padding-inline: var(--ops-space-3);
+  gap: var(--ops-space-2);
+  font-size: 0.875rem;
+}
+.operations-shell :is(.admin-primary-action, .admin-secondary-action, .button) :is(svg) {
+  flex: none;
+}
+.operations-shell a:is(.admin-primary-action, .admin-secondary-action):focus-visible,
+.operations-shell button:is(.admin-primary-action, .admin-secondary-action):focus-visible {
+  outline: 2px solid var(--ops-focus-ring);
+  outline-offset: 2px;
+}
+
+/* A row of filters: fields share one height and sit on one baseline. */
+.operations-shell .ops-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--ops-space-3) var(--ops-space-4);
+  margin-block: var(--ops-space-4);
+}
+.operations-shell .ops-toolbar > .ops-field {
+  display: grid;
+  gap: var(--ops-space-2);
+  min-width: 0;
+  color: var(--cream);
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+.operations-shell .ops-field-grow {
+  flex: 1 1 22rem;
+}
+.operations-shell .ops-field-select {
+  flex: 0 1 14rem;
+  width: 14rem;
+  max-width: 100%;
+}
+.operations-shell .ops-search {
+  position: relative;
+  display: block;
+}
+.operations-shell .ops-search > svg {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0.8rem;
+  height: 100%;
+  color: var(--muted);
+  pointer-events: none;
+}
+.operations-shell .ops-search > input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--ops-control-height);
+  padding-inline: 2.5rem 0.8rem;
+  border: 1px solid var(--ops-input-line);
+  border-radius: var(--ops-control-radius);
+  background: var(--surface);
+  color: var(--cream);
+  font-size: 0.9375rem;
+}
+.operations-shell .ops-search > input:focus-visible {
+  outline: 2px solid var(--ops-focus-ring);
+  outline-offset: 1px;
+}
+
+/* Segmented filter tabs grouped to the start of the row */
+.operations-shell .ops-segmented {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  justify-self: start;
+  flex-wrap: wrap;
+  gap: var(--ops-space-1);
+  padding: var(--ops-space-1);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--ops-control-radius) + 0.25rem);
+  background: var(--surface-2);
+}
+.operations-shell .ops-segmented > button {
+  min-height: var(--ops-control-height-compact);
+  padding-inline: var(--ops-space-4);
+  border: 0;
+  border-radius: var(--ops-control-radius);
+  background: transparent;
+  color: var(--cream);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.operations-shell .ops-segmented > button:hover {
+  background: var(--surface);
+}
+.operations-shell .ops-segmented > button[aria-pressed='true'] {
+  background: var(--coral);
+  color: var(--ops-primary-text);
+}
+.operations-shell .ops-segmented > button:focus-visible {
+  outline: 2px solid var(--ops-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Empty state panel */
+.operations-shell .ops-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--ops-space-2);
+  padding: var(--ops-space-6) var(--ops-space-5);
+  border: 1px dashed var(--ops-input-line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  text-align: center;
+}
+.operations-shell .ops-empty > svg {
+  color: var(--muted);
+}
+.operations-shell .ops-empty > :is(h2, p) {
+  margin: 0;
+}
+.operations-shell .ops-empty > h2 {
+  font-size: 1.125rem;
+}
+.operations-shell .ops-empty > p {
+  color: var(--muted);
+}
+
+/* Visually hidden text and file inputs, available on every workspace page */
+.operations-shell .event-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }

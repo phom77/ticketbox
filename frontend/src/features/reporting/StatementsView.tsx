@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { Download, FilePlus2, RefreshCw } from 'lucide-react';
+import { Download, FilePlus2, RefreshCw, Search } from 'lucide-react';
 import { ApiClientError } from '../../api/client';
 import { getSalesEvents, type SalesEventOption } from '../../api/sales';
 import { getOrganizationProfile, type OrganizationProfile } from '../../api/organizationProfile';
@@ -264,12 +264,10 @@ export function StatementsView() {
     <div className="statements-view">
       <section className="workspace-records-panel" aria-labelledby="statements-ready">
         <header className="workspace-records-toolbar">
-          <div>
-            <h2 id="statements-ready">{t('statements:readyTitle')}</h2>
-            <p>{t('statements:readyHelp')}</p>
-          </div>
-          <label className="workspace-records-field">
-            <span>{t('statements:search')}</span>
+          <h2 id="statements-ready">{t('statements:readyTitle')}</h2>
+          <label className="statements-search ops-search">
+            <span className="event-visually-hidden">{t('statements:search')}</span>
+            <Search size={18} aria-hidden="true" />
             <input
               type="search"
               value={searchText}
@@ -366,28 +364,30 @@ export function StatementsView() {
       <section className="workspace-records-panel" aria-labelledby="statements-issued">
         <header className="workspace-records-toolbar">
           <h2 id="statements-issued">{t('statements:issuedTitle')}</h2>
-          <p role="status">{t('statements:notPayout')}</p>
-          <ConcertPicker
-            concerts={eventItems}
-            value={eventId}
-            selection={chosenEvent}
-            onChange={(id) => {
-              setEventId(id);
-              setChosenEvent(
-                events.find((event) => event.eventId === id)
-                  ? { id, title: events.find((event) => event.eventId === id)!.title }
-                  : undefined,
-              );
-              setIssuedPage(0);
-            }}
-            label={t('statements:eventFilter')}
-            placeholder={t('statements:allEvents')}
-            allowAll
-            allLabel={t('statements:allEvents')}
-            onSearch={setEventSearch}
-            searchLabel={t('statements:searchEvents')}
-          />
+          <div className="statements-filter">
+            <ConcertPicker
+              concerts={eventItems}
+              value={eventId}
+              selection={chosenEvent}
+              onChange={(id) => {
+                setEventId(id);
+                setChosenEvent(
+                  events.find((event) => event.eventId === id)
+                    ? { id, title: events.find((event) => event.eventId === id)!.title }
+                    : undefined,
+                );
+                setIssuedPage(0);
+              }}
+              label={t('statements:eventFilter')}
+              placeholder={t('statements:allEvents')}
+              allowAll
+              allLabel={t('statements:allEvents')}
+              onSearch={setEventSearch}
+              searchLabel={t('statements:searchEvents')}
+            />
+          </div>
         </header>
+        <p className="workspace-records-field-note statements-note">{t('statements:notPayout')}</p>
         {issued.content.length ? (
           <div
             className="admin-table-wrap"
