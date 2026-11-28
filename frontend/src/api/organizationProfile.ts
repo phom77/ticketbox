@@ -1,5 +1,7 @@
 import { apiCommand, apiGet, apiMultipartCommand, type ApiCommandResult } from './client';
 
+export type ReportingCurrency = 'VND' | 'USD';
+
 /** The organization profile kept by Identity (ADR 0007). Empty text fields are absent. */
 export type OrganizationProfile = {
   organizationId: string;
@@ -12,6 +14,8 @@ export type OrganizationProfile = {
   taxCode?: string;
   billingAddress?: string;
   reportingTimezone: string;
+  /** Display currency of sales reports; stored amounts stay in VND. Absent on older responses. */
+  reportingCurrency?: ReportingCurrency;
   version: number;
   canEditProfile: boolean;
   canEditStatementDetails: boolean;
@@ -22,6 +26,8 @@ export type ContactChanges = {
   contactPhone: string;
   website: string;
   reportingTimezone: string;
+  /** Omitted keeps the current currency. */
+  reportingCurrency?: ReportingCurrency;
 };
 
 export type StatementDetailChanges = {

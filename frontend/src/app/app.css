@@ -5414,10 +5414,32 @@ button.back-link {
   }
 }
 
+/* Some UI fonts (Arial, Liberation Sans) draw the dong sign as a tiny raised glyph. Use a local font that has a proper one. */
+@font-face {
+  font-family: 'TicketBox Dong';
+  font-weight: 400 500;
+  src:
+    local('Noto Sans'), local('Noto Sans Regular'), local('NotoSans-Regular'), local('Segoe UI'),
+    local('Roboto'), local('Roboto Regular'), local('Roboto-Regular'), local('DejaVu Sans'),
+    local('DejaVuSans'), local('Helvetica Neue'), local('SF Pro Text'), local('Inter');
+  unicode-range: U+20AB;
+}
+
+@font-face {
+  font-family: 'TicketBox Dong';
+  font-weight: 600 900;
+  src:
+    local('Noto Sans Bold'), local('NotoSans-Bold'), local('Segoe UI Bold'), local('SegoeUI-Bold'),
+    local('Roboto Bold'), local('Roboto-Bold'), local('DejaVu Sans Bold'), local('DejaVuSans-Bold'),
+    local('Helvetica Neue Bold'), local('SF Pro Text Bold'), local('Inter Bold');
+  unicode-range: U+20AB;
+}
+
 /* Marketplace refresh — utility-first ticket discovery inspired by leading ticket platforms. */
 :root {
   color-scheme: light;
   font-family:
+    'TicketBox Dong',
     Inter,
     ui-sans-serif,
     -apple-system,

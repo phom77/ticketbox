@@ -53,7 +53,7 @@ describe('OrganizationSettingsPage', () => {
     expect(screen.queryByTestId('read-only-note')).toBeNull();
     expect(screen.getByRole('button', { name: 'Save profile' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Save statement details' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Save timezone' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Save reporting settings' })).toBeEnabled();
     expect(screen.queryByRole('textbox', { name: 'Display name' })).toBeNull();
   });
 
@@ -90,6 +90,23 @@ describe('OrganizationSettingsPage', () => {
     expect(api.updateStatementDetails).toHaveBeenCalledWith(
       'org-1',
       { legalName: 'Dawn Ltd', taxCode: '', billingAddress: '' },
+      1,
+    );
+  });
+
+  it('saves the report display currency with the timezone', async () => {
+    api.updateOrganizationProfile.mockResolvedValue({
+      data: profile({ version: 2, reportingCurrency: 'USD' }),
+    });
+    open();
+    fireEvent.change(await screen.findByLabelText(/^Display currency/), {
+      target: { value: 'USD' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save reporting settings' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Settings saved'));
+    expect(api.updateOrganizationProfile).toHaveBeenCalledWith(
+      'org-1',
+      expect.objectContaining({ reportingTimezone: 'Asia/Ho_Chi_Minh', reportingCurrency: 'USD' }),
       1,
     );
   });

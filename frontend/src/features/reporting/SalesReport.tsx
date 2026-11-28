@@ -20,9 +20,13 @@ import {
 import { ConcertPicker, type ConcertPickerItem } from '../../components/admin/ConcertPicker';
 import { useToast } from '../../components/feedback/toast-context';
 import { dateFormatter } from '../../data/formatters';
+import { InfoTip } from '../../components/InfoTip';
 import { useOrganization } from '../organizations/OrganizationProvider';
-import { bucketPoints, formatPercent, integer, money } from './salesFormat';
+import { CurrencyNote } from './CurrencyNote';
+import { bucketPoints, formatPercent, integer } from './salesFormat';
+import { useDisplayMoney, type DisplayMoney } from './useDisplayMoney';
 import {
+  defaultGrouping,
   periodDays,
   periodError,
   periodPresets,
@@ -50,6 +54,8 @@ function startTime(value: string, zone: string) {
 }
 const allowedGroupings = (days: number): SalesGrouping[] =>
   days <= 7 ? ['hour', 'day', 'week'] : days <= 366 ? ['day', 'week'] : ['week'];
+const periodDay = dateFormatter({ dateStyle: 'medium', timeZone: 'UTC' });
+const dayLabel = (value: string) => periodDay.format(new Date(`${value}T00:00:00Z`));
 
 type Loaded = {
   key: string;
@@ -73,9 +79,11 @@ export function SalesReport({ finance }: { finance: boolean }) {
   const to = params.get('to') ?? defaults.to;
   const error = periodError(from, to);
   const days = error ? 1 : periodDays(from, to);
-  // An unknown or out-of-range grouping in the URL is ignored; the server then picks one that fits the range.
+  // An unknown or out-of-range grouping in the URL is ignored in favour of one that suits the range.
   const requestedGroupBy = params.get('groupBy');
-  const groupBy = allowedGroupings(days).find((option) => option === requestedGroupBy);
+  const groupBy =
+    allowedGroupings(days).find((option) => option === requestedGroupBy) ?? defaultGrouping(days);
+  const display = useDisplayMoney();
   const preset = presetOf(from, to, today);
   const [custom, setCustom] = useState(preset === 'custom');
   const [draft, setDraft] = useState({ from, to });
@@ -196,7 +204,12 @@ export function SalesReport({ finance }: { finance: boolean }) {
     exportRequest.current = controller;
     setExporting(format);
     try {
-      const result = await exportSalesReport(scope, format, controller.signal);
+      const result = await exportSalesReport(
+        scope,
+        format,
+        controller.signal,
+        display.currency === 'USD' ? 'USD' : undefined,
+      );
       if (controller.signal.aborted) return;
       const url = URL.createObjectURL(result.blob);
       const anchor = document.createElement('a');
@@ -291,23 +304,41 @@ export function SalesReport({ finance }: { finance: boolean }) {
             </label>
           )}
         </div>
-        <div
-          className="sales-presets"
-          role="group"
-          aria-label={t('operations-reports:salesPeriod')}
-        >
-          {periodPresets.map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={
-                option === 'custom' ? custom || preset === 'custom' : !custom && preset === option
-              }
-              onClick={() => choosePreset(option)}
-            >
-              {t(`operations-reports:salesPreset_${option}`)}
-            </button>
-          ))}
+        <div className="sales-toolbar">
+          <div
+            className="sales-presets"
+            role="group"
+            aria-label={t('operations-reports:salesPeriod')}
+          >
+            {periodPresets.map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={
+                  option === 'custom' ? custom || preset === 'custom' : !custom && preset === option
+                }
+                onClick={() => choosePreset(option)}
+              >
+                {t(`operations-reports:salesPreset_${option}`)}
+              </button>
+            ))}
+          </div>
+          {finance && (
+            <div className="sales-actions">
+              {(['csv', 'pdf'] as const).map((format) => (
+                <button
+                  key={format}
+                  className="admin-secondary-action"
+                  type="button"
+                  disabled={!!exporting || !loaded}
+                  onClick={() => void download(format)}
+                >
+                  <Download size={16} aria-hidden />
+                  {t(`operations-reports:salesExport_${format}`)}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         {(custom || preset === 'custom') && (
           <form className="revenue-date-form" onSubmit={applyDates} noValidate>
@@ -368,8 +399,7 @@ export function SalesReport({ finance }: { finance: boolean }) {
           loaded={loaded}
           finance={finance}
           days={days}
-          exporting={exporting}
-          onExport={download}
+          display={display}
           onGrouping={(next) => update({ groupBy: next })}
         />
       )}
@@ -381,131 +411,123 @@ function SalesBody({
   loaded,
   finance,
   days,
-  exporting,
-  onExport,
+  display,
   onGrouping,
 }: {
   loaded: Loaded;
   finance: boolean;
   days: number;
-  exporting?: 'csv' | 'pdf';
-  onExport: (format: 'csv' | 'pdf') => void;
+  display: DisplayMoney;
   onGrouping: (value: SalesGrouping) => void;
 }) {
   const { t } = useTranslation();
   const { summary, trend, performances, offers } = loaded;
   const canChangeZone = !!useOrganization()?.selected?.grants.includes('MEMBERS');
-  const empty = summary.ticketsSold === 0 && summary.ticketsRefunded === 0;
   const chosenScope = summary.scope.type !== 'ORGANIZATION';
 
   return (
     <>
-      <p className="sales-note">
-        {t('operations-reports:salesTimezone', {
+      <p className="sales-note sales-caption">
+        {t('operations-reports:salesCaption', {
+          from: dayLabel(summary.from),
+          to: dayLabel(summary.to),
           zone: summary.timezone,
-          from: summary.from,
-          to: summary.to,
-        })}{' '}
+        })}
+        <InfoTip label={t('operations-reports:salesCaptionInfoLabel')}>
+          {t('operations-reports:salesTimezone', { zone: summary.timezone })}
+        </InfoTip>
         {canChangeZone && summary.scope.type !== 'PERFORMANCE' && (
           <Link to="/organizer/settings">{t('operations-reports:salesTimezoneSettings')}</Link>
         )}
       </p>
+      <CurrencyNote display={display} />
       {summary.provisional && (
         <p className="sales-provisional" role="note">
           {t('operations-reports:salesProvisional')}
         </p>
       )}
-      <section className="revenue-summary-grid" aria-label={t('operations-reports:salesSummary')}>
+      <section className="sales-summary" aria-label={t('operations-reports:salesSummary')}>
         {summary.netSales !== undefined && (
-          <Metric
-            label={t('operations-reports:salesNet')}
-            value={money.format(summary.netSales)}
-            emphasis
-          />
+          <div className="sales-kpis sales-kpis-money">
+            <Metric
+              label={t('operations-reports:salesNet')}
+              value={display.format(summary.netSales)}
+              emphasis
+            />
+            {summary.grossSales !== undefined && (
+              <Metric
+                label={t('operations-reports:salesGross')}
+                value={display.format(summary.grossSales)}
+              />
+            )}
+            {summary.refunds !== undefined && (
+              <Metric
+                label={t('operations-reports:salesRefunds')}
+                value={display.format(summary.refunds)}
+              />
+            )}
+          </div>
         )}
-        {summary.grossSales !== undefined && (
+        <div className="sales-kpis">
           <Metric
-            label={t('operations-reports:salesGross')}
-            value={money.format(summary.grossSales)}
+            label={t('operations-reports:salesNetTickets')}
+            value={integer.format(summary.netTickets)}
           />
-        )}
-        {summary.refunds !== undefined && (
           <Metric
-            label={t('operations-reports:salesRefunds')}
-            value={money.format(summary.refunds)}
+            label={t('operations-reports:salesTicketsSold')}
+            value={integer.format(summary.ticketsSold)}
           />
-        )}
-        <Metric
-          label={t('operations-reports:salesTicketsSold')}
-          value={integer.format(summary.ticketsSold)}
-        />
-        <Metric
-          label={t('operations-reports:salesTicketsRefunded')}
-          value={integer.format(summary.ticketsRefunded)}
-        />
-        <Metric
-          label={t('operations-reports:salesNetTickets')}
-          value={integer.format(summary.netTickets)}
-        />
-        <Metric
-          label={t('operations-reports:salesOrders')}
-          value={integer.format(summary.orders)}
-        />
-        {summary.sellThrough !== undefined && (
           <Metric
-            label={t('operations-reports:salesSellThrough')}
-            value={formatPercent(summary.sellThrough)}
-            note={
-              summary.capacity !== undefined
-                ? t('operations-reports:salesCapacityNote', {
-                    capacity: integer.format(summary.capacity),
-                  })
-                : undefined
-            }
+            label={t('operations-reports:salesTicketsRefunded')}
+            value={integer.format(summary.ticketsRefunded)}
           />
-        )}
+          <Metric
+            label={t('operations-reports:salesOrders')}
+            value={integer.format(summary.orders)}
+          />
+          {summary.sellThrough !== undefined && (
+            <Metric
+              label={t('operations-reports:salesSellThrough')}
+              value={formatPercent(summary.sellThrough)}
+              note={
+                summary.capacity !== undefined
+                  ? t('operations-reports:salesCapacityNote', {
+                      capacity: integer.format(summary.capacity),
+                    })
+                  : undefined
+              }
+            />
+          )}
+        </div>
       </section>
-      {finance && (
-        <div className="sales-actions">
-          {(['csv', 'pdf'] as const).map((format) => (
-            <button
-              key={format}
-              className="admin-secondary-action"
-              type="button"
-              disabled={!!exporting}
-              onClick={() => onExport(format)}
-            >
-              <Download size={16} aria-hidden />
-              {t(`operations-reports:salesExport_${format}`)}
-            </button>
-          ))}
-        </div>
-      )}
-      {empty && <p className="sales-note">{t('operations-reports:salesEmpty')}</p>}
-      <section className="revenue-section" aria-labelledby="sales-trend-heading">
-        <div className="revenue-section-heading">
-          <h2 id="sales-trend-heading">{t('operations-reports:salesTrend')}</h2>
-          <label className="admin-field">
-            <span>{t('operations-reports:salesGroupBy')}</span>
-            <select
-              value={trend.groupBy}
-              onChange={(event) => onGrouping(event.target.value as SalesGrouping)}
-            >
-              {allowedGroupings(days).map((option) => (
-                <option key={option} value={option}>
-                  {t(`operations-reports:salesGroup_${option}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <TrendChart points={bucketPoints(trend.buckets, trend.groupBy)} />
+      <section className="sales-section" aria-labelledby="sales-trend-heading">
+        <TrendChart
+          points={bucketPoints(trend.buckets, trend.groupBy)}
+          money={{ convert: display.convert, format: display.formatConverted }}
+          title={<h2 id="sales-trend-heading">{t('operations-reports:salesTrend')}</h2>}
+          actions={
+            <label className="sales-group-by">
+              <span>{t('operations-reports:salesGroupBy')}</span>
+              <select
+                value={trend.groupBy}
+                onChange={(event) => onGrouping(event.target.value as SalesGrouping)}
+              >
+                {allowedGroupings(days).map((option) => (
+                  <option key={option} value={option}>
+                    {t(`operations-reports:salesGroup_${option}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          }
+        />
       </section>
       <BreakdownTable
         title={t('operations-reports:salesByPerformance')}
         first={t('operations-reports:salesColPerformance')}
         rows={performances.rows}
         finance={finance}
+        display={display}
         zone={summary.timezone}
         sellThrough
       />
@@ -515,6 +537,7 @@ function SalesBody({
           first={t('operations-reports:salesColTicketType')}
           rows={offers.rows}
           finance={finance}
+          display={display}
           zone={summary.timezone}
         />
       )}
@@ -534,9 +557,9 @@ function Metric({
   emphasis?: boolean;
 }) {
   return (
-    <div className={emphasis ? 'is-emphasis' : ''}>
+    <div className={emphasis ? 'sales-kpi is-emphasis' : 'sales-kpi'}>
       <span>{label}</span>
-      <strong>{value}</strong>
+      <strong className="money-figure">{value}</strong>
       {note ? <small>{note}</small> : null}
     </div>
   );
@@ -547,6 +570,7 @@ function BreakdownTable({
   first,
   rows,
   finance,
+  display,
   zone,
   sellThrough = false,
 }: {
@@ -554,15 +578,14 @@ function BreakdownTable({
   first: string;
   rows: SalesBreakdownRow[];
   finance: boolean;
+  display: DisplayMoney;
   zone: string;
   sellThrough?: boolean;
 }) {
   const { t } = useTranslation();
   return (
-    <section className="revenue-section" aria-label={title}>
-      <div className="revenue-section-heading">
-        <h2>{title}</h2>
-      </div>
+    <section className="sales-section" aria-label={title}>
+      <h2 className="sales-section-title">{title}</h2>
       {rows.length === 0 ? (
         <p className="sales-note">{t('operations-reports:salesEmpty')}</p>
       ) : (
@@ -609,9 +632,9 @@ function BreakdownTable({
                   {sellThrough && (
                     <td>{row.sellThrough === undefined ? '' : formatPercent(row.sellThrough)}</td>
                   )}
-                  {finance && <td>{money.format(row.grossSales ?? 0)}</td>}
-                  {finance && <td>{money.format(row.refunds ?? 0)}</td>}
-                  {finance && <td>{money.format(row.netSales ?? 0)}</td>}
+                  {finance && <td>{display.format(row.grossSales ?? 0)}</td>}
+                  {finance && <td>{display.format(row.refunds ?? 0)}</td>}
+                  {finance && <td>{display.format(row.netSales ?? 0)}</td>}
                 </tr>
               ))}
             </tbody>

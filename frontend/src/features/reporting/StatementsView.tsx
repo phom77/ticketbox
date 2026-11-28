@@ -26,7 +26,9 @@ import { ModalPortal } from '../../components/feedback/ModalPortal';
 import { useToast } from '../../components/feedback/toast-context';
 import { dateFormatter } from '../../data/formatters';
 import { useOrganization } from '../organizations/OrganizationProvider';
-import { integer, money } from './salesFormat';
+import { CurrencyNote } from './CurrencyNote';
+import { integer } from './salesFormat';
+import { useDisplayMoney } from './useDisplayMoney';
 import './StatementsView.css';
 
 const dateTime = dateFormatter({ dateStyle: 'medium', timeStyle: 'short' });
@@ -92,6 +94,7 @@ export function StatementsView() {
   const toast = useToast();
   const organization = useOrganization();
   const organizationId = organization?.selected?.id;
+  const display = useDisplayMoney();
   const [eligible, setEligible] = useState<StatementPage<EligibleScope>>();
   const [issued, setIssued] = useState<StatementPage<Statement>>();
   const [readyPage, setReadyPage] = useState(0);
@@ -262,6 +265,7 @@ export function StatementsView() {
 
   return (
     <div className="statements-view">
+      <CurrencyNote display={display} />
       <section className="workspace-records-panel" aria-labelledby="statements-ready">
         <header className="workspace-records-toolbar">
           <div>
@@ -309,7 +313,7 @@ export function StatementsView() {
                       </small>
                     </th>
                     <td>{row.endsAt ? dateTime.format(new Date(row.endsAt)) : '–'}</td>
-                    <td>{money.format(row.netSales)}</td>
+                    <td>{display.format(row.netSales)}</td>
                     <td>
                       {row.statementNumber ? (
                         <>
@@ -417,7 +421,7 @@ export function StatementsView() {
                     </th>
                     <td>{statement.scope.title}</td>
                     <td>{dateTime.format(new Date(statement.issuedAt))}</td>
-                    <td>{money.format(statement.totals.netSales)}</td>
+                    <td>{display.format(statement.totals.netSales)}</td>
                     <td>
                       {statement.status === 'SUPERSEDED' ? (
                         <small className="statements-badge">

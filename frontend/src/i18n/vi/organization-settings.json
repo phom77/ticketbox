@@ -39,9 +39,13 @@
   "billingAddress": "Địa chỉ thanh toán",
   "saveDetails": "Lưu thông tin bảng kê",
   "reporting": "Báo cáo",
-  "reportingHelp": "Báo cáo doanh số nhóm theo ngày trong múi giờ này. Một suất diễn riêng lẻ dùng múi giờ của địa điểm.",
+  "reportingHelp": "Báo cáo nhóm doanh số theo ngày trong múi giờ này. Suất diễn riêng lẻ dùng múi giờ của địa điểm.",
   "timezone": "Múi giờ",
   "timezoneSearch": "Tìm múi giờ",
   "timezoneNoMatch": "Không có múi giờ nào khớp với tìm kiếm.",
-  "saveReporting": "Lưu múi giờ"
+  "saveReporting": "Lưu cài đặt báo cáo",
+  "displayCurrency": "Tiền tệ hiển thị",
+  "currencyVnd": "VND (₫)",
+  "currencyUsd": "USD ($)",
+  "displayCurrencyHelp": "Báo cáo hiển thị số tiền bằng loại tiền này. Số liệu lưu trữ vẫn tính bằng VND."
 }

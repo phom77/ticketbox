@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { TrendChart, type TrendPoint } from './TrendChart';
+import { niceTicks } from './trendScale';
 
 const points = (money: boolean): TrendPoint[] =>
   [
@@ -9,13 +10,16 @@ const points = (money: boolean): TrendPoint[] =>
   ].map((point) => (money ? point : { ...point, revenue: undefined }));
 
 describe('TrendChart', () => {
-  it('announces the active point and moves it with keyboard focus', () => {
+  it('reads out the active point and moves it with the arrow keys', () => {
     render(<TrendChart points={points(false)} />);
-    const summary = document.querySelector('.revenue-chart-summary') as HTMLElement;
-    expect(summary).toHaveTextContent('2 Dec');
-    fireEvent.focus(screen.getAllByRole('img', { name: /1 Dec/ })[0]);
-    expect(summary).toHaveTextContent('1 Dec');
-    expect(summary).toHaveTextContent('2');
+    const readout = document.querySelector('.trend-readout') as HTMLElement;
+    expect(readout).toHaveTextContent('2 Dec');
+    const chart = screen.getByRole('group');
+    fireEvent.keyDown(chart, { key: 'ArrowLeft' });
+    expect(readout).toHaveTextContent('1 Dec');
+    expect(readout).toHaveTextContent('2');
+    fireEvent.keyDown(chart, { key: 'End' });
+    expect(readout).toHaveTextContent('2 Dec');
   });
 
   it('offers the revenue series only with revenue data', () => {
@@ -25,7 +29,18 @@ describe('TrendChart', () => {
     const revenue = screen.getByRole('button', { name: /revenue/i });
     fireEvent.click(revenue);
     expect(revenue).toHaveAttribute('aria-pressed', 'true');
-    expect(document.querySelector('.revenue-chart-summary')).toHaveTextContent(/500/);
+    expect(document.querySelector('.trend-readout')).toHaveTextContent(/500/);
+  });
+
+  it('formats revenue in the display currency', () => {
+    render(
+      <TrendChart
+        points={points(true)}
+        money={{ convert: (vnd) => vnd / 25000, format: (usd) => `$${usd.toFixed(2)}` }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /revenue/i }));
+    expect(document.querySelector('.trend-readout')).toHaveTextContent('$20.00');
   });
 
   it('keeps negative buckets inside the plot and draws a zero line', () => {
@@ -38,14 +53,14 @@ describe('TrendChart', () => {
         ]}
       />,
     );
-    const top = 24;
-    const bottom = 280 - 42;
+    const svg = document.querySelector('svg.trend-chart') as SVGElement;
+    const bottom = Number(svg.getAttribute('height'));
     const heights = Array.from(document.querySelectorAll('circle')).map((c) =>
       Number(c.getAttribute('cy')),
     );
     expect(heights).toHaveLength(3);
     for (const y of heights) {
-      expect(y).toBeGreaterThanOrEqual(top);
+      expect(y).toBeGreaterThanOrEqual(0);
       expect(y).toBeLessThanOrEqual(bottom);
     }
     const zero = Number(screen.getByTestId('zero-line').getAttribute('y1'));
@@ -54,8 +69,44 @@ describe('TrendChart', () => {
     expect(heights[2]).toBeCloseTo(zero);
   });
 
+  it('thins the time axis for many buckets instead of crowding it', () => {
+    const many = Array.from({ length: 168 }, (_, index) => ({
+      key: String(index),
+      axis: `${index}h`,
+      label: `hour ${index}`,
+      tickets: index % 5,
+    }));
+    render(<TrendChart points={many} />);
+    const labels = Array.from(document.querySelectorAll('text.trend-axis')).filter((node) =>
+      /h$/.test(node.textContent ?? ''),
+    );
+    expect(labels.length).toBeGreaterThan(1);
+    expect(labels.length).toBeLessThanOrEqual(12);
+    expect(document.querySelectorAll('circle')).toHaveLength(1);
+  });
+
+  it('shows an empty state instead of a flat line when nothing sold', () => {
+    render(
+      <TrendChart
+        points={[
+          { key: 'a', axis: '01/12', label: '1 Dec', tickets: 0, revenue: 0 },
+          { key: 'b', axis: '02/12', label: '2 Dec', tickets: 0, revenue: 0 },
+        ]}
+      />,
+    );
+    expect(screen.getByText(/no sales/i)).toBeInTheDocument();
+    expect(document.querySelector('svg.trend-chart')).toBeNull();
+  });
+
   it('shows an empty state without points', () => {
     render(<TrendChart points={[]} />);
     expect(screen.getByText(/no sales/i)).toBeInTheDocument();
+  });
+
+  it('rounds the scale to readable ticks that include zero', () => {
+    expect(niceTicks(0, 7, true)).toEqual([0, 2, 4, 6, 8]);
+    expect(niceTicks(0, 1, true)).toEqual([0, 1]);
+    expect(niceTicks(-3, 4, true)[0]).toBeLessThanOrEqual(-3);
+    expect(niceTicks(0, 2500000, false).slice(-1)[0]).toBeGreaterThanOrEqual(2500000);
   });
 });

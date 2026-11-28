@@ -137,7 +137,33 @@ describe('Reports > Sales', () => {
       </MemoryRouter>,
     );
     await screen.findByText('Tickets sold', { selector: 'span' });
-    expect(api.getSalesTrend).toHaveBeenCalledWith(expect.anything(), undefined, expect.anything());
+    expect(api.getSalesTrend).toHaveBeenCalledWith(expect.anything(), 'week', expect.anything());
+  });
+
+  it('groups by day for a week and by hour only for today', async () => {
+    load(false);
+    const { unmount } = render(
+      <MemoryRouter>
+        <SalesReport finance={false} />
+      </MemoryRouter>,
+    );
+    await screen.findByText('Tickets sold', { selector: 'span' });
+    expect(api.getSalesTrend).toHaveBeenLastCalledWith(expect.anything(), 'day', expect.anything());
+    unmount();
+    api.getSalesTrend.mockClear();
+    const today = new Date().toISOString().slice(0, 10);
+    render(
+      <MemoryRouter initialEntries={[`/?from=${today}&to=${today}`]}>
+        <SalesReport finance={false} />
+      </MemoryRouter>,
+    );
+    await waitFor(() =>
+      expect(api.getSalesTrend).toHaveBeenLastCalledWith(
+        expect.anything(),
+        'hour',
+        expect.anything(),
+      ),
+    );
   });
 
   it('names the export after the server filename', async () => {
