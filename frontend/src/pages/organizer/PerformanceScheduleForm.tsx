@@ -43,7 +43,7 @@ export function PerformanceScheduleForm({
   onReload: () => void;
   onRetryVenues: () => void;
   onVenueCreated: (venue: Venue) => void;
-  onSave: (performance: ManagedPerformance) => void;
+  onSave: (performance: ManagedPerformance) => void | Promise<void>;
   onDirtyChange: (dirty: boolean) => void;
   onBusyChange: (busy: boolean) => void;
 }) {
@@ -169,7 +169,7 @@ export function PerformanceScheduleForm({
       const saved = performance
         ? await updatePerformanceSchedule(performance.id, performance.draftVersion, body)
         : await createPerformance(eventId, body);
-      onSave(saved);
+      await onSave(saved);
     } catch (failure) {
       setConflict(failure instanceof ApiClientError && failure.status === 409);
       setError(failure instanceof Error ? failure.message : t('performances:saveFailed'));
