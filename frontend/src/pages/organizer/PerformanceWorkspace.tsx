@@ -24,7 +24,8 @@ import { currency, numberFormatter } from '../../data/formatters';
 import { PerformanceCheckinPanel } from './PerformanceCheckinPanel';
 import { PerformanceStaffPanel } from './PerformanceStaffPanel';
 import { PerformanceLayoutEditor } from './PerformanceLayoutEditor';
-import { PerformanceSeatAssignments } from './PerformanceSeatAssignments';
+import { TicketTabs } from './TicketTabs';
+import { PerformanceSeatAssignments, type SeatAssignTarget } from './PerformanceSeatAssignments';
 import { PerformanceSaleEditor } from './PerformanceSaleEditor';
 import { PerformanceTicketSummary } from './PerformanceTicketSummary';
 import { PerformanceTicketSetup } from './PerformanceTicketSetup';
@@ -93,6 +94,7 @@ export function PerformanceWorkspace({
   const [mapOpen, setMapOpen] = useState(false);
   const [mapFocus, setMapFocus] = useState(false);
   const [ticketTab, setTicketTab] = useState<'types' | 'seats'>('types');
+  const [assignTarget, setAssignTarget] = useState<SeatAssignTarget | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState(false);
@@ -690,35 +692,12 @@ export function PerformanceWorkspace({
                     </p>
                   )}
                   {assignedSections.length > 0 && (
-                    <div
-                      className="ticket-tabs"
-                      role="tablist"
-                      aria-label={t('performances:setupTaskTickets')}
-                    >
-                      {(['types', 'seats'] as const).map((tab) => (
-                        <button
-                          key={tab}
-                          type="button"
-                          role="tab"
-                          id={`ticket-tab-${tab}`}
-                          aria-selected={ticketTab === tab}
-                          aria-controls={`ticket-panel-${tab}`}
-                          tabIndex={ticketTab === tab ? 0 : -1}
-                          onClick={() => setTicketTab(tab)}
-                          onKeyDown={(event) => {
-                            if (event.key === 'ArrowRight' || event.key === 'ArrowLeft')
-                              setTicketTab(tab === 'types' ? 'seats' : 'types');
-                          }}
-                        >
-                          {tab === 'types'
-                            ? t('performances:ticketTypesTab')
-                            : t('performances:assignSeatsTab')}
-                          {tab === 'seats' && setup.unassignedSeats > 0 && (
-                            <span className="ticket-tab-count">{setup.unassignedSeats}</span>
-                          )}
-                        </button>
-                      ))}
-                    </div>
+                    <TicketTabs
+                      label={t('performances:setupTaskTickets')}
+                      active={ticketTab}
+                      onChange={setTicketTab}
+                      unassignedSeats={setup.unassignedSeats}
+                    />
                   )}
                   <div
                     role={assignedSections.length > 0 ? 'tabpanel' : undefined}
@@ -738,7 +717,12 @@ export function PerformanceWorkspace({
                       onDateChange={editOfferDate}
                       onResetDates={resetOfferDates}
                       onAssignSeats={
-                        assignedSections.length > 0 ? () => setTicketTab('seats') : undefined
+                        assignedSections.length > 0
+                          ? (target) => {
+                              setAssignTarget(target ? { ...target } : null);
+                              setTicketTab('seats');
+                            }
+                          : undefined
                       }
                     />
                   </div>
@@ -755,6 +739,7 @@ export function PerformanceWorkspace({
                         setSale={replaceSale}
                         readOnly={immutable || saleDisabled}
                         onAddTicketType={() => setTicketTab('types')}
+                        target={assignTarget}
                       />
                     </div>
                   )}

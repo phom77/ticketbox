@@ -17,7 +17,6 @@ import {
 import { PerformanceDateTimeField } from './PerformanceDateTimeField';
 import { resolvePerformanceDateTime, toPerformanceLocalDateTime } from './performanceDateTime';
 import { offerDateFields, type OfferDateField, type OfferDates } from './performanceSaleReview';
-import { followsSaleWindow } from './performanceSaleWindow';
 
 export const maxDescription = 500;
 export const maxMinPerOrder = 100;
@@ -34,6 +33,9 @@ type Props = {
   onChange: (patch: Partial<SaleOffer>) => void;
   onDateChange: (field: OfferDateField, value: string) => void;
   onResetDates: () => void;
+  /** Whether the ticket type keeps its own sale window; owned by the row so the badge follows it. */
+  own: boolean;
+  onOwnChange: (own: boolean) => void;
 };
 
 export function PerformanceTicketTypeFields({
@@ -47,6 +49,8 @@ export function PerformanceTicketTypeFields({
   onChange,
   onDateChange,
   onResetDates,
+  own,
+  onOwnChange,
 }: Props) {
   const { t, i18n } = useTranslation();
   const idPrefix = useId();
@@ -74,8 +78,8 @@ export function PerformanceTicketTypeFields({
       : toPerformanceLocalDateTime(saleOpeningInstant(saleWindow), zone),
   );
   const [presetError, setPresetError] = useState('');
-  // A ticket type follows the performance sale window until the organizer gives it its own.
-  const [own, setOwn] = useState(!followsSaleWindow(offer, performance));
+  // Advanced settings open when the type has its own window, and are never closed on the organizer's behalf.
+  const [advancedOpen, setAdvancedOpen] = useState(own);
 
   const opensAtInstant = saleOpeningInstant(performance);
   const opensAt = toPerformanceLocalDateTime(opensAtInstant, zone);
@@ -130,8 +134,9 @@ export function PerformanceTicketTypeFields({
   }
 
   function toggleOwn(next: boolean) {
-    setOwn(next);
-    if (!next) {
+    onOwnChange(next);
+    if (next) setAdvancedOpen(true);
+    else {
       setPresetError('');
       setPreset('whole');
       onResetDates();
@@ -201,7 +206,11 @@ export function PerformanceTicketTypeFields({
           </small>
         </label>
       </div>
-      <details className="ticket-advanced" open={own || undefined}>
+      <details
+        className="ticket-advanced"
+        open={advancedOpen}
+        onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
+      >
         <summary>{t('performances:advancedSettings')}</summary>
         <div className="ticket-editor-grid">
           {groups.length > 1 && (

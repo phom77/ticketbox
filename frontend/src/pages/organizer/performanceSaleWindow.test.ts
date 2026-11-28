@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { SaleDraft, SaleOffer } from '../../api/performanceManagement';
-import { followSaleWindow, followsSaleWindow, saleWindowChanged } from './performanceSaleWindow';
+import {
+  hasOwnWindow,
+  planSaleWindow,
+  saleWindowChanged,
+  followsSaleWindow,
+  setOwnWindow,
+} from './performanceSaleWindow';
+
+const followSaleWindow = (sale: SaleDraft, a: typeof from, b: typeof to, isOwn?: () => boolean) =>
+  planSaleWindow(sale, a, b, isOwn).sale;
 
 const from = { saleStartAt: '2026-12-01T03:00:00.000Z', saleEndAt: '2026-12-31T13:00:00.000Z' };
 const to = { saleStartAt: '2026-12-05T03:00:00.000Z', saleEndAt: '2027-01-15T13:00:00.000Z' };
@@ -43,13 +52,50 @@ describe('sale window following', () => {
     expect(next.offers[2]).toMatchObject({ saleStartAt: '2026-12-25T00:00:00.000Z' });
   });
 
-  it('falls back to the whole window when an own window no longer fits', () => {
+  it('switches off an own window that no longer fits instead of resetting it', () => {
+    const early = offer('early', from.saleStartAt, '2026-12-03T00:00:00.000Z');
+    const sale: SaleDraft = { version: 1, groups: [], offers: [early] };
+    const plan = planSaleWindow(sale, from, to);
+    expect(plan.sale.offers[0]).toEqual({ ...early, active: false });
+    expect(plan.changed).toEqual(['early']);
+  });
+
+  it('keeps a trimmed window marked as own even when it equals the performance window', () => {
     const sale: SaleDraft = {
       version: 1,
       groups: [],
-      offers: [offer('early', from.saleStartAt, '2026-12-03T00:00:00.000Z')],
+      offers: [offer('long', from.saleStartAt, '2027-02-01T00:00:00.000Z')],
     };
-    expect(followSaleWindow(sale, from, to).offers[0]).toMatchObject(to);
+    const plan = planSaleWindow(sale, from, to);
+    expect(plan.sale.offers[0]).toMatchObject(to);
+    expect(plan.own).toEqual(['long']);
+    setOwnWindow('long', true);
+    expect(hasOwnWindow(plan.sale.offers[0], to)).toBe(true);
+    setOwnWindow('long', false);
+    expect(hasOwnWindow(plan.sale.offers[0], to)).toBe(false);
+  });
+
+  it('extends tiers that ended at the old performance end when the end moves later', () => {
+    const sale: SaleDraft = {
+      version: 1,
+      groups: [],
+      offers: [offer('late', '2026-12-25T00:00:00.000Z', from.saleEndAt)],
+    };
+    expect(followSaleWindow(sale, from, to).offers[0]).toMatchObject({
+      saleStartAt: '2026-12-25T00:00:00.000Z',
+      saleEndAt: to.saleEndAt,
+    });
+  });
+
+  it('never produces a start at or after the end when the new start is open', () => {
+    const open = { saleStartAt: null, saleEndAt: '2026-12-02T00:00:00.000Z' };
+    const sale: SaleDraft = {
+      version: 1,
+      groups: [],
+      offers: [offer('main', from.saleStartAt, from.saleEndAt)],
+    };
+    const [next] = planSaleWindow(sale, from, open).sale.offers;
+    expect(Date.parse(next.saleStartAt) < Date.parse(next.saleEndAt) || !next.active).toBe(true);
   });
 
   it('returns the same draft when nothing moves', () => {

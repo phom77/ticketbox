@@ -1,5 +1,5 @@
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SaleDraft, SaleGroup } from '../../api/performanceManagement';
 import type { MapSection, Seat } from '../../api/performances';
@@ -13,24 +13,38 @@ import {
 
 const rowBatchSize = 20;
 
+/** Where the "Assign seats" shortcut should land: the ticket type's pool and its section. */
+export type SeatAssignTarget = { groupId: string; sectionId: string; name: string };
+
 export function PerformanceSeatAssignments({
   sections,
   sale,
   setSale,
   readOnly,
   onAddTicketType,
+  target,
 }: {
   sections: MapSection[];
   sale: SaleDraft;
   setSale: (sale: SaleDraft) => void;
   readOnly: boolean;
   onAddTicketType?: () => void;
+  target?: SeatAssignTarget | null;
 }) {
   const { t } = useTranslation();
   const [sectionId, setSectionId] = useState('');
   const [groupId, setGroupId] = useState('');
   const [visibleRows, setVisibleRows] = useState(rowBatchSize);
   const [assignmentMessage, setAssignmentMessage] = useState('');
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!target) return;
+    setSectionId(target.sectionId);
+    setGroupId(target.groupId);
+    setVisibleRows(rowBatchSize);
+    setAssignmentMessage(t('performances:assignSeatsReady', { name: target.name }));
+    heading.current?.focus();
+  }, [target, t]);
   const section = sections.find((item) => item.id === sectionId) ?? sections[0];
   if (!section) return null;
 
@@ -109,7 +123,9 @@ export function PerformanceSeatAssignments({
       id="performance-seat-assignment"
       aria-label={t('performances:seatAssignment')}
     >
-      <h4>{t('performances:seatAssignment')}</h4>
+      <h4 ref={heading} tabIndex={-1}>
+        {t('performances:seatAssignment')}
+      </h4>
       <div className="performance-options">
         <label>
           {t('performances:seatingSection')}

@@ -96,7 +96,7 @@
   padding: 0 0.4rem;
   border-radius: 999px;
   background: var(--coral);
-  color: #fff;
+  color: var(--ops-primary-text);
   font-size: 0.8125rem;
   text-align: center;
 }
@@ -164,6 +164,17 @@
   border-radius: 0.5rem;
   color: var(--muted);
 }
+.ticket-success {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface-2, var(--surface));
+}
 .ticket-notice {
   margin: 0;
   padding: 0.6rem 0.85rem;
@@ -204,9 +215,9 @@
   border: 1px solid var(--line);
   border-radius: 0.75rem;
   background: var(--surface);
-  overflow: hidden;
 }
 .ticket-pool-header {
+  border-radius: calc(0.75rem - 1px) calc(0.75rem - 1px) 0 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -214,6 +225,9 @@
   gap: 0.5rem 1rem;
   padding: 0.6rem 0.85rem;
   background: var(--surface-2, var(--surface));
+}
+.ticket-pool:has(.ticket-pool-body[hidden]) .ticket-pool-header {
+  border-radius: calc(0.75rem - 1px);
 }
 .ticket-pool-toggle {
   display: flex;
@@ -319,9 +333,15 @@
 }
 
 .ticket-row {
+  container: ticket-row / inline-size;
   border: 1px solid var(--line);
   border-radius: 0.6rem;
   background: var(--surface);
+}
+/* The row is a layout container, so an open menu must rise above the rows that follow. */
+.ticket-row:has(.ticket-menu-popover) {
+  position: relative;
+  z-index: 10;
 }
 .ticket-row[data-editing='true'] {
   border-color: var(--coral);
@@ -449,6 +469,19 @@
   margin-block-end: 0.75rem;
 }
 
+@container ticket-row (max-width: 40rem) {
+  .ticket-row-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+  }
+  .ticket-row-name {
+    flex: 1 1 100%;
+  }
+  .ticket-row-price {
+    flex: 1 1 auto;
+  }
+}
 @media (max-width: 720px) {
   .ticket-tabs button {
     flex: 1;
@@ -456,25 +489,11 @@
     padding: 0 0.5rem;
     white-space: nowrap;
   }
-  .ticket-row-summary {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 0.75rem;
-  }
-  .ticket-row-price {
-    flex: 1 1 auto;
-  }
   .ticket-pool-settings label {
     flex-basis: 100%;
     max-width: none;
   }
   .ticket-pool-settings .ticket-danger {
     margin-inline-start: 0;
-  }
-  .ticket-row-name {
-    grid-column: 1 / -1;
-  }
-  .ticket-row-minimum {
-    display: none;
   }
 }

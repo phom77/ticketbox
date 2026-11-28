@@ -147,7 +147,7 @@
   "ticketTypeName": "Ticket type name",
   "addSeatedTicketType": "Add seated ticket type",
   "addSeatTypeFirst": "Add a seated ticket type first",
-  "seatAssignmentHelp": "Pick a ticket type, then click seats to assign them. Click an assigned seat again to unassign it.",
+  "seatAssignmentHelp": "Pick a ticket type, then click seats to assign them. Click a seat that belongs to another type to move it here, or click an assigned seat again to unassign it.",
   "seatCoverage": "Seat counts by ticket type",
   "seatCountValue_one": "{{count}} seat",
   "seatCountValue_other": "{{count}} seats",
@@ -409,7 +409,7 @@
   "noPools": "No tickets yet. Add your first ticket type to start selling.",
   "noTicketTypes": "No ticket types in this pool yet.",
   "poolKindSeats": "Reserved seats",
-  "poolKindStanding": "General admission",
+  "poolKindStanding": "Standing area",
   "placeCount_one": "{{count}} place",
   "placeCount_other": "{{count}} places",
   "ticketTypeCount_one": "{{count}} ticket type",
@@ -435,5 +435,9 @@
   "editSeatingMap": "Edit seating map",
   "assignNeedsTicketType": "Add a seated ticket type first, then assign its seats here.",
   "backToTicketTypes": "Go to ticket types",
-  "poolSection": "Section"
+  "poolSection": "Section",
+  "saleWindowSynced": "The sale window moved. Check these ticket types, which have their own window: {{names}}.",
+  "saleWindowSyncFailed": "The schedule was saved, but ticket type sale windows could not be updated. Review them in the next step.",
+  "seatedTypeAdded": "Added {{name}}. Next, choose which seats it covers.",
+  "assignSeatsReady": "Assigning seats to {{name}}. Click seats to add them."
 }

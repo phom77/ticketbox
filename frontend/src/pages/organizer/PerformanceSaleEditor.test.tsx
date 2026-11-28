@@ -55,7 +55,20 @@ function Harness({
       editedDates={{}}
       dateErrors={{}}
       onDateChange={() => undefined}
-      onResetDates={() => undefined}
+      onResetDates={(offer) =>
+        setSale((current) => ({
+          ...current,
+          offers: current.offers.map((entry) =>
+            entry.id === offer.id
+              ? {
+                  ...entry,
+                  saleStartAt: performance.saleStartAt!,
+                  saleEndAt: performance.saleEndAt,
+                }
+              : entry,
+          ),
+        }))
+      }
     />
   );
 }
@@ -108,7 +121,7 @@ describe('PerformanceSaleEditor', () => {
     expect(screen.getByText(/cannot sell more than its capacity/)).toBeVisible();
   });
 
-  it('keeps an own sale window under Advanced and resets it to the performance window', () => {
+  it('keeps an own sale window under Advanced and returns to the performance window when unticked', () => {
     const early = { ...standard, id: 'o2', name: 'Early', saleEndAt: '2026-12-10T00:00:00.000Z' };
     render(<Harness initial={{ version: 1, groups: [pool], offers: [early] }} />);
     expect(screen.getByText('Own sale window')).toBeVisible();
@@ -116,6 +129,55 @@ describe('PerformanceSaleEditor', () => {
     const own = screen.getByLabelText('Use its own sale window');
     expect(own).toBeChecked();
     expect(screen.getByLabelText('When is it on sale?')).toBeInTheDocument();
+    fireEvent.click(own);
+    expect(screen.queryByLabelText('When is it on sale?')).toBeNull();
+    expect(screen.getByText(/Sells for the whole performance sale period/)).toBeVisible();
+  });
+
+  it('keeps Advanced open and the own window ticked without changing the preset', () => {
+    render(<Harness initial={{ version: 1, groups: [pool], offers: [standard] }} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Standard/ }));
+    const own = screen.getByLabelText('Use its own sale window');
+    fireEvent.click(screen.getByText('Advanced'));
+    fireEvent.click(own);
+    expect(own).toBeChecked();
+    expect(screen.getByText('Own sale window')).toBeVisible();
+    fireEvent.click(screen.getByText('Advanced'));
+    expect(screen.getByText('Advanced').closest('details')).not.toHaveProperty('open', true);
+    fireEvent.click(screen.getByText('Advanced'));
+    expect(own).toBeChecked();
+  });
+
+  it('opens the actions menu on its first item and moves with the arrow keys', () => {
+    render(<Harness initial={{ version: 1, groups: [pool], offers: [standard] }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Standard' }));
+    const items = screen.getAllByRole('menuitem');
+    expect(items[0]).toHaveFocus();
+    const menu = screen.getByRole('menu');
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(items[1]).toHaveFocus();
+    fireEvent.keyDown(menu, { key: 'End' });
+    expect(items[items.length - 1]).toHaveFocus();
+    fireEvent.keyDown(menu, { key: 'Home' });
+    expect(items[0]).toHaveFocus();
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Actions for Standard' })).toHaveFocus();
+  });
+
+  it('closes the actions menu when focus leaves it', () => {
+    render(<Harness initial={{ version: 1, groups: [pool], offers: [standard] }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Standard' }));
+    fireEvent.blur(screen.getAllByRole('menuitem')[0], { relatedTarget: document.body });
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('offers only Edit on a released row and still opens its details', () => {
+    render(<Harness initial={{ version: 1, groups: [pool], offers: [standard] }} immutable />);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Standard' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    expect(screen.getByLabelText(/^Minimum per order/)).toBeVisible();
+    expect(screen.getByLabelText(/^Description for buyers/)).toBeVisible();
   });
 
   it('shows the pool as fixed after release', () => {

@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight, MoreHorizontal, Plus } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
   DraftLayout,
@@ -19,7 +19,8 @@ import {
 } from '../../features/performance/saleWindowPresets';
 import { PerformanceTicketTypeFields } from './PerformanceTicketTypeFields';
 import type { OfferDateField, OfferDates } from './performanceSaleReview';
-import { followsSaleWindow } from './performanceSaleWindow';
+import type { SeatAssignTarget } from './PerformanceSeatAssignments';
+import { followsSaleWindow, hasOwnWindow, setOwnWindow } from './performanceSaleWindow';
 import './PerformanceTickets.css';
 
 type PoolForm = 'ga' | 'seated' | null;
@@ -47,7 +48,7 @@ export function PerformanceSaleEditor({
   dateErrors: OfferDates;
   onDateChange: (id: string, field: OfferDateField, value: string) => void;
   onResetDates: (offer: SaleOffer) => void;
-  onAssignSeats?: () => void;
+  onAssignSeats?: (target?: SeatAssignTarget) => void;
 }) {
   const { t } = useTranslation();
   const idPrefix = useId();
@@ -55,6 +56,7 @@ export function PerformanceSaleEditor({
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState('');
   const [earlyBirdError, setEarlyBirdError] = useState({ group: '', message: '' });
+  const [seatedAdded, setSeatedAdded] = useState<SeatAssignTarget | null>(null);
   const sections = layout?.sections ?? [];
   const availableGaSections = sections.filter(
     (section) =>
@@ -76,6 +78,11 @@ export function PerformanceSaleEditor({
     });
     setEditing('');
     setForm(null);
+    setSeatedAdded(
+      group.kind === 'ASSIGNED' && group.sectionId
+        ? { groupId: group.id, sectionId: group.sectionId, name: offer.name }
+        : null,
+    );
   }
 
   function updateGroup(next: SaleGroup) {
@@ -122,6 +129,7 @@ export function PerformanceSaleEditor({
       ...result.window,
       minPerOrder: offer.minPerOrder,
     };
+    setOwnWindow(early.id, true);
     setSale({ ...sale, offers: [...sale.offers, early] });
     setEditing(early.id);
   }
@@ -208,6 +216,23 @@ export function PerformanceSaleEditor({
           onCancel={() => setForm(null)}
         />
       )}
+      {seatedAdded &&
+        onAssignSeats &&
+        sale.groups.some((group) => group.id === seatedAdded.groupId) && (
+          <p role="status" className="ticket-success">
+            {t('performances:seatedTypeAdded', { name: seatedAdded.name })}{' '}
+            <button
+              type="button"
+              className="button button-secondary"
+              onClick={() => {
+                onAssignSeats(seatedAdded);
+                setSeatedAdded(null);
+              }}
+            >
+              {t('performances:assignSeatsTab')}
+            </button>
+          </p>
+        )}
       {sale.groups.length === 0 && form === null && (
         <p className="ticket-empty">{t('performances:noPools')}</p>
       )}
@@ -335,7 +360,13 @@ export function PerformanceSaleEditor({
                     <button
                       type="button"
                       className="button button-secondary"
-                      onClick={onAssignSeats}
+                      onClick={() =>
+                        onAssignSeats({
+                          groupId: group.id,
+                          sectionId: current.id,
+                          name: offersByGroup.get(group.id)?.join(' / ') || title,
+                        })
+                      }
                     >
                       {t('performances:assignSeatsTab')}
                     </button>
@@ -445,7 +476,8 @@ function TicketRow({
   const { t } = useTranslation();
   const editorId = useId();
   const name = offer.name || t('performances:offer');
-  const own = !followsSaleWindow(offer, performance);
+  const [ownFlag, setOwnFlag] = useState(() => hasOwnWindow(offer, performance));
+  const own = ownFlag || !followsSaleWindow(offer, performance);
   const items = [
     { value: 'edit', label: editing ? t('performances:doneEditing') : t('performances:edit') },
     ...(immutable
@@ -510,6 +542,11 @@ function TicketRow({
               onChange={onChange}
               onDateChange={onDateChange}
               onResetDates={onResetDates}
+              own={own}
+              onOwnChange={(next) => {
+                setOwnFlag(next);
+                setOwnWindow(offer.id, next);
+              }}
             />
           </fieldset>
         )}
@@ -533,6 +570,13 @@ function RowMenu({
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
+  const menuItems = () =>
+    Array.from(root.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
+
+  useEffect(() => {
+    if (open) menuItems()[0]?.focus();
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const close = (event: MouseEvent) => {
@@ -542,15 +586,33 @@ function RowMenu({
     return () => document.removeEventListener('mousedown', close);
   }, [open]);
 
+  function move(event: KeyboardEvent<HTMLDivElement>) {
+    if (!open) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      setOpen(false);
+      trigger.current?.focus();
+      return;
+    }
+    const entries = menuItems();
+    const index = entries.indexOf(document.activeElement as HTMLButtonElement);
+    let next = -1;
+    if (event.key === 'ArrowDown') next = (index + 1) % entries.length;
+    else if (event.key === 'ArrowUp') next = (index <= 0 ? entries.length : index) - 1;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = entries.length - 1;
+    if (next < 0) return;
+    event.preventDefault();
+    entries[next]?.focus();
+  }
+
   return (
     <div
       className="ticket-menu"
       ref={root}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape' && open) {
-          setOpen(false);
-          trigger.current?.focus();
-        }
+      onKeyDown={move}
+      onBlur={(event) => {
+        if (open && !root.current?.contains(event.relatedTarget as Node | null)) setOpen(false);
       }}
     >
       <button
@@ -566,12 +628,13 @@ function RowMenu({
         <MoreHorizontal size={18} aria-hidden />
       </button>
       {open && (
-        <div className="ticket-menu-popover" role="menu">
+        <div className="ticket-menu-popover" role="menu" aria-label={label}>
           {items.map((item) => (
             <button
               key={item.value}
               type="button"
               role="menuitem"
+              tabIndex={-1}
               className={item.destructive ? 'is-destructive' : undefined}
               onClick={() => {
                 setOpen(false);
@@ -744,7 +807,7 @@ function AddSeatedType({
         </label>
         <label>
           {t('performances:ticketTypeName')}
-          <input name="name" maxLength={100} required />
+          <input name="name" maxLength={200} required pattern={`.*\\S.*`} />
         </label>
         <label>
           {t('performances:price')}

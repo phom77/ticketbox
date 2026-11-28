@@ -317,7 +317,14 @@ function EventWorkspace({ id }: { id: string }) {
     const previous = event?.performances.find((entry) => entry.id === performance.id);
     if (previous && performance.status === 'DRAFT') {
       // Ticket types that followed the sale window move with it; the review then has nothing to flag.
-      await syncSaleWindows(performance.id, previous, performance).catch(() => undefined);
+      // The schedule form stays busy until this finishes, so the step cannot be submitted twice.
+      try {
+        const changed = await syncSaleWindows(performance.id, previous, performance);
+        if (changed.length > 0)
+          toast.success(t('performances:saleWindowSynced', { names: changed.join(', ') }));
+      } catch {
+        toast.error(t('performances:saleWindowSyncFailed'));
+      }
     }
     setNewSchedule(false);
     setDirty(false);
