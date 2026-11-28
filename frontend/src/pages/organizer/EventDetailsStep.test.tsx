@@ -5,10 +5,26 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as content from '../../api/eventContent';
 import * as management from '../../api/performanceManagement';
 import { ToastProvider } from '../../components/feedback/ToastProvider';
+import * as posterImage from '../../features/event/posterImage';
 import { EventDetailsStep } from './EventDetailsStep';
 
 vi.mock('../../api/eventContent');
 vi.mock('../../api/performanceManagement');
+vi.mock('../../features/event/posterImage', async (original) => ({
+  ...(await original<typeof import('../../features/event/posterImage')>()),
+  decodePoster: vi.fn(async () => ({ width: 800, height: 600, source: {}, close: vi.fn() })),
+  renderPoster: vi.fn(async () => new Blob(['jpeg'], { type: 'image/jpeg' })),
+  stageImage: vi.fn(async () => new Blob(['stage'], { type: 'image/jpeg' })),
+}));
+
+const imageInput = () =>
+  document.querySelector<HTMLInputElement>('input[type="file"][accept^="image"]')!;
+
+/** Picks a poster and accepts the positioning step, as an organizer would. */
+async function choosePoster(file: File) {
+  await userEvent.upload(imageInput(), file, { applyAccept: false });
+  await userEvent.click(await screen.findByRole('button', { name: 'Use this image' }));
+}
 
 const event = {
   id: 'e1',
@@ -65,16 +81,42 @@ function revision(state: content.RevisionState, extra = {}) {
   } satisfies content.ContentRevision;
 }
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(posterImage.decodePoster).mockResolvedValue({
+    width: 800,
+    height: 600,
+    source: {} as CanvasImageSource,
+    close: vi.fn(),
+  });
+  vi.mocked(posterImage.renderPoster).mockResolvedValue(new Blob(['jpeg'], { type: 'image/jpeg' }));
+  URL.createObjectURL = vi.fn(() => 'blob:poster');
+  URL.revokeObjectURL = vi.fn();
+});
 
 describe('new event', () => {
   it('rejects a poster that is not an image before uploading anything', async () => {
     renderStep();
-    const input = document.querySelector<HTMLInputElement>('input[type="file"][accept^="image"]')!;
-    await userEvent.upload(input, new File(['x'], 'poster.gif', { type: 'image/gif' }), {
+    await userEvent.upload(
+      imageInput(),
+      new File(['x'], 'notes.pdf', { type: 'application/pdf' }),
+      {
+        applyAccept: false,
+      },
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(/not an image/);
+    expect(posterImage.decodePoster).not.toHaveBeenCalled();
+  });
+
+  it('says so when the browser cannot open the image', async () => {
+    vi.mocked(posterImage.decodePoster).mockRejectedValue(
+      new posterImage.PosterError('unreadable'),
+    );
+    renderStep();
+    await userEvent.upload(imageInput(), new File(['x'], 'photo.heic', { type: 'image/heic' }), {
       applyAccept: false,
     });
-    expect(await screen.findByRole('alert')).toHaveTextContent(/JPEG, PNG or WebP/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/cannot open that image/);
   });
 
   it('creates the event with its content and then uploads the chosen poster', async () => {
@@ -88,11 +130,7 @@ describe('new event', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Festivals' }));
     await userEvent.type(screen.getByRole('combobox', { name: 'Main genre' }), 'music');
     await userEvent.keyboard('{Enter}');
-    const file = new File(['png'], 'poster.png', { type: 'image/png' });
-    await userEvent.upload(
-      document.querySelector<HTMLInputElement>('input[type="file"][accept^="image"]')!,
-      file,
-    );
+    await choosePoster(new File(['png'], 'poster.png', { type: 'image/png' }));
     await userEvent.click(screen.getByRole('button', { name: /Save and continue/ }));
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith(created));
     expect(management.createManagedEvent).toHaveBeenCalledWith(
@@ -105,7 +143,11 @@ describe('new event', () => {
         genres: [],
       }),
     );
-    expect(content.uploadEventPoster).toHaveBeenCalledWith('new', file, { expectedVersion: 1 });
+    expect(content.uploadEventPoster).toHaveBeenCalledWith(
+      'new',
+      expect.objectContaining({ name: 'poster.jpg', type: 'image/jpeg' }),
+      { expectedVersion: 1 },
+    );
   });
 
   it('asks for a title', async () => {
@@ -184,10 +226,7 @@ describe('released event', () => {
     vi.mocked(management.updateManagedEvent).mockResolvedValue(updated);
     vi.mocked(content.uploadEventPoster).mockResolvedValue({ event: updated, revision: null });
     renderStep({ event });
-    await userEvent.upload(
-      document.querySelector<HTMLInputElement>('input[type="file"][accept^="image"]')!,
-      new File(['png'], 'poster.png', { type: 'image/png' }),
-    );
+    await choosePoster(new File(['png'], 'poster.png', { type: 'image/png' }));
     await waitFor(() =>
       expect(content.uploadEventPoster).toHaveBeenCalledWith('e1', expect.any(File), {
         expectedVersion: 7,
@@ -214,10 +253,7 @@ describe('released event', () => {
     });
     renderStep({ event, released: true });
     await userEvent.click(await screen.findByRole('button', { name: 'Edit details' }));
-    await userEvent.upload(
-      document.querySelector<HTMLInputElement>('input[type="file"][accept^="image"]')!,
-      new File(['png'], 'poster.png', { type: 'image/png' }),
-    );
+    await choosePoster(new File(['png'], 'poster.png', { type: 'image/png' }));
     await waitFor(() =>
       expect(content.uploadEventPoster).toHaveBeenCalledWith('e1', expect.any(File), {
         expectedRevision: 3,

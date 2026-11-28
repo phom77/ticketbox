@@ -10,12 +10,82 @@
   padding: 0;
   font-weight: 700;
 }
+.event-poster label.button {
+  cursor: pointer;
+}
 
 .event-poster-previews {
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 1rem;
+}
+.event-poster-drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem 1.75rem;
+  padding: 1rem;
+  border: 2px dashed var(--line);
+  border-radius: 0.8rem;
+  background: var(--surface-2);
+  transition: border-color 0.15s;
+}
+.event-poster-drop[data-dragging] {
+  border-color: var(--coral);
+  background: var(--surface);
+}
+.event-poster-side {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: 0.75rem;
+  justify-items: start;
+}
+.event-poster-side p {
+  margin: 0;
+}
+.event-poster-editor {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: flex-start;
+}
+.event-poster-stage {
+  position: relative;
+  min-width: 0;
+  flex: 1 1 16rem;
+  max-width: 28rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.event-poster-stage img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.event-poster-focal {
+  position: absolute;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--coral);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+  cursor: grab;
+}
+.event-bio-filename {
+  color: var(--muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
 }
 
 .event-poster-previews figure {
@@ -50,13 +120,19 @@
   aspect-ratio: 3 / 4;
 }
 
+.event-poster-previews figure:has(.event-poster-banner) {
+  flex: 1 1 12rem;
+  max-width: 22rem;
+}
+
 .event-poster-banner {
-  width: min(22rem, 70vw);
+  width: 100%;
   aspect-ratio: 16 / 9;
 }
 
 .event-poster-actions {
   position: relative;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -91,14 +167,9 @@
   border-radius: 0.65rem;
 }
 
-.event-bio-generator h3 {
+.event-bio-generator h4 {
   margin: 0;
   font-size: 1rem;
-}
-
-.event-bio-file {
-  display: grid;
-  gap: 0.25rem;
 }
 
 .event-content-status {
