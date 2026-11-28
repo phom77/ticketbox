@@ -31,6 +31,7 @@ import {
   type ManagedPerformance,
   type Venue,
 } from '../../api/performanceManagement';
+import { OverflowMenu } from '../../components/OverflowMenu';
 import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
 import { AddDatesDialog } from './scheduling/AddDatesDialog';
 import { ApplyPricingDialog } from './scheduling/ApplyPricingDialog';
@@ -483,7 +484,7 @@ function EventWorkspace({ id }: { id: string }) {
             {!released && (
               <span className="performance-flow-status">{t('performances:draftStatus')}</span>
             )}
-            <div className="performance-flow-actions">
+            <div className="performance-header-actions">
               <Link
                 className="button button-secondary"
                 to={manageEventPath(id) + '/preview' + (active ? '?performance=' + active.id : '')}
@@ -542,58 +543,55 @@ function EventWorkspace({ id }: { id: string }) {
                 <Plus size={17} aria-hidden="true" />
                 {t('performances:addPerformance')}
               </button>
-              <button
-                type="button"
-                className="button button-secondary"
-                disabled={busy || !venues}
-                onClick={() => setSchedulingDialog('add')}
-              >
-                <CalendarClock size={17} aria-hidden="true" />
-                {t('scheduling:addDates')}
-              </button>
-              {active && !newSchedule && (
+              <OverflowMenu label={t('performances:moreActions')} disabled={busy}>
                 <button
                   type="button"
-                  className="button button-secondary"
-                  disabled={busy}
-                  onClick={() => setSchedulingDialog('duplicate')}
+                  role="menuitem"
+                  disabled={!venues}
+                  onClick={() => setSchedulingDialog('add')}
                 >
-                  <Copy size={17} aria-hidden="true" />
-                  {t('scheduling:duplicate')}
+                  <CalendarClock size={17} aria-hidden="true" />
+                  {t('scheduling:addDates')}
                 </button>
-              )}
-              {active && !newSchedule && applyTargets.length > 0 && (
+                {active && !newSchedule && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => setSchedulingDialog('duplicate')}
+                  >
+                    <Copy size={17} aria-hidden="true" />
+                    {t('scheduling:duplicate')}
+                  </button>
+                )}
+                {active && !newSchedule && applyTargets.length > 0 && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => setSchedulingDialog('apply')}
+                  >
+                    {t('scheduling:applyPricing')}
+                  </button>
+                )}
                 <button
                   type="button"
-                  className="button button-secondary"
-                  disabled={busy}
-                  onClick={() => setSchedulingDialog('apply')}
+                  role="menuitem"
+                  disabled={!venues}
+                  onClick={() => setSchedulingDialog('venues')}
                 >
-                  {t('scheduling:applyPricing')}
+                  {t('scheduling:manageVenues')}
                 </button>
-              )}
-              <button
-                type="button"
-                className="button button-secondary"
-                disabled={busy || !venues}
-                onClick={() => setSchedulingDialog('venues')}
-              >
-                {t('scheduling:manageVenues')}
-              </button>
-              {isDraft && !newSchedule && (
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  disabled={busy}
-                  onClick={() => setDeleting('performance')}
-                >
-                  <Trash2 size={17} aria-hidden="true" />
-                  {t('event-content:deleteDraft')}
-                </button>
-              )}
-              <p className="performance-flow-help performance-show-context-help">
-                {t('performances:setupConcertScheduleHelp')}
-              </p>
+                {isDraft && !newSchedule && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="danger"
+                    onClick={() => setDeleting('performance')}
+                  >
+                    <Trash2 size={17} aria-hidden="true" />
+                    {t('event-content:deleteDraft')}
+                  </button>
+                )}
+              </OverflowMenu>
             </section>
           )}
           <FlowSteps
@@ -768,31 +766,43 @@ function FlowSteps({
   busy?: boolean;
 }) {
   const { t } = useTranslation('performances');
+  const current = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    // On narrow screens the row scrolls; keep the current step in view.
+    current.current?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  }, [step]);
   return (
     <nav className="performance-flow-progress" aria-label={t('performances:creationProgress')}>
       <ol className="performance-flow-steps">
         {steps.map((entry, index) => {
-          const current = entry === step;
-          const done = completed?.(entry) && !current;
+          const isCurrent = entry === step;
+          const done = completed?.(entry) && !isCurrent;
           const state = done
             ? 'performances:setupProgressComplete'
-            : current
+            : isCurrent
               ? 'performances:setupProgressCurrent'
               : 'performances:setupProgressPending';
           const label = (
             <>
               <span className="performance-flow-step-index" aria-hidden="true">
-                {done ? <Check size={15} /> : index + 1}
+                {done ? <Check size={14} /> : index + 1}
               </span>
-              <span>
-                {t(stepLabels[entry])}
-                <small id={`performance-task-status-${entry}`}>{t(state)}</small>
-              </span>
+              <span className="performance-flow-step-label">{t(stepLabels[entry])}</span>
+              <small
+                className="performance-visually-hidden"
+                id={`performance-task-status-${entry}`}
+              >
+                {t(state)}
+              </small>
             </>
           );
           return (
-            <li key={entry}>
-              {canOpen(entry) && !current ? (
+            <li
+              key={entry}
+              ref={isCurrent ? current : undefined}
+              data-state={done ? 'done' : isCurrent ? 'current' : 'todo'}
+            >
+              {canOpen(entry) && !isCurrent ? (
                 <button
                   type="button"
                   className="performance-flow-step"
@@ -804,7 +814,11 @@ function FlowSteps({
                   {label}
                 </button>
               ) : (
-                <span className="performance-flow-step" aria-current={current ? 'step' : undefined}>
+                <span
+                  className="performance-flow-step"
+                  aria-current={isCurrent ? 'step' : undefined}
+                  aria-describedby={`performance-task-status-${entry}`}
+                >
                   {label}
                 </span>
               )}

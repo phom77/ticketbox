@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Sparkles } from 'lucide-react';
+import { FileUp, Sparkles } from 'lucide-react';
 import { getArtistBioJob } from '../../api/admin';
 import { isRequestCanceled } from '../../api/client';
 import { submitEventArtistBioJob } from '../../api/eventContent';
@@ -92,27 +92,34 @@ export function EventBioGenerator({
 
   return (
     <div className="event-bio-generator performance-wide">
-      <h3>{t('event-content:bioGenerateTitle')}</h3>
+      <h4>{t('event-content:bioGenerateTitle')}</h4>
       {!eventId ? (
         <p className="performance-flow-help">{t('event-content:bioNeedsSavedEvent')}</p>
       ) : (
         <>
-          <p className="performance-flow-help">{t('event-content:bioGenerateHelp')}</p>
           <div className="event-poster-actions">
-            <label htmlFor={inputId} className="event-bio-file">
-              {t('event-content:bioFile')}
-              <input
-                id={inputId}
-                type="file"
-                accept="application/pdf,.pdf"
-                disabled={phase === 'sending' || phase === 'working'}
-                onChange={(event) => {
-                  setFile(event.target.files?.[0] ?? null);
-                  setPhase('idle');
-                  setJobId('');
-                }}
-              />
+            <label
+              htmlFor={inputId}
+              className="button button-secondary"
+              aria-disabled={phase === 'sending' || phase === 'working'}
+            >
+              <FileUp size={17} aria-hidden="true" />
+              {t('event-content:bioChoosePdf')}
             </label>
+            <input
+              id={inputId}
+              className="event-visually-hidden"
+              type="file"
+              aria-label={t('event-content:bioFile')}
+              accept="application/pdf,.pdf"
+              disabled={phase === 'sending' || phase === 'working'}
+              onChange={(event) => {
+                setFile(event.target.files?.[0] ?? null);
+                setPhase('idle');
+                setJobId('');
+              }}
+            />
+            <span className="event-bio-filename">{file?.name ?? t('event-content:bioNoFile')}</span>
             <button
               type="button"
               className="button button-secondary"

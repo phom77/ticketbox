@@ -253,9 +253,6 @@ export function PerformanceScheduleForm({
 
   return (
     <section className="performance-panel performance-flow-panel">
-      <p className="performance-flow-help">
-        {t(performance ? 'performances:scheduleStepHelp' : 'performances:setupNewShowHelp')}
-      </p>
       {reuseFrom && !performance && (
         <div className="performance-reuse-venue">
           <div>
@@ -432,25 +429,23 @@ export function PerformanceScheduleForm({
         <fieldset className="performance-form performance-schedule-section" disabled={busy}>
           <legend>{t('performances:doorsAndShowTimes')}</legend>
           {timeField('startsAt', t('performances:scheduleStart'))}
-          {timeField('endsAt', t('performances:scheduleEnd'))}
-          {timeField('doorsOpenAt', t('performances:doorsOptional'))}
-          <div
-            className="performance-wide performance-schedule-shortcuts"
-            aria-label={t('performances:setupSchedulePresets')}
-            role="group"
-          >
+          <div className="performance-field-chips">
+            {timeField('endsAt', t('performances:scheduleEnd'))}
             <button
               type="button"
               disabled={!dates.startsAt}
-              className="button button-secondary"
+              className="chip-button"
               onClick={() => setShowRelative('endsAt', 120)}
             >
               {t('performances:setupDurationTwoHours')}
             </button>
+          </div>
+          <div className="performance-field-chips">
+            {timeField('doorsOpenAt', t('performances:doorsOptional'))}
             <button
               type="button"
               disabled={!dates.startsAt}
-              className="button button-secondary"
+              className="chip-button"
               onClick={() => setShowRelative('doorsOpenAt', -30)}
             >
               {t('performances:setupDoorsThirtyMinutes')}
@@ -459,8 +454,34 @@ export function PerformanceScheduleForm({
         </fieldset>
         <fieldset className="performance-form performance-schedule-section" disabled={busy}>
           <legend>{t('performances:saleWindowAndLimits')}</legend>
-          {timeField('saleStartAt', t('performances:saleStartAt'))}
-          {timeField('saleEndAt', t('performances:saleEndAt'))}
+          <div className="performance-field-chips">
+            {timeField('saleStartAt', t('performances:saleStartAt'))}
+            {!performance && (
+              <button
+                type="button"
+                className="chip-button"
+                onClick={() =>
+                  setTime(
+                    'saleStartAt',
+                    new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString(),
+                  )
+                }
+              >
+                {t('performances:setupOpenNow')}
+              </button>
+            )}
+          </div>
+          <div className="performance-field-chips">
+            {timeField('saleEndAt', t('performances:saleEndAt'))}
+            <button
+              type="button"
+              disabled={!dates.startsAt}
+              className="chip-button"
+              onClick={() => setShowRelative('saleEndAt', 0)}
+            >
+              {t('performances:setupCloseAtShow')}
+            </button>
+          </div>
           <label>
             {t('performances:maxPerAccount')}
             <input
@@ -473,34 +494,6 @@ export function PerformanceScheduleForm({
               required
             />
           </label>
-          <div
-            className="performance-wide performance-schedule-shortcuts"
-            aria-label={t('performances:setupSaleTimingHelp')}
-            role="group"
-          >
-            {!performance && (
-              <button
-                type="button"
-                className="button button-secondary"
-                onClick={() =>
-                  setTime(
-                    'saleStartAt',
-                    new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString(),
-                  )
-                }
-              >
-                {t('performances:setupOpenNow')}
-              </button>
-            )}
-            <button
-              type="button"
-              disabled={!dates.startsAt}
-              className="button button-secondary"
-              onClick={() => setShowRelative('saleEndAt', 0)}
-            >
-              {t('performances:setupCloseAtShow')}
-            </button>
-          </div>
           <label className="performance-wide performance-inline">
             <input
               type="checkbox"

@@ -305,33 +305,42 @@ fieldset.performance-form > legend {
   background: var(--surface);
   color: var(--cream);
 }
+.performance-flow {
+  grid-template-columns: minmax(0, 1fr);
+}
+.performance-flow-progress {
+  min-width: 0;
+  max-width: 100%;
+}
 .performance-flow-steps {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  overflow: hidden;
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  padding: 0.3rem;
   border: 1px solid var(--line);
   border-radius: 0.8rem;
   background: var(--surface);
+  scrollbar-width: thin;
 }
 .performance-flow-steps > li {
-  display: grid;
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
   min-width: 0;
-}
-.performance-flow-steps > li + li {
-  border-inline-start: 1px solid var(--line);
 }
 .performance-flow-step {
   display: flex;
   width: 100%;
-  min-height: 3.45rem;
+  min-height: 2.75rem;
   align-items: center;
+  justify-content: center;
   gap: 0.55rem;
-  padding: 0.6rem 0.8rem;
+  padding: 0.35rem 0.85rem;
   border: 0;
-  border-block-end: 3px solid transparent;
+  border-radius: 0.55rem;
   background: transparent;
   color: var(--muted);
-  text-align: start;
+  white-space: nowrap;
   font-size: 0.9375rem;
   font-weight: 700;
 }
@@ -346,7 +355,8 @@ button.performance-flow-step:focus-visible,
   outline-offset: -3px;
 }
 .performance-flow-step[aria-current='step'] {
-  border-block-end-color: var(--coral);
+  background: var(--surface-2);
+  box-shadow: inset 0 -3px 0 var(--coral);
   color: var(--violet);
 }
 .performance-flow-step-index {
@@ -357,11 +367,27 @@ button.performance-flow-step:focus-visible,
   height: 1.55rem;
   border-radius: 50%;
   background: var(--surface-2);
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
+}
+li[data-state='done'] .performance-flow-step-index {
+  background: var(--ops-success-bg, #dff5e6);
+  color: var(--ops-success-text, #14663a);
 }
 .performance-flow-step[aria-current='step'] .performance-flow-step-index {
   background: var(--coral);
   color: var(--ops-primary-text, #fff);
+}
+:root[data-theme='dark'] li[data-state='done'] .performance-flow-step-index {
+  background: rgba(74, 190, 120, 0.2);
+  color: #8be0ad;
+}
+@media (max-width: 760px) {
+  .performance-flow-step-label {
+    max-width: 9.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 .performance-step-heading {
   font-size: 1.35rem;
@@ -392,12 +418,8 @@ button.performance-flow-step:focus-visible,
   border-block-start: 1px solid var(--line);
 }
 .performance-event-form {
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-}
-@media (max-width: 620px) {
-  .performance-event-form {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  display: grid;
+  gap: 1rem;
 }
 .performance-schedule-form {
   display: grid;
@@ -429,17 +451,6 @@ fieldset.performance-schedule-section {
 }
 .performance-flow [aria-invalid='true'] {
   border-color: var(--ops-danger-text, #a72622);
-}
-@media (max-width: 760px) {
-  .performance-flow-steps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .performance-flow-steps > li:nth-child(odd) {
-    border-inline-start: 0;
-  }
-  .performance-flow-steps > li:nth-child(-n + 2) {
-    border-block-end: 1px solid var(--line);
-  }
 }
 
 .performance-review-summary {
@@ -547,4 +558,227 @@ fieldset.performance-schedule-section {
   justify-items: start;
   width: 100%;
   text-align: start;
+}
+
+/* Workspace header actions sit on the title row without the form-footer divider. */
+.performance-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.performance-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.performance-section-card,
+fieldset.performance-form.performance-schedule-section {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--surface);
+}
+fieldset.performance-form.performance-schedule-section {
+  align-items: start;
+}
+.performance-section-card > h3,
+.performance-schedule-section > legend {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 750;
+}
+.performance-schedule-section > legend {
+  grid-column: 1 / -1;
+  padding: 0;
+}
+.performance-field-chips {
+  display: grid;
+  gap: 0.4rem;
+  align-content: start;
+  min-width: 0;
+}
+.chip-button,
+.performance-chips > button {
+  justify-self: start;
+  min-height: 2rem;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--cream);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.chip-button:hover:not(:disabled) {
+  border-color: var(--violet);
+  color: var(--violet);
+}
+.chip-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.performance-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.performance-sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin-inline: -0.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--surface);
+  box-shadow: 0 -6px 14px rgba(15, 23, 42, 0.06);
+}
+.performance-event-form,
+.performance-schedule-form {
+  padding-block-end: 0.25rem;
+}
+.performance-schedule-form > .performance-flow-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--surface);
+}
+.performance-flow-context {
+  align-items: end;
+}
+.performance-flow-context .overflow-menu {
+  align-self: end;
+}
+
+/* Overflow menu */
+.overflow-menu {
+  position: relative;
+}
+.overflow-menu-list {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 0.3rem);
+  z-index: 20;
+  display: grid;
+  min-width: 17rem;
+  padding: 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: var(--surface);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+}
+.overflow-menu-list > button {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.7rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--cream);
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.overflow-menu-list > button:hover:not(:disabled),
+.overflow-menu-list > button:focus-visible {
+  background: var(--surface-2);
+}
+.overflow-menu-list > button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.overflow-menu-list > button.danger {
+  color: var(--ops-danger-text, #a72622);
+}
+
+/* Review */
+.performance-review {
+  gap: 1rem;
+}
+.performance-review-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+}
+.performance-review .performance-review-summary {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  padding: 0;
+  font-weight: 500;
+}
+.performance-review-summary > div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.performance-review-summary dt {
+  color: var(--muted);
+}
+.performance-review-summary dd {
+  margin: 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.performance-review-issues ul {
+  margin: 0.4rem 0 0;
+  padding-inline-start: 1.2rem;
+}
+.performance-issue-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--violet);
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.performance-issue-link:disabled {
+  opacity: 0.5;
+}
+.performance-release .performance-release-mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.performance-review-submit {
+  display: flex;
+  justify-content: flex-end;
+  padding-block-start: 0.85rem;
+  border-block-start: 1px solid var(--line);
+}
+.performance-form label.button,
+.performance-flow label.button {
+  display: inline-flex;
+  font-weight: 700;
+}
+.performance-release .performance-release-mode label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .performance-review-summary > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.1rem;
+  }
 }

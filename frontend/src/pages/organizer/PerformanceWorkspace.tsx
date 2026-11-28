@@ -902,98 +902,104 @@ function ReviewPerformance({
     (total, group) => (activeGroupIds.has(group.id) ? total + group.capacity : total),
     0,
   );
+  const sameWindow = (offer: SaleDraft['offers'][number]) =>
+    Date.parse(offer.saleStartAt ?? '') === Date.parse(performance.saleStartAt ?? '') &&
+    Date.parse(offer.saleEndAt ?? '') === Date.parse(performance.saleEndAt ?? '');
+  const stepFor = (issue: string): { label: string; go: () => void } | null => {
+    if (issue === 'classificationMissingIssue' && onEditEvent)
+      return { label: t('performances:reviewFixEvent'), go: onEditEvent };
+    if (
+      ['reviewMissingSaleStart', 'reviewSaleEnded', 'offerWindowOutsidePerformance'].includes(
+        issue,
+      ) &&
+      onEditSchedule
+    )
+      return { label: t('performances:reviewFixSchedule'), go: onEditSchedule };
+    return { label: t('performances:reviewFixTickets'), go: onEdit };
+  };
+  const row = (label: string, value: React.ReactNode) => (
+    <div>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
   return (
     <section
       className="performance-panel performance-review"
       aria-labelledby="performance-review-heading"
     >
-      <dl className="performance-review-summary">
-        <div>
-          <dt>{t('performances:title')}</dt>
-          <dd>{event.title}</dd>
-        </div>
-        {model && (
-          <div>
-            <dt>{t('performances:setupSellingModel')}</dt>
-            <dd>{t(sellingModelLabels[model])}</dd>
-          </div>
+      <div className="performance-review-grid">
+        <section className="performance-section-card">
+          <h3>{t('performances:reviewShow')}</h3>
+          <dl className="performance-review-summary">
+            {row(t('performances:title'), event.title)}
+            {model && row(t('performances:setupSellingModel'), t(sellingModelLabels[model]))}
+            {row(
+              t('performances:venueSpace'),
+              <>
+                {performance.venueName} · {performance.spaceName}
+                <br />
+                {performance.venueAddress}
+              </>,
+            )}
+            {row(
+              t('performances:reviewShowTimes'),
+              <>
+                {format(performance.startsAt)} – {format(performance.endsAt)}
+              </>,
+            )}
+            {performance.doorsOpenAt &&
+              row(t('performances:doorsOpenAt'), format(performance.doorsOpenAt))}
+            {row(t('performances:timezone'), performance.timezone)}
+          </dl>
+        </section>
+        <section className="performance-section-card">
+          <h3>{t('performances:reviewSales')}</h3>
+          <dl className="performance-review-summary">
+            {row(
+              t('performances:reviewSalesWindow'),
+              <>
+                {format(performance.saleStartAt)} – {format(performance.saleEndAt)}
+              </>,
+            )}
+            {row(t('performances:maxPerAccount'), number.format(performance.maxPerAccount))}
+            {row(
+              t('performances:publicListing'),
+              t(performance.publicVisible ? 'reviewPublic' : 'reviewPrivate'),
+            )}
+            {layout &&
+              row(t('performances:reviewMapSections'), number.format(layout.sections.length))}
+            {row(t('performances:reviewTotalCapacity'), number.format(capacity))}
+          </dl>
+          {!layout && <p className="performance-flow-help">{t('performances:reviewMapless')}</p>}
+        </section>
+      </div>
+      <section className="performance-section-card">
+        <h3>{t('performances:reviewTicketTypes')}</h3>
+        {activeOffers.length > 0 ? (
+          <ul className="performance-review-offers">
+            {activeOffers.map((offer) => {
+              const sectionLabel = groups.get(offer.groupId)?.sectionLabel;
+              return (
+                <li key={offer.id}>
+                  <div className="performance-actions">
+                    <strong>{offer.name}</strong>
+                    <span>{currency.format(offer.price)}</span>
+                  </div>
+                  {sectionLabel && sectionLabel !== offer.name && <div>{sectionLabel}</div>}
+                  {!sameWindow(offer) && (
+                    <div>
+                      {format(offer.saleStartAt)} – {format(offer.saleEndAt)}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p>{t('performances:reviewNoActiveOffer')}</p>
         )}
-        <div>
-          <dt>{t('performances:venueSpace')}</dt>
-          <dd>
-            {performance.venueName} · {performance.spaceName}
-            <br />
-            {performance.venueAddress}
-          </dd>
-        </div>
-        <div>
-          <dt>{t('performances:startsAt')}</dt>
-          <dd>{format(performance.startsAt)}</dd>
-        </div>
-        <div>
-          <dt>{t('performances:endsAt')}</dt>
-          <dd>{format(performance.endsAt)}</dd>
-        </div>
-        {performance.doorsOpenAt && (
-          <div>
-            <dt>{t('performances:doorsOpenAt')}</dt>
-            <dd>{format(performance.doorsOpenAt)}</dd>
-          </div>
-        )}
-        <div>
-          <dt>{t('performances:timezone')}</dt>
-          <dd>{performance.timezone}</dd>
-        </div>
-        <div>
-          <dt>{t('performances:saleStartAt')}</dt>
-          <dd>{format(performance.saleStartAt)}</dd>
-        </div>
-        <div>
-          <dt>{t('performances:saleEndAt')}</dt>
-          <dd>{format(performance.saleEndAt)}</dd>
-        </div>
-        <div>
-          <dt>{t('performances:maxPerAccount')}</dt>
-          <dd>{number.format(performance.maxPerAccount)}</dd>
-        </div>
-        <div>
-          <dt>{t('performances:publicListing')}</dt>
-          <dd>{t(performance.publicVisible ? 'reviewPublic' : 'reviewPrivate')}</dd>
-        </div>
-        {layout && (
-          <div>
-            <dt>{t('performances:reviewMapSections')}</dt>
-            <dd>{number.format(layout.sections.length)}</dd>
-          </div>
-        )}
-        <div>
-          <dt>{t('performances:reviewTotalCapacity')}</dt>
-          <dd>{number.format(capacity)}</dd>
-        </div>
-      </dl>
-      {!layout && <p>{t('performances:reviewMapless')}</p>}
-      <h3>{t('performances:reviewTicketTypes')}</h3>
-      {activeOffers.length > 0 ? (
-        <ul className="performance-review-offers">
-          {activeOffers.map((offer) => {
-            const sectionLabel = groups.get(offer.groupId)?.sectionLabel;
-            return (
-              <li key={offer.id}>
-                <div className="performance-actions">
-                  <strong>{offer.name}</strong>
-                  <span>{currency.format(offer.price)}</span>
-                </div>
-                {sectionLabel && sectionLabel !== offer.name && <div>{sectionLabel}</div>}
-                <div>
-                  {format(offer.saleStartAt)} – {format(offer.saleEndAt)}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <p>{t('performances:reviewNoActiveOffer')}</p>
-      )}
+      </section>
       {state && (
         <p role="status">
           {t(`shared:release_${state}`)} · {releaseTime}
@@ -1001,104 +1007,102 @@ function ReviewPerformance({
       )}
       {review?.reason && <p>{review.reason}</p>}
       {!immutable && !ready && (
-        <div className="performance-feedback">
-          <p>{t('performances:reviewFixBeforePublishing')}</p>
+        <div className="performance-feedback performance-review-issues">
+          <p>
+            <strong>{t('performances:reviewFixBeforePublishing')}</strong>
+          </p>
           <ul>
-            {dirty && <li>{t('performances:reviewUnsavedTickets')}</li>}
-            {issues.map((issue) => (
-              <li key={issue}>{t(issue)}</li>
-            ))}
+            {dirty && (
+              <li>
+                {t('performances:reviewUnsavedTickets')}{' '}
+                <button type="button" className="performance-issue-link" onClick={onEdit}>
+                  {t('performances:reviewFixTickets')}
+                </button>
+              </li>
+            )}
+            {issues.map((issue) => {
+              const fix = stepFor(issue);
+              return (
+                <li key={issue}>
+                  {t(issue)}{' '}
+                  {fix && (
+                    <button
+                      type="button"
+                      className="performance-issue-link"
+                      disabled={disabled}
+                      onClick={fix.go}
+                    >
+                      {fix.label}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
           </ul>
-          {onEditEvent && (
-            <button type="button" className="button button-secondary" onClick={onEditEvent}>
-              {t('performances:classificationMissing')}
-            </button>
-          )}
         </div>
       )}
-      <div className="performance-options">
-        {!immutable && onEditSchedule && (
-          <button
-            type="button"
-            className="button button-secondary"
-            onClick={onEditSchedule}
-            disabled={disabled}
-          >
-            {t('performances:editPerformanceSchedule')}
-          </button>
-        )}
-        <button
-          type="button"
-          className="button button-secondary"
-          disabled={disabled}
-          onClick={onEdit}
-        >
-          {t('performances:editTicketsAndMap')}
-        </button>
-        {!immutable && (
-          <>
-            <fieldset className="performance-release-mode" disabled={disabled}>
-              <legend>{t('scheduling:releaseChoice')}</legend>
-              <label className="performance-inline">
-                <input
-                  type="radio"
-                  name="releaseMode"
-                  checked={releaseMode === 'ON_APPROVAL'}
-                  onChange={() => onReleaseMode('ON_APPROVAL')}
-                />
-                {t('scheduling:releaseOnApproval')}
-              </label>
-              <small className="performance-field-help">
-                {t('scheduling:releaseOnApprovalHelp')}
-              </small>
-              <label className="performance-inline">
-                <input
-                  type="radio"
-                  name="releaseMode"
-                  checked={releaseMode === 'SCHEDULED'}
-                  onChange={() => onReleaseMode('SCHEDULED')}
-                />
-                {t('scheduling:releaseScheduled')}
-              </label>
-            </fieldset>
-            {releaseMode === 'SCHEDULED' && (
-              <div className="performance-release-time">
-                <PerformanceDateTimeField
-                  name="publishAt"
-                  timeZone={performance.timezone}
-                  label={t('shared:releasePublishAt')}
-                  value={publishAt}
-                  onChange={onPublishAt}
-                  required
-                  disabled={disabled}
-                  max={
-                    performance.saleStartAt
-                      ? toPerformanceLocalDateTime(performance.saleStartAt, performance.timezone)
-                      : undefined
-                  }
-                  error={releaseError}
-                  description={t('performances:publishAtHelp')}
-                />
-                <div className="performance-options">
-                  <button
-                    type="button"
-                    className="button button-secondary"
-                    disabled={disabled || !(saleOpens > soon)}
-                    onClick={() => suggestPublishAt(soon)}
-                  >
-                    {t('performances:publishAtSoon')}
-                  </button>
-                  <button
-                    type="button"
-                    className="button button-secondary"
-                    disabled={disabled || !(saleOpens > Date.now() + 60_000)}
-                    onClick={() => suggestPublishAt(saleOpens)}
-                  >
-                    {t('performances:publishAtSaleStart')}
-                  </button>
-                </div>
+      {!immutable && (
+        <section className="performance-section-card performance-release">
+          <h3>{t('scheduling:releaseChoice')}</h3>
+          <fieldset className="performance-release-mode" disabled={disabled}>
+            <legend className="performance-visually-hidden">{t('scheduling:releaseChoice')}</legend>
+            <label className="performance-inline">
+              <input
+                type="radio"
+                name="releaseMode"
+                checked={releaseMode === 'ON_APPROVAL'}
+                onChange={() => onReleaseMode('ON_APPROVAL')}
+              />
+              {t('scheduling:releaseOnApproval')}
+            </label>
+            <label className="performance-inline">
+              <input
+                type="radio"
+                name="releaseMode"
+                checked={releaseMode === 'SCHEDULED'}
+                onChange={() => onReleaseMode('SCHEDULED')}
+              />
+              {t('scheduling:releaseScheduled')}
+            </label>
+          </fieldset>
+          {releaseMode === 'SCHEDULED' && (
+            <div className="performance-release-time performance-form">
+              <PerformanceDateTimeField
+                name="publishAt"
+                timeZone={performance.timezone}
+                label={t('shared:releasePublishAt')}
+                value={publishAt}
+                onChange={onPublishAt}
+                required
+                disabled={disabled}
+                max={
+                  performance.saleStartAt
+                    ? toPerformanceLocalDateTime(performance.saleStartAt, performance.timezone)
+                    : undefined
+                }
+                error={releaseError}
+              />
+              <div className="performance-chips">
+                <button
+                  type="button"
+                  className="chip-button"
+                  disabled={disabled || !(saleOpens > soon)}
+                  onClick={() => suggestPublishAt(soon)}
+                >
+                  {t('performances:publishAtSoon')}
+                </button>
+                <button
+                  type="button"
+                  className="chip-button"
+                  disabled={disabled || !(saleOpens > Date.now() + 60_000)}
+                  onClick={() => suggestPublishAt(saleOpens)}
+                >
+                  {t('performances:publishAtSaleStart')}
+                </button>
               </div>
-            )}
+            </div>
+          )}
+          <div className="performance-review-submit">
             <button
               type="button"
               className="button button-primary"
@@ -1109,9 +1113,9 @@ function ReviewPerformance({
             >
               {t('shared:releaseSend')}
             </button>
-          </>
-        )}
-      </div>
+          </div>
+        </section>
+      )}
     </section>
   );
 }

@@ -408,5 +408,13 @@
   "classifyPromptHelp": "This event has no category or main genre yet, so buyers cannot find it by genre. Choose them in the event details.",
   "classificationMissingIssue": "Choose a category and a main genre in the event details.",
   "categoryOptional": "Category (optional)",
-  "categoryNone": "No category"
+  "categoryNone": "No category",
+  "reviewShow": "Show",
+  "reviewShowTimes": "Show times",
+  "reviewSales": "Sales",
+  "reviewSalesWindow": "Sales window",
+  "reviewFixEvent": "Fix in Event information",
+  "reviewFixSchedule": "Fix in Schedule",
+  "reviewFixTickets": "Fix in Tickets",
+  "moreActions": "More"
 }

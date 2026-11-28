@@ -400,5 +400,13 @@
   "classifyPromptHelp": "Sự kiện này chưa có thể loại và dòng chính nên người mua chưa tìm thấy theo dòng. Hãy chọn trong thông tin sự kiện.",
   "classificationMissingIssue": "Hãy chọn thể loại và dòng chính trong thông tin sự kiện.",
   "categoryOptional": "Thể loại (không bắt buộc)",
-  "categoryNone": "Chưa chọn thể loại"
+  "categoryNone": "Chưa chọn thể loại",
+  "reviewShow": "Suất diễn",
+  "reviewShowTimes": "Giờ diễn",
+  "reviewSales": "Bán vé",
+  "reviewSalesWindow": "Thời gian bán",
+  "reviewFixEvent": "Sửa ở Thông tin sự kiện",
+  "reviewFixSchedule": "Sửa ở Lịch diễn",
+  "reviewFixTickets": "Sửa ở Vé",
+  "moreActions": "Thêm"
 }
