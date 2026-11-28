@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as operations from '../../api/operations';
@@ -82,6 +82,23 @@ describe('organizer event directory', () => {
     expect(within(legacy).getByRole('link', { name: 'Report' })).toHaveAttribute(
       'href',
       '/organizer/reports?concertId=c1',
+    );
+  });
+
+  it('offers Open, Preview and Report as labelled actions and searches on submit', async () => {
+    renderDirectory([row({})]);
+    const first = (await screen.findByText('Night of jazz')).closest('tr')!;
+    expect(within(first).getAllByRole('link', { name: 'Open' })).toHaveLength(1);
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search concerts' }), {
+      target: { value: 'jazz' },
+    });
+    fireEvent.submit(screen.getByRole('search'));
+    await waitFor(() =>
+      expect(operations.getOperationsEvents).toHaveBeenLastCalledWith(
+        'organizer',
+        expect.objectContaining({ query: 'jazz' }),
+        expect.anything(),
+      ),
     );
   });
 

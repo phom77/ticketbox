@@ -407,7 +407,9 @@ function SalesBody({
           to: summary.to,
         })}{' '}
         {canChangeZone && summary.scope.type !== 'PERFORMANCE' && (
-          <Link to="/organizer/settings">{t('operations-reports:salesTimezoneSettings')}</Link>
+          <Link to="/organizer/settings?section=reporting">
+            {t('operations-reports:salesTimezoneSettings')}
+          </Link>
         )}
       </p>
       {summary.provisional && (
