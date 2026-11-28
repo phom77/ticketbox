@@ -17,6 +17,7 @@ import {
 import { PerformanceDateTimeField } from './PerformanceDateTimeField';
 import { resolvePerformanceDateTime, toPerformanceLocalDateTime } from './performanceDateTime';
 import { offerDateFields, type OfferDateField, type OfferDates } from './performanceSaleReview';
+import { followsSaleWindow } from './performanceSaleWindow';
 
 export const maxDescription = 500;
 export const maxMinPerOrder = 100;
@@ -33,8 +34,6 @@ type Props = {
   onChange: (patch: Partial<SaleOffer>) => void;
   onDateChange: (field: OfferDateField, value: string) => void;
   onResetDates: () => void;
-  onAddEarlyBird: () => void;
-  onRemove: () => void;
 };
 
 export function PerformanceTicketTypeFields({
@@ -48,8 +47,6 @@ export function PerformanceTicketTypeFields({
   onChange,
   onDateChange,
   onResetDates,
-  onAddEarlyBird,
-  onRemove,
 }: Props) {
   const { t, i18n } = useTranslation();
   const idPrefix = useId();
@@ -77,8 +74,11 @@ export function PerformanceTicketTypeFields({
       : toPerformanceLocalDateTime(saleOpeningInstant(saleWindow), zone),
   );
   const [presetError, setPresetError] = useState('');
+  // A ticket type follows the performance sale window until the organizer gives it its own.
+  const [own, setOwn] = useState(!followsSaleWindow(offer, performance));
 
-  const opensAt = toPerformanceLocalDateTime(saleOpeningInstant(performance), zone);
+  const opensAtInstant = saleOpeningInstant(performance);
+  const opensAt = toPerformanceLocalDateTime(opensAtInstant, zone);
   const closesAt = toPerformanceLocalDateTime(performance.saleEndAt, zone);
   const description = offer.description ?? '';
   // The field keeps what the organizer typed; an unusable value is flagged on blur and blocks saving.
@@ -129,177 +129,200 @@ export function PerformanceTicketTypeFields({
     else apply(next, { date: laterStart });
   }
 
+  function toggleOwn(next: boolean) {
+    setOwn(next);
+    if (!next) {
+      setPresetError('');
+      setPreset('whole');
+      onResetDates();
+    }
+  }
+
   return (
-    <fieldset className="performance-form performance-ticket-type">
-      <legend>{offer.name || t('performances:offer')}</legend>
-      <label>
-        {t('performances:name')}
-        <input
-          value={offer.name}
-          maxLength={200}
-          onChange={(event) => onChange({ name: event.target.value })}
-        />
-      </label>
-      {groups.length > 1 && (
-        <label>
-          {t('performances:sellFromPool')}
-          <WorkspaceSelect
-            label={t('performances:sellFromPool')}
-            value={offer.groupId}
-            disabled={immutable}
-            onChange={(groupId) => onChange({ groupId })}
-            options={groups}
-          />
-          {immutable && <small>{t('performances:poolFixedAfterRelease')}</small>}
-        </label>
-      )}
-      <label>
-        {t('performances:price')}
-        <MoneyInput
-          max={maxPrice}
-          value={offer.price}
-          aria-invalid={Boolean(priceError) || undefined}
-          onValueChange={(price) => onChange({ price })}
-        />
-        {priceError && <small role="alert">{priceError}</small>}
-      </label>
-      <label className="performance-inline">
-        <input
-          type="checkbox"
-          checked={offer.active}
-          onChange={(event) => onChange({ active: event.target.checked })}
-        />
-        {t('performances:active')}
-      </label>
-      <label className="performance-wide">
-        {t('performances:ticketTypeDescription')}
-        <textarea
-          rows={2}
-          maxLength={maxDescription}
-          value={description}
-          placeholder={t('performances:ticketTypeDescriptionPlaceholder')}
-          onChange={(event) => onChange({ description: event.target.value || null })}
-        />
-        <small>
-          {t('performances:descriptionCounter', { count: description.length, max: maxDescription })}
-        </small>
-      </label>
-      <label>
-        {t('performances:minPerOrder')}
-        <input
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={maxMinPerOrder}
-          step={1}
-          value={minimumText}
-          aria-invalid={Boolean(minimumError) || undefined}
-          onChange={(event) => {
-            setMinimumText(event.target.value);
-            const next = /^\d{1,4}$/.test(event.target.value.trim())
-              ? Number(event.target.value.trim())
-              : 0;
-            onChange({ minPerOrder: next >= 1 && next <= maxMinPerOrder ? next : 0 });
-          }}
-          onBlur={() => setMinimumTouched(true)}
-        />
-        <small>{minimumError || t('performances:minPerOrderHelp')}</small>
-      </label>
-      <div className="performance-wide performance-sale-window">
-        <label>
-          {t('performances:salePreset')}
-          <WorkspaceSelect
-            label={t('performances:salePreset')}
-            value={preset}
-            onChange={(value) => choose(value as SalePreset)}
-            options={salePresets.map((value) => ({
-              value,
-              label: t(`performances:preset_${value}`),
-            }))}
+    <div className="ticket-editor">
+      <div className="ticket-editor-grid">
+        <label className="ticket-field-wide">
+          {t('performances:name')}
+          <input
+            value={offer.name}
+            maxLength={200}
+            onChange={(event) => onChange({ name: event.target.value })}
           />
         </label>
-        {preset === 'early' && (
-          <PerformanceDateTimeField
-            name={`${idPrefix}-early`}
-            label={t('performances:presetEarlyEnds')}
-            dateOnly
-            value={earlyDate}
-            min={opensAt}
-            max={closesAt}
-            onChange={(value) => {
-              setEarlyDate(value.slice(0, 10));
-              apply('early', { date: value.slice(0, 10) });
-            }}
+        <label>
+          {t('performances:price')}
+          <MoneyInput
+            max={maxPrice}
+            value={offer.price}
+            aria-invalid={Boolean(priceError) || undefined}
+            onValueChange={(price) => onChange({ price })}
           />
-        )}
-        {preset === 'final' && (
-          <label>
-            {t('performances:presetFinalDays')}
-            <input
-              type="number"
-              min={1}
-              max={maxFinalDays}
-              step={1}
-              value={days}
-              onChange={(event) => {
-                const next = Number(event.target.value);
-                setDays(next);
-                apply('final', { days: next });
-              }}
-            />
-          </label>
-        )}
-        {preset === 'later' && (
-          <PerformanceDateTimeField
-            name={`${idPrefix}-later`}
-            label={t('performances:presetStartsOn')}
-            value={laterStart}
-            timeZone={zone}
-            min={opensAt}
-            max={closesAt}
-            onChange={(value) => {
-              setLaterStart(value);
-              apply('later', { date: value });
+          {priceError && <small role="alert">{priceError}</small>}
+        </label>
+        <label>
+          {t('performances:minPerOrder')}
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={maxMinPerOrder}
+            step={1}
+            value={minimumText}
+            aria-invalid={Boolean(minimumError) || undefined}
+            onChange={(event) => {
+              setMinimumText(event.target.value);
+              const next = /^\d{1,4}$/.test(event.target.value.trim())
+                ? Number(event.target.value.trim())
+                : 0;
+              onChange({ minPerOrder: next >= 1 && next <= maxMinPerOrder ? next : 0 });
             }}
+            onBlur={() => setMinimumTouched(true)}
           />
-        )}
-        {preset === 'custom' && (
-          <div className="performance-form">
-            {offerDateFields.map((field) => (
-              <PerformanceDateTimeField
-                key={field}
-                name={`${idPrefix}-${field}`}
-                label={t(`performances:${field}`)}
-                value={edited?.[field] ?? toPerformanceLocalDateTime(offer[field], zone)}
-                timeZone={zone}
-                onChange={(value) => onDateChange(field, value)}
-                min={opensAt}
-                max={closesAt}
-                required
-                error={dateErrors[offer.id]?.[field]}
+          {minimumError ? (
+            <small role="alert">{minimumError}</small>
+          ) : (
+            <small>{t('performances:minPerOrderHelp')}</small>
+          )}
+        </label>
+        <label className="ticket-field-wide">
+          {t('performances:ticketTypeDescription')}
+          <textarea
+            rows={2}
+            maxLength={maxDescription}
+            value={description}
+            placeholder={t('performances:ticketTypeDescriptionPlaceholder')}
+            onChange={(event) => onChange({ description: event.target.value || null })}
+          />
+          <small>
+            {t('performances:descriptionCounter', {
+              count: description.length,
+              max: maxDescription,
+            })}
+          </small>
+        </label>
+      </div>
+      <details className="ticket-advanced" open={own || undefined}>
+        <summary>{t('performances:advancedSettings')}</summary>
+        <div className="ticket-editor-grid">
+          {groups.length > 1 && (
+            <label className="ticket-field-wide">
+              {t('performances:sellFromPool')}
+              <WorkspaceSelect
+                label={t('performances:sellFromPool')}
+                value={offer.groupId}
+                disabled={immutable}
+                onChange={(groupId) => onChange({ groupId })}
+                options={groups}
               />
-            ))}
-          </div>
-        )}
-        {presetError && <p role="alert">{presetError}</p>}
-        <p className="performance-sale-window-summary">
-          {t('performances:onSaleSummary', {
-            window: summarizeWindow(current, zone, i18n.language),
-          })}
-        </p>
-      </div>
-      <div className="performance-wide performance-options">
-        {!immutable && (
-          <button type="button" className="button button-secondary" onClick={onAddEarlyBird}>
-            {t('performances:addEarlyBird')}
-          </button>
-        )}
-        {!immutable && (
-          <button type="button" className="button button-secondary" onClick={onRemove}>
-            {t('performances:remove')}
-          </button>
-        )}
-      </div>
-    </fieldset>
+              {immutable && <small>{t('performances:poolFixedAfterRelease')}</small>}
+            </label>
+          )}
+          <label className="ticket-field-wide ticket-own-window">
+            <input
+              type="checkbox"
+              checked={own}
+              onChange={(event) => toggleOwn(event.target.checked)}
+            />
+            {t('performances:ownSaleWindow')}
+          </label>
+          {!own && (
+            <p className="ticket-field-wide ticket-muted">
+              {t('performances:followsSaleWindow', {
+                window: summarizeWindow(
+                  { saleStartAt: opensAtInstant, saleEndAt: performance.saleEndAt },
+                  zone,
+                  i18n.language,
+                ),
+              })}
+            </p>
+          )}
+          {own && (
+            <div className="ticket-field-wide performance-sale-window">
+              <label>
+                {t('performances:salePreset')}
+                <WorkspaceSelect
+                  label={t('performances:salePreset')}
+                  value={preset}
+                  onChange={(value) => choose(value as SalePreset)}
+                  options={salePresets.map((value) => ({
+                    value,
+                    label: t(`performances:preset_${value}`),
+                  }))}
+                />
+              </label>
+              {preset === 'early' && (
+                <PerformanceDateTimeField
+                  name={`${idPrefix}-early`}
+                  label={t('performances:presetEarlyEnds')}
+                  dateOnly
+                  value={earlyDate}
+                  min={opensAt}
+                  max={closesAt}
+                  onChange={(value) => {
+                    setEarlyDate(value.slice(0, 10));
+                    apply('early', { date: value.slice(0, 10) });
+                  }}
+                />
+              )}
+              {preset === 'final' && (
+                <label>
+                  {t('performances:presetFinalDays')}
+                  <input
+                    type="number"
+                    min={1}
+                    max={maxFinalDays}
+                    step={1}
+                    value={days}
+                    onChange={(event) => {
+                      const next = Number(event.target.value);
+                      setDays(next);
+                      apply('final', { days: next });
+                    }}
+                  />
+                </label>
+              )}
+              {preset === 'later' && (
+                <PerformanceDateTimeField
+                  name={`${idPrefix}-later`}
+                  label={t('performances:presetStartsOn')}
+                  value={laterStart}
+                  timeZone={zone}
+                  min={opensAt}
+                  max={closesAt}
+                  onChange={(value) => {
+                    setLaterStart(value);
+                    apply('later', { date: value });
+                  }}
+                />
+              )}
+              {preset === 'custom' && (
+                <div className="ticket-editor-grid">
+                  {offerDateFields.map((field) => (
+                    <PerformanceDateTimeField
+                      key={field}
+                      name={`${idPrefix}-${field}`}
+                      label={t(`performances:${field}`)}
+                      value={edited?.[field] ?? toPerformanceLocalDateTime(offer[field], zone)}
+                      timeZone={zone}
+                      onChange={(value) => onDateChange(field, value)}
+                      min={opensAt}
+                      max={closesAt}
+                      required
+                      error={dateErrors[offer.id]?.[field]}
+                    />
+                  ))}
+                </div>
+              )}
+              {presetError && <p role="alert">{presetError}</p>}
+              <p className="performance-sale-window-summary">
+                {t('performances:onSaleSummary', {
+                  window: summarizeWindow(current, zone, i18n.language),
+                })}
+              </p>
+            </div>
+          )}
+        </div>
+      </details>
+    </div>
   );
 }

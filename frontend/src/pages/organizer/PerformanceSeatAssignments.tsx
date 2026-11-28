@@ -1,9 +1,7 @@
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
-import { saleOpeningInstant } from '../../features/performance/saleWindowPresets';
-import { MoneyInput } from '../../components/admin/MoneyInput';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ManagedPerformance, SaleDraft, SaleGroup } from '../../api/performanceManagement';
+import type { SaleDraft, SaleGroup } from '../../api/performanceManagement';
 import type { MapSection, Seat } from '../../api/performances';
 import { currency } from '../../data/formatters';
 import {
@@ -19,21 +17,20 @@ export function PerformanceSeatAssignments({
   sections,
   sale,
   setSale,
-  performance,
   readOnly,
+  onAddTicketType,
 }: {
   sections: MapSection[];
   sale: SaleDraft;
   setSale: (sale: SaleDraft) => void;
-  performance: ManagedPerformance;
   readOnly: boolean;
+  onAddTicketType?: () => void;
 }) {
   const { t } = useTranslation();
   const [sectionId, setSectionId] = useState('');
   const [groupId, setGroupId] = useState('');
   const [visibleRows, setVisibleRows] = useState(rowBatchSize);
   const [assignmentMessage, setAssignmentMessage] = useState('');
-  const [newPrice, setNewPrice] = useState(0);
   const section = sections.find((item) => item.id === sectionId) ?? sections[0];
   if (!section) return null;
 
@@ -68,52 +65,6 @@ export function PerformanceSeatAssignments({
     }),
   );
   const groupColors = new Map(groups.map((group, index) => [group.id, index % 5]));
-
-  function addTicketType(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (readOnly) return;
-    const form = event.currentTarget;
-    const values = new FormData(form);
-    const name = String(values.get('name') ?? '').trim();
-    const price = newPrice;
-    if (!name || !Number.isSafeInteger(price) || price < 1 || price > 999_999_999_999) return;
-    const id = window.crypto.randomUUID();
-    const groups: SaleDraft['groups'] = [
-      ...sale.groups,
-      {
-        id,
-        sectionId: section.id,
-        sectionLabel: section.label,
-        kind: 'ASSIGNED',
-        capacity: 0,
-        seats: [],
-      },
-    ];
-    const applied = values.get('assignRemaining') === 'on';
-    setSale({
-      ...sale,
-      groups: applied ? assignSeatsToGroup(groups, section.id, remaining, id) : groups,
-      offers: [
-        ...sale.offers,
-        {
-          id: window.crypto.randomUUID(),
-          groupId: id,
-          name,
-          price,
-          currency: 'VND',
-          active: true,
-          saleStartAt: saleOpeningInstant(performance),
-          saleEndAt: performance.saleEndAt,
-        },
-      ],
-    });
-    setGroupId(id);
-    if (applied)
-      setAssignmentMessage(t('performances:setupAssignedCount', { count: remaining.length, name }));
-    else setAssignmentMessage(t('performances:setupChooseSeatsForPrice', { name }));
-    form.reset();
-    setNewPrice(0);
-  }
 
   function assign(seats: SaleGroup['seats'], target: string | null) {
     setSale({ ...sale, groups: assignSeatsToGroup(sale.groups, section.id, seats, target) });
@@ -158,34 +109,7 @@ export function PerformanceSeatAssignments({
       id="performance-seat-assignment"
       aria-label={t('performances:seatAssignment')}
     >
-      <h3>{t('performances:seatAssignment')}</h3>
-      <ul className="performance-zone-coverage" aria-label={t('performance-layout:zones')}>
-        {sections.map((zone) => {
-          const seats = zone.rows.flatMap((row) => row.seats.filter((seat) => !seat.blocked));
-          const without = seats.filter((seat) => !poolSeats.has(seat.id)).length;
-          return (
-            <li key={zone.id}>
-              <button
-                type="button"
-                className="button button-secondary"
-                aria-pressed={zone.id === section.id}
-                onClick={() => {
-                  setSectionId(zone.id);
-                  setGroupId('');
-                  setVisibleRows(rowBatchSize);
-                  setAssignmentMessage('');
-                }}
-              >
-                <strong>{zone.label}</strong>
-                <span>
-                  {t('performance-layout:zoneSeats', { count: seats.length })} ·{' '}
-                  {t('performance-layout:zoneWithoutPool', { count: without })}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <h4>{t('performances:seatAssignment')}</h4>
       <div className="performance-options">
         <label>
           {t('performances:seatingSection')}
@@ -198,41 +122,27 @@ export function PerformanceSeatAssignments({
               setVisibleRows(rowBatchSize);
               setAssignmentMessage('');
             }}
-            options={sections.map(({ id, label }) => ({ value: id, label }))}
+            options={sections.map((zone) => {
+              const without = zone.rows
+                .flatMap((row) => row.seats)
+                .filter((seat) => !seat.blocked && !poolSeats.has(seat.id)).length;
+              return {
+                value: zone.id,
+                label: `${zone.label} · ${t('performance-layout:zoneWithoutPool', { count: without })}`,
+              };
+            })}
           />
         </label>
       </div>
-      {!readOnly && (
-        <form className="performance-form performance-new-seated-ticket" onSubmit={addTicketType}>
-          <fieldset className="performance-wide performance-form">
-            <legend>{t('performances:setupSeatTicketPrice')}</legend>
-            <label>
-              {t('performances:ticketTypeName')}
-              <input name="name" maxLength={100} required />
-            </label>
-            <label>
-              {t('performances:price')}
-              <MoneyInput
-                name="price"
-                required
-                max={999_999_999_999}
-                value={newPrice}
-                onValueChange={setNewPrice}
-              />
-            </label>
-            {remaining.length > 0 && (
-              <label className="performance-wide performance-inline">
-                <input type="checkbox" name="assignRemaining" />
-                {t('performances:setupApplyNewPrice', { count: remaining.length })}
-              </label>
-            )}
-            <div className="performance-options">
-              <button className="button button-secondary">
-                {t('performances:addSeatedTicketType')}
-              </button>
-            </div>
-          </fieldset>
-        </form>
+      {!readOnly && groups.length === 0 && (
+        <p className="ticket-empty">
+          {t('performances:assignNeedsTicketType')}
+          {onAddTicketType && (
+            <button type="button" className="button button-secondary" onClick={onAddTicketType}>
+              {t('performances:backToTicketTypes')}
+            </button>
+          )}
+        </p>
       )}
       {!readOnly && groups.length > 0 && (
         <>

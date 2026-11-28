@@ -61,8 +61,9 @@ function Harness({
 }
 
 describe('PerformanceSaleEditor', () => {
-  it('creates a new stock pool with the first ticket type and uses plain words', () => {
+  it('creates a new stock pool with the first ticket type', () => {
     render(<Harness initial={{ version: 1, groups: [], offers: [] }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add general admission' }));
     const form = screen.getByRole('form', { name: 'Add general admission ticket' });
     fireEvent.change(within(form).getByLabelText('Ticket type name'), {
       target: { value: 'General' },
@@ -77,13 +78,26 @@ describe('PerformanceSaleEditor', () => {
     expect(latest.offers).toHaveLength(1);
     expect(latest.offers[0]).toMatchObject({ name: 'General', price: 1500000 });
     expect(latest.offers[0].groupId).toBe(latest.groups[0].id);
-    expect(screen.getByRole('heading', { name: 'Tickets and stock' })).toBeVisible();
+    expect(latest.offers[0].saleStartAt).toBe(performance.saleStartAt);
+    expect(latest.offers[0].saleEndAt).toBe(performance.saleEndAt);
     expect(document.body.textContent).not.toMatch(/inventory group|sale offer/i);
   });
 
-  it('adds an early bird that shares the pool and explains the shared capacity', () => {
+  it('lists ticket types as compact rows without per-ticket dates', () => {
     render(<Harness initial={{ version: 1, groups: [pool], offers: [standard] }} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Add an early bird' }));
+    expect(screen.getByText('Standard')).toBeVisible();
+    expect(screen.getByText(/1 ticket type/)).toBeVisible();
+    expect(screen.queryByLabelText(/Sale opens at/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Standard/ }));
+    expect(screen.getByLabelText(/^Minimum per order/)).toBeVisible();
+    expect(screen.queryByLabelText(/Sale opens at/)).toBeNull();
+    expect(screen.queryByText('When is it on sale?')).toBeNull();
+  });
+
+  it('adds an early bird from the actions menu with its own window', () => {
+    render(<Harness initial={{ version: 1, groups: [pool], offers: [standard] }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Standard' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Add an early bird' }));
     expect(latest.offers).toHaveLength(2);
     const early = latest.offers[1];
     expect(early.groupId).toBe('g1');
@@ -94,15 +108,29 @@ describe('PerformanceSaleEditor', () => {
     expect(screen.getByText(/cannot sell more than its capacity/)).toBeVisible();
   });
 
+  it('keeps an own sale window under Advanced and resets it to the performance window', () => {
+    const early = { ...standard, id: 'o2', name: 'Early', saleEndAt: '2026-12-10T00:00:00.000Z' };
+    render(<Harness initial={{ version: 1, groups: [pool], offers: [early] }} />);
+    expect(screen.getByText('Own sale window')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: /^Early/ }));
+    const own = screen.getByLabelText('Use its own sale window');
+    expect(own).toBeChecked();
+    expect(screen.getByLabelText('When is it on sale?')).toBeInTheDocument();
+  });
+
   it('shows the pool as fixed after release', () => {
     render(<Harness initial={{ version: 1, groups: [pool], offers: [standard] }} immutable />);
     expect(screen.getByText(/Stock pools are fixed once sales open/)).toBeVisible();
     expect(screen.getByLabelText(/^Capacity/)).toBeDisabled();
-    expect(screen.queryByRole('button', { name: 'Add an early bird' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add ticket type to Floor' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Standard' }));
+    expect(screen.queryByRole('menuitem', { name: 'Add an early bird' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Remove' })).toBeNull();
   });
 
   it('shows an error on the minimum field when it is above the per-account limit', () => {
     render(<Harness initial={{ version: 1, groups: [pool], offers: [standard] }} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Standard/ }));
     fireEvent.change(screen.getByLabelText(/^Minimum per order/), { target: { value: '6' } });
     expect(latest.offers[0].minPerOrder).toBe(6);
     expect(screen.getByText(/cannot be above the limit of 4 tickets per account/)).toBeVisible();
@@ -111,10 +139,19 @@ describe('PerformanceSaleEditor', () => {
 
   it('keeps a description of up to 500 characters with a counter', () => {
     render(<Harness initial={{ version: 1, groups: [pool], offers: [standard] }} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Standard/ }));
     fireEvent.change(screen.getByLabelText(/^Description for buyers/), {
       target: { value: 'Includes a poster' },
     });
     expect(latest.offers[0].description).toBe('Includes a poster');
     expect(screen.getByText('17 of 500 characters')).toBeVisible();
+  });
+
+  it('removes a ticket type from the actions menu', () => {
+    render(<Harness initial={{ version: 1, groups: [pool], offers: [standard] }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Standard' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Remove' }));
+    expect(latest.offers).toHaveLength(0);
+    expect(latest.groups).toHaveLength(1);
   });
 });
