@@ -39,9 +39,13 @@
   "saveDetails": "Save statement details",
   "reporting": "Reporting",
   "unsavedChanges": "Unsaved changes",
-  "reportingHelp": "Sales reports group sales by day in this timezone. A single performance uses its venue timezone.",
+  "reportingHelp": "Reports group sales by day in this timezone. A single performance uses its venue timezone.",
   "timezone": "Timezone",
   "timezoneSearch": "Search timezones",
   "timezoneNoMatch": "No timezone matches your search.",
-  "saveReporting": "Save timezone"
+  "saveReporting": "Save reporting settings",
+  "displayCurrency": "Display currency",
+  "currencyVnd": "VND (₫)",
+  "currencyUsd": "USD ($)",
+  "displayCurrencyHelp": "Reports show amounts in this currency. Stored amounts stay in VND."
 }

@@ -12,61 +12,6 @@
   background: var(--surface);
 }
 
-.sales-filter-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: 0.875rem;
-  align-items: end;
-}
-
-.sales-presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.sales-presets button,
-.sales-series-switch button {
-  min-block-size: 44px;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  padding: 0 0.875rem;
-  background: transparent;
-  color: var(--cream);
-  font: inherit;
-  cursor: pointer;
-}
-
-.sales-presets button[aria-pressed='true'],
-.sales-series-switch button[aria-pressed='true'] {
-  border-color: var(--violet);
-  color: var(--violet);
-  font-weight: 700;
-}
-
-.sales-presets button:focus-visible,
-.sales-series-switch button:focus-visible,
-.sales-filters select:focus-visible {
-  outline: 2px solid var(--violet);
-  outline-offset: 2px;
-}
-
-.sales-filters select {
-  min-block-size: 44px;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  padding: 0 0.75rem;
-  background: var(--surface);
-  color: var(--cream);
-  font: inherit;
-}
-
-.sales-series-switch {
-  display: flex;
-  gap: 0.5rem;
-  margin-block-end: 0.5rem;
-}
-
 .sales-note {
   margin: 0;
   color: var(--muted);
@@ -109,12 +54,417 @@
   color: var(--muted);
 }
 
+.sales-report,
+.sales-strip,
+.sales-table,
+.money-figure {
+  font-family: var(--font-money);
+  font-variant-numeric: tabular-nums;
+}
+
+.sales-filter-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 0.875rem;
+  align-items: end;
+}
+
+.sales-filter-row:has(> :only-child) {
+  grid-template-columns: minmax(0, 28rem);
+}
+
+@media (max-width: 40rem) {
+  .sales-filter-row,
+  .sales-filter-row:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sales-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.sales-presets,
 .sales-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
 
+.sales-presets button,
+.trend-switch button {
+  min-block-size: var(--control-height, 2.5rem);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 0 0.875rem;
+  background: transparent;
+  color: var(--cream);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sales-presets button:hover,
+.trend-switch button:hover {
+  background: color-mix(in srgb, var(--violet) 8%, transparent);
+}
+
+.sales-presets button[aria-pressed='true'],
+.trend-switch button[aria-pressed='true'] {
+  border-color: var(--violet);
+  background: color-mix(in srgb, var(--violet) 12%, transparent);
+  color: var(--violet);
+  font-weight: 700;
+}
+
+.sales-presets button:focus-visible,
+.trend-switch button:focus-visible,
+.sales-filters select:focus-visible,
+.sales-group-by select:focus-visible,
+.trend-frame:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 2px;
+}
+
+.sales-filters select,
+.sales-group-by select {
+  min-block-size: var(--control-height, 2.5rem);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 0 0.75rem;
+  background: var(--surface);
+  color: var(--cream);
+  font: inherit;
+}
+
+.sales-filters .revenue-date-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.sales-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.sales-summary {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.sales-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.75rem;
+}
+
+.sales-kpis-money {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.sales-kpi {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  min-inline-size: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 0.875rem 1rem;
+  background: var(--surface);
+}
+
+.sales-kpi span {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.sales-kpi strong {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.sales-kpi.is-emphasis {
+  border-color: var(--violet);
+}
+
+.sales-kpi.is-emphasis strong {
+  color: var(--violet);
+}
+
+.sales-kpi small {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.sales-section {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.sales-section-title,
+.trend-header h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+/* Trend chart */
+.trend-panel {
+  display: grid;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  background: var(--surface);
+}
+
+.trend-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.trend-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.trend-switch {
+  display: inline-flex;
+}
+
+.trend-switch button {
+  border-radius: 0;
+  margin-inline-start: -1px;
+}
+
+.trend-switch button:first-child {
+  border-start-start-radius: 0.5rem;
+  border-end-start-radius: 0.5rem;
+  margin-inline-start: 0;
+}
+
+.trend-switch button:last-child {
+  border-start-end-radius: 0.5rem;
+  border-end-end-radius: 0.5rem;
+}
+
+.sales-group-by {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.trend-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.trend-readout strong {
+  color: var(--cream);
+  font-size: 1.125rem;
+}
+
+.trend-frame {
+  position: relative;
+  min-inline-size: 0;
+  border-radius: 0.5rem;
+}
+
+.trend-chart {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.trend-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.trend-axis {
+  fill: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.trend-zero {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.trend-area {
+  fill: color-mix(in srgb, var(--violet) 12%, transparent);
+}
+
+.trend-line {
+  fill: none;
+  stroke: var(--violet);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.trend-cursor {
+  stroke: var(--muted);
+  stroke-dasharray: 3 3;
+}
+
+.trend-point {
+  fill: var(--surface);
+  stroke: var(--violet);
+  stroke-width: 2;
+}
+
+.trend-point.is-active {
+  fill: var(--violet);
+}
+
+.trend-tooltip {
+  position: absolute;
+  display: grid;
+  gap: 0.125rem;
+  transform: translateX(-50%);
+  pointer-events: none;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 0.375rem 0.625rem;
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.trend-tooltip span {
+  color: var(--muted);
+}
+
+.trend-empty {
+  display: grid;
+  place-items: center;
+  min-block-size: 14rem;
+  border: 1px dashed var(--line);
+  border-radius: 0.5rem;
+  color: var(--muted);
+}
+
+.trend-empty p {
+  margin: 0;
+}
+
+/* Info tip */
+.info-tip {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.info-tip-button {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: help;
+}
+
+.info-tip-button:hover,
+.info-tip-button:focus-visible {
+  color: var(--violet);
+}
+
+.info-tip-button:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 1px;
+}
+
+.info-tip-text {
+  position: absolute;
+  inset-block-start: calc(100% + 0.25rem);
+  inset-inline-start: 50%;
+  z-index: 20;
+  display: none;
+  inline-size: max-content;
+  max-inline-size: min(20rem, 80vw);
+  transform: translateX(-50%);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
+  color: var(--cream);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  white-space: normal;
+}
+
+.info-tip:hover .info-tip-text,
+.info-tip:focus-within .info-tip-text,
+.info-tip.is-open .info-tip-text {
+  display: block;
+}
+
+/* Touch targets: primary controls reach 44px on coarse pointers. */
+@media (pointer: coarse) {
+  .sales-presets button,
+  .trend-switch button,
+  .sales-filters select,
+  .sales-group-by select,
+  .sales-actions button,
+  .sales-actions a {
+    min-block-size: 2.75rem;
+  }
+
+  .info-tip-button {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+}
+
+.trend-unit {
+  font-weight: 600;
+}
+
+.money-secondary {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.currency-note {
+  display: block;
+}
+
+/* Overview sales strip */
 .sales-strip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
@@ -128,9 +478,8 @@
 
 .sales-strip dd {
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
+  font-size: 1.375rem;
+  font-weight: 700;
 }
 
 .sales-bar {
@@ -149,8 +498,31 @@
   background: var(--violet);
 }
 
-.revenue-zero-line {
-  stroke: #98a2b3;
-  stroke-width: 1.5;
-  stroke-dasharray: 4 3;
+.exchange-rate-panel {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 1rem;
+  max-inline-size: 48rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+  background: var(--surface);
+}
+
+.exchange-rate-panel h2 {
+  margin: 0;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.exchange-rate-panel p {
+  margin: 0;
+}
+
+.exchange-rate-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
 }

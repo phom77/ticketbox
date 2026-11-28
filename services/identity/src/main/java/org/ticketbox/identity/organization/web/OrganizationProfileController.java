@@ -58,7 +58,8 @@ class OrganizationProfileController {
             @PathVariable UUID id, @Valid @RequestBody ContactRequest request) {
         return ok(profiles.updateProfile(sessions.requireOrganizer(authorization), id,
                 new OrganizationProfiles.ContactChanges(request.contactEmail(), request.contactPhone(),
-                        request.website(), request.reportingTimezone()), request.version()));
+                        request.website(), request.reportingTimezone(), request.reportingCurrency()),
+                request.version()));
     }
 
     @PutMapping("/api/organizations/{id}/profile/statement-details")
@@ -110,6 +111,8 @@ class OrganizationProfileController {
             @Size(max = 2048, message = "{validation.profile.too-long}")
             @Pattern(regexp = "^(https://\\S+)?$", message = "{validation.profile.website.invalid}") String website,
             @IanaTimezone String reportingTimezone,
+            @Pattern(regexp = "^(VND|USD)?$", message = "{validation.profile.currency.invalid}")
+            String reportingCurrency,
             @NotNull(message = "{validation.profile.version.required}") Long version) {}
 
     record StatementDetailsRequest(
@@ -121,13 +124,14 @@ class OrganizationProfileController {
 
     record ProfileResponse(UUID organizationId, String displayName, String logoUrl, String contactEmail,
                            String contactPhone, String website, String legalName, String taxCode,
-                           String billingAddress, String reportingTimezone, long version, boolean canEditProfile,
+                           String billingAddress, String reportingTimezone, String reportingCurrency,
+                           long version, boolean canEditProfile,
                            boolean canEditStatementDetails) {
         static ProfileResponse of(View view) {
             var p = view.profile();
             return new ProfileResponse(p.organizationId(), view.displayName(), p.logoUrl(), p.contactEmail(),
                     p.contactPhone(), p.website(), p.legalName(), p.taxCode(), p.billingAddress(),
-                    p.reportingTimezone(), p.version(), view.canEditProfile(), view.canEditStatementDetails());
+                    p.reportingTimezone(), p.reportingCurrency(), p.version(), view.canEditProfile(), view.canEditStatementDetails());
         }
     }
 }

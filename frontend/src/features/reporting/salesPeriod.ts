@@ -57,3 +57,8 @@ export function periodError(from: string, to: string): PeriodError | undefined {
 export function periodDays(from: string, to: string) {
   return (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / dayInMs + 1;
 }
+
+/** Hours only suit a single day; a week or a month reads best by day, and long ranges by week. */
+export function defaultGrouping(days: number): 'hour' | 'day' | 'week' {
+  return days <= 1 ? 'hour' : days <= 92 ? 'day' : 'week';
+}

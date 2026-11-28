@@ -21,9 +21,11 @@ import {
   updateStatementDetails,
   uploadOrganizationLogo,
   type OrganizationProfile,
+  type ReportingCurrency,
 } from '../../api/organizationProfile';
 import { useToast } from '../../components/feedback/toast-context';
 import { useOrganization } from '../../features/organizations/OrganizationProvider';
+import { resetDisplayMoney } from '../../features/reporting/useDisplayMoney';
 import { TimezonePicker } from '../../features/organizations/TimezonePicker';
 import './WorkspaceRecords.css';
 import './OrganizationSettingsPage.css';
@@ -297,14 +299,15 @@ export function OrganizationSettingsPage() {
               onDirty={markDirty('reporting')}
               busy={saving !== undefined}
               errors={fieldErrors('reporting')}
-              onSave={(zone) =>
-                save('reporting', () =>
-                  updateOrganizationProfile(
+              onSave={(zone, currency) =>
+                save('reporting', () => {
+                  resetDisplayMoney();
+                  return updateOrganizationProfile(
                     id,
-                    { ...contact, reportingTimezone: zone },
+                    { ...contact, reportingTimezone: zone, reportingCurrency: currency },
                     profile.version,
-                  ),
-                )
+                  );
+                })
               }
             />
           </div>
@@ -652,12 +655,14 @@ function ReportingCard({
   profile: OrganizationProfile;
   busy: boolean;
   errors: Errors;
-  onSave: (zone: string) => void;
+  onSave: (zone: string, currency: ReportingCurrency) => void;
 }) {
   const { t } = useTranslation();
   const [zone, setZone] = useState(profile.reportingTimezone);
+  const [currency, setCurrency] = useState<ReportingCurrency>(profile.reportingCurrency ?? 'VND');
   const readOnly = !profile.canEditProfile;
-  const changed = zone !== profile.reportingTimezone;
+  const changed =
+    zone !== profile.reportingTimezone || currency !== (profile.reportingCurrency ?? 'VND');
   useEffect(() => onDirty(changed), [changed, onDirty]);
   return (
     <Card
@@ -671,7 +676,7 @@ function ReportingCard({
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          if (!readOnly) onSave(zone);
+          if (!readOnly) onSave(zone, currency);
         }}
       >
         <TimezonePicker
@@ -685,7 +690,27 @@ function ReportingCard({
             {errors.reportingTimezone}
           </p>
         )}
-        {/* Reporting preferences share this card: add further fields (such as display currency) above the save button. */}
+        <label className="workspace-records-field">
+          {t('organization-settings:displayCurrency')}
+          <select
+            name="reportingCurrency"
+            value={currency}
+            disabled={readOnly}
+            aria-invalid={errors.reportingCurrency ? true : undefined}
+            onChange={(event) => setCurrency(event.target.value as ReportingCurrency)}
+          >
+            <option value="VND">{t('organization-settings:currencyVnd')}</option>
+            <option value="USD">{t('organization-settings:currencyUsd')}</option>
+          </select>
+          <small className="workspace-records-field-note">
+            {t('organization-settings:displayCurrencyHelp')}
+          </small>
+          {errors.reportingCurrency && (
+            <small role="alert" className="settings-field-error">
+              {errors.reportingCurrency}
+            </small>
+          )}
+        </label>
         {!readOnly && (
           <div className="workspace-records-actions">
             <button className="admin-primary-action" type="submit" disabled={busy}>

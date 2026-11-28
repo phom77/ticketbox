@@ -28,7 +28,8 @@ public class OrganizationProfiles {
     public record View(OrganizationProfile profile, String displayName, boolean canEditProfile,
                        boolean canEditStatementDetails) {}
 
-    public record ContactChanges(String contactEmail, String contactPhone, String website, String reportingTimezone) {}
+    public record ContactChanges(String contactEmail, String contactPhone, String website, String reportingTimezone,
+                                 String reportingCurrency) {}
 
     public record StatementDetailChanges(String legalName, String taxCode, String billingAddress) {}
 
@@ -82,12 +83,15 @@ public class OrganizationProfiles {
         if (!grants.contains(OrganizationGrant.MEMBERS)) throw forbidden();
         var current = currentOrConflict(organization, grants, expectedVersion);
         var next = current.withContact(blankToNull(changes.contactEmail()), blankToNull(changes.contactPhone()),
-                blankToNull(changes.website()), changes.reportingTimezone().strip());
+                blankToNull(changes.website()), changes.reportingTimezone().strip(),
+                changes.reportingCurrency() == null || changes.reportingCurrency().isBlank()
+                        ? current.reportingCurrency() : changes.reportingCurrency().strip());
         List<String> fields = new ArrayList<>();
         diff(fields, "contactEmail", current.contactEmail(), next.contactEmail());
         diff(fields, "contactPhone", current.contactPhone(), next.contactPhone());
         diff(fields, "website", current.website(), next.website());
         diff(fields, "reportingTimezone", current.reportingTimezone(), next.reportingTimezone());
+        diff(fields, "reportingCurrency", current.reportingCurrency(), next.reportingCurrency());
         return write(actor, organization, grants, next, expectedVersion, "PROFILE_UPDATED", fields);
     }
 

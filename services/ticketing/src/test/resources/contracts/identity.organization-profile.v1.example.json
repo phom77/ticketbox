@@ -10,6 +10,7 @@
   "logoUrl": "https://res.cloudinary.com/demo/image/upload/v1/logo.webp",
   "logoPngUrl": "https://res.cloudinary.com/demo/image/upload/f_png,w_400,c_limit/v1/logo.webp",
   "reportingTimezone": "Asia/Bangkok",
+  "reportingCurrency": "USD",
   "version": 4,
   "futureField": "ignored"
 }

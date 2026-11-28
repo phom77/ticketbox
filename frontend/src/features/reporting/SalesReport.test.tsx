@@ -137,7 +137,33 @@ describe('Reports > Sales', () => {
       </MemoryRouter>,
     );
     await screen.findByText('Tickets sold', { selector: 'span' });
-    expect(api.getSalesTrend).toHaveBeenCalledWith(expect.anything(), undefined, expect.anything());
+    expect(api.getSalesTrend).toHaveBeenCalledWith(expect.anything(), 'week', expect.anything());
+  });
+
+  it('groups by day for a week and by hour only for today', async () => {
+    load(false);
+    const { unmount } = render(
+      <MemoryRouter>
+        <SalesReport finance={false} />
+      </MemoryRouter>,
+    );
+    await screen.findByText('Tickets sold', { selector: 'span' });
+    expect(api.getSalesTrend).toHaveBeenLastCalledWith(expect.anything(), 'day', expect.anything());
+    unmount();
+    api.getSalesTrend.mockClear();
+    const today = new Date().toISOString().slice(0, 10);
+    render(
+      <MemoryRouter initialEntries={[`/?from=${today}&to=${today}`]}>
+        <SalesReport finance={false} />
+      </MemoryRouter>,
+    );
+    await waitFor(() =>
+      expect(api.getSalesTrend).toHaveBeenLastCalledWith(
+        expect.anything(),
+        'hour',
+        expect.anything(),
+      ),
+    );
   });
 
   it('names the export after the server filename', async () => {
@@ -175,7 +201,7 @@ describe('Reports > Sales', () => {
     expect(screen.getByRole('button', { name: /export csv/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /export pdf/i })).toBeInTheDocument();
     expect(screen.getByText(/provisional: some performances/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Revenue' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Revenue/ })).toBeInTheDocument();
   });
 
   it('shows ticket figures only to a member without finance', async () => {
@@ -189,7 +215,7 @@ describe('Reports > Sales', () => {
     expect(screen.queryByText('Gross sales')).toBeNull();
     expect(screen.queryByText('Net sales', { selector: 'span' })).toBeNull();
     expect(screen.queryByRole('button', { name: /export/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Revenue' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Revenue/ })).toBeNull();
   });
 
   it('reports a refused request with the permission state', async () => {

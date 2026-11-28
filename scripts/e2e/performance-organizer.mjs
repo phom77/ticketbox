@@ -179,7 +179,7 @@ try {
   ));
   assert.equal(originalSeats.length, 8);
   await drag(310, 76, 325, 90);
-  const rightCorner = await canvas.locator('[data-map-resize] .performance-map-canvas-grip').evaluate((grip) => [
+  const rightCorner = await canvas.locator('[data-map-handle="resize"] .performance-map-canvas-grip').evaluate((grip) => [
     Number(grip.getAttribute('cx')), Number(grip.getAttribute('cy')),
   ]);
   await drag(...rightCorner, rightCorner[0] + 22, rightCorner[1] + 18);

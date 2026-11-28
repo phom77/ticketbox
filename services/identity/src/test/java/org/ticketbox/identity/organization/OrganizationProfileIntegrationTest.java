@@ -77,6 +77,7 @@ class OrganizationProfileIntegrationTest {
         mvc.perform(get("/api/organizations/{id}/profile", org.id()).header("Authorization", manager))
                 .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.data.reportingTimezone").value("Asia/Ho_Chi_Minh"))
+                .andExpect(jsonPath("$.data.reportingCurrency").value("VND"))
                 .andExpect(jsonPath("$.data.version").value(0))
                 .andExpect(jsonPath("$.data.canEditProfile").value(true))
                 .andExpect(jsonPath("$.data.displayName").value(org.name()));
@@ -85,6 +86,7 @@ class OrganizationProfileIntegrationTest {
         mvc.perform(get("/internal/split/v1/organizations/{id}/profile", org.id()).header("X-Service-Token", SERVICE_TOKEN))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.displayName").value(org.name()))
                 .andExpect(jsonPath("$.reportingTimezone").value("Asia/Ho_Chi_Minh"))
+                .andExpect(jsonPath("$.reportingCurrency").value("VND"))
                 .andExpect(jsonPath("$.legalName").doesNotExist());
         mvc.perform(get("/internal/split/v1/organizations/{id}/profile", UUID.randomUUID())
                         .header("X-Service-Token", SERVICE_TOKEN)).andExpect(status().isNotFound());
@@ -98,10 +100,12 @@ class OrganizationProfileIntegrationTest {
         var org = organization();
         String manager = member(org, "MEMBERS", "EVENTS");
         var body = Map.of("contactEmail", "desk@example.test", "contactPhone", "+84 28 1234 5678",
-                "website", "https://example.test", "reportingTimezone", "Asia/Bangkok", "version", 0);
+                "website", "https://example.test", "reportingTimezone", "Asia/Bangkok", "reportingCurrency", "USD",
+                "version", 0);
         mvc.perform(put("/api/organizations/{id}/profile", org.id()).header("Authorization", manager)
                         .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.version").value(1))
+                .andExpect(jsonPath("$.data.reportingCurrency").value("USD"))
                 .andExpect(jsonPath("$.data.reportingTimezone").value("Asia/Bangkok"));
         mvc.perform(get("/internal/split/v1/organization-access/{id}", org.id())
                         .header("X-Service-Token", SERVICE_TOKEN).header("Authorization", manager))
@@ -110,7 +114,7 @@ class OrganizationProfileIntegrationTest {
                 SELECT array_to_string(changed_fields, ',') || '|' || cardinality(grants) FROM organization_audit
                 WHERE organization_id = ? AND action = 'PROFILE_UPDATED'
                 """, String.class, org.id());
-        assertThat(audit).isEqualTo("contactEmail,contactPhone,website,reportingTimezone|0");
+        assertThat(audit).isEqualTo("contactEmail,contactPhone,website,reportingTimezone,reportingCurrency|0");
 
         mvc.perform(put("/api/organizations/{id}/profile", org.id()).header("Authorization", manager)
                         .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
@@ -165,10 +169,12 @@ class OrganizationProfileIntegrationTest {
         mvc.perform(put("/api/organizations/{id}/profile", org.id()).header("Authorization", manager)
                         .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of(
                                 "contactEmail", "not-an-email", "website", "http://example.test",
-                                "contactPhone", "call me", "reportingTimezone", "Mars/Olympus", "version", 0))))
+                                "contactPhone", "call me", "reportingTimezone", "Mars/Olympus", "reportingCurrency", "EUR",
+                                "version", 0))))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.details.contactEmail").exists())
                 .andExpect(jsonPath("$.details.website").exists()).andExpect(jsonPath("$.details.contactPhone").exists())
-                .andExpect(jsonPath("$.details.reportingTimezone").exists());
+                .andExpect(jsonPath("$.details.reportingTimezone").exists())
+                .andExpect(jsonPath("$.details.reportingCurrency").exists());
         mvc.perform(put("/api/organizations/{id}/profile/statement-details", org.id()).header("Authorization", manager)
                         .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of(
                                 "taxCode", "12345", "version", 0))))

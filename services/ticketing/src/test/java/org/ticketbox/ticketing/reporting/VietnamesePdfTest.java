@@ -158,6 +158,16 @@ class VietnamesePdfTest {
         assertThat(new String(csv.content(), java.nio.charset.StandardCharsets.UTF_8))
                 .startsWith(String.valueOf((char) 0xFEFF)).contains(TITLE, ZONE, "\r\n");
         assertThat(csv.filename()).startsWith("Đêm-nhạc-Ánh-Dương-sales-2026-12-01-to-2026-12-05");
+        assertThat(new String(csv.content(), java.nio.charset.StandardCharsets.UTF_8)).doesNotContain("(USD)");
+
+        var rate = new org.ticketbox.ticketing.reporting.application.port.ExchangeRateStore.Rate(UUID.randomUUID(),
+                new BigDecimal("25000.00"), java.time.LocalDate.parse("2026-12-01"), OffsetDateTime.now());
+        var usd = new String(exporter.export(report, "csv", rate).content(), java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(usd).contains("Net sales (USD)", "USD rate (VND per USD)", "25000.00", "\"8.00\"", "\"4.00\"")
+                .contains("Net sales (VND)");
+        try (var pdf = Loader.loadPDF(exporter.export(report, "pdf", rate).content())) {
+            assertThat(new PDFTextStripper().getText(pdf)).contains("USD").contains("25000.00");
+        }
     }
 
     private void verifyPdf(byte[] content) throws Exception {

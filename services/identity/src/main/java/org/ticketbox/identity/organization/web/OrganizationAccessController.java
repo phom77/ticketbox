@@ -68,7 +68,7 @@ class OrganizationAccessController {
             var p = view.profile();
             return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new ProfileContract(id,
                     view.displayName(), p.legalName(), p.taxCode(), p.billingAddress(), p.contactEmail(),
-                    p.contactPhone(), p.website(), p.logoUrl(), p.logoPngUrl(), p.reportingTimezone(), p.version()));
+                    p.contactPhone(), p.website(), p.logoUrl(), p.logoPngUrl(), p.reportingTimezone(), p.reportingCurrency(), p.version()));
         } catch (org.ticketbox.identity.application.error.AppException notFound) {
             return ResponseEntity.notFound().build();
         }
@@ -79,7 +79,8 @@ class OrganizationAccessController {
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     record ProfileContract(UUID organizationId, String displayName, String legalName, String taxCode,
                            String billingAddress, String contactEmail, String contactPhone, String website,
-                           String logoUrl, String logoPngUrl, String reportingTimezone, long version) {}
+                           String logoUrl, String logoPngUrl, String reportingTimezone, String reportingCurrency,
+                           long version) {}
 
     /** The timezone is omitted when the organization has no readable profile; callers fall back to their default. */
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
