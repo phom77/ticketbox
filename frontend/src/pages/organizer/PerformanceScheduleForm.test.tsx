@@ -70,4 +70,34 @@ describe('PerformanceScheduleForm', () => {
     expect(body.startsAt).toMatch(/^2030-03-06T12:00/);
     expect(body.endsAt).toMatch(/^2030-03-06T14:00/);
   });
+
+  it('stays busy until onSave settles and does not submit twice', async () => {
+    const user = userEvent.setup();
+    let finish: () => void = () => undefined;
+    const onSave = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    const onBusyChange = vi.fn();
+    render(
+      <PerformanceScheduleForm
+        eventId="e1"
+        performance={performance}
+        venues={[venue]}
+        venueLoadError=""
+        onReload={vi.fn()}
+        onRetryVenues={vi.fn()}
+        onVenueCreated={vi.fn()}
+        onSave={onSave}
+        onDirtyChange={vi.fn()}
+        onBusyChange={onBusyChange}
+      />,
+    );
+    const save = screen.getByRole('button', { name: /Save and continue/ });
+    await user.click(save);
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onBusyChange).toHaveBeenLastCalledWith(true);
+    expect(screen.getByRole('button', { name: /Saving/ })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: /Saving/ }));
+    expect(api.updatePerformanceSchedule).toHaveBeenCalledTimes(1);
+    finish();
+    await waitFor(() => expect(onBusyChange).toHaveBeenLastCalledWith(false));
+  });
 });

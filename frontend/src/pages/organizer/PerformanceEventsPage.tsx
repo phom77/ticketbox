@@ -52,6 +52,7 @@ import { LegacyConcertSummary } from './LegacyConcertSummary';
 import { PerformanceGuests } from './PerformanceGuests';
 import { PerformanceScheduleForm } from './PerformanceScheduleForm';
 import { PerformanceWorkspace } from './PerformanceWorkspace';
+import { syncSaleWindows } from './performanceSaleWindow';
 import './PerformanceWorkspace.css';
 import './PerformanceOrganizer.css';
 
@@ -312,7 +313,19 @@ function EventWorkspace({ id }: { id: string }) {
     setStep(next);
   }
 
-  function openTickets(performance: ManagedPerformance) {
+  async function openTickets(performance: ManagedPerformance) {
+    const previous = event?.performances.find((entry) => entry.id === performance.id);
+    if (previous && performance.status === 'DRAFT') {
+      // Ticket types that followed the sale window move with it; the review then has nothing to flag.
+      // The schedule form stays busy until this finishes, so the step cannot be submitted twice.
+      try {
+        const changed = await syncSaleWindows(performance.id, previous, performance);
+        if (changed.length > 0)
+          toast.success(t('performances:saleWindowSynced', { names: changed.join(', ') }));
+      } catch {
+        toast.error(t('performances:saleWindowSyncFailed'));
+      }
+    }
     setNewSchedule(false);
     setDirty(false);
     setStep('tickets', performance.id, true);
