@@ -299,14 +299,15 @@ export function OrganizationSettingsPage() {
               onDirty={markDirty('reporting')}
               busy={saving !== undefined}
               errors={fieldErrors('reporting')}
-              onSave={(zone) =>
-                save('reporting', () =>
-                  updateOrganizationProfile(
+              onSave={(zone, currency) =>
+                save('reporting', () => {
+                  resetDisplayMoney();
+                  return updateOrganizationProfile(
                     id,
-                    { ...contact, reportingTimezone: zone },
+                    { ...contact, reportingTimezone: zone, reportingCurrency: currency },
                     profile.version,
-                  ),
-                )
+                  );
+                })
               }
             />
           </div>

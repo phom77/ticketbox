@@ -150,6 +150,7 @@ describe('OrganizationSettingsPage', () => {
     fireEvent.change(await screen.findByLabelText(/^Display currency/), {
       target: { value: 'USD' },
     });
+    goTo('Reporting');
     fireEvent.click(screen.getByRole('button', { name: 'Save reporting settings' }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Settings saved'));
     expect(api.updateOrganizationProfile).toHaveBeenCalledWith(
