@@ -14,6 +14,7 @@ vi.mock('../../features/event/posterImage', async (original) => ({
   ...(await original<typeof import('../../features/event/posterImage')>()),
   decodePoster: vi.fn(async () => ({ width: 800, height: 600, source: {}, close: vi.fn() })),
   renderPoster: vi.fn(async () => new Blob(['jpeg'], { type: 'image/jpeg' })),
+  stageImage: vi.fn(async () => new Blob(['stage'], { type: 'image/jpeg' })),
 }));
 
 const imageInput = () =>

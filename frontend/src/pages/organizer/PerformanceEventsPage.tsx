@@ -31,7 +31,7 @@ import {
   type ManagedPerformance,
   type Venue,
 } from '../../api/performanceManagement';
-import { OverflowMenu } from '../../components/OverflowMenu';
+import { ActionMenu } from '../../components/admin/ActionMenu';
 import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
 import { AddDatesDialog } from './scheduling/AddDatesDialog';
 import { ApplyPricingDialog } from './scheduling/ApplyPricingDialog';
@@ -543,55 +543,52 @@ function EventWorkspace({ id }: { id: string }) {
                 <Plus size={17} aria-hidden="true" />
                 {t('performances:addPerformance')}
               </button>
-              <OverflowMenu label={t('performances:moreActions')} disabled={busy}>
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={!venues}
-                  onClick={() => setSchedulingDialog('add')}
-                >
-                  <CalendarClock size={17} aria-hidden="true" />
-                  {t('scheduling:addDates')}
-                </button>
-                {active && !newSchedule && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => setSchedulingDialog('duplicate')}
-                  >
-                    <Copy size={17} aria-hidden="true" />
-                    {t('scheduling:duplicate')}
-                  </button>
-                )}
-                {active && !newSchedule && applyTargets.length > 0 && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => setSchedulingDialog('apply')}
-                  >
-                    {t('scheduling:applyPricing')}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={!venues}
-                  onClick={() => setSchedulingDialog('venues')}
-                >
-                  {t('scheduling:manageVenues')}
-                </button>
-                {isDraft && !newSchedule && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="danger"
-                    onClick={() => setDeleting('performance')}
-                  >
-                    <Trash2 size={17} aria-hidden="true" />
-                    {t('event-content:deleteDraft')}
-                  </button>
-                )}
-              </OverflowMenu>
+              <ActionMenu
+                variant="overflow"
+                label={t('performances:moreActions')}
+                disabled={busy}
+                options={[
+                  {
+                    value: 'add',
+                    label: t('scheduling:addDates'),
+                    icon: <CalendarClock size={17} aria-hidden="true" />,
+                    disabled: !venues,
+                  },
+                  ...(active && !newSchedule
+                    ? [
+                        {
+                          value: 'duplicate',
+                          label: t('scheduling:duplicate'),
+                          icon: <Copy size={17} aria-hidden="true" />,
+                        },
+                      ]
+                    : []),
+                  ...(active && !newSchedule && applyTargets.length > 0
+                    ? [{ value: 'apply', label: t('scheduling:applyPricing') }]
+                    : []),
+                  { value: 'venues', label: t('scheduling:manageVenues'), disabled: !venues },
+                  ...(isDraft && !newSchedule
+                    ? [
+                        {
+                          value: 'delete',
+                          label: t('event-content:deleteDraft'),
+                          icon: <Trash2 size={17} aria-hidden="true" />,
+                          destructive: true,
+                        },
+                      ]
+                    : []),
+                ]}
+                onSelect={(value) => {
+                  if (value === 'delete') setDeleting('performance');
+                  else if (
+                    value === 'add' ||
+                    value === 'duplicate' ||
+                    value === 'apply' ||
+                    value === 'venues'
+                  )
+                    setSchedulingDialog(value);
+                }}
+              />
             </section>
           )}
           <FlowSteps

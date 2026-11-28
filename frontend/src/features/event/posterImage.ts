@@ -5,6 +5,12 @@ export const posterMaxEdge = 2400;
 export const posterUploadMaxBytes = 5 * 1024 * 1024;
 /** The smallest share of each side that a repositioned crop keeps. */
 const minCropShare = 0.6;
+/** A focal point this close to the middle (share of each side) leaves the image uncropped. */
+const centreDeadZone = 0.1;
+/** Decoded images are shrunk to this edge so large photos do not hold gigabytes of pixels. */
+export const posterDecodeMaxEdge = 4000;
+/** The longest edge of the image shown in the positioning stage. */
+export const posterStageMaxEdge = 1200;
 
 export type PosterFailure = 'notImage' | 'sourceTooLarge' | 'unreadable' | 'processFailed';
 
@@ -37,15 +43,34 @@ export function posterFileProblem(file: File): PosterFailure | null {
   return null;
 }
 
-export async function decodePoster(file: File): Promise<DecodedPoster> {
+/** Decodes with the camera's orientation applied and at no more than `maxEdge` pixels on the long side. */
+export async function decodePoster(
+  file: File,
+  maxEdge = posterDecodeMaxEdge,
+): Promise<DecodedPoster> {
   try {
     if (typeof createImageBitmap === 'function') {
-      const bitmap = await createImageBitmap(file);
+      let bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      const longest = Math.max(bitmap.width, bitmap.height);
+      if (longest > maxEdge) {
+        const scale = maxEdge / longest;
+        const full = bitmap;
+        try {
+          bitmap = await createImageBitmap(full, {
+            resizeWidth: Math.max(1, Math.round(full.width * scale)),
+            resizeHeight: Math.max(1, Math.round(full.height * scale)),
+            resizeQuality: 'high',
+          });
+        } finally {
+          full.close();
+        }
+      }
+      const reduced = bitmap;
       return {
-        width: bitmap.width,
-        height: bitmap.height,
-        source: bitmap,
-        close: () => bitmap.close(),
+        width: reduced.width,
+        height: reduced.height,
+        source: reduced,
+        close: () => reduced.close(),
       };
     }
   } catch {
@@ -57,6 +82,14 @@ export async function decodePoster(file: File): Promise<DecodedPoster> {
     image.src = url;
     await image.decode();
     if (!image.naturalWidth || !image.naturalHeight) throw new PosterError('unreadable');
+    const scale = Math.min(1, maxEdge / Math.max(image.naturalWidth, image.naturalHeight));
+    if (scale < 1) {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return { width: canvas.width, height: canvas.height, source: canvas, close: () => undefined };
+    }
     return {
       width: image.naturalWidth,
       height: image.naturalHeight,
@@ -73,6 +106,7 @@ export async function decodePoster(file: File): Promise<DecodedPoster> {
 /** The crop that keeps the focal point as close to the middle as the image allows. */
 export function cropAround(width: number, height: number, focal: Focal) {
   const side = (size: number, at: number) => {
+    if (Math.abs(at - 0.5) <= centreDeadZone) return [0, size] as const;
     const centre = Math.min(Math.max(at, 0), 1) * size;
     const length = Math.min(
       size,
@@ -94,9 +128,25 @@ function toBlob(canvas: HTMLCanvasElement, quality: number) {
 export async function renderPoster(
   decoded: DecodedPoster,
   focal: Focal,
+  options: { maxEdge?: number; maxBytes?: number } = {},
+): Promise<Blob> {
+  return renderCrop(decoded, cropAround(decoded.width, decoded.height, focal), options);
+}
+
+/** The whole decoded image at a reduced size, for the positioning stage. */
+export function stageImage(decoded: DecodedPoster, maxEdge = posterStageMaxEdge): Promise<Blob> {
+  return renderCrop(
+    decoded,
+    { x: 0, y: 0, width: decoded.width, height: decoded.height },
+    { maxEdge, maxBytes: Infinity },
+  );
+}
+
+async function renderCrop(
+  decoded: DecodedPoster,
+  crop: { x: number; y: number; width: number; height: number },
   { maxEdge = posterMaxEdge, maxBytes = posterUploadMaxBytes } = {},
 ): Promise<Blob> {
-  const crop = cropAround(decoded.width, decoded.height, focal);
   let scale = Math.min(1, maxEdge / Math.max(crop.width, crop.height));
   for (const quality of [0.9, 0.8, 0.7, 0.6, 0.5]) {
     const canvas = document.createElement('canvas');

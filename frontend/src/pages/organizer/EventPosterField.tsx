@@ -8,6 +8,7 @@ import {
   posterFileName,
   posterFileProblem,
   renderPoster,
+  stageImage,
   type DecodedPoster,
   type Focal,
   type PosterFailure,
@@ -39,6 +40,16 @@ export function EventPosterField({
   const [reading, setReading] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const returnFocus = useRef(false);
+
+  // Once the editor is gone and any upload has finished, hand focus back to the button that opened it.
+  useEffect(() => {
+    if (draft || busy || !returnFocus.current) return;
+    returnFocus.current = false;
+    trigger.current?.focus();
+  }, [draft, busy]);
 
   useEffect(
     () => () => {
@@ -61,7 +72,13 @@ export function EventPosterField({
     setReading(true);
     try {
       const decoded = await decodePoster(file);
-      setDraft({ file, decoded, sourceUrl: URL.createObjectURL(file) });
+      try {
+        const stage = await stageImage(decoded);
+        setDraft({ file, decoded, sourceUrl: URL.createObjectURL(stage) });
+      } catch (failure) {
+        decoded.close();
+        throw failure;
+      }
     } catch (failure) {
       setProblem(failure instanceof PosterError ? failure.reason : 'unreadable');
     } finally {
@@ -82,12 +99,17 @@ export function EventPosterField({
       <PosterEditor
         draft={draft}
         busy={busy}
-        onCancel={() => setDraft(null)}
+        onCancel={() => {
+          returnFocus.current = true;
+          setDraft(null);
+        }}
         onFailed={(reason) => {
           setProblem(reason);
+          returnFocus.current = true;
           setDraft(null);
         }}
         onDone={(file) => {
+          returnFocus.current = true;
           setDraft(null);
           onChoose(file);
         }}
@@ -124,14 +146,23 @@ export function EventPosterField({
         <div className="event-poster-side">
           <p>{t(reading ? 'event-content:posterReading' : 'event-content:posterDrop')}</p>
           <div className="event-poster-actions">
-            <label className="button button-secondary" htmlFor={inputId}>
+            <button
+              ref={trigger}
+              type="button"
+              className="button button-secondary"
+              disabled={reading}
+              onClick={() => input.current?.click()}
+            >
               <Upload size={17} aria-hidden="true" />
               {t(url ? 'event-content:posterReplace' : 'event-content:posterChoose')}
-            </label>
+            </button>
             <input
+              ref={input}
               id={inputId}
               className="event-visually-hidden"
               type="file"
+              tabIndex={-1}
+              aria-hidden="true"
               accept="image/*,.heic,.heif"
               disabled={reading}
               onChange={(event) => {
@@ -175,23 +206,39 @@ function PosterEditor({
   const [focal, setFocal] = useState<Focal>(centeredFocal);
   const [preview, setPreview] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
+  const describedBy = useId();
   const stage = useRef<HTMLDivElement>(null);
+  const focalButton = useRef<HTMLButtonElement>(null);
+  const madeUrl = useRef<string | null>(null);
 
+  useEffect(() => focalButton.current?.focus(), []);
+
+  // At most one preview render per animation frame; a newer focal point cancels the older work.
   useEffect(() => {
     let current = true;
-    let made: string | null = null;
-    void renderPoster(draft.decoded, focal, { maxEdge: 640 })
-      .then((blob) => {
-        if (!current) return;
-        made = URL.createObjectURL(blob);
-        setPreview(made);
-      })
-      .catch(() => undefined);
+    const frame = requestAnimationFrame(() => {
+      void renderPoster(draft.decoded, focal, { maxEdge: 640 })
+        .then((blob) => {
+          if (!current) return;
+          const next = URL.createObjectURL(blob);
+          if (madeUrl.current) URL.revokeObjectURL(madeUrl.current);
+          madeUrl.current = next;
+          setPreview(next);
+        })
+        .catch(() => undefined);
+    });
     return () => {
       current = false;
-      if (made) URL.revokeObjectURL(made);
+      cancelAnimationFrame(frame);
     };
   }, [draft, focal]);
+
+  useEffect(
+    () => () => {
+      if (madeUrl.current) URL.revokeObjectURL(madeUrl.current);
+    },
+    [],
+  );
 
   function moveTo(clientX: number, clientY: number) {
     const box = stage.current?.getBoundingClientRect();
@@ -210,6 +257,11 @@ function PosterEditor({
       ArrowUp: [0, -step],
       ArrowDown: [0, step],
     };
+    if (event.key === 'Home') {
+      event.preventDefault();
+      setFocal(centeredFocal);
+      return;
+    }
     const move = delta[event.key];
     if (!move) return;
     event.preventDefault();
@@ -247,11 +299,19 @@ function PosterEditor({
           <img src={draft.sourceUrl} alt="" draggable={false} />
           <button
             type="button"
+            ref={focalButton}
             className="event-poster-focal"
             style={{ left: focal.x * 100 + '%', top: focal.y * 100 + '%' }}
             aria-label={t('event-content:posterFocal')}
+            aria-describedby={describedBy}
             onKeyDown={key}
           />
+          <span id={describedBy} className="performance-visually-hidden">
+            {t('event-content:posterFocalPosition', {
+              x: Math.round(focal.x * 100),
+              y: Math.round(focal.y * 100),
+            })}
+          </span>
         </div>
         <div className="event-poster-previews">
           <figure>
@@ -270,6 +330,14 @@ function PosterEditor({
       </div>
       <p className="performance-flow-help">{t('event-content:posterPositionHelp')}</p>
       <div className="event-poster-actions">
+        <button
+          type="button"
+          className="button button-secondary"
+          disabled={focal.x === 0.5 && focal.y === 0.5}
+          onClick={() => setFocal(centeredFocal)}
+        >
+          {t('event-content:posterReset')}
+        </button>
         <button type="button" className="button button-secondary" onClick={onCancel}>
           {t('event-content:posterCancel')}
         </button>

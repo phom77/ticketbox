@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   cropAround,
+  decodePoster,
   looksLikeImage,
   posterFileName,
   posterFileProblem,
@@ -42,8 +43,50 @@ describe('poster image preparation', () => {
     expect(crop.y).toBeGreaterThan(300);
   });
 
+  it('does not crop for a focal point within the centre 20%', () => {
+    expect(cropAround(1000, 800, { x: 0.55, y: 0.42 })).toEqual({
+      x: 0,
+      y: 0,
+      width: 1000,
+      height: 800,
+    });
+  });
+
   it('names the prepared file as a jpg', () => {
     expect(posterFileName('My poster (final).PNG')).toBe('My-poster-final-.jpg');
     expect(posterFileName('.png')).toBe('poster.jpg');
+  });
+});
+
+describe('decodePoster', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('applies the photo orientation and shrinks very large images', async () => {
+    const close = vi.fn();
+    const small = { width: 4000, height: 3000, close: vi.fn() };
+    const huge = { width: 8000, height: 6000, close };
+    const create = vi.fn(async (_source: unknown, options?: ImageBitmapOptions) =>
+      options?.resizeWidth ? small : huge,
+    );
+    vi.stubGlobal('createImageBitmap', create);
+    const file = new File(['x'], 'rotated.jpg', { type: 'image/jpeg' });
+    const decoded = await decodePoster(file);
+    expect(create).toHaveBeenNthCalledWith(1, file, { imageOrientation: 'from-image' });
+    expect(create).toHaveBeenNthCalledWith(
+      2,
+      huge,
+      expect.objectContaining({ resizeWidth: 4000, resizeHeight: 3000 }),
+    );
+    expect(close).toHaveBeenCalled();
+    expect([decoded.width, decoded.height]).toEqual([4000, 3000]);
+  });
+
+  it('keeps an image that is already small', async () => {
+    const bitmap = { width: 800, height: 600, close: vi.fn() };
+    const create = vi.fn(async () => bitmap);
+    vi.stubGlobal('createImageBitmap', create);
+    const decoded = await decodePoster(new File(['x'], 'a.jpg', { type: 'image/jpeg' }));
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(decoded.source).toBe(bitmap);
   });
 });

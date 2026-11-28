@@ -371,16 +371,12 @@ button.performance-flow-step:focus-visible,
   font-variant-numeric: tabular-nums;
 }
 li[data-state='done'] .performance-flow-step-index {
-  background: var(--ops-success-bg, #dff5e6);
-  color: var(--ops-success-text, #14663a);
+  background: var(--ops-success-bg);
+  color: var(--ops-success-text);
 }
 .performance-flow-step[aria-current='step'] .performance-flow-step-index {
   background: var(--coral);
   color: var(--ops-primary-text, #fff);
-}
-:root[data-theme='dark'] li[data-state='done'] .performance-flow-step-index {
-  background: rgba(74, 190, 120, 0.2);
-  color: #8be0ad;
 }
 @media (max-width: 760px) {
   .performance-flow-step-label {
@@ -703,7 +699,7 @@ fieldset.performance-form.performance-schedule-section {
   opacity: 0.5;
   cursor: not-allowed;
 }
-.overflow-menu-list > button.danger {
+.overflow-menu-list > button.is-destructive {
   color: var(--ops-danger-text, #a72622);
 }
 

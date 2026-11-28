@@ -902,18 +902,16 @@ function ReviewPerformance({
     (total, group) => (activeGroupIds.has(group.id) ? total + group.capacity : total),
     0,
   );
+  // An offer without its own window follows the performance sale window.
+  const sameTime = (own: string | null | undefined, shared: string | null | undefined) =>
+    !own || !shared || Date.parse(own) === Date.parse(shared);
   const sameWindow = (offer: SaleDraft['offers'][number]) =>
-    Date.parse(offer.saleStartAt ?? '') === Date.parse(performance.saleStartAt ?? '') &&
-    Date.parse(offer.saleEndAt ?? '') === Date.parse(performance.saleEndAt ?? '');
+    sameTime(offer.saleStartAt, performance.saleStartAt) &&
+    sameTime(offer.saleEndAt, performance.saleEndAt);
   const stepFor = (issue: string): { label: string; go: () => void } | null => {
-    if (issue === 'classificationMissingIssue' && onEditEvent)
-      return { label: t('performances:reviewFixEvent'), go: onEditEvent };
-    if (
-      ['reviewMissingSaleStart', 'reviewSaleEnded', 'offerWindowOutsidePerformance'].includes(
-        issue,
-      ) &&
-      onEditSchedule
-    )
+    if (issue === 'classificationMissingIssue')
+      return onEditEvent ? { label: t('performances:reviewFixEvent'), go: onEditEvent } : null;
+    if (['reviewMissingSaleStart', 'reviewSaleEnded'].includes(issue) && onEditSchedule)
       return { label: t('performances:reviewFixSchedule'), go: onEditSchedule };
     return { label: t('performances:reviewFixTickets'), go: onEdit };
   };
@@ -1015,7 +1013,12 @@ function ReviewPerformance({
             {dirty && (
               <li>
                 {t('performances:reviewUnsavedTickets')}{' '}
-                <button type="button" className="performance-issue-link" onClick={onEdit}>
+                <button
+                  type="button"
+                  className="performance-issue-link"
+                  disabled={disabled}
+                  onClick={onEdit}
+                >
                   {t('performances:reviewFixTickets')}
                 </button>
               </li>
@@ -1065,6 +1068,9 @@ function ReviewPerformance({
               {t('scheduling:releaseScheduled')}
             </label>
           </fieldset>
+          {releaseMode === 'ON_APPROVAL' && (
+            <p className="performance-flow-help">{t('scheduling:releaseOnApprovalHelp')}</p>
+          )}
           {releaseMode === 'SCHEDULED' && (
             <div className="performance-release-time performance-form">
               <PerformanceDateTimeField

@@ -607,6 +607,7 @@ function ReleasedContent({
 
       {editing && (
         <form className="performance-event-form" onSubmit={(submit) => void saveDraft(submit)}>
+          <p className="performance-flow-help">{t('event-content:editHelp')}</p>
           <EventContentFields
             form={form}
             onChange={setForm}

@@ -97,6 +97,7 @@ export function EventBioGenerator({
         <p className="performance-flow-help">{t('event-content:bioNeedsSavedEvent')}</p>
       ) : (
         <>
+          <p className="performance-flow-help">{t('event-content:bioGenerateHelp')}</p>
           <div className="event-poster-actions">
             <label
               htmlFor={inputId}
