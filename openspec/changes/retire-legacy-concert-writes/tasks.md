@@ -2,9 +2,9 @@
 
 ## 1. Catalog and gateway
 
-- [ ] 1.1 Inventory legacy write endpoints and their callers; record kept endpoints with callers in `design.md`.
-- [ ] 1.2 Remove legacy write endpoints, unused service code and tests; add removal tests.
-- [ ] 1.3 Update `infra/nginx/gateway.conf`, `docs/api.md`, Catalog `GLOSSARY.md` if terms go away, `scripts/ci/java-suites.json` if suites change.
+- [x] 1.1 Inventory legacy write endpoints and their callers; record kept endpoints with callers in `design.md`.
+- [x] 1.2 Remove legacy write endpoints, unused service code and tests; add removal tests.
+- [x] 1.3 Update `infra/nginx/gateway.conf`, `docs/api.md`, Catalog `GLOSSARY.md` if terms go away, `scripts/ci/java-suites.json` if suites change.
 
 ## 2. Web
 

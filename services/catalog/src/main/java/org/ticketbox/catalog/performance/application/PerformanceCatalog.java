@@ -105,29 +105,6 @@ public class PerformanceCatalog {
         return store.legacyEventCategory(concert, owner).orElseThrow(PerformanceCatalog::missing);
     }
 
-    /**
-     * Sets the segment of the event mapped to a legacy concert. The genre and tags are kept while the segment is
-     * unchanged and reset when it changes; the content version moves so open editors see the change.
-     */
-    @Transactional
-    public ConcertCategory setLegacyEventCategory(UUID concert, UUID owner, String category) {
-        UUID eventId = store.legacyEventId(concert, owner).orElseThrow(PerformanceCatalog::missing);
-        var current = store.classification(eventId);
-        EventClassification stored = null;
-        if (category != null && !category.isBlank()) {
-            var requested = EventClassification.fromLegacyCategory(category);
-            require(requested != null, "error.performance.invalid-category");
-            boolean sameSegment = current != null && requested.segment().equals(current.segment());
-            stored = sameSegment ? current : requested;
-            // Re-check against the reference data so a retired segment is refused.
-            stored = EventClassification.of(stored.segment(), stored.primaryGenre(), stored.secondaryGenres(),
-                    classifications.reference(), current);
-        }
-        store.writeClassification(eventId, stored);
-        store.bumpContentVersion(eventId);
-        return new ConcertCategory(stored == null ? null : stored.segment());
-    }
-
     /** Re-checks a classification built by a caller against the reference data. */
     private EventClassification validated(EventClassification classification, EventClassification current) {
         if (classification == null) return null;

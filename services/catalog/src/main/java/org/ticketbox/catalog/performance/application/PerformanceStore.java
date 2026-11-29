@@ -58,9 +58,7 @@ public interface PerformanceStore {
 
     /** Returns false when no such legacy concert is visible to the organizer. */
     /** The event mapped to a legacy concert; `organizer` null is the platform. */
-    Optional<UUID> legacyEventId(UUID concert, UUID organizer);
 
-    void bumpContentVersion(UUID eventId);
 
     List<Venue> venues(UUID organizer);
 
