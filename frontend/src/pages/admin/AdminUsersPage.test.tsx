@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminUsersPage } from './AdminUsersPage';
@@ -15,12 +16,12 @@ vi.mock('../../features/auth/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'me', role: 'ADMIN' } }),
 }));
 
-const user = (id: string, fullName: string, active = true) => ({
+const user = (id: string, fullName: string, active = true, role = 'STAFF') => ({
   id,
   fullName,
   email: `${id}@example.com`,
   phone: '',
-  role: 'STAFF',
+  role,
   isActive: active,
   active,
 });
@@ -28,7 +29,15 @@ const user = (id: string, fullName: string, active = true) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   api.getAdminUsers.mockResolvedValue({
-    content: [user('me', 'Mock Admin'), user('u2', 'Test Staff'), user('u3', 'Old Staff', false)],
+    content: [
+      user('me', 'Mock Admin', true, 'ADMIN'),
+      user('u2', 'Test Staff'),
+      user('u3', 'Old Staff', false),
+    ],
+    number: 0,
+    size: 20,
+    totalElements: 3,
+    totalPages: 1,
   });
 });
 
@@ -40,46 +49,69 @@ function renderPage() {
   );
 }
 
+async function openMenu(name: string, item: string) {
+  await userEvent.click(await screen.findByRole('button', { name: `Actions for ${name}` }));
+  await userEvent.click(screen.getByRole('menuitem', { name: item }));
+}
+
 describe('AdminUsersPage', () => {
-  it('summarizes accounts with natural plural copy', async () => {
+  it('shows role and status badges instead of inline selects', async () => {
     renderPage();
-    expect(await screen.findByText('3 accounts')).toBeInTheDocument();
-    expect(screen.getByText('2 active')).toBeInTheDocument();
-    expect(screen.getByText('1 locked')).toBeInTheDocument();
+    await screen.findByText('Test Staff');
+    expect(screen.getAllByText('Staff').length).toBeGreaterThan(0);
+    expect(screen.getByText('Locked')).toBeInTheDocument();
+    expect(screen.getAllByText('Active')).toHaveLength(2);
+  });
+
+  it('searches with the typed text and the role and status filters', async () => {
+    renderPage();
+    await screen.findByText('Test Staff');
+    await userEvent.type(screen.getByRole('searchbox'), 'ann@example.com');
+    await waitFor(() =>
+      expect(api.getAdminUsers).toHaveBeenLastCalledWith(
+        0,
+        20,
+        expect.anything(),
+        expect.objectContaining({ q: 'ann@example.com' }),
+      ),
+    );
   });
 
   it('asks for confirmation before locking an account', async () => {
     api.updateAdminUserStatus.mockResolvedValue({ data: user('u2', 'Test Staff', false) });
     renderPage();
-    await screen.findByText('Test Staff');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Lock' })[1]);
+    await openMenu('Test Staff', 'Lock');
     expect(api.updateAdminUserStatus).not.toHaveBeenCalled();
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Lock Test Staff?');
-  });
-
-  it('locks only after the dialog is confirmed', async () => {
-    api.updateAdminUserStatus.mockResolvedValue({ data: user('u2', 'Test Staff', false) });
-    renderPage();
-    await screen.findByText('Test Staff');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Lock' })[1]);
-    const dialog = await screen.findByRole('alertdialog');
-    const confirm = Array.from(dialog.querySelectorAll('button')).find(
-      (button) => button.textContent === 'Lock',
-    );
-    fireEvent.click(confirm!);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Lock' }));
     await waitFor(() => expect(api.updateAdminUserStatus).toHaveBeenCalledWith('u2', false));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Test Staff is locked.'));
   });
 
-  it('unlocks without a dialog and blocks locking your own account', async () => {
+  it('confirms unlocking too', async () => {
     api.updateAdminUserStatus.mockResolvedValue({ data: user('u3', 'Old Staff') });
     renderPage();
-    await screen.findByText('Old Staff');
-    expect(screen.getAllByRole('button', { name: 'Lock' })[0]).toBeDisabled();
-    expect(screen.getByText('You cannot lock your own account.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Unlock' }));
+    await openMenu('Old Staff', 'Unlock');
+    const dialog = await screen.findByRole('alertdialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Unlock' }));
     await waitFor(() => expect(api.updateAdminUserStatus).toHaveBeenCalledWith('u3', true));
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('changes a role only after the dialog is confirmed', async () => {
+    api.updateAdminUserRole.mockResolvedValue({ data: user('u2', 'Test Staff', true, 'ADMIN') });
+    renderPage();
+    await openMenu('Test Staff', 'Change role');
+    expect(api.updateAdminUserRole).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('alertdialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Change role' }));
+    await waitFor(() => expect(api.updateAdminUserRole).toHaveBeenCalledWith('u2', 'ADMIN'));
+  });
+
+  it('explains why your own account cannot be locked', async () => {
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for Mock Admin' }));
+    expect(screen.getByRole('menuitem', { name: 'Lock' })).toBeDisabled();
+    expect(screen.getByText('You cannot lock your own account.')).toBeInTheDocument();
   });
 });

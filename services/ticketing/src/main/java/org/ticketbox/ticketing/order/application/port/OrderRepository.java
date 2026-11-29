@@ -24,6 +24,10 @@ public interface OrderRepository {
     List<Order> searchAdmin(UUID concertId, String status, UUID buyerId, String provider, OffsetDateTime from,
             OffsetDateTime to, String referencePrefix, int limit);
 
+    /** The same filters as {@link #searchAdmin}, paged; newest first. */
+    org.springframework.data.domain.Page<Order> searchAdminPage(UUID concertId, String status, UUID buyerId,
+            String provider, OffsetDateTime from, OffsetDateTime to, String referencePrefix, Pageable pageable);
+
     List<Order> findByUserIdOrderByCreatedAtDesc(UUID userId);
 
     Optional<Order> findByIdAndUserId(UUID id, UUID userId);

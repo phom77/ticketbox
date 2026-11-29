@@ -33,20 +33,27 @@ public class AdminOrderController {
 
     /**
      * GET /api/admin/orders?concertId=...&status=PAID&buyerId=...&provider=MOMO&from=2026-11-01&to=2026-11-30&q=DH-12
-     * Newest first (at most 500). {@code from} and {@code to} are inclusive dates in Asia/Ho_Chi_Minh; {@code q}
+     * Newest first (at most 500). With {@code page} (zero-based, plus {@code size}, at most 100) it returns a page object
+     * instead of the list. {@code from} and {@code to} are inclusive dates in Asia/Ho_Chi_Minh; {@code q}
      * is a reference code prefix.
      */
     @GetMapping
-    public ResponseEntity<ApiResponse<List<OrderResponse>>> listOrders(
+    public ResponseEntity<ApiResponse<?>> listOrders(
             @RequestParam(required = false) UUID concertId,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) UUID buyerId,
             @RequestParam(required = false) String provider,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-            @RequestParam(required = false) String q) {
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false, defaultValue = "20") int size) {
         OffsetDateTime start = from == null ? null : from.atStartOfDay(ZONE).toOffsetDateTime();
         OffsetDateTime end = to == null ? null : to.plusDays(1).atStartOfDay(ZONE).toOffsetDateTime();
+        if (page != null) {
+            return ResponseEntity.ok(ApiResponse.success(orderService.listAdminOrdersPage(concertId, status, buyerId,
+                    provider, start, end, q, page, size)));
+        }
         List<OrderResponse> orders = orderService.listAdminOrders(concertId, status, buyerId, provider, start, end, q);
         return ResponseEntity.ok(ApiResponse.success(orders));
     }

@@ -99,6 +99,10 @@ const OperationsReportsPage = lazyNamed(
   () => import('../pages/operations/OperationsReportsPage'),
   'OperationsReportsPage',
 );
+const AdminRefundRequestsPage = lazyNamed(
+  () => import('../pages/admin/AdminRefundRequestsPage'),
+  'AdminRefundRequestsPage',
+);
 const RefundRequestsPage = lazyNamed(
   () => import('../pages/organizer/RefundRequestsPage'),
   'RefundRequestsPage',
@@ -126,6 +130,10 @@ const AdminNotificationsPage = lazyNamed(
 const AdminOrganizationDetailPage = lazyNamed(
   () => import('../pages/admin/AdminOrganizationDetailPage'),
   'AdminOrganizationDetailPage',
+);
+const AdminOrderPage = lazyNamed(
+  () => import('../pages/admin/orders/AdminOrderPage'),
+  'AdminOrderPage',
 );
 const AdminOrdersPage = lazyNamed(
   () => import('../pages/admin/AdminOrdersPage'),
@@ -264,7 +272,12 @@ export function App() {
               <Route path="performance-operations" element={<PerformanceOperationsPage />} />
               <Route path="event-review" element={<AdminPublicationQueuePage />} />
               <Route path="orders" element={<AdminOrdersPage />} />
-              <Route path="refund-requests" element={<RefundRequestsPage scope="admin" />} />
+              <Route path="orders/:id" element={<AdminOrderPage />} />
+              <Route
+                path="support"
+                element={<Navigate to="/admin/orders?support=UNKNOWN_PAYMENT" replace />}
+              />
+              <Route path="refund-requests" element={<AdminRefundRequestsPage />} />
               <Route
                 path="organizations/:organizationId"
                 element={<AdminOrganizationDetailPage />}

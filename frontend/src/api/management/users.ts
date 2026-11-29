@@ -30,6 +30,10 @@ export function getAdminUsers(
   return apiGet<Page<AdminUser>>(`/api/admin/users?${params}`, signal);
 }
 
+export function getAdminUser(userId: string, signal?: AbortSignal) {
+  return apiGet<AdminUser>(`/api/admin/users/${encodeURIComponent(userId)}`, signal);
+}
+
 export function updateAdminUserRole(userId: string, role: UserRole) {
   return apiCommand<AdminUser>('put', `/api/admin/users/${encodeURIComponent(userId)}/role`, {
     role,

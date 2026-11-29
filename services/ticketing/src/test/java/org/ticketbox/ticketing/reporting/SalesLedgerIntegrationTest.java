@@ -450,6 +450,14 @@ class SalesLedgerIntegrationTest {
 
         var byBuyer = orders.listAdminOrders(null, null, buyer, null, null, null, null);
         assertThat(byBuyer).hasSize(2);
+        var firstPage = orders.listAdminOrdersPage(null, null, buyer, null, null, null, null, 0, 1);
+        assertThat(firstPage.content()).hasSize(1);
+        assertThat(firstPage.totalElements()).isEqualTo(2);
+        assertThat(firstPage.totalPages()).isEqualTo(2);
+        assertThat(orders.listAdminOrdersPage(null, null, buyer, null, null, null, null, 1, 1).content())
+                .extracting(o -> o.id()).doesNotContainAnyElementsOf(firstPage.content().stream().map(o -> o.id()).toList());
+        assertThat(orders.listAdminOrdersPage(null, "PAID", buyer, "mock", null, null, null, 0, 20).totalElements())
+                .isEqualTo(1);
         assertThat(orders.listAdminOrders(null, "PAID", buyer, "mock", null, null, null)).singleElement().satisfies(o -> {
             assertThat(o.id()).isEqualTo(paid.order);
             assertThat(o.provider()).isEqualTo("MOCK");
