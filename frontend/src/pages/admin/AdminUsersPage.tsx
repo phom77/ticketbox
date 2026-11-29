@@ -191,7 +191,10 @@ export function AdminUsersPage() {
                             if (role !== user.role)
                               setPendingRole({ user, role: role as UserRole });
                           }}
-                          options={roles.map((role) => ({ value: role, label: role }))}
+                          options={roles.map((role) => ({
+                            value: role,
+                            label: translate(`common:role_${role}`),
+                          }))}
                         />
                       </td>
                       <td>
@@ -257,7 +260,7 @@ export function AdminUsersPage() {
           title={translate('admin:ops_usersRoleConfirmTitle')}
           description={translate('admin:ops_usersRoleConfirmBody', {
             name: pendingRole.user.fullName,
-            role: pendingRole.role,
+            role: translate(`common:role_${pendingRole.role}`),
           })}
           confirmLabel={translate('admin:ops_usersRoleConfirm')}
           destructive={pendingRole.role !== 'ADMIN' ? false : true}

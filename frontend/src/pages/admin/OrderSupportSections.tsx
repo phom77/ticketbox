@@ -1,4 +1,5 @@
 import { translate } from '../../i18n';
+import { paymentProviderLabel } from '../../features/format/adminLabels';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
@@ -7,15 +8,10 @@ import {
   type OrderSupportDetails,
 } from '../../api/admin';
 import { ApiClientError } from '../../api/client';
-import { currency, dateFormatter } from '../../data/formatters';
+import { currency } from '../../data/formatters';
 import { OrderRefundActions } from './OrderRefundActions';
+import { formatAdminDateTime } from '../../features/format/adminDateTime';
 import { OrderTicketsTable } from './orders/OrderTicketsTable';
-
-const dateTime = dateFormatter({
-  dateStyle: 'short',
-  timeStyle: 'short',
-  timeZone: 'Asia/Ho_Chi_Minh',
-});
 
 function originLabel(origin?: string | null) {
   if (origin === 'BUYER') return translate('admin:orderSupportSections_originBuyer');
@@ -98,7 +94,7 @@ function PaymentBadge({ state, origin }: { state: string; origin?: string | null
 }
 
 function date(value: string | null) {
-  return value ? dateTime.format(new Date(value)) : '—';
+  return formatAdminDateTime(value);
 }
 
 type DetailScope = { orderId: string; scope: ManagementApiScope };
@@ -250,7 +246,7 @@ export function OrderSupportSections(props: DetailScope & { canManageTickets?: b
                       {
                         id: 'attempt',
                         values: [
-                          attempt.provider,
+                          paymentProviderLabel(attempt.provider),
                           <PaymentBadge state={attempt.state} />,
                           attempt.transactionId || '—',
                           date(attempt.verifiedAt),

@@ -660,49 +660,6 @@ fieldset.performance-form.performance-schedule-section {
   align-self: end;
 }
 
-/* Overflow menu */
-.overflow-menu {
-  position: relative;
-}
-.overflow-menu-list {
-  position: absolute;
-  inset-inline-end: 0;
-  top: calc(100% + 0.3rem);
-  z-index: 20;
-  display: grid;
-  min-width: 17rem;
-  padding: 0.3rem;
-  border: 1px solid var(--line);
-  border-radius: 0.7rem;
-  background: var(--surface);
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
-}
-.overflow-menu-list > button {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  min-height: 2.5rem;
-  padding: 0.4rem 0.7rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: transparent;
-  color: var(--cream);
-  font-weight: 600;
-  text-align: start;
-  cursor: pointer;
-}
-.overflow-menu-list > button:hover:not(:disabled),
-.overflow-menu-list > button:focus-visible {
-  background: var(--surface-2);
-}
-.overflow-menu-list > button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.overflow-menu-list > button.is-destructive {
-  color: var(--ops-danger-text, #a72622);
-}
-
 /* Review */
 .performance-review {
   gap: 1rem;

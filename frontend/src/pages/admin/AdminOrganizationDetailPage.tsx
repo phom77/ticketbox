@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { formatAdminDateTime } from '../../features/format/adminDateTime';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { ApiClientError } from '../../api/client';
@@ -20,10 +21,7 @@ import {
 } from '../../api/organizations';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
 import { useToast } from '../../components/feedback/toast-context';
-import { dateFormatter } from '../../data/formatters';
 import './AdminOrganizations.css';
-
-const dateTime = dateFormatter({ dateStyle: 'medium', timeStyle: 'short' });
 
 type Loaded = {
   profile: OrganizationProfile | null;
@@ -339,8 +337,8 @@ export function AdminOrganizationDetailPage() {
                       {session.adminName}
                       <span className="admin-table-secondary">{session.adminEmail}</span>
                     </td>
-                    <td>{dateTime.format(new Date(session.startedAt))}</td>
-                    <td>{dateTime.format(new Date(session.lastSeenAt))}</td>
+                    <td>{formatAdminDateTime(session.startedAt)}</td>
+                    <td>{formatAdminDateTime(session.lastSeenAt)}</td>
                   </tr>
                 ))}
               </tbody>

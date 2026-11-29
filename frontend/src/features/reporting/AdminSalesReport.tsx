@@ -1,4 +1,5 @@
 import { Download, RefreshCw } from 'lucide-react';
+import { paymentProviderLabel } from '../format/adminLabels';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -271,7 +272,7 @@ export function AdminSalesReport() {
                   label:
                     row.label === 'UNKNOWN'
                       ? t('operations-reports:salesProviderUnknown')
-                      : row.label,
+                      : paymentProviderLabel(row.label),
                 })),
               },
             ]}

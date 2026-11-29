@@ -18,7 +18,7 @@ import {
   splitList,
   truth,
 } from '../../features/settings/settingsFormat';
-import { ESCALATION_DAYS } from './NeedsActionBoard';
+import { ESCALATION_DAYS } from './queueSummaries';
 import '../organizer/WorkspaceRecords.css';
 import '../../features/reporting/reporting.css';
 import './AdminSettings.css';
