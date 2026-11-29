@@ -439,6 +439,8 @@
   "ops_ticketConfirm": "Change status",
   "ops_ticketConfirmBody": "Set ticket {{ticket}} to {{status}}? The change applies immediately at the door.",
   "ops_ticketConfirmTitle": "Change ticket status?",
+  "ops_ticketReasonLabel": "Reason (recorded in the order timeline)",
+  "ops_ticketReasonPlaceholder": "For example: duplicate purchase confirmed with the buyer",
   "ops_usersRoleConfirm": "Change role",
   "ops_usersRoleConfirmBody": "Change the role of {{name}} to {{role}}?",
   "ops_usersRoleConfirmTitle": "Change this role?",

@@ -24,14 +24,40 @@ public class AdminUserService {
     private final UserRepository userRepository;
     private final org.ticketbox.identity.account.application.port.AccountAccessAudit audit;
 
+    static final int MAX_QUERY_LENGTH = 100;
+
     public Page<UserResponse> listUsers(Pageable pageable) {
         return userRepository.findByRoleIn(INTERNAL, pageable).map(UserResponse::fromEntity);
     }
 
+    /**
+     * Directory search. Without filters this is the internal staff list. {@code role} selects one role of any kind,
+     * and a search text {@code q} (name, email or phone) without a role looks across every role so that an admin can
+     * find a buyer. Results are ordered by sign-up time.
+     */
+    public Page<UserResponse> listUsers(String q, User.Role role, Boolean active, Pageable pageable) {
+        String text = q == null ? "" : q.strip();
+        if (text.length() > MAX_QUERY_LENGTH) {
+            throw new AppException(ErrorCode.INVALID_REQUEST, "error.invalid-request");
+        }
+        if (text.isEmpty() && role == null && active == null) {
+            return listUsers(pageable);
+        }
+        var roles = (role != null ? java.util.EnumSet.of(role)
+                : text.isEmpty() ? java.util.EnumSet.copyOf(INTERNAL) : java.util.EnumSet.allOf(User.Role.class))
+                .stream().map(User.Role::name).toList();
+        String pattern = text.isEmpty() ? null : "%" + text.toLowerCase(java.util.Locale.ROOT)
+                .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        var page = org.springframework.data.domain.PageRequest.of(pageable.getPageNumber(),
+                Math.min(pageable.getPageSize(), 100));
+        return userRepository.search(roles, pattern, active, page).map(UserResponse::fromEntity);
+    }
+
+    /** Read-only detail of any account, so an order's buyer can be shown. */
     public UserResponse getUserDetail(UUID id) {
         User user =
                 userRepository
-                        .findById(id).filter(account -> INTERNAL.contains(account.getRole()))
+                        .findById(id)
                         .orElseThrow(
                                 () ->
                                         new AppException(

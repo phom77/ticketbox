@@ -52,9 +52,16 @@ public class NotificationApi {
     public Object all(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String channel,
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) UUID referenceId,
             Locale locale,
             HttpServletResponse response) {
-        return response(notifications.list(null, page, size), locale, response);
+        return response(
+                notifications.listAll(new NotificationQueries.AdminFilter(status, channel, type, referenceId), page, size),
+                locale,
+                response);
     }
 
     @GetMapping("/api/notifications/unread-count")

@@ -432,6 +432,8 @@
   "ops_ticketConfirm": "Đổi trạng thái",
   "ops_ticketConfirmBody": "Chuyển vé {{ticket}} sang {{status}}? Thay đổi có hiệu lực ngay tại cổng.",
   "ops_ticketConfirmTitle": "Đổi trạng thái vé?",
+  "ops_ticketReasonLabel": "Lý do (được ghi vào dòng thời gian đơn hàng)",
+  "ops_ticketReasonPlaceholder": "Ví dụ: mua trùng, đã xác nhận với người mua",
   "ops_usersRoleConfirm": "Đổi vai trò",
   "ops_usersRoleConfirmBody": "Đổi vai trò của {{name}} thành {{role}}?",
   "ops_usersRoleConfirmTitle": "Đổi vai trò này?",

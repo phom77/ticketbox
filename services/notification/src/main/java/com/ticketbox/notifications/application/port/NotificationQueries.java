@@ -6,6 +6,11 @@ import java.util.UUID;
 public interface NotificationQueries {
     Map<String, Object> list(UUID userId, int page, int size);
 
+    /** Admin filters; null values are ignored. Admin rows also carry attempts, last error and reference id. */
+    record AdminFilter(String status, String channel, String type, UUID referenceId) {}
+
+    Map<String, Object> listAll(AdminFilter filter, int page, int size);
+
     long unread(UUID userId);
 
     Map<String, Object> markRead(UUID notificationId, UUID userId);
