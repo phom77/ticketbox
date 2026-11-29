@@ -8,16 +8,11 @@ import {
 import { ActionMenu } from '../../../components/admin/ActionMenu';
 import { AdminConfirmDialog } from '../../../components/admin/AdminConfirmDialog';
 import { useToast } from '../../../components/feedback/toast-context';
-import { dateFormatter } from '../../../data/formatters';
+import { formatAdminDateTime } from '../../../features/format/adminDateTime';
 import { StatusBadge } from './StatusBadge';
 import { ticketStatusOptions, ticketStatusVariant } from './orderFormat';
 
 type OrderTicket = OrderSupportDetails['tickets'][number];
-const issued = dateFormatter({
-  dateStyle: 'short',
-  timeStyle: 'short',
-  timeZone: 'Asia/Ho_Chi_Minh',
-});
 
 /** The tickets of one order, with a confirmed status change for people who may manage them. */
 export function OrderTicketsTable({
@@ -76,7 +71,7 @@ export function OrderTicketsTable({
                 <td>
                   <StatusBadge label={ticket.status} variant={ticketStatusVariant(ticket.status)} />
                 </td>
-                <td>{issued.format(new Date(ticket.issuedAt))}</td>
+                <td>{formatAdminDateTime(ticket.issuedAt)}</td>
                 {canManage ? (
                   <td>
                     <ActionMenu<string>

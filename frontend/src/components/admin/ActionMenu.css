@@ -1,0 +1,79 @@
+/* The menu list is portalled and fixed-positioned, so it is never clipped by a scrolling table. */
+.action-menu-layer.action-menu-layer {
+  position: fixed;
+  inset-inline-end: auto;
+  z-index: 300;
+  box-sizing: border-box;
+  border: 1px solid var(--line, #d0d5dd);
+  border-radius: 0.7rem;
+  background: var(--surface, #fff);
+  color: var(--cream, #182133);
+  box-shadow: var(--ops-surface-shadow, 0 12px 28px rgba(15, 23, 42, 0.18));
+  font-family: inherit;
+}
+.action-menu-layer.overflow-menu-list {
+  display: grid;
+  min-width: 15rem;
+  padding: 0.3rem;
+}
+.action-menu-layer.action-menu-popover {
+  width: 14rem;
+  padding: 0.3rem;
+}
+.action-menu-layer.action-menu-popover > span {
+  display: block;
+  padding: 0.5rem 0.6rem 0.35rem;
+  color: var(--muted, #667085);
+  font-size: 0.8125rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.action-menu-layer > button {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.7rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--cream, #344054);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.action-menu-layer.action-menu-popover > button svg {
+  opacity: 0;
+}
+.action-menu-layer > button:hover:not(:disabled),
+.action-menu-layer > button:focus-visible {
+  outline: 0;
+  background: var(--surface-2, #f2f6ff);
+  color: var(--cream, #182133);
+}
+.action-menu-layer > button:hover:not(:disabled) svg,
+.action-menu-layer > button:focus-visible svg {
+  opacity: 1;
+}
+.action-menu-layer > button:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ops-focus-ring, #2463dd);
+}
+.action-menu-layer > button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.action-menu-layer > button.is-destructive {
+  color: var(--ops-danger-text, #a72622);
+}
+.overflow-menu {
+  position: relative;
+  display: inline-block;
+}
+.overflow-menu > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}

@@ -105,7 +105,7 @@ describe('AdminSalesReport', () => {
     expect(screen.getByText('Opening night')).toBeInTheDocument();
     expect(screen.queryByText('Acme Live')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /Payment provider/ }));
-    expect(screen.getByText('MOMO')).toBeInTheDocument();
+    expect(screen.getByText('MoMo')).toBeInTheDocument();
     expect(screen.queryByText(/commission|fee/i)).not.toBeInTheDocument();
     expect(api.getAdminSalesSummary.mock.calls[0][0].organizationId).toBeUndefined();
   });

@@ -11,15 +11,12 @@ import {
 import { getApprovedOrganizations, type ApprovedOrganization } from '../../api/organizations';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
-import { dateFormatter, numberFormatter } from '../../data/formatters';
+import { numberFormatter } from '../../data/formatters';
+import { formatAdminDateTime } from '../../features/format/adminDateTime';
 import { eventStatusKey } from '../../features/operations/eventStatus';
 import './ConcertDirectoryPage.css';
 
-const date = dateFormatter({
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Asia/Ho_Chi_Minh',
-});
+const date = { format: (value: Date) => formatAdminDateTime(value) };
 const number = numberFormatter();
 
 const statuses = [

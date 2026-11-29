@@ -1,5 +1,4 @@
 import { useToast } from '../../components/feedback/toast-context';
-import { dateFormatter } from '../../data/formatters';
 import { translate } from '../../i18n';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
@@ -13,6 +12,7 @@ import {
   type SupportQueueKind,
   type SupportQueuePage,
 } from '../../api/supportQueue';
+import { formatAdminDateTime } from '../../features/format/adminDateTime';
 import { supportQueueLabels } from './orderSupportKind';
 import './OrderSupportQueue.css';
 
@@ -39,12 +39,6 @@ const states: Record<string, string> = {
     return translate('admin:orderSupportQueue_daBoQua');
   },
 };
-
-const dateTime = dateFormatter({
-  dateStyle: 'short',
-  timeStyle: 'short',
-  timeZone: 'Asia/Ho_Chi_Minh',
-});
 
 function retryLabel(kind: SupportQueueKind) {
   if (kind === 'UNKNOWN_PAYMENT') return translate('admin:orderSupportQueue_kiemTraLaiGiaoDich');
@@ -233,9 +227,7 @@ export function OrderSupportQueue({
                   </Link>
                   <p>
                     {states[item.state] ?? item.state} ·{' '}
-                    <time dateTime={item.updatedAt}>
-                      {dateTime.format(new Date(item.updatedAt))}
-                    </time>
+                    <time dateTime={item.updatedAt}>{formatAdminDateTime(item.updatedAt)}</time>
                   </p>
                 </div>
                 {label && item.retryable && (

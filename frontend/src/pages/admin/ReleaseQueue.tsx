@@ -12,16 +12,12 @@ import { decidePerformanceReview, type PerformanceReview } from '../../api/perfo
 import type { ReviewDecision } from '../../api/publication';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
 import { useToast } from '../../components/feedback/toast-context';
-import { dateFormatter, numberFormatter } from '../../data/formatters';
+import { numberFormatter } from '../../data/formatters';
 import { DirectoryPagination } from '../operations/ConcertDirectoryPage';
+import { formatAdminDateTime } from '../../features/format/adminDateTime';
 import { SubmissionMeta } from './SubmissionMeta';
 
 const path = '/admin/event-review';
-const formatDate = dateFormatter({
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Asia/Ho_Chi_Minh',
-});
 const money = numberFormatter({ style: 'currency', currency: 'VND', maximumFractionDigits: 0 });
 
 /** The Releases tab: performance releases waiting for, or past, a platform decision. */
@@ -164,7 +160,7 @@ export function ReleaseQueue({ organizations }: { organizations: Map<string, str
                   </Link>
                   <p>
                     {t(`shared:release_${row.status}`)} ·{' '}
-                    {row.publishAt ? `${formatDate.format(new Date(row.publishAt))} (ICT)` : '—'}
+                    {row.publishAt ? `${formatAdminDateTime(row.publishAt)}` : '—'}
                   </p>
                 </>
               ) : (
@@ -222,7 +218,7 @@ function PerformanceReviewSummary({
       <summary>
         <strong>{row.title}</strong> · {t(`shared:release_${row.status}`)} ·{' '}
         {row.publishAt
-          ? `${formatDate.format(new Date(row.publishAt))} (ICT)`
+          ? `${formatAdminDateTime(row.publishAt)}`
           : t('scheduling:releaseWhenApproved')}
         <SubmissionMeta
           organization={organization}
@@ -289,7 +285,7 @@ function PerformanceReviewItem({
 
   return (
     <>
-      <p>{formatDate.format(new Date(summary.startsAt))}</p>
+      <p>{formatAdminDateTime(summary.startsAt)}</p>
       <p>
         {summary.venueName} · {summary.spaceName} ·{' '}
         {t(summary.publicVisible ? 'performances:reviewPublic' : 'performances:reviewPrivate')}
@@ -297,16 +293,16 @@ function PerformanceReviewItem({
       {summary.description && <p>{summary.description}</p>}
       <dl className="publication-status">
         <div>
-          <dt>{t('shared:releasePublishAt')} (ICT)</dt>
+          <dt>{t('shared:releasePublishAt')}</dt>
           <dd>
             {row.publishAt
-              ? formatDate.format(new Date(row.publishAt))
+              ? formatAdminDateTime(row.publishAt)
               : t('scheduling:releaseWhenApproved')}
           </dd>
         </div>
         <div>
-          <dt>{t('shared:releaseSaleAt')} (ICT)</dt>
-          <dd>{formatDate.format(new Date(summary.saleStartAt))}</dd>
+          <dt>{t('shared:releaseSaleAt')}</dt>
+          <dd>{formatAdminDateTime(summary.saleStartAt)}</dd>
         </div>
       </dl>
       <ul>
@@ -314,9 +310,8 @@ function PerformanceReviewItem({
           .filter((offer) => offer.active)
           .map((offer, index) => (
             <li key={index}>
-              {offer.name} · {money.format(offer.price)} ·{' '}
-              {formatDate.format(new Date(offer.saleStartAt))} →{' '}
-              {formatDate.format(new Date(offer.saleEndAt))}
+              {offer.name} · {money.format(offer.price)} · {formatAdminDateTime(offer.saleStartAt)}{' '}
+              → {formatAdminDateTime(offer.saleEndAt)}
             </li>
           ))}
       </ul>

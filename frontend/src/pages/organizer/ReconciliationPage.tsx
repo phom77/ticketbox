@@ -1,4 +1,6 @@
 import { translate } from '../../i18n';
+import { paymentProviderLabel } from '../../features/format/adminLabels';
+import { formatAdminDateTime } from '../../features/format/adminDateTime';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -15,13 +17,8 @@ import { Download } from 'lucide-react';
 import { ConcertPicker, type ConcertPickerItem } from '../../components/admin/ConcertPicker';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
 import './WorkspaceRecords.css';
-import { currency, dateFormatter, numberFormatter } from '../../data/formatters';
+import { currency, numberFormatter } from '../../data/formatters';
 
-const dateTime = dateFormatter({
-  dateStyle: 'short',
-  timeStyle: 'short',
-  timeZone: 'Asia/Ho_Chi_Minh',
-});
 const dateInput = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
 const integer = numberFormatter();
 const paymentStatus: Record<string, string> = {
@@ -84,7 +81,7 @@ function initialFilters(): ReconciliationFilters {
 }
 
 function date(value: string | null) {
-  return value ? dateTime.format(new Date(value)) : '—';
+  return value ? formatAdminDateTime(value) : '—';
 }
 
 function validDay(value: string) {
@@ -516,7 +513,7 @@ export function ReconciliationPage({
                         </>
                       )}
                       <br />
-                      {row.provider} ·{' '}
+                      {paymentProviderLabel(row.provider)} ·{' '}
                       {row.transactionId ??
                         translate('organizer:reconciliationPage_chuaCoMaGiaoDich')}
                     </td>

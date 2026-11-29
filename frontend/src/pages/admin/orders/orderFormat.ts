@@ -1,4 +1,5 @@
 import { translate, formatLanguage } from '../../../i18n';
+import { formatAdminDateTime } from '../../../features/format/adminDateTime';
 import type { OrderStatus } from '../../../api/orders';
 
 type BadgeVariant = 'success' | 'warning' | 'error' | 'info' | 'muted';
@@ -38,13 +39,7 @@ export function fmt(amount: number) {
 }
 
 export function fmtDate(iso: string) {
-  return new Date(iso).toLocaleString(formatLanguage(), {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return formatAdminDateTime(iso);
 }
 
 export function ticketStatusOptions() {

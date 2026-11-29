@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { formatAdminDateTime } from '../../features/format/adminDateTime';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -13,7 +14,7 @@ import {
 import { getApprovedOrganizations } from '../../api/organizations';
 import { ConcertPicker, type ConcertPickerItem } from '../../components/admin/ConcertPicker';
 import { WorkspaceSelect, type WorkspaceSelectOption } from '../../components/WorkspaceSelect';
-import { dateFormatter, numberFormatter } from '../../data/formatters';
+import { numberFormatter } from '../../data/formatters';
 import { useOrganization } from '../../features/organizations/OrganizationProvider';
 import { AdminSalesReport } from '../../features/reporting/AdminSalesReport';
 import { SalesReport } from '../../features/reporting/SalesReport';
@@ -28,7 +29,6 @@ import '../organizer/WorkspaceRecords.css';
 import './OperationsReportsPage.css';
 
 const zone = DEFAULT_PERFORMANCE_TIME_ZONE;
-const dateTime = dateFormatter({ dateStyle: 'medium', timeStyle: 'short', timeZone: zone });
 const count = numberFormatter();
 const dayInMs = 86400000;
 const reportStatuses = [
@@ -367,7 +367,7 @@ function OperationalReport({ scope }: { scope: ManagementApiScope }) {
         }
         performanceLabel={
           firstRow?.startsAt && filters.performanceId === firstRow.id
-            ? dateTime.format(new Date(firstRow.startsAt))
+            ? formatAdminDateTime(firstRow.startsAt)
             : undefined
         }
         invalid={invalid ?? (error === 'requestPeriod' ? error : undefined)}
@@ -622,7 +622,7 @@ function OperationalFilters({
       )}
       {filters.asOf && instantIsValid(filters.asOf) && (
         <p className="workspace-records-field-note">
-          {t('operations-reports:asOf', { date: dateTime.format(new Date(filters.asOf)) })}
+          {t('operations-reports:asOf', { date: formatAdminDateTime(filters.asOf) })}
         </p>
       )}
       {filterProblem && (
@@ -715,7 +715,7 @@ function OperationalResults({
             <tbody>
               {report.content.map((row) => {
                 const startsAt = row.startsAt
-                  ? dateTime.format(new Date(row.startsAt))
+                  ? formatAdminDateTime(row.startsAt)
                   : t('operations-reports:unscheduled');
                 const status = reportStatuses.find((value) => value === row.status);
                 const review = reviewStatuses.find((value) => value === row.publicationStatus);

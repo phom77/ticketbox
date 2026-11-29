@@ -1,6 +1,17 @@
 import { translate } from '../../i18n';
 import { useTranslation } from 'react-i18next';
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
+import './ActionMenu.css';
 import { Check, ChevronDown, MoreHorizontal } from 'lucide-react';
 
 type ActionMenuProps<T extends string> = {
@@ -19,7 +30,13 @@ type ActionMenuProps<T extends string> = {
   variant?: 'select' | 'overflow';
 };
 
-/** The shared menu button: keyboard-operable, closes when focus leaves and returns focus to its trigger. */
+const GAP = 6;
+const MARGIN = 8;
+
+/**
+ * The shared menu button: keyboard-operable, closes when focus leaves and returns focus to its trigger.
+ * The list renders in a portal and is positioned to the trigger, so scrolling tables cannot clip it.
+ */
 export function ActionMenu<T extends string>({
   label,
   ariaLabel,
@@ -31,6 +48,8 @@ export function ActionMenu<T extends string>({
   useTranslation();
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState<CSSProperties | null>(null);
   const focusOnOpen = useRef<'first' | 'last' | null>(null);
   const [open, setOpen] = useState(false);
   const overflow = variant === 'overflow';
@@ -38,7 +57,9 @@ export function ActionMenu<T extends string>({
   useEffect(() => {
     if (!open) return;
     const close = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (!rootRef.current?.contains(target) && !popoverRef.current?.contains(target))
+        setOpen(false);
     };
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
@@ -51,9 +72,43 @@ export function ActionMenu<T extends string>({
     focusOnOpen.current = null;
   }, [open]);
 
+  const place = useCallback(() => {
+    const trigger = triggerRef.current;
+    const popover = popoverRef.current;
+    if (!trigger || !popover) return;
+    const anchor = trigger.getBoundingClientRect();
+    const { width, height } = popover.getBoundingClientRect();
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    // Open below; flip above when there is no room below and more room above.
+    let top = anchor.bottom + GAP;
+    if (top + height > viewportHeight - MARGIN && anchor.top - GAP - height >= MARGIN)
+      top = anchor.top - GAP - height;
+    top = Math.max(MARGIN, Math.min(top, viewportHeight - MARGIN - height));
+    // Align to the trigger's end edge; flip to its start edge near the left of the viewport.
+    let left = anchor.right - width;
+    if (left < MARGIN) left = anchor.left;
+    left = Math.max(MARGIN, Math.min(left, viewportWidth - MARGIN - width));
+    setPosition({ top, left });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setPosition(null);
+      return;
+    }
+    place();
+    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
+    return () => {
+      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', place);
+    };
+  }, [open, place]);
+
   function items() {
     return Array.from(
-      rootRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ??
+      popoverRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ??
         [],
     );
   }
@@ -111,7 +166,8 @@ export function ActionMenu<T extends string>({
       ref={rootRef}
       onBlur={(event) => {
         const to = event.relatedTarget as Node | null;
-        if (open && to && !rootRef.current?.contains(to)) setOpen(false);
+        if (open && to && !rootRef.current?.contains(to) && !popoverRef.current?.contains(to))
+          setOpen(false);
       }}
     >
       <button
@@ -129,33 +185,42 @@ export function ActionMenu<T extends string>({
         {label}
         {!overflow && <ChevronDown aria-hidden="true" size={16} />}
       </button>
-      {open ? (
-        <div
-          className={overflow ? 'overflow-menu-list' : 'action-menu-popover'}
-          role="menu"
-          onKeyDown={menuKey}
-        >
-          {!overflow && <span>{translate('shared:actionMenu_chonTrangThaiTiepTheo')}</span>}
-          {options.map((option) => (
-            <button
-              key={option.value}
-              className={option.destructive ? 'is-destructive' : ''}
-              type="button"
-              role="menuitem"
-              tabIndex={-1}
-              disabled={option.disabled}
-              onClick={() => {
-                setOpen(false);
-                triggerRef.current?.focus();
-                onSelect(option.value);
+      {open
+        ? createPortal(
+            <div
+              ref={popoverRef}
+              className={`action-menu-layer ${overflow ? 'overflow-menu-list' : 'action-menu-popover'}`}
+              style={{
+                position: 'fixed',
+                ...position,
+                visibility: position ? 'visible' : 'hidden',
               }}
+              role="menu"
+              onKeyDown={menuKey}
             >
-              {option.icon ?? (overflow ? null : <Check aria-hidden="true" size={15} />)}
-              {option.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
+              {!overflow && <span>{translate('shared:actionMenu_chonTrangThaiTiepTheo')}</span>}
+              {options.map((option) => (
+                <button
+                  key={option.value}
+                  className={option.destructive ? 'is-destructive' : ''}
+                  type="button"
+                  role="menuitem"
+                  tabIndex={-1}
+                  disabled={option.disabled}
+                  onClick={() => {
+                    setOpen(false);
+                    triggerRef.current?.focus();
+                    onSelect(option.value);
+                  }}
+                >
+                  {option.icon ?? (overflow ? null : <Check aria-hidden="true" size={15} />)}
+                  {option.label}
+                </button>
+              ))}
+            </div>,
+            triggerRef.current?.closest('.operations-shell') ?? document.body,
+          )
+        : null}
     </div>
   );
 }

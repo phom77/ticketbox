@@ -1,4 +1,5 @@
-import { dateFormatter } from '../../data/formatters';
+import { formatAdminDateTime } from '../../features/format/adminDateTime';
+import { notificationChannelLabel, notificationTypeLabel } from '../../features/format/adminLabels';
 import { translate } from '../../i18n';
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -13,11 +14,6 @@ import type { NotificationItem } from '../../api/notifications';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
 import { EventPerformancePicker } from '../../components/admin/EventPerformancePicker';
 import { useToast } from '../../components/feedback/toast-context';
-
-const dateTime = dateFormatter({
-  dateStyle: 'medium',
-  timeStyle: 'short',
-});
 
 export function AdminNotificationsPage() {
   useTranslation();
@@ -188,10 +184,14 @@ export function AdminNotificationsPage() {
                   <tr key={item.id}>
                     <td>
                       <strong className="admin-table-primary">{item.subject}</strong>
-                      <span className="admin-table-secondary">{item.eventType}</span>
+                      <span className="admin-table-secondary">
+                        {notificationTypeLabel(item.eventType)}
+                      </span>
                     </td>
                     <td>
-                      <strong className="admin-table-primary">{item.channel}</strong>
+                      <strong className="admin-table-primary">
+                        {notificationChannelLabel(item.channel)}
+                      </strong>
                     </td>
                     <td>
                       <span
@@ -201,17 +201,19 @@ export function AdminNotificationsPage() {
                           ? translate('admin:adminNotificationsPage_daGui')
                           : item.status === 'FAILED'
                             ? translate('admin:adminNotificationsPage_thatBai')
-                            : translate('admin:adminNotificationsPage_dangCho')}
+                            : item.status === 'SKIPPED'
+                              ? translate('admin:notif_status_SKIPPED')
+                              : translate('admin:adminNotificationsPage_dangCho')}
                       </span>
                     </td>
                     <td>
                       <strong className="admin-table-primary">
-                        {dateTime.format(new Date(item.createdAt))}
+                        {formatAdminDateTime(item.createdAt)}
                       </strong>
                       <span className="admin-table-secondary">
                         {item.sentAt
                           ? translate('admin:adminNotificationsPage_daGuiLuc', {
-                              arg1: dateTime.format(new Date(item.sentAt)),
+                              arg1: formatAdminDateTime(item.sentAt),
                             })
                           : translate('admin:adminNotificationsPage_chuaGui')}
                       </span>

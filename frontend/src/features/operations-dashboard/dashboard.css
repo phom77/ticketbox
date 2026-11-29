@@ -4,9 +4,7 @@
 
 .operations-dashboard-group > h2 {
   margin: 0 0 0.75rem;
-  font:
-    750 1.1875rem/1.35 'Manrope',
-    sans-serif;
+  font: 750 1.1875rem/1.35 var(--ops-font);
 }
 
 .operations-dashboard-grid {
@@ -25,9 +23,7 @@
 
 .operations-dashboard-metric h3 {
   margin: 0;
-  font:
-    750 1rem/1.4 'Manrope',
-    sans-serif;
+  font: 750 1rem/1.4 var(--ops-font);
 }
 
 .operations-dashboard-total {

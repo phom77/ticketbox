@@ -1,9 +1,10 @@
 import { dateFormatter } from '../../data/formatters';
+import { ADMIN_TIME_ZONE } from '../format/adminDateTime';
 
 export const dashboardTime = dateFormatter({
   dateStyle: 'medium',
   timeStyle: 'short',
-  timeZone: 'Asia/Ho_Chi_Minh',
+  timeZone: ADMIN_TIME_ZONE,
 });
 
 export function dashboardConcertPath(
