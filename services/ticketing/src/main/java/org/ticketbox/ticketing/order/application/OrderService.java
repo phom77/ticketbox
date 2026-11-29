@@ -476,6 +476,35 @@ public class OrderService {
 
     // ---- Admin / Organizer ----
 
+    /** Admin list: newest first, at most {@link #ADMIN_LIST_LIMIT} orders, with payment time, provider and buyer. */
+    public List<OrderResponse> listAdminOrders(UUID concertId, String status, UUID buyerId, String provider,
+            OffsetDateTime from, OffsetDateTime to, String referencePrefix) {
+        String normalizedStatus = status == null || status.isBlank() ? null : Order.Status.valueOf(status).name();
+        String normalizedProvider = provider == null || provider.isBlank() ? null
+                : Order.PaymentProvider.valueOf(provider.strip().toUpperCase(java.util.Locale.ROOT)).name();
+        String prefix = referencePrefix == null || referencePrefix.isBlank() ? null
+                : referencePrefix.strip().toUpperCase(java.util.Locale.ROOT)
+                        .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        if (prefix != null && prefix.length() > 40) {
+            throw new AppException(ErrorCode.INVALID_REQUEST, "error.invalid-request");
+        }
+        List<Order> orders = orderRepository.searchAdmin(concertId, normalizedStatus, buyerId, normalizedProvider,
+                from, to, prefix, ADMIN_LIST_LIMIT);
+        return withAdminFacts(orders, toOrderResponses(orders));
+    }
+
+    static final int ADMIN_LIST_LIMIT = 500;
+
+    private static List<OrderResponse> withAdminFacts(List<Order> orders, List<OrderResponse> responses) {
+        List<OrderResponse> result = new ArrayList<>(responses.size());
+        for (int i = 0; i < responses.size(); i++) {
+            Order order = orders.get(i);
+            result.add(responses.get(i).withAdminFacts(order.getPaidAt(),
+                    order.getPaymentProvider() == null ? null : order.getPaymentProvider().name(), order.getUserId()));
+        }
+        return result;
+    }
+
     public List<OrderResponse> listAllOrders(UUID concertId, String status) {
         List<Order> orders;
 
@@ -579,7 +608,7 @@ public class OrderService {
                                                 ErrorCode.ORDER_NOT_FOUND,
                                                 "error.order-not-found"));
 
-        return toOrderResponse(order);
+        return withAdminFacts(List.of(order), List.of(toOrderResponse(order))).get(0);
     }
 
     public OrderResponse getManagedOrderDetail(UUID orderId, UUID requesterId, boolean admin) {

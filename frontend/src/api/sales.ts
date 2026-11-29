@@ -21,6 +21,8 @@ export type SalesSummary = SalesFigures & {
   provisional: boolean;
   capacity?: number;
   sellThrough?: number;
+  /** Admin summary with compare=previous: the preceding period of equal length, when data covers it. */
+  previous?: SalesSummary;
 };
 
 export type SalesGrouping = 'hour' | 'day' | 'week';
@@ -179,8 +181,13 @@ export type AdminSalesBreakdownBy = 'organization' | 'event' | 'provider';
 
 const adminBase = '/api/admin/sales';
 
-export function getAdminSalesSummary(input: AdminSalesQuery, signal?: AbortSignal) {
-  return apiGet<SalesSummary>(`${adminBase}/summary?${query(input)}`, signal);
+export function getAdminSalesSummary(
+  input: AdminSalesQuery,
+  signal?: AbortSignal,
+  options?: { compare?: 'previous' },
+) {
+  const extra: Record<string, string> = options?.compare ? { compare: options.compare } : {};
+  return apiGet<SalesSummary>(`${adminBase}/summary?${query(input, extra)}`, signal);
 }
 
 export function getAdminSalesTrend(

@@ -49,6 +49,21 @@ class JdbcOrganizationStore implements OrganizationStore {
     }
 
     @Override
+    public List<OrganizationSummary> summaries() {
+        return jdbc.query("""
+                SELECT o.id, o.name, o.initial_manager_id, o.created_at,
+                       count(m.account_id) AS member_count, COALESCE(bool_or(u.is_active), false) AS active
+                  FROM organizations o
+                  LEFT JOIN organization_members m ON m.organization_id = o.id
+                  LEFT JOIN users u ON u.id = m.account_id
+                 GROUP BY o.id ORDER BY o.name, o.id
+                """, (rs, row) -> new OrganizationSummary(rs.getObject("id", UUID.class), rs.getString("name"),
+                rs.getObject("initial_manager_id", UUID.class), rs.getInt("member_count"),
+                rs.getBoolean("active") ? "ACTIVE" : "INACTIVE",
+                rs.getObject("created_at", java.time.OffsetDateTime.class).toInstant()));
+    }
+
+    @Override
     public Optional<String> displayName(UUID id) {
         return jdbc.queryForList("SELECT name FROM organizations WHERE id=?", String.class, id).stream().findFirst();
     }

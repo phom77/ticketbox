@@ -22,7 +22,20 @@ public final class SalesReportResponses {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Summary(Scope scope, LocalDate from, LocalDate to, String timezone, boolean provisional,
                           long ticketsSold, long ticketsRefunded, long netTickets, long orders, Long capacity,
-                          BigDecimal sellThrough, Long grossSales, Long refunds, Long netSales) {}
+                          BigDecimal sellThrough, Long grossSales, Long refunds, Long netSales, Summary previous) {
+        public Summary(Scope scope, LocalDate from, LocalDate to, String timezone, boolean provisional,
+                       long ticketsSold, long ticketsRefunded, long netTickets, long orders, Long capacity,
+                       BigDecimal sellThrough, Long grossSales, Long refunds, Long netSales) {
+            this(scope, from, to, timezone, provisional, ticketsSold, ticketsRefunded, netTickets, orders, capacity,
+                    sellThrough, grossSales, refunds, netSales, null);
+        }
+
+        /** The same figures for the preceding period of equal length. */
+        public Summary withPrevious(Summary previous) {
+            return new Summary(scope, from, to, timezone, provisional, ticketsSold, ticketsRefunded, netTickets,
+                    orders, capacity, sellThrough, grossSales, refunds, netSales, previous);
+        }
+    }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record TrendBucket(LocalDateTime start, long ticketsSold, long ticketsRefunded, long netTickets,

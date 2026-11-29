@@ -43,8 +43,12 @@ public class AdminSalesReportController {
     public ResponseEntity<ApiResponse<Summary>> summary(@RequestParam(required = false) UUID organizationId,
             @RequestParam(required = false) UUID eventId, @RequestParam(required = false) UUID performanceId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return ok(sales.summary(organizationId, eventId, performanceId, from, to, true));
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String compare) {
+        if (compare != null && !"previous".equalsIgnoreCase(compare)) {
+            throw new AppException(ErrorCode.INVALID_REQUEST, "error.invalid-request");
+        }
+        return ok(sales.summary(organizationId, eventId, performanceId, from, to, true, compare != null));
     }
 
     @GetMapping("/trend")

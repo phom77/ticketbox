@@ -24,7 +24,7 @@ import org.ticketbox.identity.application.error.ErrorCode;
 import org.ticketbox.identity.organization.application.OrganizationService;
 import org.ticketbox.identity.organization.application.port.OrganizationStore.Member;
 import org.ticketbox.identity.organization.application.port.OrganizationStore.Membership;
-import org.ticketbox.identity.organization.application.port.OrganizationStore.Organization;
+import org.ticketbox.identity.organization.application.port.OrganizationStore;
 import org.ticketbox.identity.organization.application.port.SupportSessionStore.SupportSession;
 import org.ticketbox.identity.organization.domain.OrganizationGrant;
 import org.ticketbox.identity.web.ApiResponse;
@@ -45,10 +45,10 @@ class OrganizationController {
     }
 
     @GetMapping("/api/admin/organizations")
-    ApiResponse<List<Organization>> approved(
+    ApiResponse<List<OrganizationStore.OrganizationSummary>> approved(
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
         sessions.requirePlatformAdmin(authorization);
-        return ApiResponse.success(organizations.organizations());
+        return ApiResponse.success(organizations.summaries());
     }
 
     @PostMapping("/api/admin/organizations")

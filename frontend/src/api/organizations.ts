@@ -39,6 +39,9 @@ export type ApprovedOrganization = {
   id: string;
   name: string;
   initialManagerId: string;
+  memberCount?: number;
+  status?: 'ACTIVE' | 'INACTIVE';
+  createdAt?: string;
 };
 
 export function getOrganizationMemberships(signal?: AbortSignal) {
