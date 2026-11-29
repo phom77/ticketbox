@@ -97,6 +97,30 @@ public class WaitingRoomService implements QueueAccessPort, WaitingRoomOperation
     @Value("${ticketbox.queue.adaptive-presence-ttl:PT3M}")
     private Duration adaptivePresenceTtl = Duration.ofMinutes(3);
 
+    /** Admin-editable values; when absent (unit tests) the configured fields above apply. */
+    private org.ticketbox.ticketing.settings.application.BusinessSettings settings;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void useBusinessSettings(org.ticketbox.ticketing.settings.application.BusinessSettings settings) {
+        this.settings = settings;
+    }
+
+    private Duration sessionTtl() {
+        return settings == null ? sessionTtl : settings.shoppingSession();
+    }
+
+    private int admissionCapacity() {
+        return settings == null ? admissionCapacity : settings.admissionCapacity();
+    }
+
+    private int globalAdmissionCapacity() {
+        return settings == null ? globalAdmissionCapacity : settings.globalAdmissionCapacity();
+    }
+
+    private Duration waitingRoomOpenBefore() {
+        return settings == null ? waitingRoomOpenBefore : settings.waitingRoomOpenBefore();
+    }
+
     @jakarta.annotation.PostConstruct
     void validateBudgets() {
         if (admissionCapacity < 1
@@ -281,12 +305,12 @@ public class WaitingRoomService implements QueueAccessPort, WaitingRoomOperation
             admissionPolicy.refreshConcert(concertId, window);
         }
         return grantBatch(concertId, adaptiveEnabled ? ADMISSION_BATCH
-                : Math.min(Math.max(1, admissionCapacity), 64));
+                : Math.min(Math.max(1, admissionCapacity()), 64));
     }
 
     private Map<UUID, QueueStatusResponse> grantBatch(UUID concertId, int limit) {
         AdmissionBudget budget = new AdmissionBudget(
-                sessionTtl, admissionCapacity, globalAdmissionCapacity, admissionRate, admissionBurst,
+                sessionTtl(), admissionCapacity(), globalAdmissionCapacity(), admissionRate, admissionBurst,
                 globalAdmissionRate, globalAdmissionBurst, adaptiveEnabled);
         Map<UUID, QueueStatusResponse> admitted = new LinkedHashMap<>();
         for (UUID userId : store.queueHead(concertId, limit)) {
@@ -321,7 +345,7 @@ public class WaitingRoomService implements QueueAccessPort, WaitingRoomOperation
                         userId,
                         Instant.now().toEpochMilli(),
                         adaptivePresenceMillis(),
-                        Math.max(1, admissionCapacity),
+                        Math.max(1, admissionCapacity()),
                         Math.max(1, estimatedServiceSeconds))
                 .orElseThrow(() -> new AppException(
                         ErrorCode.REDIS_UNAVAILABLE, "error.waiting-room.unavailable"));
@@ -375,7 +399,7 @@ public class WaitingRoomService implements QueueAccessPort, WaitingRoomOperation
         }
         OffsetDateTime now = OffsetDateTime.now();
         if (concert.saleStartAt() == null
-                || concert.saleStartAt().minus(waitingRoomOpenBefore).isAfter(now)) {
+                || concert.saleStartAt().minus(waitingRoomOpenBefore()).isAfter(now)) {
             throw new AppException(ErrorCode.SALE_NOT_OPEN, "error.waiting-room.not-open");
         }
         if (concert.saleEndAt() != null && concert.saleEndAt().isBefore(now)) {

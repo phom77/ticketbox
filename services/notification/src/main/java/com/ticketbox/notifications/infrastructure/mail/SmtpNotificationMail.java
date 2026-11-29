@@ -1,5 +1,6 @@
 package com.ticketbox.notifications.infrastructure.mail;
 
+import com.ticketbox.notifications.application.BusinessSettings;
 import com.ticketbox.notifications.application.port.NotificationMail;
 import com.ticketbox.notifications.application.port.NotificationRepository;
 
@@ -11,9 +12,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class SmtpNotificationMail implements NotificationMail {
     private final JavaMailSender smtp;
+    private final BusinessSettings settings;
 
-    public SmtpNotificationMail(JavaMailSender smtp) {
+    public SmtpNotificationMail(JavaMailSender smtp, BusinessSettings settings) {
         this.smtp = smtp;
+        this.settings = settings;
     }
 
     public void send(NotificationRepository.Delivery delivery, String email, byte[] document)
@@ -30,7 +33,7 @@ public class SmtpNotificationMail implements NotificationMail {
             throws Exception {
         var message = smtp.createMimeMessage();
         var mail = new MimeMessageHelper(message, document != null, "UTF-8");
-        mail.setFrom("noreply@ticketbox.vn");
+        mail.setFrom(settings.senderAddress(), settings.senderName());
         mail.setTo(email);
         mail.setSubject(subject);
         mail.setText(body, false);
