@@ -114,8 +114,8 @@ describe('AdminOverviewPage', () => {
     renderPage();
     expect((await screen.findAllByText('Net sales')).length).toBeGreaterThan(0);
     expect(
-      await screen.findByText('Up 100% compared with the previous period'),
-    ).toBeInTheDocument();
+      (await screen.findAllByText('Up 100% compared with the previous period')).length,
+    ).toBeGreaterThan(0);
     const top = await screen.findByRole('table', { name: 'Top events' });
     expect(within(top).getByText('Night of jazz')).toBeVisible();
     const health = await screen.findByRole('table', { name: 'Payment health' });
@@ -135,7 +135,7 @@ describe('AdminOverviewPage', () => {
     expect(screen.queryByRole('link', { name: /Open Content changes/ })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Today' }));
     await screen.findAllByText('Net sales');
-    expect(vi.mocked(sales.getAdminSalesTrend).mock.calls.at(-1)?.[1]).toBe('hour');
+    expect(vi.mocked(sales.getAdminSalesTrend).mock.calls.slice(-1)[0]?.[1]).toBe('hour');
   });
 
   it('says so quietly when nothing is waiting', async () => {
