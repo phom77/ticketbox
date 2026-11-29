@@ -35,6 +35,7 @@ The default gateway is `http://localhost:18091`. Most APIs return an envelope co
 | Settlement statements | `/api/organizer/statements` (`/eligible`, `/{id}`, `/{id}/download?format=pdf\|csv`) | Organizer `FINANCE` |
 | Revenue (deprecated) | `/api/organizer/concerts/{id}/revenue-summary`, `.../zone-revenue`, `.../sales-trend` | Owning organizer, completed concert. Replaced by Sales, removed in the next release |
 | User management | `/api/admin/users/**` | Admin |
+| Platform settings | `GET /api/admin/settings/{catalog\|ticketing\|payment\|notification\|identity}` | Admin; envelope `data` is `{service, values[{key, value, source}]}` with allow-listed non-secret values only (`source` is the environment variable or property); `no-store`. `payment` is served by Ticketing from Payment's service-token `/internal/settings` |
 | Payment review | `/api/admin/payment-workflows/**` | Admin |
 
 The controllers in each module's `web/` package define the full route and validation details. Service-level contracts are in [`contracts/`](../contracts/).

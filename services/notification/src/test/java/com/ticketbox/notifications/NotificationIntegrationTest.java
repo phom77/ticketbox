@@ -459,4 +459,23 @@ class NotificationIntegrationTest {
                                                                 .get("QUEUE_MESSAGE_COUNT"))
                                         .isEqualTo(2));
     }
+
+    @Test
+    void settingsAreAdminOnlyNoStoreAndCarryNoSecrets() throws Exception {
+        UUID operator = UUID.randomUUID();
+        api.perform(get("/api/admin/settings/notification")).andExpect(status().isUnauthorized());
+        api.perform(get("/api/admin/settings/notification").header("Authorization", "Bearer " + jwt(UUID.randomUUID(), "AUDIENCE")))
+                .andExpect(status().isForbidden());
+        api.perform(get("/api/admin/settings/notification").header("Authorization", "Bearer " + jwt(UUID.randomUUID(), "ORGANIZER")))
+                .andExpect(status().isForbidden());
+        var body = api.perform(get("/api/admin/settings/notification").header("Authorization", "Bearer " + jwt(operator, "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.data.service").value("notification"))
+                .andExpect(jsonPath("$.data.values[?(@.key=='email.configured')].value").value("yes"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(body).doesNotContain(SECRET).doesNotContain("test-internal-token-with-at-least-32-characters")
+                .doesNotContain(postgres.getPassword()).doesNotContain("jdbc:").doesNotContain("amqp")
+                .doesNotContainPattern("://[^/\"\\s]*@");
+    }
 }

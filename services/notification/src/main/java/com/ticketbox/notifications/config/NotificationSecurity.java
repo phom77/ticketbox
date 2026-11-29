@@ -60,7 +60,8 @@ public class NotificationSecurity {
                                 String role = claims.get("role", String.class);
                                 String uri = request.getRequestURI();
                                 boolean buyer = "AUDIENCE".equals(role) && uri.startsWith("/api/notifications");
-                                boolean operator = "ADMIN".equals(role) && uri.startsWith("/api/admin/notifications");
+                                boolean operator = "ADMIN".equals(role) && (uri.startsWith("/api/admin/notifications")
+                                        || uri.startsWith("/api/admin/settings/"));
                                 if (buyer || operator) {
                                     int status = identity.session(header, operator);
                                     if (status != 204) {
@@ -95,7 +96,7 @@ public class NotificationSecurity {
                                                 "/internal/notifications/support/failures")
                                         .permitAll()
                                         .requestMatchers(
-                                                "/api/admin/notifications/**", "/actuator/**")
+                                                "/api/admin/notifications/**", "/api/admin/settings/**", "/actuator/**")
                                         .hasRole("ADMIN")
                                         .requestMatchers("/api/notifications/**")
                                         .authenticated()
