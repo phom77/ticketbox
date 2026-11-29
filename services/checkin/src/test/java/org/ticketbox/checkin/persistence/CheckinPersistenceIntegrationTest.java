@@ -37,6 +37,15 @@ class CheckinPersistenceIntegrationTest {
         registry.add("spring.flyway.password", POSTGRES::getPassword);
     }
 
+    /** The fixtures are legacy demo concerts, which V15 removes from real databases. */
+    @org.springframework.boot.test.context.TestConfiguration
+    static class LegacyDemoFixtures {
+        @org.springframework.context.annotation.Bean
+        org.springframework.boot.autoconfigure.flyway.FlywayMigrationStrategy legacyDemoSeed() {
+            return org.ticketbox.checkin.support.LegacyDemoSeed.afterMigrate();
+        }
+    }
+
     @Autowired GuestListRepository guests;
     @Autowired BatchLogRepository batches;
 

@@ -23,6 +23,7 @@ class TicketingLabPartitionIntegrationTest {
                 "ALTER DEFAULT PRIVILEGES GRANT SELECT,INSERT,UPDATE,DELETE ON TABLES TO"
                         + " ticketing_runtime");
         migrate("ticketing", false);
+        reseedDemoOrders();
         var events =
                 jdbc.queryForList("SELECT * FROM order_events ORDER BY order_id,stream_version");
         var replay =
@@ -113,6 +114,12 @@ class TicketingLabPartitionIntegrationTest {
         return new JdbcTemplate(
                 new DriverManagerDataSource(
                         url(name), postgres.getUsername(), postgres.getPassword()));
+    }
+
+    /** The partition fixtures are the demo orders that migration V28 removed; load them again. */
+    void reseedDemoOrders() {
+        org.ticketbox.ticketing.support.LegacyDemoSeed.load(
+                new DriverManagerDataSource(url("ticketing"), postgres.getUsername(), postgres.getPassword()));
     }
 
     String url(String name) {

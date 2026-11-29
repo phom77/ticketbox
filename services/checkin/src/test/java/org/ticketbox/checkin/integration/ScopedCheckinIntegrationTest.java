@@ -570,6 +570,11 @@ class ScopedCheckinIntegrationTest {
 
     @TestConfiguration
     static class StubIdentityConfiguration {
+        /** The fixtures are legacy demo concerts, which V15 removes from real databases. */
+        @Bean org.springframework.boot.autoconfigure.flyway.FlywayMigrationStrategy legacyDemoSeed() {
+            return org.ticketbox.checkin.support.LegacyDemoSeed.afterMigrate();
+        }
+
         @Bean IdentityHttp identityHttp() {
             return new IdentityHttp();
         }

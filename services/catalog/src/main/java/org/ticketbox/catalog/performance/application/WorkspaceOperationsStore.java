@@ -17,7 +17,7 @@ public interface WorkspaceOperationsStore {
     record EventRow(UUID id, String title, String description, String segment, String primaryGenre, UUID organizationId,
                     UUID legacyConcertId, long performanceCount, boolean preparing, boolean changesRequested,
                     OffsetDateTime nextStartsAt, UUID actionPerformanceId, String changeReason, String posterUrl,
-                    String status, boolean contentChangeInReview) {
+                    String status, boolean contentChangeInReview, String lifecycle, String sales) {
         /** Deprecated: the segment id, kept for one release. */
         @com.fasterxml.jackson.annotation.JsonProperty("category")
         public String category() {
@@ -29,7 +29,8 @@ public interface WorkspaceOperationsStore {
                           String venueName, String spaceName, OffsetDateTime startsAt, OffsetDateTime endsAt,
                           String timezone, String status, boolean salesSuspended, boolean publicVisible,
                           OffsetDateTime saleStartAt, OffsetDateTime saleEndAt, String publicationStatus,
-                          Boolean ticketingAcknowledged, Boolean checkinAcknowledged) {}
+                          Boolean ticketingAcknowledged, Boolean checkinAcknowledged,
+                          String lifecycle, String sales) {}
 
     record ReviewRow(UUID id, UUID revision, ReviewModel model, UUID eventId, UUID performanceId,
                      UUID legacyConcertId, UUID organizationId, String title, ReviewStatus status,

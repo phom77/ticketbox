@@ -28,6 +28,7 @@ class CheckinLabPartitionIntegrationTest {
                 "ALTER DEFAULT PRIVILEGES GRANT SELECT,INSERT,UPDATE,DELETE ON TABLES TO"
                         + " checkin_runtime");
         migrate(false);
+        reseedDemoTickets();
         jdbc.execute(
                 "INSERT INTO"
                     + " checkin_logs(id,ticket_id,concert_id,staff_id,device_id,checked_at,is_offline,created_at,updated_at)"
@@ -154,6 +155,12 @@ class CheckinLabPartitionIntegrationTest {
                     .rootCause()
                     .hasMessageContaining("permission denied");
         }
+    }
+
+    /** The fixtures are the demo tickets that migration V15 removed; load them again. */
+    private void reseedDemoTickets() {
+        org.ticketbox.checkin.support.LegacyDemoSeed.load(
+                new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword()));
     }
 
     private void migrate(boolean lab) {

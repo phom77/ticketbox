@@ -48,6 +48,8 @@ class CatalogPublisherIntegrationTest {
                 new DriverManagerDataSource(
                         POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
         Flyway.configure().dataSource(dataSource).load().migrate();
+        // The publisher fixtures are legacy demo concerts, which V28 removes from real databases.
+        org.ticketbox.catalog.support.LegacyDemoSeed.load(dataSource);
         jdbc = new JdbcTemplate(dataSource);
     }
 

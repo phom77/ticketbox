@@ -69,14 +69,18 @@ public class JdbcWorkspaceOperationsStore implements WorkspaceOperationsStore {
                         FILTER (WHERE %1$s = 'CHANGES_REQUESTED'))[1] AS needs_change,
                     (array_agg(%3$s ORDER BY %2$s DESC, p.id)
                         FILTER (WHERE %1$s = 'CHANGES_REQUESTED'))[1] AS change_reason,
-                    COALESCE(array_agg(%5$s), CAST(ARRAY[] AS text[])) AS statuses
+                    COALESCE(array_agg(%5$s), CAST(ARRAY[] AS text[])) AS statuses,
+                    (array_agg(badge.lifecycle ORDER BY %7$s))[1] AS lifecycle,
+                    (array_agg(badge.sales ORDER BY %7$s))[1] AS sales
                 FROM catalog_performance_view p
                 %4$s
+                %6$s
                 WHERE p.event_id = e.id
             ) rollup
             WHERE true
             """.formatted(REVIEW_STATE, REVIEW_SUBMITTED, REVIEW_REASON, CURRENT_REVIEW,
-            PERFORMANCE_STATUS.formatted(REVIEW_STATE));
+            PERFORMANCE_STATUS.formatted(REVIEW_STATE),
+            PerformanceBadges.lateral("CURRENT_TIMESTAMP", REVIEW_STATE), PerformanceBadges.MOST_RELEVANT);
     private static final String EVENT_COLUMNS = """
             SELECT e.id, e.title, e.description, ev.segment_id, ev.primary_genre_id, e.organization_id, e.legacy_concert_id,
                 rollup.performance_count, (rollup.performance_count = 0 OR rollup.statuses && ARRAY['DRAFT', 'IN_REVIEW', 'CHANGES_REQUESTED']) AS preparing,
@@ -86,19 +90,25 @@ public class JdbcWorkspaceOperationsStore implements WorkspaceOperationsStore {
                 COALESCE((SELECT s FROM unnest(%s) WITH ORDINALITY AS priority(s, rank)
                           WHERE s = ANY(rollup.statuses) ORDER BY rank LIMIT 1), 'DRAFT') AS status,
                 EXISTS (SELECT 1 FROM event_content_revisions r WHERE r.event_id = e.id AND r.state = 'SUBMITTED')
-                    AS content_change_in_review
+                    AS content_change_in_review,
+                COALESCE(rollup.lifecycle, 'DRAFT') AS lifecycle, COALESCE(rollup.sales, 'NOT_ON_SALE') AS sales
             """.formatted(STATUS_PRIORITY);
     private static final String SHOWS = """
             FROM catalog_performance_view p JOIN catalog_event_view e ON e.id = p.event_id
             """;
-    private static final String PERFORMANCE_ROWS = SHOWS + CURRENT_REVIEW + """
+    private static String performanceRows(String asOf) {
+        return SHOWS + CURRENT_REVIEW + PERFORMANCE_JOINS.formatted(PerformanceBadges.lateral(asOf, REVIEW_STATE));
+    }
+
+    private static final String PERFORMANCE_JOINS = """
             LEFT JOIN performance_sale_publications publication
                 ON publication.performance_id = p.id AND publication.version = p.sale_version
             LEFT JOIN sale_config_outbox legacy_publication ON legacy_publication.concert_id = p.legacy_concert_id
+            %s
             WHERE true
             """;
     private static final String PERFORMANCE_COLUMNS = """
-            SELECT p.id, p.event_id, e.title, e.organization_id, p.legacy_concert_id, p.venue_name, p.space_name,
+            SELECT badge.lifecycle, badge.sales, p.id, p.event_id, e.title, e.organization_id, p.legacy_concert_id, p.venue_name, p.space_name,
                 p.starts_at, p.ends_at, p.timezone, p.status, p.sales_suspended, p.public_visible, p.sale_start_at, p.sale_end_at,
                 NULLIF(%s, 'SUPERSEDED') AS publication_status,
                 CASE WHEN p.legacy_concert_id IS NULL THEN publication.ticketing_ack
@@ -146,14 +156,15 @@ public class JdbcWorkspaceOperationsStore implements WorkspaceOperationsStore {
 
     @Override
     public List<PerformanceRow> eventPerformances(UUID eventId) {
-        return jdbc.query(PERFORMANCE_COLUMNS + PERFORMANCE_ROWS + " AND e.id = :eventId" + PERFORMANCE_ORDER,
+        return jdbc.query(PERFORMANCE_COLUMNS + performanceRows("CURRENT_TIMESTAMP") + " AND e.id = :eventId" + PERFORMANCE_ORDER,
                 new MapSqlParameterSource("eventId", eventId), this::performanceRow);
     }
 
     @Override
     public Page<PerformanceRow> performances(ReportFilters filters, Pageable page) {
         var args = new MapSqlParameterSource();
-        String where = PERFORMANCE_ROWS
+        args.addValue("asOf", filters.asOf());
+        String where = performanceRows("CAST(:asOf AS timestamptz)")
                 + showScope(args, filters.organizationId(), filters.eventId(), filters.performanceId(), filters.concertId());
         if (filters.from() != null) {
             where += " AND p.starts_at >= :from";
@@ -164,13 +175,9 @@ public class JdbcWorkspaceOperationsStore implements WorkspaceOperationsStore {
             args.addValue("to", filters.to());
         }
         if (filters.status() == ReportStatus.ON_SALE_NOW) {
-            where += """
-                     AND p.status = 'ON_SALE' AND p.discoverable AND NOT p.sales_suspended
-                     AND p.sale_start_at <= :asOf AND (p.sale_end_at IS NULL OR p.sale_end_at > :asOf)
-                    """;
-            args.addValue("asOf", filters.asOf());
+            where += " AND badge.sales IN ('ON_SALE', 'SOLD_OUT')";
         } else if (filters.status() == ReportStatus.UPCOMING) {
-            where += " AND p.status NOT IN ('DRAFT', 'CANCELLED', 'COMPLETED')";
+            where += " AND badge.lifecycle IN ('SCHEDULED', 'LIVE')";
         } else if (filters.status() != null) {
             where += equals(args, "p.status", "status", filters.status().name());
         }
@@ -230,7 +237,7 @@ public class JdbcWorkspaceOperationsStore implements WorkspaceOperationsStore {
                 row.getBoolean("preparing"), row.getBoolean("changes_requested"),
                 row.getObject("next_starts_at", OffsetDateTime.class), row.getObject("action_performance_id", UUID.class),
                 row.getString("change_reason"), row.getString("poster_url"), row.getString("status"),
-                row.getBoolean("content_change_in_review"));
+                row.getBoolean("content_change_in_review"), row.getString("lifecycle"), row.getString("sales"));
     }
 
     private PerformanceRow performanceRow(ResultSet row, int index) throws SQLException {
@@ -241,7 +248,8 @@ public class JdbcWorkspaceOperationsStore implements WorkspaceOperationsStore {
                 row.getString("timezone"), row.getString("status"), row.getBoolean("sales_suspended"),
                 row.getBoolean("public_visible"), row.getObject("sale_start_at", OffsetDateTime.class),
                 row.getObject("sale_end_at", OffsetDateTime.class), row.getString("publication_status"),
-                row.getObject("ticketing_acknowledged", Boolean.class), row.getObject("checkin_acknowledged", Boolean.class));
+                row.getObject("ticketing_acknowledged", Boolean.class), row.getObject("checkin_acknowledged", Boolean.class),
+                row.getString("lifecycle"), row.getString("sales"));
     }
 
     private ReviewRow reviewRow(ResultSet row, int index) throws SQLException {

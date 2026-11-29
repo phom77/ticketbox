@@ -352,7 +352,7 @@
   "createEvent_houseMissing": "For TicketBox's own events there is no TicketBox organization yet. It is created under Organizations.",
   "createEvent_continue": "Continue in organizer workspace",
   "eventWorkspace_owner": "Owner: {{organization}}",
-  "eventWorkspace_noOwner": "No owning organization",
+  "eventWorkspace_noOwner": "No organization",
   "eventWorkspace_edit": "Edit in organizer workspace",
   "eventWorkspace_more": "More actions",
   "eventWorkspace_venue": "Venue",

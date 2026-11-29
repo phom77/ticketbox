@@ -71,7 +71,7 @@ public final class PerformanceViews {
             UUID id, String title, String venueName, String spaceName, OffsetDateTime startsAt, OffsetDateTime endsAt,
             OffsetDateTime doorsOpenAt, String timezone, OffsetDateTime saleStartAt, OffsetDateTime saleEndAt,
             String status, boolean salesSuspended, boolean ticketingAcknowledged, boolean checkinAcknowledged,
-            boolean organizerPaused) {}
+            boolean organizerPaused, String lifecycle, String sales) {}
 
     /** `city` falls back to the address rule when empty; `version` guards concurrent venue edits. */
     public record Venue(UUID id, String name, String address, String city, String timezone, Integer capacityHint,

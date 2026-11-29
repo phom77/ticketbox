@@ -1,5 +1,6 @@
 import { api, apiGet } from './client';
 import type { Page } from './concerts';
+import type { PerformanceLifecycle, PerformanceSales } from './operations';
 import type { DisruptionImpactPage, DisruptionKind } from './eventDisruptions';
 
 const directory = '/api/admin/v2/performances';
@@ -23,6 +24,9 @@ export type OperationsPerformance = {
   checkinAcknowledged: boolean;
   /** Sales are paused by the organizer; a platform disruption may take the pause over. */
   organizerPaused?: boolean;
+  /** Badges computed by Catalog with the server clock. */
+  lifecycle: PerformanceLifecycle;
+  sales: PerformanceSales;
 };
 
 export type PerformanceDisruption = {
