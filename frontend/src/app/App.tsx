@@ -79,6 +79,10 @@ const ConcertDirectoryPage = lazyNamed(
   () => import('../pages/operations/ConcertDirectoryPage'),
   'ConcertDirectoryPage',
 );
+const AdminEventsPage = lazyNamed(
+  () => import('../pages/admin/AdminEventsPage'),
+  'AdminEventsPage',
+);
 const AdminEventWorkspacePage = lazyNamed(
   () => import('../pages/admin/AdminEventWorkspacePage'),
   'AdminEventWorkspacePage',
@@ -254,7 +258,7 @@ export function App() {
               }
             >
               <Route index element={<AdminOverviewPage />} />
-              <Route path="events" element={<ConcertDirectoryPage scope="admin" />} />
+              <Route path="events" element={<AdminEventsPage />} />
               <Route path="events/new" element={<AdminCreateEventPage />} />
               <Route path="events/:eventId" element={<AdminEventWorkspacePage />} />
               <Route path="performance-operations" element={<PerformanceOperationsPage />} />

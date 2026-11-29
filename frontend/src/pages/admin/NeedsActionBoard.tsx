@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { numberFormatter } from '../../data/formatters';
+import { AdminSection } from '../../components/admin/AdminSection';
 import { supportQueueLabels } from './orderSupportKind';
 import { formatAge } from './queueAge';
 import {
-  ESCALATION_DAYS,
   loadContent,
   loadRefunds,
   loadReleases,
@@ -15,23 +15,31 @@ import {
   supportLoader,
   type QueueSummary,
 } from './queueSummaries';
-import './NeedsActionBoard.css';
+import './adminEvents.css';
 
 const count = numberFormatter();
+const REFRESH_MS = 60_000;
 type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: QueueSummary };
 
 type Queue = {
   id: string;
-  title: string;
-  to: string;
+  title: (summary?: QueueSummary) => string;
+  to: (summary?: QueueSummary) => string;
   load: (signal: AbortSignal) => Promise<QueueSummary>;
 };
-type Row = { queue: Queue; state: State };
 
-/** Loads every queue independently, so one failure never hides the others. */
+/**
+ * Loads every queue independently, so one failure never hides the others, and refreshes them quietly:
+ * a refresh keeps the cards on screen and a failed refresh keeps the last numbers.
+ */
 function useQueues(queues: Queue[]) {
   const [states, setStates] = useState<Record<string, State>>({});
   const [attempt, setAttempt] = useState(0);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setTick((value) => value + 1), REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, []);
   useEffect(() => {
     const controller = new AbortController();
     for (const queue of queues) {
@@ -43,11 +51,15 @@ function useQueues(queues: Queue[]) {
         })
         .catch(() => {
           if (!controller.signal.aborted)
-            setStates((current) => ({ ...current, [queue.id]: { status: 'error' } }));
+            setStates((current) =>
+              current[queue.id]?.status === 'ready'
+                ? current
+                : { ...current, [queue.id]: { status: 'error' } },
+            );
         });
     }
     return () => controller.abort();
-  }, [queues, attempt]);
+  }, [queues, attempt, tick]);
   const retry = (id: string) => {
     setStates((current) => ({ ...current, [id]: { status: 'loading' } }));
     setAttempt((value) => value + 1);
@@ -55,119 +67,104 @@ function useQueues(queues: Queue[]) {
   return [states, retry] as const;
 }
 
-/** The first thing an admin sees: queues that wait for a platform decision lead; empty ones collapse. */
+/** Only queues that wait for a platform decision show up, each as a card with its count and oldest age. */
 export function NeedsActionBoard() {
-  const { t } = useTranslation();
+  const { t } = useTranslation('admin-events');
   const queues = useMemo<Queue[]>(
     () => [
       {
         id: 'releases',
-        title: t('admin:ops_queueReleases'),
-        to: '/admin/event-review?state=SUBMITTED',
+        title: () => t('admin-events:needs_releases'),
+        to: () => '/admin/event-review',
         load: loadReleases,
       },
       {
         id: 'content',
-        title: t('admin:ops_queueContent'),
-        to: '/admin/event-review?tab=content',
+        title: () => t('admin-events:needs_content'),
+        to: () => '/admin/event-review?tab=content',
         load: loadContent,
       },
       {
         id: 'schedule',
-        title: t('admin:ops_queueSchedule'),
-        to: '/admin/event-review?tab=schedule',
+        title: () => t('admin-events:needs_schedule'),
+        to: () => '/admin/event-review?tab=schedule',
         load: loadSchedule,
       },
       {
         id: 'refunds',
-        title: t('admin:ops_queueRefunds', { count: ESCALATION_DAYS }),
-        to: `/admin/refund-requests?olderThanDays=${ESCALATION_DAYS}`,
+        title: (summary) => t('admin-events:needs_refunds', { count: summary?.days ?? 0 }),
+        to: (summary) => `/admin/refund-requests?olderThanDays=${summary?.days ?? 0}`,
         load: loadRefunds,
       },
       ...supportKinds.map((kind) => ({
         id: `support-${kind}`,
-        title: supportQueueLabels[kind],
-        to: `/admin/orders?support=${kind}`,
+        title: () => supportQueueLabels[kind],
+        to: () => `/admin/orders?support=${kind}`,
         load: supportLoader(kind),
       })),
     ],
     [t],
   );
   const [states, retry] = useQueues(queues);
-  const rows: Row[] = queues.map((queue) => ({
+  const rows = queues.map((queue) => ({
     queue,
-    state: states[queue.id] ?? { status: 'loading' },
+    state: states[queue.id] ?? ({ status: 'loading' } as State),
   }));
-  const waiting = rows.filter(
-    (row) => row.state.status === 'ready' && row.state.data.count > 0,
-  ) as Array<Row & { state: { status: 'ready'; data: QueueSummary } }>;
-  const failed = rows.filter((row) => row.state.status === 'error');
-  const loading = rows.filter((row) => row.state.status === 'loading');
-  const clear = rows.filter((row) => row.state.status === 'ready' && row.state.data.count === 0);
-  const total = waiting.reduce((sum, row) => sum + row.state.data.count, 0);
-  const settled = loading.length === 0;
+  const waiting = rows
+    .flatMap(({ queue, state }) =>
+      state.status === 'ready' && state.data.count > 0 ? [{ queue, summary: state.data }] : [],
+    )
+    .sort((a, b) => b.summary.count - a.summary.count);
+  const failed = rows.filter(({ state }) => state.status === 'error');
+  const loading = rows.some(({ state }) => state.status === 'loading');
 
   return (
-    <section className="needs-action" aria-labelledby="admin-needs-action">
-      <header className="needs-action-header">
-        <h2 id="admin-needs-action">{t('admin:ops_needsAction')}</h2>
-        {settled && total > 0 ? <span className="ops-count">{count.format(total)}</span> : null}
-      </header>
-      {waiting.length > 0 ? (
-        <ul className="needs-action-list">
-          {waiting
-            .slice()
-            .sort((a, b) => b.state.data.count - a.state.data.count)
-            .map(({ queue, state }) => (
-              <li key={queue.id} className="needs-action-row" data-attention>
-                <Link to={queue.to} aria-label={t('admin:ops_queueOpen', { title: queue.title })}>
-                  <span className="needs-action-title">{queue.title}</span>
-                  <span className="needs-action-age">
-                    {state.data.oldest
-                      ? t('admin:ops_queueOldest', { age: formatAge(state.data.oldest) })
-                      : t('admin:ops_queueWaiting')}
-                  </span>
-                  <strong className="needs-action-count">{count.format(state.data.count)}</strong>
-                  <ArrowUpRight aria-hidden size={16} />
-                </Link>
-              </li>
-            ))}
-        </ul>
-      ) : null}
-      {failed.length > 0 ? (
-        <ul className="needs-action-list">
-          {failed.map(({ queue }) => (
-            <li key={queue.id} className="needs-action-row">
-              <div role="alert">
-                <span className="needs-action-title">{queue.title}</span>
-                <span className="needs-action-age">{t('operations-dashboard:loadError')}</span>
-                <button
-                  type="button"
-                  className="admin-secondary-action ops-compact"
-                  onClick={() => retry(queue.id)}
-                >
-                  {t('operations-dashboard:retry')}
-                </button>
-              </div>
+    <AdminSection title={t('admin-events:needs_title')}>
+      {waiting.length > 0 && (
+        <ul className="admin-needs-list">
+          {waiting.map(({ queue, summary }) => (
+            <li key={queue.id}>
+              <Link
+                className="admin-needs-card"
+                to={queue.to(summary)}
+                aria-label={t('admin-events:needs_open', { title: queue.title(summary) })}
+              >
+                <strong className="admin-needs-count">{count.format(summary.count)}</strong>
+                <span className="admin-needs-title">{queue.title(summary)}</span>
+                <span className="admin-needs-age">
+                  {summary.oldest
+                    ? t('admin-events:needs_oldest', { age: formatAge(summary.oldest) })
+                    : t('admin-events:needs_waiting')}
+                </span>
+                <ArrowUpRight aria-hidden size={16} className="admin-needs-arrow" />
+              </Link>
             </li>
           ))}
         </ul>
-      ) : null}
-      {!settled && waiting.length === 0 ? (
-        <p className="needs-action-quiet" role="status">
-          {t('operations-dashboard:loading')}
+      )}
+      {failed.map(({ queue }) => (
+        <div key={queue.id} className="adm-inline-error">
+          <p role="alert">{t('admin-events:needs_error', { title: queue.title() })}</p>
+          <button
+            type="button"
+            className="admin-secondary-action ops-compact"
+            onClick={() => retry(queue.id)}
+          >
+            {t('admin-events:state_retry')}
+          </button>
+        </div>
+      ))}
+      {loading && waiting.length === 0 && failed.length === 0 && (
+        <p className="adm-muted" role="status">
+          {t('admin-events:state_loading')}
         </p>
-      ) : null}
-      {settled && waiting.length === 0 && failed.length === 0 ? (
-        <p className="needs-action-quiet">
-          {t('admin:ops_allClear', { queues: clear.map((row) => row.queue.title).join(', ') })}
+      )}
+      {!loading && waiting.length === 0 && failed.length === 0 && (
+        <p className="admin-needs-clear">
+          <CheckCircle2 aria-hidden size={18} />
+          {t('admin-events:needs_clear')}
         </p>
-      ) : null}
-      {settled && waiting.length > 0 && clear.length > 0 ? (
-        <p className="needs-action-quiet">
-          {t('admin:ops_alsoClear', { queues: clear.map((row) => row.queue.title).join(', ') })}
-        </p>
-      ) : null}
-    </section>
+      )}
+    </AdminSection>
   );
 }
