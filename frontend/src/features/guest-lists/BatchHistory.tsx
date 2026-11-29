@@ -1,9 +1,9 @@
 import { ChevronLeft, ChevronRight, Eye, FileClock, RefreshCw, RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { BatchLog } from '../../../api/admin';
-import type { ConcertDetail } from '../../../api/concerts';
-import { WorkspaceSelect } from '../../../components/WorkspaceSelect';
-import { translate } from '../../../i18n';
+import type { BatchLog } from '../../api/admin';
+import type { ConcertDetail } from '../../api/concerts';
+import { WorkspaceSelect } from '../../components/WorkspaceSelect';
+import { translate } from '../../i18n';
 import { BatchStatus } from './BatchStatus';
 import { dateTime, duration, sourceLabel, sources, statuses } from './batchLabels';
 import type { useBatchLogs } from './useBatchLogs';

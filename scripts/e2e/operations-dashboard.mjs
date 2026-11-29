@@ -122,7 +122,7 @@ async function adminDashboard() {
 
   allowReview();
   await metric(page, 'Awaiting review', 38, '/admin/event-review?state=SUBMITTED');
-  assert.equal(await page.getByRole('link', { name: review.title, exact: true }).getAttribute('href'), '/admin/concerts/legacy-show');
+  assert.equal(await page.getByRole('link', { name: review.title, exact: true }).getAttribute('href'), '/admin/events/legacy-event?show=legacy-performance');
   const supportLink = await metric(page, 'Refund pending', 27, '/admin/orders?support=PENDING_REFUND');
   assert.equal(await page.locator('.operations-shell').getAttribute('data-theme'), 'light');
   await verifyWidths(page, 'admin-dashboard');

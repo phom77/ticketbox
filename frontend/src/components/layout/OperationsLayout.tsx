@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { OrganizationGrant } from '../../api/organizations';
 import { useOrganization } from '../../features/organizations/OrganizationProvider';
 import {
+  Fragment,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -13,6 +14,8 @@ import {
 import {
   ArrowLeft,
   BarChart3,
+  Bell,
+  Building2,
   CalendarDays,
   ChevronDown,
   ChevronRight,
@@ -20,6 +23,7 @@ import {
   FileClock,
   Gauge,
   LayoutDashboard,
+  LifeBuoy,
   ListMusic,
   LogOut,
   Menu,
@@ -29,6 +33,7 @@ import {
   Receipt,
   ScanLine,
   Settings,
+  ShieldCheck,
   Sun,
   Ticket,
   UserCog,
@@ -40,6 +45,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useAuth, type UserSummary } from '../../features/auth/AuthContext';
 import { Logo } from './PublicLayout';
 import { WorkspaceSelect } from '../WorkspaceSelect';
+import { SearchableWorkspaceSelect } from '../SearchableWorkspaceSelect';
 import { WorkspaceRouteBoundary } from './WorkspaceRouteBoundary';
 import { useThemePreference } from '../../hooks/useThemePreference';
 import type { OperationsConcertContext } from './operationsConcertNavigation';
@@ -105,6 +111,10 @@ type NavigationItem = {
   icon: typeof BarChart3;
   end?: boolean;
   grant?: OrganizationGrant;
+  /** Group heading shown above the first item of each group. */
+  group?: string;
+  /** Items that share a path are told apart by the support query parameter. */
+  support?: boolean;
 };
 
 const drawerQuery = '(max-width: 1150px)';
@@ -130,10 +140,25 @@ const adminNavigation: NavigationItem[] = [
   },
   {
     to: '/admin/orders',
+    get group() {
+      return translate('shared:operationsGroupOrders');
+    },
     get label() {
-      return translate('shared:operationsOrdersSupport');
+      return translate('shared:operationsOrders');
     },
     icon: Receipt,
+    support: false,
+  },
+  {
+    to: '/admin/orders?support=UNKNOWN_PAYMENT',
+    get group() {
+      return translate('shared:operationsGroupOrders');
+    },
+    get label() {
+      return translate('shared:operationsSupportQueues');
+    },
+    icon: LifeBuoy,
+    support: true,
   },
   {
     to: '/admin/reports',
@@ -147,10 +172,33 @@ const adminNavigation: NavigationItem[] = [
     get label() {
       return translate('shared:operationsLayout_toChuc');
     },
+    icon: Building2,
+  },
+  {
+    to: '/admin/users',
+    get group() {
+      return translate('shared:operationsGroupPlatform');
+    },
+    get label() {
+      return translate('shared:operationsLayout_nguoiDung');
+    },
     icon: Users,
   },
   {
+    to: '/admin/notifications',
+    get group() {
+      return translate('shared:operationsGroupPlatform');
+    },
+    get label() {
+      return translate('shared:operationsLayout_thongBao');
+    },
+    icon: Bell,
+  },
+  {
     to: '/admin/settings',
+    get group() {
+      return translate('shared:operationsGroupPlatform');
+    },
     get label() {
       return translate('shared:operationsSettings');
     },
@@ -239,16 +287,7 @@ const organizerNavigation: NavigationItem[] = [
   },
 ];
 
-const concertRoutes = new Set([
-  'events',
-  'concerts',
-  'event-review',
-  'performance-operations',
-  'ticket-types',
-  'guests',
-  'batch-logs',
-  'artist-bio',
-]);
+const concertRoutes = new Set(['events', 'event-review', 'performance-operations']);
 
 function isPlainLinkClick(event: MouseEvent<HTMLAnchorElement>) {
   return (
@@ -330,7 +369,9 @@ export function OperationsLayout({ mode }: { mode: WorkspaceMode }) {
       ? concert
       : null;
   const organizerId = organization?.selected?.id;
-  const concertLabel = translate('shared:operationsConcert');
+  const concertLabel = translate(
+    mode === 'admin' ? 'shared:operationsEvents' : 'shared:operationsConcert',
+  );
   const logoutLabel = translate('shared:operationsLayout_dangXuat');
 
   useEffect(() => {
@@ -382,6 +423,24 @@ export function OperationsLayout({ mode }: { mode: WorkspaceMode }) {
   function navigationLink(item: NavigationItem, collapsed: boolean) {
     const Icon = item.icon;
     const label = item.label;
+    if (item.support !== undefined) {
+      const active =
+        pathname === item.to.split('?')[0] &&
+        new URLSearchParams(location.search).has('support') === item.support;
+      return (
+        <Link
+          key={item.to}
+          to={item.to}
+          className={active ? 'active' : undefined}
+          aria-current={active ? 'page' : undefined}
+          onClick={closeDrawerOnNavigation}
+          {...railLabel(label, collapsed)}
+        >
+          <Icon aria-hidden size={18} strokeWidth={1.8} />
+          <span className="operations-sidebar-label">{label}</span>
+        </Link>
+      );
+    }
     return (
       <NavLink
         key={item.to}
@@ -445,7 +504,14 @@ export function OperationsLayout({ mode }: { mode: WorkspaceMode }) {
             />
           </button>
         )}
-        {navigation.map((item) => navigationLink(item, primaryRail))}
+        {navigation.map((item, index) => (
+          <Fragment key={item.to}>
+            {item.group && item.group !== navigation[index - 1]?.group && (
+              <p className="operations-nav-group operations-sidebar-label">{item.group}</p>
+            )}
+            {navigationLink(item, primaryRail)}
+          </Fragment>
+        ))}
       </nav>
       <div className="operations-sidebar-footer">
         <button type="button" onClick={logOut} {...railLabel(logoutLabel, primaryRail)}>
@@ -457,17 +523,16 @@ export function OperationsLayout({ mode }: { mode: WorkspaceMode }) {
   );
 
   const isAdmin = mode === 'admin';
-  const legacyConcerts = '/admin/concerts';
   const allConcerts = isAdmin ? '/admin/events' : '/organizer/events';
-  const create = isAdmin ? `${legacyConcerts}?create=1` : '/organizer/events/new';
-  const creating = isAdmin
-    ? pathname === legacyConcerts && new URLSearchParams(location.search).get('create') === '1'
-    : pathname === create;
+  const create = isAdmin ? '/admin/events/new' : '/organizer/events/new';
+  const creating = pathname === create;
   const review = '/admin/event-review';
   const performanceOperations = '/admin/performance-operations';
-  const allConcertsLabel = translate('shared:operationsAllConcerts');
+  const allConcertsLabel = translate(
+    isAdmin ? 'shared:operationsAllEvents' : 'shared:operationsAllConcerts',
+  );
   const createLabel = translate(
-    isAdmin ? 'shared:operationsCreateForOrganization' : 'performances:createConcert',
+    isAdmin ? 'shared:operationsCreateEvent' : 'performances:createConcert',
   );
   const reportLabel = translate('concert-directory:openReport');
   const reportParameters = new URLSearchParams(location.search);
@@ -508,19 +573,29 @@ export function OperationsLayout({ mode }: { mode: WorkspaceMode }) {
           />
         </div>
       )}
-      <nav className="operations-nav" aria-label={translate('shared:operationsConcertNavigation')}>
+      <nav
+        className="operations-nav"
+        aria-label={translate(
+          isAdmin ? 'shared:operationsEventsNavigation' : 'shared:operationsConcertNavigation',
+        )}
+      >
         <Link
           to={allConcerts}
-          aria-current={
-            !creating && (pathname === allConcerts || (isAdmin && pathname === legacyConcerts))
-              ? 'page'
-              : undefined
-          }
+          aria-current={!creating && pathname === allConcerts ? 'page' : undefined}
           onClick={closeDrawerOnNavigation}
           {...railLabel(allConcertsLabel, concertRail)}
         >
           <CalendarDays aria-hidden size={18} />
           <span className="operations-sidebar-label">{allConcertsLabel}</span>
+        </Link>
+        <Link
+          to={create}
+          aria-current={creating ? 'page' : undefined}
+          onClick={closeDrawerOnNavigation}
+          {...railLabel(createLabel, concertRail)}
+        >
+          <Ticket aria-hidden size={18} />
+          <span className="operations-sidebar-label">{createLabel}</span>
         </Link>
         {isAdmin && (
           <>
@@ -538,15 +613,6 @@ export function OperationsLayout({ mode }: { mode: WorkspaceMode }) {
             )}
           </>
         )}
-        <Link
-          to={create}
-          aria-current={creating ? 'page' : undefined}
-          onClick={closeDrawerOnNavigation}
-          {...railLabel(createLabel, concertRail)}
-        >
-          <Ticket aria-hidden size={18} />
-          <span className="operations-sidebar-label">{createLabel}</span>
-        </Link>
         {activeConcert && (
           <div className="operations-concert-context" role="group" aria-label={activeConcert.title}>
             <p className="operations-sidebar-label">{activeConcert.title}</p>
@@ -649,8 +715,10 @@ export function OperationsLayout({ mode }: { mode: WorkspaceMode }) {
             }
           >
             {(mode === 'organizer' || mode === 'staff') && organization?.memberships.length ? (
-              <WorkspaceSelect
+              <SearchableWorkspaceSelect
                 className="operations-organization-select"
+                searchLabel={translate('shared:operationsOrganizationSearch')}
+                noMatchLabel={translate('shared:operationsOrganizationNoMatch')}
                 label={translate('shared:operationsLayout_toChucDangLamViec')}
                 value={organization.selected?.id ?? ''}
                 onChange={(id) => {
@@ -768,6 +836,22 @@ export function OperationsLayout({ mode }: { mode: WorkspaceMode }) {
             ) : null}
           </div>
         </header>
+        {mode === 'organizer' && organization?.selected?.support && (
+          <div className="operations-support-banner" role="status">
+            <span>
+              <ShieldCheck aria-hidden size={18} />
+              <strong>
+                {translate('shared:operationsSupportBanner', {
+                  organization: organization.selected.name,
+                })}
+              </strong>
+            </span>
+            <Link to="/admin" className="operations-support-banner-link">
+              <ArrowLeft aria-hidden size={16} />
+              {translate('shared:operationsSupportBack')}
+            </Link>
+          </div>
+        )}
         <main className="operations-content">
           <div
             key={`${location.pathname}:${organization?.selected?.id ?? ''}`}

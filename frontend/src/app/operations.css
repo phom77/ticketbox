@@ -1052,3 +1052,82 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* Group headings in the admin sidebar. */
+.operations-shell .operations-nav > .operations-nav-group {
+  margin: 0.75rem 0.75rem 0.1rem;
+  color: var(--ops-sidebar-context);
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+/* Support mode: stays visible under the top bar while an admin acts for an organization. */
+.operations-support-banner {
+  position: sticky;
+  top: var(--ops-header-height);
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem var(--ops-gutter);
+  border-block-end: 1px solid var(--ops-warning-text);
+  background: var(--ops-warning-bg);
+  color: var(--ops-warning-text);
+  font-size: 0.9375rem;
+}
+
+.operations-support-banner > span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.operations-support-banner strong {
+  overflow-wrap: anywhere;
+}
+
+.operations-support-banner-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-block-size: 2.25rem;
+  padding-inline: 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.operations-support-banner-link:hover {
+  text-decoration: underline;
+}
+
+.operations-support-banner-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.organization-context .workspace-select-searchable {
+  grid-auto-flow: column;
+  align-items: center;
+}
+
+.organization-context .workspace-select-search {
+  inline-size: 12rem;
+}
+
+@media (max-width: 40rem) {
+  .organization-context .workspace-select-searchable {
+    grid-auto-flow: row;
+  }
+  .organization-context .workspace-select-search {
+    inline-size: auto;
+  }
+}

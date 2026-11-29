@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { FileText, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { BatchLog, GuestListEntry } from '../../../api/admin';
-import { ModalPortal } from '../../../components/feedback/ModalPortal';
-import { translate } from '../../../i18n';
+import type { BatchLog, GuestListEntry } from '../../api/admin';
+import { ModalPortal } from '../../components/feedback/ModalPortal';
+import { translate } from '../../i18n';
 import { BatchStatus } from './BatchStatus';
 import { dateTime, duration, isActiveBatch, sourceLabel } from './batchLabels';
 

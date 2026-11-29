@@ -5,10 +5,10 @@ import {
   type BatchLog,
   type GuestListEntry,
   type ManagementApiScope,
-} from '../../../api/admin';
-import { isRequestCanceled } from '../../../api/client';
-import { useToast } from '../../../components/feedback/toast-context';
-import { translate } from '../../../i18n';
+} from '../../api/admin';
+import { isRequestCanceled } from '../../api/client';
+import { useToast } from '../../components/feedback/toast-context';
+import { translate } from '../../i18n';
 import { isActiveBatch } from './batchLabels';
 
 /**

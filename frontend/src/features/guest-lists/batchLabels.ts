@@ -1,6 +1,6 @@
-import type { BatchLog, BatchLogSource, BatchLogStatus } from '../../../api/admin';
-import { dateFormatter } from '../../../data/formatters';
-import { translate } from '../../../i18n';
+import type { BatchLog, BatchLogSource, BatchLogStatus } from '../../api/admin';
+import { dateFormatter } from '../../data/formatters';
+import { translate } from '../../i18n';
 
 export const statuses: Array<{ value: '' | BatchLogStatus; label: string }> = [
   {

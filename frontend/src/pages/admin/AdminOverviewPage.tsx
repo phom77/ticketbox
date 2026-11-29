@@ -47,7 +47,7 @@ export function AdminOverviewPage() {
         })}
         description={t('operations-dashboard:asOf', { time: dashboardTime.format(new Date(asOf)) })}
         actions={
-          <Link className="admin-primary-action" to="/admin/concerts?create=1">
+          <Link className="admin-primary-action" to="/admin/events/new">
             {t('shared:partnerCreateAssisted')}
             <ArrowUpRight aria-hidden="true" size={17} />
           </Link>
@@ -64,14 +64,7 @@ export function AdminOverviewPage() {
             empty={t('operations-dashboard:noReviews')}
             renderItem={(item) => (
               <li key={`${item.model}:${item.id}`}>
-                <Link
-                  to={dashboardConcertPath(
-                    'admin',
-                    item.eventId,
-                    item.legacyConcertId,
-                    item.performanceId,
-                  )}
-                >
+                <Link to={dashboardConcertPath('admin', item.eventId, item.performanceId)}>
                   {item.title}
                 </Link>
                 <p>

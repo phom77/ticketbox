@@ -1,7 +1,7 @@
 import { Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { BatchLog } from '../../../api/admin';
-import { translate } from '../../../i18n';
+import type { BatchLog } from '../../api/admin';
+import { translate } from '../../i18n';
 import { BatchStatus } from './BatchStatus';
 import { isActiveBatch, sourceLabel } from './batchLabels';
 

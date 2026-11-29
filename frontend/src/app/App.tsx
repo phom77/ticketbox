@@ -83,6 +83,10 @@ const AdminEventWorkspacePage = lazyNamed(
   () => import('../pages/admin/AdminEventWorkspacePage'),
   'AdminEventWorkspacePage',
 );
+const AdminCreateEventPage = lazyNamed(
+  () => import('../pages/admin/AdminCreateEventPage'),
+  'AdminCreateEventPage',
+);
 const AdminSettingsPage = lazyNamed(
   () => import('../pages/admin/AdminSettingsPage'),
   'AdminSettingsPage',
@@ -111,22 +115,6 @@ const OrganizationSettingsPage = lazyNamed(
   () => import('../pages/organizer/OrganizationSettingsPage'),
   'OrganizationSettingsPage',
 );
-const AdminArtistBioPage = lazyNamed(
-  () => import('../pages/admin/AdminArtistBioPage'),
-  'AdminArtistBioPage',
-);
-const AdminConcertsPage = lazyNamed(
-  () => import('../pages/admin/AdminConcertsPage'),
-  'AdminConcertsPage',
-);
-const ConcertWorkspacePage = lazyNamed(
-  () => import('../pages/admin/ConcertWorkspacePage'),
-  'ConcertWorkspacePage',
-);
-const AdminGuestImportsPage = lazyNamed(
-  () => import('../pages/admin/AdminGuestImportsPage'),
-  'AdminGuestImportsPage',
-);
 const AdminNotificationsPage = lazyNamed(
   () => import('../pages/admin/AdminNotificationsPage'),
   'AdminNotificationsPage',
@@ -142,10 +130,6 @@ const AdminOverviewPage = lazyNamed(
 const AdminPublicationQueuePage = lazyNamed(
   () => import('../pages/admin/AdminPublicationQueuePage'),
   'AdminPublicationQueuePage',
-);
-const AdminTicketTypesPage = lazyNamed(
-  () => import('../pages/admin/AdminTicketTypesPage'),
-  'AdminTicketTypesPage',
 );
 const AdminUsersPage = lazyNamed(() => import('../pages/admin/AdminUsersPage'), 'AdminUsersPage');
 const OrganizerOverviewPage = lazyNamed(
@@ -267,14 +251,10 @@ export function App() {
             >
               <Route index element={<AdminOverviewPage />} />
               <Route path="events" element={<ConcertDirectoryPage scope="admin" />} />
+              <Route path="events/new" element={<AdminCreateEventPage />} />
               <Route path="events/:eventId" element={<AdminEventWorkspacePage />} />
               <Route path="performance-operations" element={<PerformanceOperationsPage />} />
-              <Route path="concerts" element={<AdminConcertsPage />} />
               <Route path="event-review" element={<AdminPublicationQueuePage />} />
-              <Route path="concerts/:id" element={<ConcertWorkspacePage />} />
-              <Route path="artist-bio" element={<AdminArtistBioPage />} />
-              <Route path="ticket-types" element={<AdminTicketTypesPage />} />
-              <Route path="guests" element={<AdminGuestImportsPage />} />
               <Route path="orders" element={<AdminOrdersPage />} />
               <Route path="reports" element={<OperationsReportsPage scope="admin" />} />
               <Route path="settings" element={<AdminSettingsPage />} />
@@ -282,7 +262,12 @@ export function App() {
               <Route path="notifications" element={<AdminNotificationsPage />} />
               <Route path="users" element={<AdminUsersPage />} />
               <Route path="organizations" element={<AdminOrganizationsPage />} />
-              <Route path="batch-logs" element={<Navigate to="/admin/guests" replace />} />
+              <Route path="concerts" element={<Navigate to="/admin/events" replace />} />
+              <Route path="concerts/:id" element={<Navigate to="/admin/events" replace />} />
+              <Route path="ticket-types" element={<Navigate to="/admin/events" replace />} />
+              <Route path="guests" element={<Navigate to="/admin/events" replace />} />
+              <Route path="artist-bio" element={<Navigate to="/admin/events" replace />} />
+              <Route path="batch-logs" element={<Navigate to="/admin/events" replace />} />
             </Route>
             <Route
               path="/organizer"

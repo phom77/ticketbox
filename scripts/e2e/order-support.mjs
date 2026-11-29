@@ -449,59 +449,6 @@ try {
   await abortAdmin.close();
   checks.push('Closing a refund case requires explicit no-money-sent confirmation and a conflict reload');
 
-  const disruption = { current: null, commands: [], requests: [], loseFirst: true };
-  const eventAdmin = await fixture('ADMIN', { disruption });
-  await eventAdmin.page.goto(`${origin}/admin/concerts/${concertId}?tab=operations`);
-  const panel = eventAdmin.page.getByRole('region', { name: 'Hoãn hoặc hủy buổi diễn' });
-  await panel.getByRole('link', { name: first.referenceCode }).waitFor();
-  await panel.getByRole('button', { name: 'Trang sau' }).click();
-  await panel.getByRole('link', { name: second.referenceCode }).waitFor();
-  assert(disruption.requests.some((path) => path.endsWith('/impact?page=1&size=10')));
-  await selectWorkspaceOption(panel.getByLabel('Quyết định'), { value: 'CANCEL' });
-  await panel.getByLabel('Lý do').fill('Hội trường không thể mở cửa');
-  const cancel = panel.getByRole('button', { name: 'Xác nhận hủy' });
-  assert(await cancel.isDisabled());
-  await panel.getByRole('checkbox').check();
-  await cancel.click();
-  await panel.getByRole('alert').getByText(/thử lại/).waitFor();
-  await cancel.click();
-  await panel.getByText('Ticketing đã xác nhận', { exact: true }).waitFor();
-  await panel.getByText('Đang chờ Check-in xác nhận', { exact: true }).waitFor();
-  assert.deepEqual(disruption.commands[0], disruption.commands[1]);
-  assert.equal(await panel.getByRole('button', { name: 'Mở lại bán vé và check-in' }).count(), 0);
-  await eventAdmin.close();
-  checks.push('Cancellation requires paged impact preview and confirmation and replays the same action while acknowledgments remain separate');
-
-  const postponed = { current: null, commands: [], requests: [], loseResume: true };
-  const postponeAdmin = await fixture('ADMIN', { disruption: postponed });
-  await postponeAdmin.page.goto(`${origin}/admin/concerts/${concertId}?tab=operations`);
-  const postponement = postponeAdmin.page.getByRole('region', { name: 'Hoãn hoặc hủy buổi diễn' });
-  await postponement.getByRole('link', { name: first.referenceCode }).waitFor();
-  await selectWorkspaceOption(postponement.getByLabel('Quyết định'), { value: 'POSTPONE' });
-  await postponement.getByLabel('Lý do').fill('Dời lịch do thời tiết');
-  const newDate = new Date(Date.now() + 172_800_000).toISOString().slice(0, 16);
-  const saleStart = new Date(Date.now() + 86_400_000).toISOString().slice(0, 16);
-  await postponement.getByLabel('Thời điểm diễn mới').fill(newDate);
-  await postponement.getByLabel('Mở bán lại từ').fill(saleStart);
-  await postponement.getByRole('checkbox').check();
-  for (const width of [1440, 768, 390]) {
-    await postponeAdmin.page.setViewportSize({ width, height: 850 });
-    assert(await postponeAdmin.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-    await postponement.screenshot({ path: resolve(output, `event-disruption-${width}.png`), animations: 'disabled' });
-  }
-  await postponement.getByRole('button', { name: 'Xác nhận hoãn' }).click();
-  const resume = postponement.getByRole('button', { name: 'Mở lại bán vé và check-in' });
-  await resume.waitFor();
-  assert.equal(postponed.commands[0].eventDate, `${newDate}:00+07:00`);
-  assert.equal(postponed.commands[0].saleStartAt, `${saleStart}:00+07:00`);
-  await resume.click();
-  await postponement.getByText('Đang mở lại', { exact: true }).waitFor();
-  assert.equal(await postponement.getByRole('alert').count(), 0);
-  assert(postponed.requests.some((path) => path.endsWith(`/${postponed.commands[0].actionId}/resume`)));
-  postponed.current = { ...postponed.current, state: 'RESUMED', checkinReady: true };
-  await postponement.getByText('Đã mở lại', { exact: true }).waitFor();
-  await postponeAdmin.close();
-
   const organizerDisruption = { current: null, commands: [], requests: [] };
   const eventOrganizer = await fixture('ORGANIZER', { disruption: organizerDisruption });
   await eventOrganizer.page.goto(`${origin}/organizer/concerts/${concertId}?tab=operations`);
@@ -509,7 +456,7 @@ try {
   assert.equal(await eventOrganizer.page.getByRole('region', { name: 'Hoãn hoặc hủy buổi diễn' }).count(), 0);
   assert.deepEqual(organizerDisruption.requests, []);
   await eventOrganizer.close();
-  checks.push('Postponement sends the revised Vietnam schedule and resumes only from paused state, with admin-only controls');
+  checks.push('Organizers do not receive the admin disruption controls');
   passed = true;
 } finally {
   await mkdir(output, { recursive: true });
