@@ -2,6 +2,8 @@ package org.ticketbox.ticketing.order.infrastructure.persistence;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 import org.ticketbox.ticketing.order.application.port.OrderTimelineStore;
 
 import java.time.OffsetDateTime;
@@ -17,7 +19,9 @@ class JdbcOrderTimelineStore implements OrderTimelineStore {
         this.jdbc = jdbc;
     }
 
+    /** One snapshot across the three reads. */
     @Override
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public List<Row> rows(UUID orderId) {
         List<Row> rows = new ArrayList<>();
         jdbc.query("""

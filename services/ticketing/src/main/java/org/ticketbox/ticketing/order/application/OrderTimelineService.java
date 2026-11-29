@@ -5,8 +5,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Transactional;
 import org.ticketbox.ticketing.application.error.AppException;
 import org.ticketbox.ticketing.application.error.ErrorCode;
 import org.ticketbox.ticketing.order.application.port.OrderDeliveryStatus;
@@ -46,7 +44,7 @@ public class OrderTimelineService {
         this.payment = payment;
     }
 
-    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    /** Not transactional: Payment and Notification are called over HTTP, so no database connection is held. */
     public List<Entry> timeline(UUID orderId) {
         if (orders.findById(orderId).isEmpty()) {
             throw new AppException(ErrorCode.ORDER_NOT_FOUND, "error.order-not-found");
