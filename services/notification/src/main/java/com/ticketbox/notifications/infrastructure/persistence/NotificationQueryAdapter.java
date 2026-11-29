@@ -20,6 +20,14 @@ public class NotificationQueryAdapter implements NotificationQueries {
         this.content = content;
     }
 
+    private Map<String, Object> adminView(Map<String, Object> row) {
+        Map<String, Object> value = view(row);
+        value.put("attempts", row.get("attempts"));
+        value.put("lastError", row.get("last_error"));
+        value.put("referenceId", row.get("reference_id"));
+        return value;
+    }
+
     private Map<String, Object> view(Map<String, Object> row) {
         Map<String, Object> value = new LinkedHashMap<>();
         for (String key :
@@ -49,6 +57,38 @@ public class NotificationQueryAdapter implements NotificationQueries {
                 (String) row.get("body")));
         value.put("read", row.get("read_at") != null);
         return value;
+    }
+
+    @Override
+    public Map<String, Object> listAll(AdminFilter filter, int page, int size) {
+        if (page < 0 || size < 1 || size > 100 || page > 1000000)
+            throw new NotificationRejection(
+                    NotificationRejection.Kind.INVALID_PAGE, "Invalid pagination");
+        String where = """
+                 WHERE (CAST(? AS text) IS NULL OR status = ?) AND (CAST(? AS text) IS NULL OR channel = ?)
+                   AND (CAST(? AS text) IS NULL OR event_type = ?) AND (CAST(? AS uuid) IS NULL OR reference_id = ?)
+                """;
+        String status = normalize(filter.status()), channel = normalize(filter.channel()), type = normalize(filter.type());
+        Object[] args = {status, status, channel, channel, type, type, filter.referenceId(), filter.referenceId()};
+        Long total = db.queryForObject("SELECT count(*) FROM notifications" + where, Long.class, args);
+        Object[] pageArgs = Arrays.copyOf(args, args.length + 2);
+        pageArgs[args.length] = size;
+        pageArgs[args.length + 1] = (long) page * size;
+        var rows = db.queryForList("SELECT * FROM notifications" + where
+                + " ORDER BY created_at DESC,id LIMIT ? OFFSET ?", pageArgs);
+        return Map.of(
+                "content", rows.stream().map(this::adminView).toList(),
+                "number", page,
+                "size", size,
+                "totalElements", total,
+                "totalPages", (total + size - 1) / size,
+                "first", page == 0,
+                "last", ((long) page + 1) * size >= total,
+                "empty", rows.isEmpty());
+    }
+
+    private static String normalize(String value) {
+        return value == null || value.isBlank() ? null : value.strip().toUpperCase(Locale.ROOT);
     }
 
     public Map<String, Object> list(UUID user, int page, int size) {

@@ -15,6 +15,7 @@ import org.ticketbox.ticketing.application.port.catalog.TicketTypeView;
 import org.ticketbox.ticketing.issuance.application.dto.TicketResponse;
 import org.ticketbox.ticketing.issuance.application.port.TicketRepository;
 import org.ticketbox.ticketing.issuance.application.port.TicketPlaces;
+import org.ticketbox.ticketing.issuance.application.port.TicketStatusAudit;
 import org.ticketbox.ticketing.issuance.application.port.TicketPlaces.Place;
 import org.ticketbox.ticketing.issuance.domain.Ticket;
 
@@ -29,6 +30,7 @@ public class TicketService {
     private final TicketRepository ticketRepository;
     private final ConcertOrderPort concertOrderPort;
     private final TicketPlaces places;
+    private final TicketStatusAudit statusAudit;
 
     public List<TicketResponse> listUserTickets(UUID userId) {
         List<Ticket> tickets = ticketRepository.findByUserIdOrderByIssuedAtDesc(userId);
@@ -130,14 +132,32 @@ public class TicketService {
                 schedule.get(ticket.getId()))).toList();
     }
 
+    static final int MAX_REASON_LENGTH = 500;
+
+    /** Platform admin change. A reason is required and recorded with the admin as actor. */
     @Transactional
-    public TicketResponse updateTicketStatus(UUID ticketId, String newStatus) {
-        return updateTicketStatus(ticketId, newStatus, null, true);
+    public TicketResponse updateTicketStatus(UUID ticketId, String newStatus, String reason, UUID actorId) {
+        if (reason == null || reason.isBlank() || reason.strip().length() > MAX_REASON_LENGTH) {
+            throw new AppException(ErrorCode.INVALID_REQUEST, "error.invalid-request");
+        }
+        return updateTicketStatus(ticketId, newStatus, reason.strip(), actorId, null, true);
     }
 
+    /** Organizer change (reason optional); {@code requesterId} is the organization. */
     @Transactional
     public TicketResponse updateTicketStatus(
             UUID ticketId, String newStatus, UUID requesterId, boolean admin) {
+        return updateTicketStatus(ticketId, newStatus, null, null, requesterId, admin);
+    }
+
+    /** Organizer change with the acting member recorded in the audit. */
+    @Transactional
+    public TicketResponse updateTicketStatus(UUID ticketId, String newStatus, UUID requesterId, UUID actorId) {
+        return updateTicketStatus(ticketId, newStatus, null, actorId, requesterId, false);
+    }
+
+    private TicketResponse updateTicketStatus(UUID ticketId, String newStatus, String reason, UUID actorId,
+            UUID requesterId, boolean admin) {
         Ticket t =
                 ticketRepository
                         .findById(ticketId)
@@ -150,8 +170,13 @@ public class TicketService {
             throw new AppException(ErrorCode.TICKET_NOT_FOUND, "error.ticket-not-found");
         }
 
+        Ticket.Status previous = t.getStatus();
         t.setStatus(Ticket.Status.valueOf(newStatus));
         ticketRepository.save(t);
+        if (previous != t.getStatus()) {
+            statusAudit.record(t.getId(), t.getOrderItemId(), previous.name(), t.getStatus().name(), reason, actorId,
+                    admin ? "ADMIN" : "ORGANIZER");
+        }
 
         ConcertView concert =
                 concertOrderPort

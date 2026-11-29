@@ -17,6 +17,9 @@ public interface OrderMapper {
     @Mapping(target = "createdAt", source = "order.createdAt")
     @Mapping(target = "eventId", source = "order.performanceEventId")
     @Mapping(target = "items", source = "items")
+    @Mapping(target = "paidAt", ignore = true)
+    @Mapping(target = "provider", ignore = true)
+    @Mapping(target = "buyerId", ignore = true)
     OrderResponse toResponse(Order order, List<OrderItemResponse> items, String concertTitle);
 
     @Mapping(target = "id", source = "item.id")
