@@ -55,7 +55,7 @@ class TicketingCatalogReceiverIntegrationTest {
                 .load()
                 .migrate();
         var dataSource = new DriverManagerDataSource(url, postgres.getUsername(), postgres.getPassword());
-        // The fixtures are legacy demo concerts, which V28 removes from real databases.
+        // The fixtures are legacy demo concerts, which V29 removes from real databases.
         org.ticketbox.ticketing.support.LegacyDemoSeed.load(dataSource);
         return new JdbcTemplate(dataSource);
     }

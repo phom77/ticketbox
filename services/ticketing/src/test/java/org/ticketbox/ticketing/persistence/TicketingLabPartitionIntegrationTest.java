@@ -116,7 +116,7 @@ class TicketingLabPartitionIntegrationTest {
                         url(name), postgres.getUsername(), postgres.getPassword()));
     }
 
-    /** The partition fixtures are the demo orders that migration V28 removed; load them again. */
+    /** The partition fixtures are the demo orders that migration V29 removed; load them again. */
     void reseedDemoOrders() {
         org.ticketbox.ticketing.support.LegacyDemoSeed.load(
                 new DriverManagerDataSource(url("ticketing"), postgres.getUsername(), postgres.getPassword()));
