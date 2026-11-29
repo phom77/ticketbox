@@ -253,7 +253,7 @@ export function OperationsReportsPage({ scope }: { scope: ManagementApiScope }) 
       ) : view === 'statements' ? (
         <StatementsView key={organizationId} />
       ) : view === 'reconciliation' ? (
-        <ReconciliationPage key={organizationId ?? scope} scope={scope} embedded />
+        <ReconciliationPage key={organizationId ?? scope} embedded />
       ) : organizer ? (
         <SalesReport key={organizationId} finance={finance} />
       ) : (

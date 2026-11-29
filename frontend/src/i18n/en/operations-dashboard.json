@@ -4,7 +4,6 @@
   "createConcert": "Create concert",
   "dateRange": "{{from}} – {{to}}",
   "support": "Orders needing support",
-  "supportScope": "An order can appear in more than one queue.",
   "loading": "Loading…",
   "forbidden": "Your current permissions do not allow access to these records.",
   "loadError": "Could not load this data.",
@@ -38,6 +37,5 @@
   "sellThroughLabel": "Sell-through for {{title}}",
   "checkedIn": "{{checked}} of {{total}} checked in",
   "checkinUnavailable": "Check-in progress is unavailable.",
-  "platformSalesStrip": "Platform sales",
   "liveStatus": "Live status"
 }
