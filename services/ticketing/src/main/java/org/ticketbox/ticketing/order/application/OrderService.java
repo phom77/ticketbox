@@ -493,6 +493,35 @@ public class OrderService {
         return withAdminFacts(orders, toOrderResponses(orders));
     }
 
+    /** One page of the admin list (newest first) with the same filters; {@code size} is capped at 100. */
+    public AdminOrderPage listAdminOrdersPage(UUID concertId, String status, UUID buyerId, String provider,
+            OffsetDateTime from, OffsetDateTime to, String referencePrefix, int page, int size) {
+        if (page < 0 || size < 1) {
+            throw new AppException(ErrorCode.INVALID_REQUEST, "error.invalid-request");
+        }
+        String normalizedStatus = status == null || status.isBlank() ? null : Order.Status.valueOf(status).name();
+        String normalizedProvider = provider == null || provider.isBlank() ? null
+                : Order.PaymentProvider.valueOf(provider.strip().toUpperCase(java.util.Locale.ROOT)).name();
+        String prefix = referencePrefix == null || referencePrefix.isBlank() ? null
+                : referencePrefix.strip().toUpperCase(java.util.Locale.ROOT)
+                        .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        if (prefix != null && prefix.length() > 40) {
+            throw new AppException(ErrorCode.INVALID_REQUEST, "error.invalid-request");
+        }
+        int pageSize = Math.min(size, ADMIN_PAGE_MAX_SIZE);
+        org.springframework.data.domain.Page<Order> found = orderRepository.searchAdminPage(concertId,
+                normalizedStatus, buyerId, normalizedProvider, from, to, prefix,
+                org.springframework.data.domain.PageRequest.of(page, pageSize));
+        return new AdminOrderPage(withAdminFacts(found.getContent(), toOrderResponses(found.getContent())),
+                page, pageSize, found.getTotalElements(), found.getTotalPages());
+    }
+
+    /** A page of admin orders; {@code page} is zero-based. */
+    public record AdminOrderPage(List<OrderResponse> content, int page, int size, long totalElements,
+            int totalPages) {}
+
+    static final int ADMIN_PAGE_MAX_SIZE = 100;
+
     static final int ADMIN_LIST_LIMIT = 500;
 
     private static List<OrderResponse> withAdminFacts(List<Order> orders, List<OrderResponse> responses) {
