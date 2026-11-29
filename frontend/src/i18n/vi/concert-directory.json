@@ -10,6 +10,7 @@
   "allOrganizations": "Tất cả tổ chức",
   "organizationsUnavailable": "Tạm thời chưa tải được bộ lọc tổ chức.",
   "organizationUnavailable": "Chưa có tên tổ chức",
+  "noOrganization": "Chưa có tổ chức",
   "empty": "Không có concert phù hợp",
   "clearFilters": "Xóa bộ lọc",
   "pagination": "Các trang kết quả",

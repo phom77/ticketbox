@@ -252,7 +252,7 @@ export function ConcertDirectoryPage({ scope }: { scope: ManagementApiScope }) {
                       {concert.organizationId
                         ? (byId.get(concert.organizationId) ??
                           t('concert-directory:organizationUnavailable'))
-                        : 'TicketBox'}
+                        : t('concert-directory:noOrganization')}
                     </td>
                   )}
                   <td>

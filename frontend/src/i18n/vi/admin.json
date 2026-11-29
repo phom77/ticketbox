@@ -349,7 +349,7 @@
   "createEvent_houseMissing": "Chưa có tổ chức TicketBox cho các sự kiện do chính TicketBox tổ chức. Tổ chức này được tạo trong mục Tổ chức.",
   "createEvent_continue": "Tiếp tục trong không gian nhà tổ chức",
   "eventWorkspace_owner": "Chủ sở hữu: {{organization}}",
-  "eventWorkspace_noOwner": "Chưa có tổ chức sở hữu",
+  "eventWorkspace_noOwner": "Chưa có tổ chức",
   "eventWorkspace_edit": "Chỉnh sửa trong không gian nhà tổ chức",
   "eventWorkspace_more": "Thao tác khác",
   "eventWorkspace_venue": "Địa điểm",

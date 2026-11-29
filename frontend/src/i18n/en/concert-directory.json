@@ -10,6 +10,7 @@
   "allOrganizations": "All organizations",
   "organizationsUnavailable": "The organization filter is temporarily unavailable.",
   "organizationUnavailable": "Organization name unavailable",
+  "noOrganization": "No organization",
   "empty": "No matching concerts",
   "clearFilters": "Clear filters",
   "pagination": "Result pages",
