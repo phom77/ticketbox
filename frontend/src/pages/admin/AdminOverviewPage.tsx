@@ -7,6 +7,7 @@ import { getSupportQueue, type SupportQueueKind } from '../../api/supportQueue';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
 import { useAuth } from '../../features/auth/AuthContext';
 import { DashboardMetric } from '../../features/operations-dashboard/DashboardMetric';
+import { PlatformSalesStrip } from '../../features/reporting/OverviewSales';
 import { PerformanceMetrics } from '../../features/operations-dashboard/PerformanceMetrics';
 import {
   dashboardConcertPath,
@@ -89,6 +90,13 @@ export function AdminOverviewPage() {
             )}
           />
           <PerformanceMetrics scope="admin" asOf={asOf} />
+        </div>
+      </section>
+
+      <section className="operations-dashboard-group" aria-labelledby="admin-dashboard-sales">
+        <h2 id="admin-dashboard-sales">{t('operations-dashboard:salesTitle')}</h2>
+        <div className="operations-dashboard-grid">
+          <PlatformSalesStrip />
         </div>
       </section>
 

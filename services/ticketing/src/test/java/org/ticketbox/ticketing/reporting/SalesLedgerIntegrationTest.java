@@ -36,6 +36,7 @@ import org.ticketbox.ticketing.order.application.port.RefundProviders;
 import org.ticketbox.ticketing.reporting.application.SalesReportService;
 import org.ticketbox.ticketing.reporting.application.dto.SalesReportResponses.Summary;
 import org.ticketbox.ticketing.reporting.application.port.SalesLedger;
+import org.ticketbox.ticketing.reporting.web.AdminSalesReportController;
 import org.ticketbox.ticketing.reporting.web.SalesReportController;
 import org.ticketbox.ticketing.web.GlobalExceptionHandler;
 import org.ticketbox.ticketing.web.security.OrganizationAccess;
@@ -232,6 +233,54 @@ class SalesLedgerIntegrationTest {
                 .isInstanceOfSatisfying(AppException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND));
         assertThatThrownBy(() -> reports.summary(stranger, null, first.concert, d1, d5, true))
                 .isInstanceOfSatisfying(AppException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND));
+    }
+
+    @Test
+    void platformSalesEqualTheSumOfOrganizationsAndTheFilterMatchesTheOrganizerReport() throws Exception {
+        var orgA = UUID.randomUUID();
+        var orgB = UUID.randomUUID();
+        var a = order(orgA, null, "PAID");
+        var b = order(orgB, null, "PAID");
+        record(a, PAID, null);
+        record(b, PAID.plusHours(1), REFUNDED);
+        LocalDate d1 = LocalDate.of(2026, 12, 1), d5 = LocalDate.of(2026, 12, 5);
+
+        var platform = reports.summary(null, null, null, d1, d5, true);
+        var one = reports.summary(orgA, null, null, d1, d5, true);
+        var two = reports.summary(orgB, null, null, d1, d5, true);
+        assertThat(platform.scope().type()).isEqualTo("PLATFORM");
+        var byOrganization = reports.breakdown(null, null, null, d1, d5, "organization", true);
+        var rowA = byOrganization.rows().stream().filter(r -> orgA.equals(r.key())).findFirst().orElseThrow();
+        var rowB = byOrganization.rows().stream().filter(r -> orgB.equals(r.key())).findFirst().orElseThrow();
+        assertThat(rowA.grossSales()).isEqualTo(one.grossSales());
+        assertThat(rowB.netSales()).isEqualTo(two.netSales()).isZero();
+        assertThat(byOrganization.rows().stream().mapToLong(r -> r.grossSales()).sum()).isEqualTo(platform.grossSales());
+        assertThat(byOrganization.rows().stream().mapToLong(r -> r.netSales()).sum()).isEqualTo(platform.netSales());
+
+        // An organization filter equals the organizer report for the same zone.
+        var organizer = reports.summary(orgA, SalesReportService.DEFAULT_ZONE, null, null, d1, d5, true);
+        assertThat(one.ticketsSold()).isEqualTo(organizer.ticketsSold());
+        assertThat(one.netSales()).isEqualTo(organizer.netSales());
+        assertThat(reports.breakdown(orgA, null, null, d1, d5, "provider", true).rows())
+                .singleElement().satisfies(r -> assertThat(r.label()).isEqualTo("MOCK"));
+        assertThat(reports.breakdown(null, a.concert, null, d1, d5, "event", true).rows()).hasSize(1);
+        assertThat(reports.trend(null, null, null, d1, d5, "day", true).buckets()).hasSize(5);
+        assertThatThrownBy(() -> reports.summary(orgB, a.concert, null, d1, d5, true))
+                .isInstanceOfSatisfying(AppException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND));
+
+        MockMvc web = MockMvcBuilders.standaloneSetup(context.getBean(AdminSalesReportController.class))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+        String query = "?from=2026-12-01&to=2026-12-05&organizationId=" + orgA;
+        var summary = web.perform(get("/api/admin/sales/summary" + query)).andReturn().getResponse();
+        assertThat(summary.getHeader("Cache-Control")).contains("no-store");
+        assertThat(summary.getContentAsString(StandardCharsets.UTF_8)).contains("\"grossSales\":200000")
+                .doesNotContain("fee", "commission");
+        var csv = web.perform(get("/api/admin/sales/export" + query)).andReturn().getResponse();
+        assertThat(csv.getStatus()).isEqualTo(200);
+        assertThat(csv.getHeader("Cache-Control")).contains("no-store");
+        assertThat(csv.getContentAsString(StandardCharsets.UTF_8)).contains("Organizations", orgA.toString());
+        assertThat(web.perform(get("/api/admin/sales/export" + query + "&format=pdf")).andReturn().getResponse().getStatus())
+                .isEqualTo(400);
     }
 
     @Test

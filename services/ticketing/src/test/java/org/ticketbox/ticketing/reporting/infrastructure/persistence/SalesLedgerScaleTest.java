@@ -60,11 +60,18 @@ class SalesLedgerScaleTest {
         var summary = new ArrayList<Long>();
         var trend = new ArrayList<Long>();
         var breakdown = new ArrayList<Long>();
+        var platform = new ArrayList<Long>();
         for (int i = 0; i < RUNS; i++) {
             summary.add(time(() -> reports.summary(org, null, null, from, to, true)));
             trend.add(time(() -> reports.trend(org, null, null, from, to, "day", true)));
             breakdown.add(time(() -> reports.breakdown(org, null, null, from, to, "performance", true)));
+            platform.add(time(() -> {
+                reports.summary(null, null, null, from, to, true);
+                reports.breakdown(null, null, null, from, to, "organization", true);
+            }));
         }
+        System.out.printf("platform sales (summary + organization breakdown) p95=%d ms%n", p95(platform));
+        assertThat(p95(platform)).isLessThanOrEqualTo(THRESHOLD_MS * 2);
         long summaryP95 = p95(summary), trendP95 = p95(trend), breakdownP95 = p95(breakdown);
         System.out.printf("sales-ledger scale: summary p95=%d ms, trend p95=%d ms, breakdown p95=%d ms (1,000,000 rows, 30 days)%n",
                 summaryP95, trendP95, breakdownP95);

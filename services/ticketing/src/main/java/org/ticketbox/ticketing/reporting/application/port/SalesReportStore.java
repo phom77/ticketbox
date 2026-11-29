@@ -11,7 +11,7 @@ import java.util.UUID;
 
 /** Read model over the sales ledger (ADR 0005) and the local performance projections. */
 public interface SalesReportStore {
-    /** Organization scope when both ids are null. A performance id wins over an event id. */
+    /** Organization scope when both ids are null; platform scope when the organization is null too. A performance id wins over an event id. */
     record Scope(UUID organizationId, UUID eventId, UUID performanceId) {}
 
     /** {@code zone} is the performance's own timezone, or null when the scope uses the organization's zone. */
@@ -55,6 +55,15 @@ public interface SalesReportStore {
     List<BreakdownRow> byPerformance(Scope scope, OffsetDateTime from, OffsetDateTime to);
 
     List<BreakdownRow> byOffer(Scope scope, OffsetDateTime from, OffsetDateTime to);
+
+    /** Platform scope: one row per organization (key), largest gross first. */
+    List<BreakdownRow> byOrganization(Scope scope, OffsetDateTime from, OffsetDateTime to);
+
+    /** One row per event (key and eventId), largest gross first. */
+    List<BreakdownRow> byEvent(Scope scope, OffsetDateTime from, OffsetDateTime to);
+
+    /** One row per payment provider (label), largest gross first. */
+    List<BreakdownRow> byProvider(Scope scope, OffsetDateTime from, OffsetDateTime to);
 
     /** True when a performance with figures in the period has not ended yet. */
     boolean provisional(Scope scope, OffsetDateTime from, OffsetDateTime to);

@@ -1,5 +1,5 @@
 import { Download, RefreshCw } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiClientError, isRequestCanceled } from '../../api/client';
@@ -19,43 +19,28 @@ import {
 } from '../../api/sales';
 import { ConcertPicker, type ConcertPickerItem } from '../../components/admin/ConcertPicker';
 import { useToast } from '../../components/feedback/toast-context';
-import { dateFormatter } from '../../data/formatters';
 import { InfoTip } from '../../components/InfoTip';
 import { useOrganization } from '../organizations/OrganizationProvider';
 import { CurrencyNote } from './CurrencyNote';
-import { bucketPoints, formatPercent, integer } from './salesFormat';
+import {
+  allowedGroupings,
+  bucketPoints,
+  dayLabel,
+  formatPercent,
+  integer,
+  startTime,
+} from './salesFormat';
 import { useDisplayMoney, type DisplayMoney } from './useDisplayMoney';
 import {
   defaultGrouping,
   periodDays,
   periodError,
-  periodPresets,
-  presetOf,
   presetRange,
   reportingToday,
-  type PeriodPreset,
 } from './salesPeriod';
+import { SalesPeriodControls } from './SalesPeriodControls';
 import { TrendChart } from './TrendChart';
 import './reporting.css';
-
-const startFormatters = new Map<string, ReturnType<typeof dateFormatter>>();
-/** Start times print in the performance's own zone, or the organization's reporting zone for legacy rows. */
-function startTime(value: string, zone: string) {
-  let formatter = startFormatters.get(zone);
-  if (!formatter) {
-    try {
-      formatter = dateFormatter({ dateStyle: 'medium', timeStyle: 'short', timeZone: zone });
-    } catch {
-      return startTime(value, 'Asia/Ho_Chi_Minh');
-    }
-    startFormatters.set(zone, formatter);
-  }
-  return formatter.format(new Date(value));
-}
-const allowedGroupings = (days: number): SalesGrouping[] =>
-  days <= 7 ? ['hour', 'day', 'week'] : days <= 366 ? ['day', 'week'] : ['week'];
-const periodDay = dateFormatter({ dateStyle: 'medium', timeZone: 'UTC' });
-const dayLabel = (value: string) => periodDay.format(new Date(`${value}T00:00:00Z`));
 
 type Loaded = {
   key: string;
@@ -84,10 +69,6 @@ export function SalesReport({ finance }: { finance: boolean }) {
   const groupBy =
     allowedGroupings(days).find((option) => option === requestedGroupBy) ?? defaultGrouping(days);
   const display = useDisplayMoney();
-  const preset = presetOf(from, to, today);
-  const [custom, setCustom] = useState(preset === 'custom');
-  const [draft, setDraft] = useState({ from, to });
-  const [draftError, setDraftError] = useState<ReturnType<typeof periodError>>();
   const [state, setState] = useState<State>();
   const [attempt, setAttempt] = useState(0);
   const [events, setEvents] = useState<SalesEventOption[]>([]);
@@ -180,24 +161,6 @@ export function SalesReport({ finance }: { finance: boolean }) {
 
   const current = state && state.key === key ? state : undefined;
   const loaded = current && 'summary' in current ? current : undefined;
-  function choosePreset(next: PeriodPreset) {
-    if (next === 'custom') {
-      setCustom(true);
-      setDraft({ from, to });
-      return;
-    }
-    setCustom(false);
-    setDraftError(undefined);
-    update({ ...presetRange(next, today), groupBy: undefined });
-  }
-
-  function applyDates(event: FormEvent) {
-    event.preventDefault();
-    const failure = periodError(draft.from, draft.to);
-    setDraftError(failure);
-    if (!failure) update({ from: draft.from, to: draft.to, groupBy: undefined });
-  }
-
   async function download(format: 'csv' | 'pdf') {
     const controller = new AbortController();
     exportRequest.current?.abort();
@@ -240,11 +203,6 @@ export function SalesReport({ finance }: { finance: boolean }) {
     title: event.title,
   }));
   const chosenEvent = events.find((event) => event.eventId === eventId);
-  const errorText = (failure: 'invalid' | 'reversed' | 'tooLong') =>
-    failure === 'tooLong'
-      ? t('operations-reports:salesPeriodTooLong', { days: 1096 })
-      : t(`operations-reports:salesPeriod_${failure}`);
-
   return (
     <div className="sales-report">
       <section className="sales-filters" aria-label={t('operations-reports:salesFilters')}>
@@ -304,72 +262,30 @@ export function SalesReport({ finance }: { finance: boolean }) {
             </label>
           )}
         </div>
-        <div className="sales-toolbar">
-          <div
-            className="sales-presets"
-            role="group"
-            aria-label={t('operations-reports:salesPeriod')}
-          >
-            {periodPresets.map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={
-                  option === 'custom' ? custom || preset === 'custom' : !custom && preset === option
-                }
-                onClick={() => choosePreset(option)}
-              >
-                {t(`operations-reports:salesPreset_${option}`)}
-              </button>
-            ))}
-          </div>
-          {finance && (
-            <div className="sales-actions">
-              {(['csv', 'pdf'] as const).map((format) => (
-                <button
-                  key={format}
-                  className="admin-secondary-action"
-                  type="button"
-                  disabled={!!exporting || !loaded}
-                  onClick={() => void download(format)}
-                >
-                  <Download size={16} aria-hidden />
-                  {t(`operations-reports:salesExport_${format}`)}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        {(custom || preset === 'custom') && (
-          <form className="revenue-date-form" onSubmit={applyDates} noValidate>
-            <label className="admin-field">
-              <span>{t('operations-reports:salesFrom')}</span>
-              <input
-                type="date"
-                value={draft.from}
-                aria-invalid={!!draftError}
-                onChange={(event) => setDraft({ ...draft, from: event.target.value })}
-              />
-            </label>
-            <label className="admin-field">
-              <span>{t('operations-reports:salesTo')}</span>
-              <input
-                type="date"
-                value={draft.to}
-                aria-invalid={!!draftError}
-                onChange={(event) => setDraft({ ...draft, to: event.target.value })}
-              />
-            </label>
-            <button className="admin-secondary-action" type="submit">
-              {t('operations-reports:salesApply')}
-            </button>
-          </form>
-        )}
-        {(draftError || error) && (
-          <p className="revenue-date-error" role="alert">
-            {errorText((draftError ?? error)!)}
-          </p>
-        )}
+        <SalesPeriodControls
+          from={from}
+          to={to}
+          today={today}
+          onApply={(range) => update({ ...range, groupBy: undefined })}
+          actions={
+            finance && (
+              <div className="sales-actions">
+                {(['csv', 'pdf'] as const).map((format) => (
+                  <button
+                    key={format}
+                    className="admin-secondary-action"
+                    type="button"
+                    disabled={!!exporting || !loaded}
+                    onClick={() => void download(format)}
+                  >
+                    <Download size={16} aria-hidden />
+                    {t(`operations-reports:salesExport_${format}`)}
+                  </button>
+                ))}
+              </div>
+            )
+          }
+        />
       </section>
 
       {error ? null : !current ? (
@@ -422,9 +338,61 @@ function SalesBody({
 }) {
   const { t } = useTranslation();
   const { summary, trend, performances, offers } = loaded;
-  const canChangeZone = !!useOrganization()?.selected?.grants.includes('MEMBERS');
   const chosenScope = summary.scope.type !== 'ORGANIZATION';
 
+  return (
+    <>
+      <SalesHeadline
+        summary={summary}
+        trend={trend}
+        days={days}
+        display={display}
+        onGrouping={onGrouping}
+        zoneLink
+      />
+      <BreakdownTable
+        title={t('operations-reports:salesByPerformance')}
+        first={t('operations-reports:salesColPerformance')}
+        rows={performances.rows}
+        finance={finance}
+        display={display}
+        zone={summary.timezone}
+        sellThrough
+      />
+      {chosenScope && offers && (
+        <BreakdownTable
+          title={t('operations-reports:salesByOffer')}
+          first={t('operations-reports:salesColTicketType')}
+          rows={offers.rows}
+          finance={finance}
+          display={display}
+          zone={summary.timezone}
+        />
+      )}
+    </>
+  );
+}
+
+/** Caption, summary tiles and trend: shared by the organizer and the admin sales views. */
+export function SalesHeadline({
+  summary,
+  trend,
+  days,
+  display,
+  onGrouping,
+  zoneLink = false,
+}: {
+  summary: SalesSummary;
+  trend: SalesTrend;
+  days: number;
+  display: DisplayMoney;
+  onGrouping: (value: SalesGrouping) => void;
+  /** Offer the organization's reporting-zone settings (organizer view only). */
+  zoneLink?: boolean;
+}) {
+  const { t } = useTranslation();
+  const organization = useOrganization();
+  const canChangeZone = zoneLink && !!organization?.selected?.grants.includes('MEMBERS');
   return (
     <>
       <p className="sales-note sales-caption">
@@ -529,30 +497,11 @@ function SalesBody({
           }
         />
       </section>
-      <BreakdownTable
-        title={t('operations-reports:salesByPerformance')}
-        first={t('operations-reports:salesColPerformance')}
-        rows={performances.rows}
-        finance={finance}
-        display={display}
-        zone={summary.timezone}
-        sellThrough
-      />
-      {chosenScope && offers && (
-        <BreakdownTable
-          title={t('operations-reports:salesByOffer')}
-          first={t('operations-reports:salesColTicketType')}
-          rows={offers.rows}
-          finance={finance}
-          display={display}
-          zone={summary.timezone}
-        />
-      )}
     </>
   );
 }
 
-function Metric({
+export function Metric({
   label,
   value,
   note,
@@ -572,7 +521,7 @@ function Metric({
   );
 }
 
-function BreakdownTable({
+export function BreakdownTable({
   title,
   first,
   rows,
@@ -614,7 +563,7 @@ function BreakdownTable({
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={`${row.performanceId}-${row.key}`}>
+                <tr key={`${row.performanceId ?? ''}-${row.key ?? ''}-${row.label}`}>
                   <th scope="row">
                     {row.label}
                     {(row.detail || row.performanceTitle || row.startsAt) && (

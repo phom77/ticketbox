@@ -53,5 +53,10 @@ public final class SalesReportResponses {
     public record EventPage(List<EventOption> content, int page, int size, boolean hasMore) {}
 
     /** Everything an export contains: the same figures the screen shows. */
-    public record Report(Summary summary, Trend trend, Breakdown performances, Breakdown offers) {}
+    public record Report(Summary summary, Trend trend, Breakdown performances, Breakdown offers,
+                         Breakdown organizations, Breakdown events, Breakdown providers) {
+        public Report(Summary summary, Trend trend, Breakdown performances, Breakdown offers) {
+            this(summary, trend, performances, offers, null, null, null);
+        }
+    }
 }

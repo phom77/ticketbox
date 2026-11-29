@@ -34,6 +34,10 @@ Money confirmed by Payment. It can include a late payment for an order that Tick
 
 An append-only record of each order item sold (SALE) and refunded (REFUND), written in the transaction of the order's PAID or REFUNDED transition. Sales are dated by payment time and refunds by refund confirmation time, so earlier periods never change. A reporting projection: Payment reconciliation remains the source for money movement.
 
+**Platform sales**
+
+The sales ledger figures across all organizations for platform admins (`/api/admin/sales`), reported in Asia/Ho_Chi_Minh with optional organization, event and performance filters. It has no fee or commission figures.
+
 **Provisional**
 
 A sales figure that includes a performance that has not ended yet.
