@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Layout } from '../../api/performances';
+import { arcSectionPolygon } from '../performance/layoutCurves';
 import { VenueMap, type SectionStats } from './PerformanceMaps';
 
 const square = (x: number) => [
@@ -44,5 +45,31 @@ describe('VenueMap', () => {
     expect(sold).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(sold);
     expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws an arc section from its stored point list', () => {
+    const outline = arcSectionPolygon({
+      center: { x: 200, y: 190 },
+      innerRadius: 60,
+      outerRadius: 150,
+      startAngle: (-150 * Math.PI) / 180,
+      sweep: (120 * Math.PI) / 180,
+    });
+    const arc: Layout = {
+      ...layout,
+      sections: [{ id: 'a', code: 'A', label: 'Arc', kind: 'ASSIGNED', points: outline }],
+    };
+    const { container } = render(
+      <VenueMap
+        layout={arc}
+        stats={stats}
+        selectedSection={null}
+        onSelect={() => {}}
+        onTip={() => {}}
+      />,
+    );
+    const polygon = container.querySelector('polygon.ts-section-area');
+    expect(polygon?.getAttribute('points')?.split(' ')).toHaveLength(outline.length);
+    expect(screen.getByRole('button', { name: /Arc/ })).toBeVisible();
   });
 });

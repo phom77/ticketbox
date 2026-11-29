@@ -1,0 +1,255 @@
+.event-poster {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.event-poster > legend {
+  padding: 0;
+  font-weight: 700;
+}
+.event-poster label.button {
+  cursor: pointer;
+}
+
+.event-poster-previews {
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+}
+.event-poster-drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem 1.75rem;
+  padding: 1rem;
+  border: 2px dashed var(--line);
+  border-radius: 0.8rem;
+  background: var(--surface-2);
+  transition: border-color 0.15s;
+}
+.event-poster-drop[data-dragging] {
+  border-color: var(--coral);
+  background: var(--surface);
+}
+.event-poster-side {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: 0.75rem;
+  justify-items: start;
+}
+.event-poster-side p {
+  margin: 0;
+}
+.event-poster-editor {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: flex-start;
+}
+.event-poster-stage {
+  position: relative;
+  min-width: 0;
+  flex: 1 1 16rem;
+  max-width: 28rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.event-poster-stage img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.event-poster-focal {
+  position: absolute;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--coral);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+  cursor: grab;
+}
+.event-bio-filename {
+  color: var(--muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.event-poster-previews figure {
+  margin: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.event-poster-previews figcaption {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.event-poster-frame {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.event-poster-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.event-poster-card {
+  width: 8.25rem;
+  aspect-ratio: 3 / 4;
+}
+
+.event-poster-previews figure:has(.event-poster-banner) {
+  flex: 1 1 12rem;
+  max-width: 22rem;
+}
+
+.event-poster-banner {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.event-poster-actions {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.event-visually-hidden {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.event-poster-actions label.button:focus-within,
+.event-poster-actions:has(input:focus-visible) label.button {
+  outline: 2px solid var(--violet);
+  outline-offset: 2px;
+}
+
+.event-bio-generator {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.9rem;
+  border: 1px dashed var(--line);
+  border-radius: 0.65rem;
+}
+
+.event-bio-generator h4 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.event-content-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  background: var(--surface-2);
+}
+
+.event-content-status[data-state='CHANGES_REQUESTED'],
+.event-content-status[data-state='REJECTED'] {
+  border-color: var(--coral);
+}
+
+.event-content-status p {
+  margin: 0;
+}
+
+.event-content-status .event-content-reason {
+  flex-basis: 100%;
+  color: var(--cream);
+}
+
+.event-content-live {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+}
+
+.event-content-live h3,
+.event-content-live p {
+  margin: 0;
+}
+
+.event-content-live .event-content-excerpt {
+  color: var(--muted);
+  white-space: pre-line;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.event-counter {
+  justify-self: end;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 40rem) {
+  .event-poster-card {
+    width: 6.5rem;
+  }
+}
+
+.legacy-concert-summary {
+  display: grid;
+  gap: 1rem;
+}
+
+.legacy-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem 1.25rem;
+  margin: 0 0 1rem;
+}
+
+.legacy-facts dt {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.legacy-facts dd {
+  margin: 0;
+  font-weight: 600;
+}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, X } from 'lucide-react';
+import { Check, Inbox, X } from 'lucide-react';
 import { ApiClientError, isRequestCanceled } from '../../api/client';
 import {
   approveRefundRequest,
@@ -128,16 +128,11 @@ export function RefundRequestsPage() {
         </div>
       </header>
 
-      <div
-        className="workspace-records-toolbar"
-        role="group"
-        aria-label={t('organizer:refundQueue_filter')}
-      >
+      <div className="ops-segmented" role="group" aria-label={t('organizer:refundQueue_filter')}>
         {tabs.map((item) => (
           <button
             key={item.id}
             type="button"
-            className={tab === item.id ? 'admin-primary-action' : 'admin-secondary-action'}
             aria-pressed={tab === item.id}
             onClick={() => choose(item.id)}
           >
@@ -165,7 +160,8 @@ export function RefundRequestsPage() {
       ) : !result ? (
         <p role="status">{t('organizer:refundQueue_loading')}</p>
       ) : result.content.length === 0 ? (
-        <section className="workspace-records-panel">
+        <section className="ops-empty">
+          <Inbox size={28} aria-hidden="true" />
           <p>
             {t(
               tab === 'waiting'
@@ -261,9 +257,9 @@ export function RefundRequestsPage() {
                             </button>
                           </form>
                         ) : (
-                          <div className="workspace-records-toolbar">
+                          <div className="workspace-records-actions">
                             <button
-                              className="admin-primary-action"
+                              className="admin-primary-action ops-compact"
                               type="button"
                               disabled={busy !== null}
                               onClick={() => void approve(item)}
@@ -275,7 +271,7 @@ export function RefundRequestsPage() {
                             </button>
                             {item.status === 'REQUESTED' ? (
                               <button
-                                className="admin-secondary-action"
+                                className="admin-secondary-action ops-compact"
                                 type="button"
                                 disabled={busy !== null}
                                 onClick={() => {

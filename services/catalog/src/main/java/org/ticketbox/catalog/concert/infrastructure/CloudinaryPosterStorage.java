@@ -15,15 +15,11 @@ import org.ticketbox.catalog.config.CloudinaryProperties;
 
 import java.io.IOException;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 @Slf4j
 @Component
 public class CloudinaryPosterStorage implements PosterStorage {
-
-    private static final Set<String> ALLOWED_CONTENT_TYPES =
-            Set.of("image/jpeg", "image/png", "image/webp");
 
     private final Cloudinary cloudinary;
     private final CloudinaryProperties properties;
@@ -35,6 +31,15 @@ public class CloudinaryPosterStorage implements PosterStorage {
 
     @Override
     public StoredPoster upload(UUID concertId, Upload file) {
+        return store(concertId.toString(), file);
+    }
+
+    @Override
+    public StoredPoster uploadEventPoster(UUID eventId, Upload file) {
+        return store("event-" + eventId, file);
+    }
+
+    private StoredPoster store(String name, Upload file) {
         ensureConfigured();
         byte[] bytes = validateAndRead(file);
 
@@ -48,7 +53,7 @@ public class CloudinaryPosterStorage implements PosterStorage {
                                             "folder",
                                             properties.folder(),
                                             "public_id",
-                                            concertId + "-" + UUID.randomUUID(),
+                                            name + "-" + UUID.randomUUID(),
                                             "resource_type",
                                             "image"));
             Object secureUrlValue = result.get("secure_url");
@@ -65,7 +70,7 @@ public class CloudinaryPosterStorage implements PosterStorage {
         } catch (AppException exception) {
             throw exception;
         } catch (IOException | RuntimeException exception) {
-            log.error("Cloudinary poster upload failed for concert {}", concertId, exception);
+            log.error("Cloudinary poster upload failed for {}", name, exception);
             throw new AppException(
                     ErrorCode.IMAGE_STORAGE_UNAVAILABLE, "error.poster.upload-failed");
         }
@@ -86,59 +91,7 @@ public class CloudinaryPosterStorage implements PosterStorage {
     }
 
     private byte[] validateAndRead(Upload file) {
-        if (file == null || file.isEmpty()) {
-            throw new AppException(ErrorCode.INVALID_REQUEST, "error.poster.required");
-        }
-        if (file.getSize() > properties.maxFileSize().toBytes()) {
-            throw new AppException(ErrorCode.INVALID_REQUEST, "error.poster.too-large");
-        }
-        if (!ALLOWED_CONTENT_TYPES.contains(file.getContentType())) {
-            throw new AppException(ErrorCode.INVALID_REQUEST, "error.poster.unsupported-type");
-        }
-        try {
-            byte[] bytes = file.getBytes();
-            if (!matchesSignature(bytes, file.getContentType())) {
-                throw new AppException(ErrorCode.INVALID_REQUEST, "error.poster.type-mismatch");
-            }
-            return bytes;
-        } catch (IOException exception) {
-            throw new AppException(ErrorCode.INVALID_REQUEST, "error.poster.read-failed");
-        }
-    }
-
-    private boolean matchesSignature(byte[] bytes, String contentType) {
-        return switch (contentType) {
-            case "image/jpeg" ->
-                    bytes.length >= 3
-                            && unsigned(bytes[0]) == 0xFF
-                            && unsigned(bytes[1]) == 0xD8
-                            && unsigned(bytes[2]) == 0xFF;
-            case "image/png" ->
-                    bytes.length >= 8
-                            && unsigned(bytes[0]) == 0x89
-                            && bytes[1] == 0x50
-                            && bytes[2] == 0x4E
-                            && bytes[3] == 0x47
-                            && bytes[4] == 0x0D
-                            && bytes[5] == 0x0A
-                            && bytes[6] == 0x1A
-                            && bytes[7] == 0x0A;
-            case "image/webp" ->
-                    bytes.length >= 12
-                            && bytes[0] == 'R'
-                            && bytes[1] == 'I'
-                            && bytes[2] == 'F'
-                            && bytes[3] == 'F'
-                            && bytes[8] == 'W'
-                            && bytes[9] == 'E'
-                            && bytes[10] == 'B'
-                            && bytes[11] == 'P';
-            default -> false;
-        };
-    }
-
-    private int unsigned(byte value) {
-        return value & 0xFF;
+        return PosterUploads.validateAndRead(file, properties.maxFileSize().toBytes());
     }
 
     private void ensureConfigured() {
@@ -148,7 +101,7 @@ public class CloudinaryPosterStorage implements PosterStorage {
         }
     }
 
-    private boolean isConfigured() {
+    boolean isConfigured() {
         return StringUtils.hasText(properties.cloudName())
                 && StringUtils.hasText(properties.apiKey())
                 && StringUtils.hasText(properties.apiSecret());

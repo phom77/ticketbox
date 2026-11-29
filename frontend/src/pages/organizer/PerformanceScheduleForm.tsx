@@ -43,7 +43,7 @@ export function PerformanceScheduleForm({
   onReload: () => void;
   onRetryVenues: () => void;
   onVenueCreated: (venue: Venue) => void;
-  onSave: (performance: ManagedPerformance) => void;
+  onSave: (performance: ManagedPerformance) => void | Promise<void>;
   onDirtyChange: (dirty: boolean) => void;
   onBusyChange: (busy: boolean) => void;
 }) {
@@ -69,6 +69,9 @@ export function PerformanceScheduleForm({
   const [error, setError] = useState('');
   const [missingVenue, setMissingVenue] = useState(false);
   const [conflict, setConflict] = useState(false);
+  const [changingZone, setChangingZone] = useState(false);
+  const [zoneChosen, setZoneChosen] = useState(Boolean(performance));
+  const touched = useRef(new Set<DateField>());
   const venueFormId = useId();
   const venueForm = useRef<HTMLFormElement>(null);
   const venueToggle = useRef<HTMLButtonElement>(null);
@@ -166,7 +169,7 @@ export function PerformanceScheduleForm({
       const saved = performance
         ? await updatePerformanceSchedule(performance.id, performance.draftVersion, body)
         : await createPerformance(eventId, body);
-      onSave(saved);
+      await onSave(saved);
     } catch (failure) {
       setConflict(failure instanceof ApiClientError && failure.status === 409);
       setError(failure instanceof Error ? failure.message : t('performances:saveFailed'));
@@ -211,6 +214,21 @@ export function PerformanceScheduleForm({
     onDirtyChange(true);
   }
 
+  /** Fills doors, end and sale end from a new start unless the organizer already edited them. */
+  function withDefaults(current: Dates, start: string): Dates {
+    const resolved = resolvePerformanceDateTime(start, timezone);
+    // The start always follows the field; the dependent times are only filled for a new performance.
+    if (performance || !resolved.ok || !resolved.instant) return { ...current, startsAt: start };
+    const base = Date.parse(resolved.instant);
+    const at = (minutes: number) =>
+      toPerformanceLocalDateTime(new Date(base + minutes * 60_000).toISOString(), timezone);
+    const next = { ...current, startsAt: start };
+    if (!touched.current.has('doorsOpenAt')) next.doorsOpenAt = at(-30);
+    if (!touched.current.has('endsAt')) next.endsAt = at(120);
+    if (!touched.current.has('saleEndAt')) next.saleEndAt = at(0);
+    return next;
+  }
+
   function timeField(name: DateField, label: string) {
     return (
       <PerformanceDateTimeField
@@ -218,9 +236,14 @@ export function PerformanceScheduleForm({
         label={label}
         value={dates[name]}
         error={fieldErrors[name]}
+        timeZone={timezone}
         required={name !== 'doorsOpenAt'}
         onChange={(value) => {
-          setDates((current) => ({ ...current, [name]: value }));
+          if (name === 'startsAt') setDates((current) => withDefaults(current, value));
+          else {
+            touched.current.add(name);
+            setDates((current) => ({ ...current, [name]: value }));
+          }
           setFieldErrors((current) => ({ ...current, [name]: undefined }));
           setShortcutError('');
         }}
@@ -230,9 +253,6 @@ export function PerformanceScheduleForm({
 
   return (
     <section className="performance-panel performance-flow-panel">
-      <p className="performance-flow-help">
-        {t(performance ? 'performances:scheduleStepHelp' : 'performances:setupNewShowHelp')}
-      </p>
       {reuseFrom && !performance && (
         <div className="performance-reuse-venue">
           <div>
@@ -328,6 +348,11 @@ export function PerformanceScheduleForm({
               placeholder={t(venues ? 'chooseVenue' : 'loading')}
               onChange={(value) => {
                 setVenueSpaceId(value);
+                // A new performance takes the default time zone of its venue until the zone is chosen.
+                const zone = venues?.find((venue) =>
+                  venue.spaces.some((space) => space.id === value),
+                )?.timezone;
+                if (zone && !zoneChosen && !performance) setTimezone(zone);
                 setMissingVenue(false);
                 setReusedVenue(false);
                 onDirtyChange(true);
@@ -358,17 +383,31 @@ export function PerformanceScheduleForm({
               </small>
             )}
           </label>
-          <PerformanceTimeZoneField
-            label={t('performances:timezone')}
-            value={timezone}
-            onChange={(value) => {
-              setTimezone(value);
-              setFieldErrors({});
-              onDirtyChange(true);
-              setReusedVenue(false);
-              setShortcutError('');
-            }}
-          />
+          <div className="performance-zone">
+            <span>{t('scheduling:zoneLabel', { zone: timezone.replace(/_/g, ' ') })}</span>
+            <button
+              type="button"
+              className="button button-secondary"
+              aria-expanded={changingZone}
+              onClick={() => setChangingZone((current) => !current)}
+            >
+              {t('scheduling:changeZone')}
+            </button>
+          </div>
+          {changingZone && (
+            <PerformanceTimeZoneField
+              label={t('performances:timezone')}
+              value={timezone}
+              onChange={(value) => {
+                setTimezone(value);
+                setZoneChosen(true);
+                setFieldErrors({});
+                onDirtyChange(true);
+                setReusedVenue(false);
+                setShortcutError('');
+              }}
+            />
+          )}
           <div className="performance-wide">
             <button
               type="button"
@@ -390,25 +429,23 @@ export function PerformanceScheduleForm({
         <fieldset className="performance-form performance-schedule-section" disabled={busy}>
           <legend>{t('performances:doorsAndShowTimes')}</legend>
           {timeField('startsAt', t('performances:scheduleStart'))}
-          {timeField('endsAt', t('performances:scheduleEnd'))}
-          {timeField('doorsOpenAt', t('performances:doorsOptional'))}
-          <div
-            className="performance-wide performance-schedule-shortcuts"
-            aria-label={t('performances:setupSchedulePresets')}
-            role="group"
-          >
+          <div className="performance-field-chips">
+            {timeField('endsAt', t('performances:scheduleEnd'))}
             <button
               type="button"
               disabled={!dates.startsAt}
-              className="button button-secondary"
+              className="chip-button"
               onClick={() => setShowRelative('endsAt', 120)}
             >
               {t('performances:setupDurationTwoHours')}
             </button>
+          </div>
+          <div className="performance-field-chips">
+            {timeField('doorsOpenAt', t('performances:doorsOptional'))}
             <button
               type="button"
               disabled={!dates.startsAt}
-              className="button button-secondary"
+              className="chip-button"
               onClick={() => setShowRelative('doorsOpenAt', -30)}
             >
               {t('performances:setupDoorsThirtyMinutes')}
@@ -417,8 +454,34 @@ export function PerformanceScheduleForm({
         </fieldset>
         <fieldset className="performance-form performance-schedule-section" disabled={busy}>
           <legend>{t('performances:saleWindowAndLimits')}</legend>
-          {timeField('saleStartAt', t('performances:saleStartAt'))}
-          {timeField('saleEndAt', t('performances:saleEndAt'))}
+          <div className="performance-field-chips">
+            {timeField('saleStartAt', t('performances:saleStartAt'))}
+            {!performance && (
+              <button
+                type="button"
+                className="chip-button"
+                onClick={() =>
+                  setTime(
+                    'saleStartAt',
+                    new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString(),
+                  )
+                }
+              >
+                {t('performances:setupOpenNow')}
+              </button>
+            )}
+          </div>
+          <div className="performance-field-chips">
+            {timeField('saleEndAt', t('performances:saleEndAt'))}
+            <button
+              type="button"
+              disabled={!dates.startsAt}
+              className="chip-button"
+              onClick={() => setShowRelative('saleEndAt', 0)}
+            >
+              {t('performances:setupCloseAtShow')}
+            </button>
+          </div>
           <label>
             {t('performances:maxPerAccount')}
             <input
@@ -431,34 +494,6 @@ export function PerformanceScheduleForm({
               required
             />
           </label>
-          <div
-            className="performance-wide performance-schedule-shortcuts"
-            aria-label={t('performances:setupSaleTimingHelp')}
-            role="group"
-          >
-            {!performance && (
-              <button
-                type="button"
-                className="button button-secondary"
-                onClick={() =>
-                  setTime(
-                    'saleStartAt',
-                    new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString(),
-                  )
-                }
-              >
-                {t('performances:setupOpenNow')}
-              </button>
-            )}
-            <button
-              type="button"
-              disabled={!dates.startsAt}
-              className="button button-secondary"
-              onClick={() => setShowRelative('saleEndAt', 0)}
-            >
-              {t('performances:setupCloseAtShow')}
-            </button>
-          </div>
           <label className="performance-wide performance-inline">
             <input
               type="checkbox"

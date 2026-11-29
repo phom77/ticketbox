@@ -81,7 +81,9 @@ try {
   const auth = { Authorization: 'Bearer ' + organizer.accessToken, 'X-Organization-Id': org.id };
   const create = (path, data) => api(organizerContext, organizerApi + path, { method: 'POST', headers: auth, data });
 
-  const event = await create('/events', { title: 'Map and pricing rehearsal ' + suffix });
+  const event = await create('/events', {
+    title: 'Map and pricing rehearsal ' + suffix, segment: 'concerts', primaryGenre: 'vpop',
+  });
   async function addPerformance(name) {
     const venue = await create('/venues', { name, address: 'Fixture Street', spaceName: 'Main hall' });
     return create('/events/' + event.id + '/performances', {
@@ -150,12 +152,16 @@ try {
   await page.getByRole('button', { name: 'Continue to tickets' }).click();
   const sale = page.getByRole('region', { name: 'Sale configuration' });
   const assignment = sale.getByRole('region', { name: 'Seat assignment' });
-  await selectWorkspaceOption(assignment.getByLabel('Seating section'), { value: assigned.layout.sections[0].id });
   async function addTicketType(name, price) {
-    await assignment.getByLabel('Ticket type name').fill(name);
-    await assignment.getByLabel('Price in VND').fill(String(price));
-    await assignment.getByRole('button', { name: 'Add seated ticket type' }).click();
-    await selectWorkspaceOption(assignment.getByLabel('Assign seats to'), { label: new RegExp('^' + name + ' ·') });
+    await sale.getByRole('tab', { name: 'Ticket types' }).click();
+    await sale.getByRole('button', { name: 'Add seated ticket type', exact: true }).click();
+    const form = sale.getByRole('form', { name: 'Add seated ticket type' });
+    await selectWorkspaceOption(form.getByLabel('Seating section'), { value: assigned.layout.sections[0].id });
+    await form.getByLabel('Ticket type name').fill(name);
+    await form.getByLabel('Price in VND').fill(String(price));
+    await form.getByRole('button', { name: 'Add seated ticket type' }).click();
+    await sale.getByRole('status').filter({ hasText: 'Added ' + name }).getByRole('button', { name: 'Assign seats' }).click();
+    await assignment.getByText('Assigning seats to ' + name).waitFor();
   }
   await addTicketType('Standard', 125000);
   await assignment.getByRole('button', { name: 'Assign remaining seats in section' }).click();

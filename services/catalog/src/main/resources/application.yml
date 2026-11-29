@@ -25,6 +25,7 @@ spring:
       host: ${REDIS_HOST:redis}
       timeout: 2s
 ticketbox:
+  organizer-legacy-read-only: ${TICKETBOX_ORGANIZER_LEGACY_READ_ONLY:true}
   performance-sales:
     organizations: ${TICKETBOX_PERFORMANCE_SALES_ORGANIZATIONS:}
   security:
@@ -46,6 +47,8 @@ ticketbox:
       fixed-delay-ms: ${ARTIST_BIO_RECOVERY_FIXED_DELAY_MS:30000}
       pending-after: ${ARTIST_BIO_RECOVERY_PENDING_AFTER:PT30S}
       processing-timeout: ${ARTIST_BIO_RECOVERY_PROCESSING_TIMEOUT:PT2M}
+  poster:
+    max-file-size: ${POSTER_MAX_FILE_SIZE:${CLOUDINARY_MAX_FILE_SIZE:5MB}}
   cloudinary:
     cloud-name: ${CLOUDINARY_CLOUD_NAME:}
     api-key: ${CLOUDINARY_API_KEY:}

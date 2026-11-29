@@ -1,26 +1,39 @@
 import { translate } from '../../i18n';
 import { useTranslation } from 'react-i18next';
-import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown } from 'lucide-react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Check, ChevronDown, MoreHorizontal } from 'lucide-react';
 
 type ActionMenuProps<T extends string> = {
   label: string;
-  ariaLabel: string;
-  options: Array<{ value: T; label: string; destructive?: boolean }>;
+  ariaLabel?: string;
+  options: Array<{
+    value: T;
+    label: string;
+    destructive?: boolean;
+    disabled?: boolean;
+    icon?: ReactNode;
+  }>;
   disabled?: boolean;
   onSelect: (value: T) => void;
+  /** "select" picks a next state; "overflow" is a "More" button for secondary actions. */
+  variant?: 'select' | 'overflow';
 };
 
+/** The shared menu button: keyboard-operable, closes when focus leaves and returns focus to its trigger. */
 export function ActionMenu<T extends string>({
   label,
   ariaLabel,
   options,
   disabled,
   onSelect,
+  variant = 'select',
 }: ActionMenuProps<T>) {
   useTranslation();
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const focusOnOpen = useRef<'first' | 'last' | null>(null);
   const [open, setOpen] = useState(false);
+  const overflow = variant === 'overflow';
 
   useEffect(() => {
     if (!open) return;
@@ -31,34 +44,113 @@ export function ActionMenu<T extends string>({
     return () => document.removeEventListener('mousedown', close);
   }, [open]);
 
+  useEffect(() => {
+    if (!open || !focusOnOpen.current) return;
+    const list = items();
+    (focusOnOpen.current === 'last' ? list[list.length - 1] : list[0])?.focus();
+    focusOnOpen.current = null;
+  }, [open]);
+
+  function items() {
+    return Array.from(
+      rootRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ??
+        [],
+    );
+  }
+
+  function openWith(target: 'first' | 'last') {
+    focusOnOpen.current = target;
+    setOpen(true);
+  }
+
+  function triggerKey(event: KeyboardEvent) {
+    if (disabled) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      // The button's own click toggles the menu; ask it to move focus into the list when it opens.
+      if (!open) focusOnOpen.current = 'first';
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (open) items()[0]?.focus();
+      else openWith('first');
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (open) items().pop()?.focus();
+      else openWith('last');
+    }
+  }
+
+  function menuKey(event: KeyboardEvent) {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      setOpen(false);
+      triggerRef.current?.focus();
+      return;
+    }
+    if (event.key === 'Tab') {
+      // Hand focus back to the trigger so Tab continues from the menu's place in the page.
+      triggerRef.current?.focus();
+      setOpen(false);
+      return;
+    }
+    const list = items();
+    if (!list.length) return;
+    const at = list.indexOf(document.activeElement as HTMLButtonElement);
+    let next: number | null = null;
+    if (event.key === 'ArrowDown') next = (at + 1) % list.length;
+    else if (event.key === 'ArrowUp') next = (at - 1 + list.length) % list.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = list.length - 1;
+    if (next === null) return;
+    event.preventDefault();
+    list[next]?.focus();
+  }
+
   return (
-    <div className={`action-menu ${open ? 'is-open' : ''}`} ref={rootRef}>
+    <div
+      className={overflow ? 'overflow-menu' : `action-menu ${open ? 'is-open' : ''}`}
+      ref={rootRef}
+      onBlur={(event) => {
+        const to = event.relatedTarget as Node | null;
+        if (open && to && !rootRef.current?.contains(to)) setOpen(false);
+      }}
+    >
       <button
+        ref={triggerRef}
         type="button"
+        className={overflow ? 'button button-secondary' : undefined}
         aria-label={ariaLabel}
         aria-haspopup="menu"
         aria-expanded={open}
         disabled={disabled}
+        onKeyDown={triggerKey}
         onClick={() => setOpen((current) => !current)}
       >
+        {overflow && <MoreHorizontal size={17} aria-hidden="true" />}
         {label}
-        <ChevronDown aria-hidden="true" size={16} />
+        {!overflow && <ChevronDown aria-hidden="true" size={16} />}
       </button>
       {open ? (
-        <div className="action-menu-popover" role="menu">
-          <span>{translate('shared:actionMenu_chonTrangThaiTiepTheo')}</span>
+        <div
+          className={overflow ? 'overflow-menu-list' : 'action-menu-popover'}
+          role="menu"
+          onKeyDown={menuKey}
+        >
+          {!overflow && <span>{translate('shared:actionMenu_chonTrangThaiTiepTheo')}</span>}
           {options.map((option) => (
             <button
               key={option.value}
               className={option.destructive ? 'is-destructive' : ''}
               type="button"
               role="menuitem"
+              tabIndex={-1}
+              disabled={option.disabled}
               onClick={() => {
                 setOpen(false);
+                triggerRef.current?.focus();
                 onSelect(option.value);
               }}
             >
-              <Check aria-hidden="true" size={15} />
+              {option.icon ?? (overflow ? null : <Check aria-hidden="true" size={15} />)}
               {option.label}
             </button>
           ))}

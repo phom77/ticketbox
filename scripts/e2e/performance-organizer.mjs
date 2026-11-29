@@ -179,7 +179,7 @@ try {
   ));
   assert.equal(originalSeats.length, 8);
   await drag(310, 76, 325, 90);
-  const rightCorner = await canvas.locator('[data-map-resize] .performance-map-canvas-grip').evaluate((grip) => [
+  const rightCorner = await canvas.locator('[data-map-handle="resize"] .performance-map-canvas-grip').evaluate((grip) => [
     Number(grip.getAttribute('cx')), Number(grip.getAttribute('cy')),
   ]);
   await drag(...rightCorner, rightCorner[0] + 22, rightCorner[1] + 18);
@@ -232,29 +232,38 @@ ${code},Z,2,365,125`) });
   await page.getByRole('button', { name: 'Continue to tickets' }).click();
 
   const sale = page.getByRole('region', { name: 'Sale configuration' });
-  await sale.getByText('Inventory and pricing', { exact: true }).click();
-  await sale.getByRole('button', { name: 'Add inventory group' }).click();
-  await sale.getByRole('group', { name: 'Floor' }).getByLabel('Capacity').fill('120');
-  await sale.getByRole('button', { name: 'Add offer' }).click();
-  const standing = sale.getByRole('group', { name: 'Sale offer' });
-  await standing.getByLabel('Price in VND').fill('150000');
-  await standing.getByLabel('Name', { exact: true }).fill('Standing');
+  await sale.getByRole('button', { name: 'Add standing area', exact: true }).click();
+  const standingForm = sale.getByRole('form', { name: 'Add general admission ticket' });
+  await selectWorkspaceOption(standingForm.getByLabel('Sections'), { label: 'Floor' });
+  await standingForm.getByLabel('Ticket type name').fill('Standing');
+  await standingForm.getByLabel('Capacity', { exact: true }).fill('120');
+  await standingForm.getByLabel('Price in VND').fill('150000');
+  await standingForm.getByRole('button', { name: 'Add general admission ticket' }).click();
+  await sale.getByRole('button', { name: 'Add ticket type to Floor' }).waitFor();
+  await sale.getByRole('button', { name: /^Standing/ }).click();
   const standingTicket = sale.getByRole('group', { name: 'Standing' });
-  await standingTicket.getByText('Ticket sale window', { exact: true }).click();
+  await standingTicket.getByText('Advanced', { exact: true }).click();
+  await standingTicket.getByLabel('Use its own sale window').check();
+  await selectWorkspaceOption(standingTicket.getByLabel('When is it on sale?'), { label: 'Custom' });
   const offerOpens = standingTicket.getByLabel('Sale opens at');
   assert.equal(await offerOpens.getAttribute('type'), 'datetime-local');
   await offerOpens.fill(localTime(-12));
   await sale.getByRole('button', { name: 'Save sale' }).click();
   await standingTicket.getByText(/Each ticket sale window must fit/).first().waitFor();
-  await standingTicket.getByRole('button', { name: 'Use performance sale window' }).click();
-  await offerOpens.waitFor({ state: 'visible' });
+  await selectWorkspaceOption(standingTicket.getByLabel('When is it on sale?'), {
+    label: 'Whole sale period',
+  });
+  await offerOpens.waitFor({ state: 'detached' });
 
+  await sale.getByRole('button', { name: 'Add seated ticket type', exact: true }).click();
+  const seatedForm = sale.getByRole('form', { name: 'Add seated ticket type' });
+  await selectWorkspaceOption(seatedForm.getByLabel('Seating section'), { label: /^Balcony/ });
+  await seatedForm.getByLabel('Ticket type name').fill('Reserved');
+  await seatedForm.getByLabel('Price in VND').fill('100000');
+  await seatedForm.getByRole('button', { name: 'Add seated ticket type' }).click();
+  await sale.getByRole('status').filter({ hasText: 'Added Reserved' }).getByRole('button', { name: 'Assign seats' }).click();
   const assignment = sale.getByRole('region', { name: 'Seat assignment' });
-  await selectWorkspaceOption(assignment.getByLabel('Seating section'), { label: 'Balcony' });
-  await assignment.getByLabel('Ticket type name').fill('Reserved');
-  await assignment.getByLabel('Price in VND').fill('100000');
-  await assignment.getByRole('button', { name: 'Add seated ticket type' }).click();
-  await selectWorkspaceOption(assignment.getByLabel('Assign seats to'), { label: /^Reserved ·/ });
+  await assignment.getByText('Assigning seats to Reserved').waitFor();
   await assignment.getByRole('button', { name: 'Assign remaining seats in section' }).click();
   assert.equal(await page.getByRole('button', { name: 'Submit for review' }).count(), 0);
   await sale.getByRole('button', { name: 'Save and review' }).click();
@@ -278,10 +287,11 @@ ${code},Z,2,365,125`) });
   await fillSchedule(localTime(72), localTime(76));
   await page.getByRole('button', { name: 'Save and continue' }).click();
   await page.getByRole('button', { name: 'General admission', exact: true }).click();
+  await sale.getByRole('button', { name: 'Add general admission', exact: true }).click();
   const generalAdmission = sale.getByRole('form', { name: 'Add general admission ticket' });
   await generalAdmission.getByLabel('Ticket type name').fill('General Admission');
   await generalAdmission.getByLabel('Capacity', { exact: true }).fill('150');
-  await generalAdmission.getByLabel('Price in VND', { exact: true }).fill('250000');
+  await generalAdmission.getByLabel('Price in VND').fill('250000');
   await generalAdmission.getByRole('button', { name: 'Add general admission ticket' }).click();
   await sale.getByRole('button', { name: 'Save and review' }).click();
   await review.getByText('General admission without a map', { exact: true }).waitFor();
@@ -333,7 +343,9 @@ ${code},Z,2,365,125`) });
   for (const [view, scope] of [[reviewer, 'admin'], [page, 'organizer']]) {
     await view.goto(`/${scope}/events/${event}?show=${ga.id}`);
     await view.getByRole('navigation', { name: 'Concert navigation' }).getByRole('link', { name: 'View report', exact: true }).click();
-    await view.getByRole('link', { name: new RegExp('Open performance for ' + title) }).waitFor();
+    // Organizers land on the Sales report (filtered to this show); Admin keeps the operational performance list.
+    if (scope === 'admin') await view.getByRole('link', { name: new RegExp('Open performance for ' + title) }).waitFor();
+    else await view.getByLabel('Sales summary').getByText('Net sales', { exact: true }).waitFor();
     assert.equal(new URL(view.url()).searchParams.get('performanceId'), ga.id);
     await view.getByRole('link', { name: 'Back to concert', exact: true }).click();
     assert.equal(new URL(view.url()).searchParams.get('show'), ga.id);
