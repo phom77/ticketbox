@@ -30,6 +30,9 @@
   "catalog": {
     "reports": "services/catalog/target/surefire-reports",
     "requiredGroups": {
+      "performance-availability": {
+        "org.ticketbox.catalog.performance.infrastructure.PerformanceAvailabilityIntegrationTest": []
+      },
       "sale-snapshots": {
         "org.ticketbox.catalog.sales.CatalogPublisherIntegrationTest": [],
         "org.ticketbox.catalog.sales.SaleSnapshotContractTest": []
@@ -116,6 +119,9 @@
   "ticketing": {
     "reports": "services/ticketing/target/surefire-reports",
     "requiredGroups": {
+      "performance-availability": {
+        "org.ticketbox.ticketing.performance.infrastructure.PerformanceAvailabilitySignalTest": []
+      },
       "catalog-projection": {
         "org.ticketbox.ticketing.integration.catalog.TicketingCatalogReceiverIntegrationTest": [
           "lateAndConcurrentConfigurationsCannotRegressAppliedVersion",
