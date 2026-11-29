@@ -11,6 +11,22 @@ import java.util.UUID;
 public interface JpaUserRepository
         extends org.ticketbox.identity.account.application.port.UserRepository,
                 JpaRepository<User, UUID> {
+    String SEARCH_FILTER = """
+            FROM users u
+            WHERE u.role IN (:roles)
+              AND (CAST(:pattern AS text) IS NULL OR lower(u.email) LIKE :pattern OR lower(u.full_name) LIKE :pattern
+                   OR lower(COALESCE(u.phone, '')) LIKE :pattern)
+              AND (CAST(:active AS boolean) IS NULL OR u.is_active = :active)
+            """;
+
+    @Override
+    @Query(value = "SELECT u.* " + SEARCH_FILTER + " ORDER BY u.created_at, u.id",
+            countQuery = "SELECT count(*) " + SEARCH_FILTER, nativeQuery = true)
+    org.springframework.data.domain.Page<User> search(@org.springframework.data.repository.query.Param("roles") java.util.Collection<String> roles,
+            @org.springframework.data.repository.query.Param("pattern") String pattern,
+            @org.springframework.data.repository.query.Param("active") Boolean active,
+            org.springframework.data.domain.Pageable pageable);
+
     Optional<User> findByEmail(String email);
 
     @Override

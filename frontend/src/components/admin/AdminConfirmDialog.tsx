@@ -1,6 +1,6 @@
 import { translate } from '../../i18n';
 import { useTranslation } from 'react-i18next';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { ModalPortal } from '../feedback/ModalPortal';
 
@@ -11,6 +11,9 @@ type AdminConfirmDialogProps = {
   cancelLabel?: string;
   loading?: boolean;
   destructive?: boolean;
+  /** Extra content under the description, such as a required reason field. */
+  children?: ReactNode;
+  confirmDisabled?: boolean;
   onConfirm: () => void;
   onClose: () => void;
 };
@@ -22,6 +25,8 @@ export function AdminConfirmDialog({
   cancelLabel,
   loading = false,
   destructive = true,
+  children,
+  confirmDisabled = false,
   onConfirm,
   onClose,
 }: AdminConfirmDialogProps) {
@@ -75,6 +80,7 @@ export function AdminConfirmDialog({
             <span>{translate('shared:adminConfirmDialog_yeuCauXacNhan')}</span>
             <h2 id={titleId}>{title}</h2>
             <p id={descriptionId}>{description}</p>
+            {children}
           </div>
           <footer>
             <button
@@ -90,7 +96,7 @@ export function AdminConfirmDialog({
               className={destructive ? 'admin-danger-action' : 'admin-primary-action'}
               type="button"
               onClick={onConfirm}
-              disabled={loading}
+              disabled={loading || confirmDisabled}
             >
               {loading ? translate('shared:adminConfirmDialog_dangXuLy') : confirmLabel}
             </button>

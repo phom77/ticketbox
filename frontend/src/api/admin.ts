@@ -9,3 +9,4 @@ export * from './management/users';
 export * from './management/notifications';
 export * from './management/checkin';
 export * from './management/orders';
+export * from './management/insights';

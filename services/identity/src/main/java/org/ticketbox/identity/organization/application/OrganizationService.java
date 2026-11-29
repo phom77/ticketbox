@@ -106,6 +106,10 @@ public class OrganizationService {
         return store.organizations();
     }
 
+    public List<OrganizationStore.OrganizationSummary> summaries() {
+        return store.summaries();
+    }
+
     public java.util.Optional<String> displayName(UUID id) {
         return store.displayName(id);
     }

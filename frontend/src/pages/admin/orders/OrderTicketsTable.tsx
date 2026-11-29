@@ -30,6 +30,8 @@ export function OrderTicketsTable({
   const toast = useToast();
   const [pending, setPending] = useState<{ ticket: OrderTicket; status: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState('');
+  const reasonRequired = scope === 'admin';
 
   if (!tickets.length) return <p>{t('admin:orderSupportSections_chuaCoVeDuocPhatHanh')}</p>;
 
@@ -37,7 +39,12 @@ export function OrderTicketsTable({
     if (!pending || busy) return;
     setBusy(true);
     try {
-      const result = await updateAdminTicketStatus(pending.ticket.id, pending.status, scope);
+      const result = await updateAdminTicketStatus(
+        pending.ticket.id,
+        pending.status,
+        scope,
+        reason.trim() || undefined,
+      );
       onChanged(pending.ticket.id, result.data.status);
       toast.success(t('admin:adminOrdersPage_capNhatTrangThaiVeThanhCong'));
     } catch {
@@ -45,6 +52,7 @@ export function OrderTicketsTable({
     } finally {
       setBusy(false);
       setPending(null);
+      setReason('');
     }
   }
 
@@ -104,9 +112,27 @@ export function OrderTicketsTable({
           confirmLabel={t('admin:ops_ticketConfirm')}
           destructive={pending.status === 'CANCELLED'}
           loading={busy}
+          confirmDisabled={reasonRequired && !reason.trim()}
           onConfirm={() => void apply()}
-          onClose={() => setPending(null)}
-        />
+          onClose={() => {
+            setPending(null);
+            setReason('');
+          }}
+        >
+          {reasonRequired ? (
+            <label className="admin-field">
+              <span>{t('admin:ops_ticketReasonLabel')}</span>
+              <textarea
+                value={reason}
+                maxLength={500}
+                rows={3}
+                required
+                placeholder={t('admin:ops_ticketReasonPlaceholder')}
+                onChange={(event) => setReason(event.target.value)}
+              />
+            </label>
+          ) : null}
+        </AdminConfirmDialog>
       ) : null}
     </>
   );

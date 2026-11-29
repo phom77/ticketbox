@@ -20,6 +20,10 @@ public interface OrderRepository {
     org.springframework.data.domain.Page<Order> searchSupport(UUID organizationId, UUID concertId,
             UUID orderId, String referenceCode, UUID buyerId, String transactionRef, Pageable pageable);
 
+    /** Admin list filters; null means no filter. {@code referencePrefix} is a LIKE pattern. Newest first. */
+    List<Order> searchAdmin(UUID concertId, String status, UUID buyerId, String provider, OffsetDateTime from,
+            OffsetDateTime to, String referencePrefix, int limit);
+
     List<Order> findByUserIdOrderByCreatedAtDesc(UUID userId);
 
     Optional<Order> findByIdAndUserId(UUID id, UUID userId);

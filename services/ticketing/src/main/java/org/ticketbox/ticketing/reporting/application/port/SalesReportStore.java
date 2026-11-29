@@ -47,6 +47,9 @@ public interface SalesReportStore {
     /** Empty when the event or performance does not belong to the organization. */
     Optional<ScopeInfo> resolve(Scope scope);
 
+    /** Time of the earliest ledger row in the scope, ignoring any period. */
+    Optional<OffsetDateTime> firstLedgerAt(Scope scope);
+
     Figures totals(Scope scope, OffsetDateTime from, OffsetDateTime to);
 
     /** {@code unit} is a PostgreSQL date_trunc unit: hour, day or week. */

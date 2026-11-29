@@ -59,6 +59,27 @@ public class SalesReportService {
         return summary(organization, DEFAULT_ZONE, eventId, performanceId, from, to, money);
     }
 
+    /**
+     * The period's figures and, when {@code compare} is true, the same figures for the preceding period of equal
+     * length. {@code previous} stays absent when that period starts before the first ledger row.
+     */
+    public Summary summary(UUID organization, UUID eventId, UUID performanceId, LocalDate from, LocalDate to,
+            boolean money, boolean compare) {
+        var current = summary(organization, DEFAULT_ZONE, eventId, performanceId, from, to, money);
+        if (!compare) {
+            return current;
+        }
+        long days = ChronoUnit.DAYS.between(from, to) + 1;
+        LocalDate previousFrom = from.minusDays(days);
+        var context = context(organization, DEFAULT_ZONE, eventId, performanceId, from, to);
+        var first = store.firstLedgerAt(context.scope);
+        if (first.isEmpty() || previousFrom.atStartOfDay(context.zone).toOffsetDateTime().isBefore(first.get())) {
+            return current;
+        }
+        return current.withPrevious(summary(organization, DEFAULT_ZONE, eventId, performanceId, previousFrom,
+                from.minusDays(1), money));
+    }
+
     public Summary summary(UUID organization, ZoneId organizationZone, UUID eventId, UUID performanceId,
             LocalDate from, LocalDate to, boolean money) {
         var context = context(organization, organizationZone, eventId, performanceId, from, to);

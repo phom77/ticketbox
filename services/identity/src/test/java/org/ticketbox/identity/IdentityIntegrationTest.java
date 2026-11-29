@@ -457,6 +457,43 @@ class IdentityIntegrationTest {
         }
     }
 
+    @Test
+    void adminDirectoriesSupportSearchFiltersAndShowOrganizationFacts() throws Exception {
+        String admin = login("admin@ticketbox.com");
+        var buyers = json.readTree(mvc.perform(get("/api/admin/users").param("q", "AUDIENCE@ticketbox.COM")
+                        .header("Authorization", admin)).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString()).path("data").path("content");
+        assertThat(buyers).hasSize(1);
+        assertThat(buyers.get(0).path("email").asText()).isEqualTo("audience@ticketbox.com");
+        assertThat(buyers.get(0).path("role").asText()).isEqualTo("AUDIENCE");
+        var admins = json.readTree(mvc.perform(get("/api/admin/users").param("role", "ADMIN").param("active", "true")
+                        .header("Authorization", admin)).andReturn().getResponse().getContentAsString())
+                .path("data").path("content");
+        assertThat(admins).isNotEmpty().allSatisfy(user -> assertThat(user.path("role").asText()).isEqualTo("ADMIN"));
+        assertThat(json.readTree(mvc.perform(get("/api/admin/users").param("q", "%").header("Authorization", admin))
+                .andReturn().getResponse().getContentAsString()).path("data").path("content")).isEmpty();
+        assertThat(json.readTree(mvc.perform(get("/api/admin/users").param("active", "false")
+                        .header("Authorization", admin)).andReturn().getResponse().getContentAsString())
+                .path("data").path("content")).allSatisfy(user -> assertThat(user.path("isActive").asBoolean()).isFalse());
+        mvc.perform(get("/api/admin/users").param("q", "x".repeat(101)).header("Authorization", admin))
+                .andExpect(status().isBadRequest());
+        UUID audience = jdbc.queryForObject("SELECT id FROM users WHERE email='audience@ticketbox.com'", UUID.class);
+        mvc.perform(get("/api/admin/users/{id}", audience).header("Authorization", admin)).andExpect(status().isOk());
+
+        UUID manager = UUID.fromString(json.readTree(mvc.perform(get("/api/admin/users").param("q", "organizer")
+                        .param("role", "ORGANIZER").header("Authorization", admin)).andReturn().getResponse()
+                .getContentAsString()).path("data").path("content").get(0).path("id").asText());
+        UUID org = createOrganization(admin, "Directory fixture " + UUID.randomUUID(), manager);
+        var rows = json.readTree(mvc.perform(get("/api/admin/organizations").header("Authorization", admin))
+                .andReturn().getResponse().getContentAsString()).path("data");
+        var row = java.util.stream.StreamSupport.stream(rows.spliterator(), false)
+                .filter(candidate -> org.toString().equals(candidate.path("id").asText())).findFirst().orElseThrow();
+        assertThat(row.path("memberCount").asInt()).isEqualTo(1);
+        assertThat(row.path("status").asText()).isEqualTo("ACTIVE");
+        assertThat(row.path("createdAt").asText()).isNotBlank();
+        assertThat(row.path("initialManagerId").asText()).isEqualTo(manager.toString());
+    }
+
     private UUID createOrganization(String token, String name, UUID manager) throws Exception {
         var response = mvc.perform(post("/api/admin/organizations")
                         .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)

@@ -3,6 +3,7 @@ package org.ticketbox.ticketing.issuance.web;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.ticketbox.ticketing.issuance.application.TicketService;
 import org.ticketbox.ticketing.issuance.application.dto.TicketResponse;
@@ -34,14 +35,15 @@ public class AdminTicketController {
     }
 
     /**
-     * PATCH /api/admin/tickets/{id}/status Update a ticket's status. Body: { "status": "CANCELLED"
-     * } Allowed status transitions: VALID → CANCELLED, VALID → TRANSFERRED
+     * PATCH /api/admin/tickets/{id}/status Update a ticket's status. Body: { "status": "CANCELLED",
+     * "reason": "..." } (the reason is required and audited) Allowed status transitions: VALID → CANCELLED, VALID → TRANSFERRED
      */
     @PatchMapping("/api/admin/tickets/{id}/status")
     public ResponseEntity<ApiResponse<TicketResponse>> updateTicketStatus(
-            @PathVariable UUID id, @RequestBody Map<String, String> body) {
+            @PathVariable UUID id, @RequestBody Map<String, String> body, Authentication authentication) {
         String newStatus = body.get("status");
-        TicketResponse ticket = ticketService.updateTicketStatus(id, newStatus);
+        TicketResponse ticket = ticketService.updateTicketStatus(id, newStatus, body.get("reason"),
+                UUID.fromString(authentication.getName()));
         return ResponseEntity.ok(ApiResponse.success(ticket));
     }
 }

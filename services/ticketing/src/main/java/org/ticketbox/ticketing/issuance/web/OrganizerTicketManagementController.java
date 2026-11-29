@@ -3,6 +3,7 @@ package org.ticketbox.ticketing.issuance.web;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -45,10 +46,11 @@ public class OrganizerTicketManagementController {
     public ResponseEntity<ApiResponse<TicketResponse>> updateTicketStatus(
             @PathVariable UUID id,
             @RequestBody Map<String, String> body,
-            @RequestAttribute(OrganizationAccess.ORGANIZATION) UUID organizationId) {
+            @RequestAttribute(OrganizationAccess.ORGANIZATION) UUID organizationId,
+            Authentication authentication) {
         TicketResponse ticket =
                 ticketService.updateTicketStatus(
-                        id, body.get("status"), organizationId, false);
+                        id, body.get("status"), organizationId, UUID.fromString(authentication.getName()));
         return ResponseEntity.ok(ApiResponse.success(ticket));
     }
 }

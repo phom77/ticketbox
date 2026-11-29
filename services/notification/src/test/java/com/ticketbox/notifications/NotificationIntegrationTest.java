@@ -367,6 +367,36 @@ class NotificationIntegrationTest {
     }
 
     @Test
+    void adminListFiltersByStatusChannelTypeAndReferenceAndShowsDeliveryDetails() throws Exception {
+        UUID user = UUID.randomUUID(), admin = UUID.randomUUID(), reference = UUID.randomUUID();
+        UUID mail = UUID.randomUUID(), app = UUID.randomUUID();
+        db.update("""
+                INSERT INTO notifications(id,user_id,channel,event_type,body,status,reference_id,attempts,last_error)
+                VALUES (?,?,'EMAIL','PAYMENT_SUCCEEDED','paid','FAILED',?,3,'SMTP refused'),
+                       (?,?,'APP','ORDER_REFUNDED','refunded','SENT',?,0,NULL)
+                """, mail, user, reference, app, user, reference);
+        String token = "Bearer " + jwt(admin, "ADMIN");
+
+        api.perform(get("/api/admin/notifications").param("referenceId", reference.toString()).header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(2));
+        api.perform(get("/api/admin/notifications").param("referenceId", reference.toString()).param("status", "failed")
+                        .param("channel", "email").param("type", "payment_succeeded").header("Authorization", token))
+                .andExpect(jsonPath("$.data.totalElements").value(1))
+                .andExpect(jsonPath("$.data.content[0].id").value(mail.toString()))
+                .andExpect(jsonPath("$.data.content[0].channel").value("EMAIL"))
+                .andExpect(jsonPath("$.data.content[0].attempts").value(3))
+                .andExpect(jsonPath("$.data.content[0].lastError").value("SMTP refused"))
+                .andExpect(jsonPath("$.data.content[0].referenceId").value(reference.toString()));
+        api.perform(get("/api/admin/notifications").param("referenceId", reference.toString()).param("channel", "APP")
+                        .param("status", "FAILED").header("Authorization", token))
+                .andExpect(jsonPath("$.data.totalElements").value(0));
+        api.perform(get("/api/notifications").header("Authorization", "Bearer " + jwt(user, "AUDIENCE")))
+                .andExpect(jsonPath("$.data.content[*].lastError").doesNotExist())
+                .andExpect(jsonPath("$.data.content[*].attempts").doesNotExist());
+    }
+
+    @Test
     void ownershipRoleAndAuditedRetryCannotResendSentEmail() throws Exception {
         UUID user = UUID.randomUUID(), other = UUID.randomUUID(), operator = UUID.randomUUID();
         store.accept(NotificationCommands.decode(json.valueToTree(event(UUID.randomUUID(), user))));
