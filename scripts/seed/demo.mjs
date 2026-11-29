@@ -263,7 +263,7 @@ async function main() {
   const organizations = await api('GET', '/api/organizations', { token: admin.accessToken });
   const found = organizations.find((organization) => organization.id === HOUSE_ORGANIZATION);
   const house = found && { id: found.id, name: found.name ?? 'TicketBox' };
-  if (!house) throw new Error('The TicketBox organization is missing: apply Identity migration V15 (rebuild Identity).');
+  if (!house) throw new Error('The TicketBox organization is missing: apply Identity migration V17 (rebuild Identity).');
   const partners = [];
   for (const name of PARTNERS) {
     let organization = organizations.find((candidate) => candidate.name === name);

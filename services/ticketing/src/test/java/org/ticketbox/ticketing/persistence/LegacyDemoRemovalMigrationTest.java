@@ -11,7 +11,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-/** V28 removes the legacy demo concerts even when local use added orders, disruptions and performance stock. */
+/** V29 removes the legacy demo concerts even when local use added orders, disruptions and performance stock. */
 @Testcontainers
 class LegacyDemoRemovalMigrationTest {
     @Container
@@ -22,7 +22,7 @@ class LegacyDemoRemovalMigrationTest {
     @Test
     void removesSeedConcertsWithLocallyAddedDependentsAndKeepsOtherConcerts() {
         var source = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
-        Flyway.configure().dataSource(source).target("27").load().migrate();
+        Flyway.configure().dataSource(source).target("28").load().migrate();
         var jdbc = new JdbcTemplate(source);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM concerts", Integer.class)).isEqualTo(21);
 

@@ -41,7 +41,7 @@ Optional monitoring exposes Prometheus at http://localhost:9090 and Grafana at h
 
 ### Demo catalogue
 
-A fresh stack has no events. The legacy demo concerts and their orders, tickets and check-in rows were removed by Catalog V28, Ticketing V28 and Check-in V15, and Identity V15 adds the TicketBox house organization (id `00000000-0000-0000-0000-00000000b0c5`). `scripts/seed/demo.mjs` fills the stack with native events through the public and organizer APIs, working as the seeded admin under support access (ADR 0008). It turns on the sales permission of each organization it uses through `PUT /api/admin/organizations/{id}/sales-permission`, so `TICKETBOX_PERFORMANCE_SALES_ORGANIZATIONS` can stay empty:
+A fresh stack has no events. The legacy demo concerts and their orders, tickets and check-in rows were removed by Catalog V28, Ticketing V29 and Check-in V15, and Identity V17 adds the TicketBox house organization (id `00000000-0000-0000-0000-00000000b0c5`). `scripts/seed/demo.mjs` fills the stack with native events through the public and organizer APIs, working as the seeded admin under support access (ADR 0008). It turns on the sales permission of each organization it uses through `PUT /api/admin/organizations/{id}/sales-permission`, so `TICKETBOX_PERFORMANCE_SALES_ORGANIZATIONS` can stay empty:
 
 ```sh
 docker compose --profile demo run --rm seed          # or: node scripts/seed/demo.mjs http://localhost:18091
