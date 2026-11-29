@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { ActionMenu } from '../../components/admin/ActionMenu';
 import {
   createPartnerLink,
   getApprovedOrganizations,
@@ -22,6 +23,7 @@ function normalize(value: string) {
 export function AdminOrganizationsPage() {
   const { t } = useTranslation();
   const toast = useToast();
+  const navigate = useNavigate();
   const [organizations, setOrganizations] = useState<ApprovedOrganization[]>([]);
   const [applications, setApplications] = useState<OrganizerApplication[]>([]);
   const [loading, setLoading] = useState(true);
@@ -137,47 +139,75 @@ export function AdminOrganizationsPage() {
         onChanged={() => setRevision((value) => value + 1)}
       />
 
-      <section className="organization-panel" aria-labelledby="approved-organizations">
-        <h2 id="approved-organizations">
-          {t('admin:adminOrganizationsPage_daDuyet')}
-          {!loading ? <span className="ops-count">{organizations.length}</span> : null}
-        </h2>
-        <div className="ops-toolbar">
-          <div className="ops-field ops-field-grow">
-            <label className="ops-search">
-              <Search aria-hidden="true" size={16} />
-              <input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                aria-label={t('admin:ops_orgSearch')}
-                placeholder={t('admin:ops_orgSearch')}
-              />
-            </label>
-          </div>
-        </div>
+      <section className="admin-org-card" aria-labelledby="approved-organizations">
+        <header className="admin-org-card-header">
+          <h2 id="approved-organizations">
+            {t('admin:adminOrganizationsPage_daDuyet')}
+            {!loading ? <span className="ops-count">{organizations.length}</span> : null}
+          </h2>
+          <label className="ops-search admin-org-search">
+            <Search aria-hidden="true" size={16} />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              aria-label={t('admin:ops_orgSearch')}
+              placeholder={t('admin:ops_orgSearch')}
+            />
+          </label>
+        </header>
         {loading ? <p role="status">{t('admin:adminOrganizationsPage_dangTaiToChuc')}</p> : null}
         {!loading && !matches.length ? (
-          <section className="ops-empty">
-            <h2>{t(query ? 'admin:ops_orgNoMatch' : 'admin:ops_orgNone')}</h2>
-          </section>
+          <p className="admin-org-empty">
+            {t(query ? 'admin:ops_orgNoMatch' : 'admin:ops_orgNone')}
+          </p>
         ) : null}
         {matches.length ? (
-          <ul className="admin-org-directory">
-            {matches.map((item) => (
-              <li key={item.id}>
-                <Link className="admin-table-primary" to={`/admin/organizations/${item.id}`}>
-                  {item.name}
-                </Link>
-                <Link
-                  className="admin-secondary-action ops-compact"
-                  to={'/admin/events/new?' + new URLSearchParams({ organization: item.id })}
-                >
-                  {t('shared:partnerCreateAssisted')}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t('shared:partnerOrganization')}</th>
+                  <th scope="col" className="admin-org-actions">
+                    <span className="sr-only">{t('shared:partnerActions')}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {matches.map((item) => (
+                  <tr key={item.id}>
+                    <td>
+                      <Link className="admin-table-primary" to={`/admin/organizations/${item.id}`}>
+                        {item.name}
+                      </Link>
+                    </td>
+                    <td className="admin-org-actions">
+                      <ActionMenu<'open' | 'workspace' | 'create'>
+                        variant="overflow"
+                        label={t('shared:partnerActions')}
+                        ariaLabel={t('admin:org_actionsFor', { name: item.name })}
+                        options={[
+                          { value: 'open', label: t('admin:org_open') },
+                          { value: 'workspace', label: t('admin:ops_orgOpenWorkspace') },
+                          { value: 'create', label: t('admin:ops_orgCreateEvent') },
+                        ]}
+                        onSelect={(action) => {
+                          const params = new URLSearchParams({ organization: item.id });
+                          navigate(
+                            action === 'open'
+                              ? `/admin/organizations/${item.id}`
+                              : action === 'workspace'
+                                ? '/organizer?' + params
+                                : '/admin/events/new?' + params,
+                          );
+                        }}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : null}
       </section>
     </>

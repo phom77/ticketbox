@@ -97,21 +97,59 @@ function renderReport() {
 }
 
 describe('AdminSalesReport', () => {
-  it('shows platform figures with organization, event and provider breakdowns', async () => {
+  it('groups the breakdowns into one tabbed card', async () => {
     renderReport();
-    expect(
-      await screen.findByRole('heading', { name: 'Sales by organization' }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Sales by event' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Sales by payment provider' })).toBeInTheDocument();
+    expect(await screen.findByRole('tablist', { name: 'Sales breakdown' })).toBeInTheDocument();
     expect(await screen.findByText('Acme Live')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Event/ }));
     expect(screen.getByText('Opening night')).toBeInTheDocument();
+    expect(screen.queryByText('Acme Live')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Payment provider/ }));
     expect(screen.getByText('MOMO')).toBeInTheDocument();
     expect(screen.queryByText(/commission|fee/i)).not.toBeInTheDocument();
     expect(api.getAdminSalesSummary.mock.calls[0][0].organizationId).toBeUndefined();
   });
 
-  it('filters by organization and hides the organization breakdown', async () => {
+  it('labels rows without an organization as legacy', async () => {
+    api.getAdminSalesBreakdown.mockImplementation((_query: unknown, by: SalesBreakdown['by']) =>
+      Promise.resolve(
+        by === 'organization'
+          ? { ...breakdown(by), rows: [{ key: 'gone', ...figures }] }
+          : breakdown(by),
+      ),
+    );
+    renderReport();
+    expect(await screen.findByText('No organization (legacy)')).toBeInTheDocument();
+  });
+
+  it('paginates long breakdowns instead of listing every row', async () => {
+    api.getAdminSalesBreakdown.mockImplementation((_query: unknown, by: SalesBreakdown['by']) =>
+      Promise.resolve(
+        by === 'event'
+          ? {
+              ...breakdown(by),
+              rows: Array.from({ length: 25 }, (_, index) => ({
+                key: `e${index}`,
+                eventId: `e${index}`,
+                label: `Event ${index + 1}`,
+                ...figures,
+              })),
+            }
+          : breakdown(by),
+      ),
+    );
+    renderReport();
+    await screen.findByText('Acme Live');
+    fireEvent.click(screen.getByRole('tab', { name: /Event/ }));
+    expect(screen.getByText('Event 10')).toBeInTheDocument();
+    expect(screen.queryByText('Event 11')).not.toBeInTheDocument();
+    expect(screen.getByText('1–10 of 25')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('Event 11')).toBeInTheDocument();
+    expect(screen.getByText('11–20 of 25')).toBeInTheDocument();
+  });
+
+  it('filters by organization and drops the organization tab', async () => {
     renderReport();
     await screen.findByText('Acme Live');
     fireEvent.click(screen.getByRole('combobox', { name: 'Organization' }));
@@ -123,9 +161,7 @@ describe('AdminSalesReport', () => {
       ),
     );
     await waitFor(() =>
-      expect(
-        screen.queryByRole('heading', { name: 'Sales by organization' }),
-      ).not.toBeInTheDocument(),
+      expect(screen.queryByRole('tab', { name: /Organization/ })).not.toBeInTheDocument(),
     );
   });
 

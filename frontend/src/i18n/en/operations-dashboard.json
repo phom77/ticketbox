@@ -1,8 +1,8 @@
 {
-  "asOf": "Sales and schedule as of {{time}} Vietnam time (ICT, UTC+7)",
+  "asOf": "Updated {{time}} (ICT)",
   "concertActivity": "Concert activity",
   "createConcert": "Create concert",
-  "dateRange": "{{from}} to {{to}} (ICT)",
+  "dateRange": "{{from}} – {{to}}",
   "support": "Orders needing support",
   "browseSupport": "Browse support queues",
   "supportScope": "An order can appear in more than one queue.",
@@ -40,5 +40,6 @@
   "sellThroughLabel": "Sell-through for {{title}}",
   "checkedIn": "{{checked}} of {{total}} checked in",
   "checkinUnavailable": "Check-in progress is unavailable.",
-  "platformSalesStrip": "Platform sales"
+  "platformSalesStrip": "Platform sales",
+  "liveStatus": "Live status"
 }

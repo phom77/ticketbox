@@ -215,14 +215,14 @@ function Period({
   return (
     <div>
       <dt>{label}</dt>
-      <dd>
-        {t('operations-dashboard:salesTickets', { tickets: integer.format(summary.netTickets) })}
-      </dd>
       {finance && summary.netSales !== undefined && (
         <dd>
           {t('operations-dashboard:salesNetAmount', { amount: display.format(summary.netSales) })}
         </dd>
       )}
+      <dd className="sales-strip-tickets">
+        {t('operations-dashboard:salesTickets', { tickets: integer.format(summary.netTickets) })}
+      </dd>
       {finance && summary.grossSales !== undefined && (
         <p className="operations-dashboard-caption">
           {t('operations-dashboard:salesGrossAmount', {

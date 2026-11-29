@@ -526,3 +526,71 @@
   align-items: end;
   gap: 0.75rem;
 }
+
+.sales-card {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+.sales-tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-block-end: 1px solid var(--line);
+}
+
+.sales-tabs [role='tab'] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 44px;
+  padding: 0 0.875rem;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.sales-tabs [role='tab'][aria-selected='true'] {
+  border-block-end-color: var(--coral);
+  color: var(--cream);
+}
+
+.sales-tab-count {
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 0.8125rem;
+}
+
+.sales-badge {
+  margin-block-start: 0.25rem;
+  inline-size: fit-content;
+  white-space: nowrap;
+}
+
+.sales-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.sales-pager span {
+  margin-inline-end: auto;
+}
+
+.sales-strip dd.sales-strip-tickets {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}

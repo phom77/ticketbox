@@ -529,7 +529,13 @@ export function BreakdownTable({
   display,
   zone,
   sellThrough = false,
+  pageSize,
+  bare = false,
 }: {
+  /** Rows per page; omit to show every row. */
+  pageSize?: number;
+  /** Render only the table, for use inside a card that supplies the title. */
+  bare?: boolean;
   title: string;
   first: string;
   rows: SalesBreakdownRow[];
@@ -539,9 +545,14 @@ export function BreakdownTable({
   sellThrough?: boolean;
 }) {
   const { t } = useTranslation();
+  const [page, setPage] = useState(0);
+  const pages = pageSize ? Math.max(1, Math.ceil(rows.length / pageSize)) : 1;
+  const current = Math.min(page, pages - 1);
+  const shown = pageSize ? rows.slice(current * pageSize, (current + 1) * pageSize) : rows;
+  const Wrapper = bare ? 'div' : 'section';
   return (
-    <section className="sales-section" aria-label={title}>
-      <h2 className="sales-section-title">{title}</h2>
+    <Wrapper className="sales-section" aria-label={bare ? undefined : title}>
+      {bare ? null : <h2 className="sales-section-title">{title}</h2>}
       {rows.length === 0 ? (
         <p className="sales-note">{t('operations-reports:salesEmpty')}</p>
       ) : (
@@ -562,7 +573,7 @@ export function BreakdownTable({
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {shown.map((row) => (
                 <tr key={`${row.performanceId ?? ''}-${row.key ?? ''}-${row.label}`}>
                   <th scope="row">
                     {row.label}
@@ -578,7 +589,9 @@ export function BreakdownTable({
                       </small>
                     )}
                     {row.provisional && (
-                      <small>{t('operations-reports:salesProvisionalRow')}</small>
+                      <span className="status-badge badge-warning sales-badge">
+                        {t('operations-reports:salesProvisionalRow')}
+                      </span>
                     )}
                   </th>
                   <td>{integer.format(row.ticketsSold)}</td>
@@ -597,6 +610,36 @@ export function BreakdownTable({
           </table>
         </div>
       )}
-    </section>
+      {pageSize && rows.length > pageSize ? (
+        <nav
+          className="sales-pager"
+          aria-label={t('operations-reports:salesPagination', { title })}
+        >
+          <span aria-live="polite">
+            {t('operations-reports:salesPageRange', {
+              from: current * pageSize + 1,
+              to: Math.min(rows.length, (current + 1) * pageSize),
+              total: rows.length,
+            })}
+          </span>
+          <button
+            type="button"
+            className="admin-secondary-action ops-compact"
+            disabled={current === 0}
+            onClick={() => setPage(current - 1)}
+          >
+            {t('operations-reports:salesPrevious')}
+          </button>
+          <button
+            type="button"
+            className="admin-secondary-action ops-compact"
+            disabled={current >= pages - 1}
+            onClick={() => setPage(current + 1)}
+          >
+            {t('operations-reports:salesNext')}
+          </button>
+        </nav>
+      ) : null}
+    </Wrapper>
   );
 }

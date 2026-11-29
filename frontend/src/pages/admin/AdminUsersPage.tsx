@@ -2,7 +2,7 @@ import { WorkspaceSelect } from '../../components/WorkspaceSelect';
 import { translate } from '../../i18n';
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw, ShieldCheck, UserCog } from 'lucide-react';
+import { Lock, LockOpen, RefreshCw, UserCog } from 'lucide-react';
 import {
   getAdminUsers,
   updateAdminUserRole,
@@ -13,8 +13,11 @@ import { isRequestCanceled } from '../../api/client';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
 import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
 import { useToast } from '../../components/feedback/toast-context';
-import type { UserRole } from '../../features/auth/AuthContext';
+import { useAuth, type UserRole } from '../../features/auth/AuthContext';
 
+import './AdminUsers.css';
+
+const selfHintId = 'admin-users-self-lock-hint';
 const roles: UserRole[] = ['STAFF', 'ADMIN'];
 
 function isUserActive(user: AdminUser) {
@@ -22,8 +25,10 @@ function isUserActive(user: AdminUser) {
 }
 
 export function AdminUsersPage() {
-  useTranslation();
+  const { t } = useTranslation();
+  const { user: currentUser } = useAuth();
   const toast = useToast();
+  const [pendingLock, setPendingLock] = useState<AdminUser | null>(null);
   const [pendingRole, setPendingRole] = useState<{ user: AdminUser; role: UserRole } | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,6 +36,7 @@ export function AdminUsersPage() {
   const [savingId, setSavingId] = useState<string | null>(null);
 
   const activeCount = useMemo(() => users.filter(isUserActive).length, [users]);
+  const lockedCount = users.length - activeCount;
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -83,11 +89,8 @@ export function AdminUsersPage() {
       const result = await updateAdminUserStatus(user.id, !isUserActive(user));
       setUsers((current) => current.map((item) => (item.id === user.id ? result.data : item)));
       toast.success(
-        translate('admin:adminUsersPage_hien', {
-          arg1: result.data.fullName,
-          arg2: isUserActive(result.data)
-            ? translate('admin:adminUsersPage_dangHoatDong')
-            : translate('admin:adminUsersPage_daBiKhoa'),
+        t(isUserActive(result.data) ? 'admin:users_unlockedToast' : 'admin:users_lockedToast', {
+          name: result.data.fullName,
         }),
       );
     } catch (requestError) {
@@ -97,8 +100,14 @@ export function AdminUsersPage() {
           : translate('admin:adminUsersPage_khongTheCapNhatTrangThai'),
       );
     } finally {
+      setPendingLock(null);
       setSavingId(null);
     }
+  }
+
+  function requestStatusChange(user: AdminUser) {
+    if (isUserActive(user)) setPendingLock(user);
+    else void toggleStatus(user);
   }
 
   return (
@@ -118,7 +127,6 @@ export function AdminUsersPage() {
         }
       />
 
-      <p className="operations-dashboard-caption">{translate('admin:ops_usersRolesHelp')}</p>
       {error ? (
         <div className="admin-notice error" role="alert">
           {error}{' '}
@@ -132,16 +140,11 @@ export function AdminUsersPage() {
         </div>
       ) : null}
 
-      <div className="admin-toolbar">
-        <div>
-          <strong className="admin-table-primary">
-            {users.length} {translate('admin:adminUsersPage_taiKhoan')}
-          </strong>
-          <span className="admin-table-secondary">
-            {activeCount} {translate('admin:adminUsersPage_dangHoatDong')}
-          </span>
-        </div>
-      </div>
+      <p className="admin-users-summary" aria-live="polite">
+        <strong>{t('admin:users_accounts', { count: users.length })}</strong>
+        <span>{t('admin:users_activeCount', { count: activeCount })}</span>
+        <span>{t('admin:users_lockedCount', { count: lockedCount })}</span>
+      </p>
 
       <section className="admin-data-panel">
         {loading ? (
@@ -159,10 +162,10 @@ export function AdminUsersPage() {
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th>{translate('admin:adminUsersPage_nguoiDung')}</th>
-                  <th>{translate('admin:adminUsersPage_vaiTro')}</th>
-                  <th>{translate('admin:adminUsersPage_trangThai')}</th>
-                  <th>
+                  <th scope="col">{translate('admin:adminUsersPage_nguoiDung')}</th>
+                  <th scope="col">{translate('admin:adminUsersPage_vaiTro')}</th>
+                  <th scope="col">{translate('admin:adminUsersPage_trangThai')}</th>
+                  <th scope="col" className="admin-users-actions">
                     <span className="sr-only">{translate('admin:adminUsersPage_thaoTac')}</span>
                   </th>
                 </tr>
@@ -171,12 +174,13 @@ export function AdminUsersPage() {
                 {users.map((user) => {
                   const active = isUserActive(user);
                   const saving = savingId === user.id;
+                  const isSelf = user.id === currentUser?.id;
                   return (
                     <tr key={user.id}>
                       <td>
                         <strong className="admin-table-primary">{user.fullName}</strong>
                         <span className="admin-table-secondary">{user.email}</span>
-                        <span className="admin-table-secondary">{user.phone}</span>
+                        {user.phone && <span className="admin-table-secondary">{user.phone}</span>}
                       </td>
                       <td>
                         <WorkspaceSelect
@@ -199,24 +203,29 @@ export function AdminUsersPage() {
                             : translate('admin:adminUsersPage_daKhoa')}
                         </span>
                       </td>
-                      <td>
+                      <td className="admin-users-actions">
                         <button
                           className="admin-secondary-action"
                           type="button"
-                          disabled={savingId !== null}
-                          onClick={() => void toggleStatus(user)}
+                          disabled={savingId !== null || (active && isSelf)}
+                          title={active && isSelf ? t('admin:users_selfLockHint') : undefined}
+                          aria-describedby={active && isSelf ? selfHintId : undefined}
+                          onClick={() => requestStatusChange(user)}
                         >
                           {saving ? (
                             <RefreshCw aria-hidden="true" size={15} className="spin" />
                           ) : active ? (
-                            <UserCog aria-hidden="true" size={15} />
+                            <Lock aria-hidden="true" size={15} />
                           ) : (
-                            <ShieldCheck aria-hidden="true" size={15} />
+                            <LockOpen aria-hidden="true" size={15} />
                           )}
-                          {active
-                            ? translate('admin:adminUsersPage_khoa')
-                            : translate('admin:adminUsersPage_moKhoa')}
+                          {active ? t('admin:users_lock') : t('admin:users_unlock')}
                         </button>
+                        {active && isSelf && (
+                          <span id={selfHintId} className="admin-table-secondary">
+                            {t('admin:users_selfLockHint')}
+                          </span>
+                        )}
                       </td>
                     </tr>
                   );
@@ -232,6 +241,17 @@ export function AdminUsersPage() {
           </div>
         )}
       </section>
+      {users.length >= 50 && <p className="admin-table-secondary">{t('admin:users_limitNote')}</p>}
+      {pendingLock ? (
+        <AdminConfirmDialog
+          title={t('admin:users_lockConfirmTitle', { name: pendingLock.fullName })}
+          description={t('admin:users_lockConfirmBody', { name: pendingLock.fullName })}
+          confirmLabel={t('admin:users_lock')}
+          loading={savingId !== null}
+          onConfirm={() => void toggleStatus(pendingLock)}
+          onClose={() => setPendingLock(null)}
+        />
+      ) : null}
       {pendingRole ? (
         <AdminConfirmDialog
           title={translate('admin:ops_usersRoleConfirmTitle')}

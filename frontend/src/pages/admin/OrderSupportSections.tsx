@@ -82,6 +82,21 @@ const deliveryLabels: Record<string, string> = {
   },
 };
 
+function PaymentBadge({ state, origin }: { state: string; origin?: string | null }) {
+  const tone =
+    state === 'SUCCEEDED' || state === 'RESOLVED_MANUALLY' || state === 'APPROVED'
+      ? 'badge-success'
+      : state === 'FAILED' || state === 'REVIEW_REQUIRED' || state === 'RECONCILIATION_REQUIRED'
+        ? 'badge-error'
+        : 'badge-muted';
+  return (
+    <>
+      <span className={`status-badge ${tone}`}>{paymentLabels[state] ?? state}</span>
+      {origin ? <span className="admin-table-secondary">{originLabel(origin)}</span> : null}
+    </>
+  );
+}
+
 function date(value: string | null) {
   return value ? dateTime.format(new Date(value)) : '—';
 }
@@ -170,10 +185,12 @@ function DetailTable({
   columns,
   rows,
   empty,
+  wrap = [],
 }: {
   columns: string[];
-  rows: { id: string; values: string[] }[];
+  rows: { id: string; values: ReactNode[] }[];
   empty: string;
+  wrap?: number[];
 }) {
   useTranslation();
   if (!rows.length) return <p>{empty}</p>;
@@ -193,7 +210,12 @@ function DetailTable({
           {rows.map(({ id, values }) => (
             <tr key={id}>
               {values.map((value, index) => (
-                <td key={columns[index]}>{value}</td>
+                <td
+                  key={columns[index]}
+                  className={wrap.includes(index) ? 'order-cell-wrap' : undefined}
+                >
+                  {value}
+                </td>
               ))}
             </tr>
           ))}
@@ -215,6 +237,7 @@ export function OrderSupportSections(props: DetailScope & { canManageTickets?: b
         {({ attempt, cases }, update, reload) => (
           <>
             <DetailTable
+              wrap={[2]}
               columns={[
                 translate('admin:orderSupportSections_congThanhToan'),
                 translate('admin:orderSupportSections_trangThai'),
@@ -228,7 +251,7 @@ export function OrderSupportSections(props: DetailScope & { canManageTickets?: b
                         id: 'attempt',
                         values: [
                           attempt.provider,
-                          paymentLabels[attempt.state] ?? attempt.state,
+                          <PaymentBadge state={attempt.state} />,
                           attempt.transactionId || '—',
                           date(attempt.verifiedAt),
                         ],
@@ -239,6 +262,7 @@ export function OrderSupportSections(props: DetailScope & { canManageTickets?: b
               empty={translate('admin:orderSupportSections_chuaCoLanThanhToanNao')}
             />
             <DetailTable
+              wrap={[2]}
               columns={[
                 translate('admin:orderSupportSections_trangThai'),
                 translate('admin:orderSupportSections_soTien'),
@@ -248,9 +272,7 @@ export function OrderSupportSections(props: DetailScope & { canManageTickets?: b
               rows={cases.map((item) => ({
                 id: item.id,
                 values: [
-                  [paymentLabels[item.state] ?? item.state, originLabel(item.origin)]
-                    .filter(Boolean)
-                    .join(' · '),
+                  <PaymentBadge state={item.state} origin={item.origin} />,
                   currency.format(item.amount),
                   item.externalReference || '—',
                   date(item.recordedAt),

@@ -74,14 +74,12 @@ async function run(width) {
       await page.waitForURL('**/admin/events');
     }
 
-    // Overview "Needs action" board renders a count for every queue.
+    // Overview "Needs action" board lists waiting queues with counts, or one quiet "All clear" line.
     await page.goto('/admin');
     await page.getByRole('heading', { name: 'Needs action', exact: true }).waitFor();
-    const cards = page.locator('.needs-action-card');
-    await cards.first().waitFor();
-    assert.ok(await cards.count() >= 4, 'queue cards');
-    for (const card of await cards.all()) await card.locator('strong').waitFor();
-    for (const count of await cards.locator('strong').allInnerTexts()) assert.match(count, /^[\d,.]+$/);
+    const board = page.getByRole('region', { name: 'Needs action', exact: true });
+    await board.locator('.needs-action-row, .needs-action-quiet').first().waitFor();
+    for (const count of await board.locator('.needs-action-count').allInnerTexts()) assert.match(count, /^[\d,.]+$/);
 
     // Create an event for an approved organization in support mode.
     await page.goto('/admin/events/new');
