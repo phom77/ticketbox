@@ -152,15 +152,6 @@ function Overview({
               value: hasOwner ? owner : t('admin-events:event_noOwner'),
             },
             {
-              label: t('admin-events:col_status'),
-              value: (
-                <span className="admin-badge-row">
-                  <LifecycleBadge status={event.lifecycle} />
-                  <SalesBadge status={event.sales} />
-                </span>
-              ),
-            },
-            {
               label: t('admin-events:events_colNext'),
               value: formatAdminDateTime(event.nextStartsAt),
             },
@@ -168,7 +159,7 @@ function Overview({
               label: t('admin-events:event_performances'),
               value: integer.format(event.performances.length),
             },
-            { label: t('admin-events:event_description'), value: event.description },
+            { label: t('admin-events:event_description'), value: event.description, wide: true },
           ]}
         />
       </AdminSection>

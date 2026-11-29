@@ -209,5 +209,19 @@
   "live_resume": "Mở bán lại",
   "live_postpone": "Hoãn",
   "live_cancel": "Hủy suất diễn",
-  "live_orders": "Xem đơn hàng"
+  "live_orders": "Xem đơn hàng",
+  "live_window_recent": "Vừa kết thúc (7 ngày qua)",
+  "live_empty_recent": "Không có suất diễn nào kết thúc trong 7 ngày qua.",
+  "live_pause": "Tạm dừng bán vé",
+  "live_pause_title": "Tạm dừng bán vé?",
+  "live_pause_help": "Người mua không thể mua vé cho {{title}} cho đến khi mở bán lại. Vé đã bán vẫn có hiệu lực. Tổ chức sẽ thấy việc tạm dừng và lý do.",
+  "live_pause_reason": "Lý do (hiển thị cho tổ chức)",
+  "live_pause_confirm": "Tạm dừng bán vé",
+  "live_pause_done": "Đang tạm dừng bán vé.",
+  "live_resume_title": "Mở bán lại?",
+  "live_resume_help": "Người mua có thể mua vé cho {{title}} trở lại.",
+  "live_resume_confirm": "Mở bán lại",
+  "live_resume_done": "Đang mở bán lại.",
+  "live_cancel_dialog": "Giữ nguyên",
+  "live_action_failed": "Không thể lưu thay đổi. Hãy thử lại."
 }

@@ -244,7 +244,9 @@ export function AdminEventsPage() {
             {
               key: 'next',
               header: t('admin-events:events_colNext'),
-              cell: (row) => formatAdminDateTime(row.nextStartsAt),
+              cell: (row) => (
+                <span className="adm-nowrap">{formatAdminDateTime(row.nextStartsAt)}</span>
+              ),
             },
             {
               key: 'status',

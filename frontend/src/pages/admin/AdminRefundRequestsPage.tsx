@@ -125,7 +125,7 @@ export function AdminRefundRequestsPage() {
     );
   }
 
-  const columns: DataTableColumn<ManagedRefundRequest>[] = [
+  const allColumns: DataTableColumn<ManagedRefundRequest>[] = [
     {
       key: 'order',
       header: t('organizer:refundQueue_colOrder'),
@@ -188,7 +188,7 @@ export function AdminRefundRequestsPage() {
       interactive: true,
       cell: (item) =>
         item.status === 'REQUESTED' || item.awaitingCase ? (
-          <div className="workspace-records-actions">
+          <div className="adm-row-actions">
             <button
               className="admin-primary-action ops-compact"
               type="button"
@@ -220,6 +220,9 @@ export function AdminRefundRequestsPage() {
         ),
     },
   ];
+
+  // Everything on the "Waiting for you" tab is waiting, so a Status column would repeat itself.
+  const columns = allColumns.filter((column) => !(tab === 'waiting' && column.key === 'status'));
 
   return (
     <>
