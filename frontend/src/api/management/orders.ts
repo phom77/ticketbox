@@ -117,17 +117,6 @@ export function getAdminOrderDetail(orderId: string, scope: ManagementApiScope =
   return apiGet<Order>(`${managementBase(scope)}/orders/${encodeURIComponent(orderId)}`);
 }
 
-export function getAdminConcertTickets(
-  concertId: string,
-  status?: string,
-  scope: ManagementApiScope = 'admin',
-) {
-  const qs = status ? `?status=${encodeURIComponent(status)}` : '';
-  return apiGet<Ticket[]>(
-    `${managementBase(scope)}/concerts/${encodeURIComponent(concertId)}/tickets${qs}`,
-  );
-}
-
 export function updateAdminTicketStatus(
   ticketId: string,
   status: string,
