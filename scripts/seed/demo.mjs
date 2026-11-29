@@ -13,8 +13,9 @@
 //
 // Re-running is safe: an event whose title already exists for its organization is skipped. Live, Ended and
 // Sales closed need real time to pass (the release flow only opens a sale window in the future), so the run
-// takes about four minutes; pass --skip-timed to leave those three out. Publication must be enabled for the
-// organizations: set TICKETBOX_PERFORMANCE_SALES_ORGANIZATIONS=* in .env and recreate Catalog first.
+// takes about four minutes; pass --skip-timed to leave those three out. The script turns on the sales permission
+// of each organization it uses (PUT /api/admin/organizations/{id}/sales-permission), as an admin would on the
+// organization page, so Catalog needs no deployment-wide override.
 import { randomUUID } from 'node:crypto';
 
 const args = process.argv.slice(2);
@@ -276,6 +277,14 @@ async function main() {
     partners.push({ id: organization.id, name });
   }
   const [riverside, saigon] = partners;
+  for (const organization of [house, ...partners]) {
+    const path = '/api/admin/organizations/' + organization.id + '/sales-permission';
+    const permission = await api('GET', path, { token: admin.accessToken });
+    if (!permission.enabled) {
+      await api('PUT', path, { token: admin.accessToken, body: { enabled: true } });
+      log('sales permission turned on for', organization.name);
+    }
+  }
 
   // Windows are relative to each scenario's own start. A sale window must open after the release (the review
   // refuses a sale that has already started), so shows that are live, ended or sales-closed wait for the clock.
@@ -333,9 +342,6 @@ async function main() {
   const results = await Promise.allSettled(scenarios.map((scenario) => scenario.run()));
   const failed = results.flatMap((result, index) => result.status === 'rejected' ? [scenarios[index].title + ': ' + result.reason.message] : []);
   for (const failure of failed) console.error('FAILED', failure);
-  if (failed.some((failure) => / 403 /.test(failure))) {
-    console.error('Hint: initial publication needs TICKETBOX_PERFORMANCE_SALES_ORGANIZATIONS=* (or the organization ids) on Catalog.');
-  }
 
   // Report what the admin screens now show. Sold out and the aging badges settle as services catch up.
   // Known gap: Catalog never stores SOLD_OUT for a native performance (stock lives in Ticketing and sends no
