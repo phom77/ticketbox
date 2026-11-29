@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.*;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.datasource.init.ScriptUtils;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -16,7 +18,7 @@ class CheckinLabPartitionIntegrationTest {
     static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
 
     @Test
-    void monthlyAuditPreservesRowsBoundaryFallbackAndAdmissionUniqueness() {
+    void monthlyAuditPreservesRowsBoundaryFallbackAndAdmissionUniqueness() throws Exception {
         var jdbc =
                 new JdbcTemplate(
                         new DriverManagerDataSource(
@@ -28,6 +30,7 @@ class CheckinLabPartitionIntegrationTest {
                 "ALTER DEFAULT PRIVILEGES GRANT SELECT,INSERT,UPDATE,DELETE ON TABLES TO"
                         + " checkin_runtime");
         migrate(false);
+        reseedDemoTickets();
         jdbc.execute(
                 "INSERT INTO"
                     + " checkin_logs(id,ticket_id,concert_id,staff_id,device_id,checked_at,is_offline,created_at,updated_at)"
@@ -153,6 +156,16 @@ class CheckinLabPartitionIntegrationTest {
             assertThatThrownBy(() -> runtime.execute("DELETE FROM scan_audit_default WHERE false"))
                     .rootCause()
                     .hasMessageContaining("permission denied");
+        }
+    }
+
+    /** The fixtures are the demo tickets that migration V15 removed; load them again. */
+    private void reseedDemoTickets() throws Exception {
+        try (var connection =
+                java.sql.DriverManager.getConnection(
+                        postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())) {
+            ScriptUtils.executeSqlScript(
+                    connection, new ClassPathResource("db/migration/V2__demo_seed.sql"));
         }
     }
 

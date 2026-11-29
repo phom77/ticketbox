@@ -52,6 +52,8 @@ class TicketingCatalogReceiverIntegrationTest {
         Flyway.configure()
                 .dataSource(url, postgres.getUsername(), postgres.getPassword())
                 .locations("classpath:db/migration")
+                // The fixtures use the legacy demo concerts that V26 removes.
+                .target("25")
                 .load()
                 .migrate();
         return new JdbcTemplate(

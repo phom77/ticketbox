@@ -237,7 +237,14 @@ SELECT completion_date IS NOT NULL FROM event_publication WHERE id=?
 
     @Test
     void jobSearchPreservesOwnershipAndStatusFilters() {
-        UUID concert = UUID.fromString("10000000-0000-0000-0000-000000000001");
+        UUID concert = UUID.randomUUID();
+        jdbc.update(
+                """
+INSERT INTO concerts(id,title,venue_name,venue_address,event_date,created_by)
+VALUES (?, 'Legacy fixture', 'Legacy room', 'Legacy address', now(), ?)
+""",
+                concert,
+                UUID.randomUUID());
         var job =
                 jobs.save(
                         new org.ticketbox.catalog.artistbio.domain.ArtistPdfJob(

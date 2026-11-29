@@ -47,7 +47,8 @@ class CatalogPublisherIntegrationTest {
         var dataSource =
                 new DriverManagerDataSource(
                         POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
-        Flyway.configure().dataSource(dataSource).load().migrate();
+        // The publisher fixtures use the legacy demo concerts that V26 removes.
+        Flyway.configure().dataSource(dataSource).target("25").load().migrate();
         jdbc = new JdbcTemplate(dataSource);
     }
 

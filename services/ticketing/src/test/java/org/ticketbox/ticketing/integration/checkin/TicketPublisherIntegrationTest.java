@@ -50,7 +50,8 @@ class TicketPublisherIntegrationTest {
                 """, ticket, line, type, concert, buyer);
         database.update("UPDATE checkin_ticket_outbox SET delivered_version=version");
 
-        Flyway.configure().dataSource(dataSource).load().migrate();
+        // The fixture ticket belongs to a legacy demo concert that V26 removes.
+        Flyway.configure().dataSource(dataSource).target("25").load().migrate();
         String reference = database.queryForObject(
                 "SELECT reference_code FROM tickets WHERE id=?", String.class, ticket);
         assertThat(reference).startsWith("VE-");

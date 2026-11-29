@@ -48,6 +48,8 @@ class CheckinProjectionReceiverIntegrationTest {
         Flyway.configure()
                 .dataSource(dataSource)
                 .locations("classpath:db/migration")
+                // The fixtures use the legacy demo concerts that V26 removes.
+                .target("14")
                 .load()
                 .migrate();
         jdbc = new JdbcTemplate(dataSource);

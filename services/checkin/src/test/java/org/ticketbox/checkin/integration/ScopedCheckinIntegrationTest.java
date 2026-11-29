@@ -84,6 +84,8 @@ class ScopedCheckinIntegrationTest {
         registry.add("spring.datasource.password", POSTGRES::getPassword);
         registry.add("spring.flyway.user", POSTGRES::getUsername);
         registry.add("spring.flyway.password", POSTGRES::getPassword);
+        // These fixtures use the legacy demo concerts that V15 removes.
+        registry.add("spring.flyway.target", () -> "14");
     }
 
     @Test
