@@ -780,6 +780,27 @@ class PerformanceCatalogIntegrationTest {
                 """, Integer.class, night.id())).isEqualTo(1);
     }
 
+    @Test
+    void aSoldOutPerformanceKeepsItsSaleEditableAndItsSnapshotsSellable() {
+        var night = newPerformance(5);
+        tx(() -> catalog.saveSale(owner, owner, night.id(), 0, maplessSale(night.saleStartAt(), night.saleEndAt())));
+        tx(() -> catalog.publish(owner, owner, night.id(), 1L, 0L, null, null));
+        jdbc.update("UPDATE performance_sale_publications SET ticketing_ack=true,checkin_ack=true WHERE performance_id=?",
+                night.id());
+        // Ticketing's availability signal marked the performance sold out.
+        jdbc.update("UPDATE performances SET status='SOLD_OUT' WHERE id=?", night.id());
+
+        var current = catalog.sale(owner, night.id());
+        var revised = tx(() -> catalog.saveSale(owner, owner, night.id(), current.version(),
+                new PerformanceSale(current.groups(), current.offers())));
+        assertThat(jdbc.queryForObject("""
+                SELECT payload->>'status' FROM performance_sale_publications WHERE performance_id=? AND version=?
+                """, String.class, night.id(), revised.version()))
+                .as("Ticketing keeps selling places that come back").isEqualTo("ON_SALE");
+        assertThat(jdbc.queryForObject("SELECT status FROM performances WHERE id=?", String.class, night.id()))
+                .isEqualTo("SOLD_OUT");
+    }
+
     /** The emitted payload must satisfy the contract Ticketing and Check-in consume. */
     private static void assertSnapshotMatchesContract(String payload) {
         try {

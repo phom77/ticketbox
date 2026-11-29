@@ -189,7 +189,7 @@ public class PerformanceCatalog {
     public Sale saveSale(UUID owner, UUID actor, UUID id, long expected, PerformanceSale sale) {
         var performance = owned(owner, id);
         version(expected, performance.saleVersion());
-        require("DRAFT".equals(performance.status()) || "ON_SALE".equals(performance.status()),
+        require(List.of("DRAFT", "ON_SALE", "SOLD_OUT").contains(performance.status()),
                 "error.performance.sale-locked");
         var layout = store.draftLayout(id).map(Layout::layout).orElse(null);
         boolean alreadyPublished = !"DRAFT".equals(performance.status());
@@ -436,6 +436,14 @@ public class PerformanceCatalog {
                 "error.performance.invalid-background");
     }
 
+    /**
+     * A native SOLD_OUT only mirrors Ticketing's own availability signal. Snapshots keep telling Ticketing and
+     * Check-in the sale is open, so a republished snapshot never stops Ticketing from selling restocked places.
+     */
+    static String saleStatus(String status) {
+        return "SOLD_OUT".equals(status) ? "ON_SALE" : status;
+    }
+
     static String privateBackgroundUrl(UUID performance, UUID asset) {
         return "/api/organizer/manage/v2/performances/" + performance + "/layout/background/" + asset;
     }
@@ -446,7 +454,7 @@ public class PerformanceCatalog {
         return new SaleSnapshot(performance.id(), performance.eventId(), owner, version, layoutVersion, checksum,
                 event.title(), performance.venueName(), performance.startsAt(), performance.endsAt(),
                 performance.doorsOpenAt(), performance.timezone(), performance.saleStartAt(), performance.saleEndAt(),
-                status, suspended, resumedAdmissionAt, performance.publicVisible(), performance.maxPerAccount(),
+                saleStatus(status), suspended, resumedAdmissionAt, performance.publicVisible(), performance.maxPerAccount(),
                 null, sale.groups(), sale.offers(), event.segment(), event.primaryGenre(),
                 performance.venueCity() != null && !performance.venueCity().isBlank()
                         ? performance.venueCity() : VenueCity.of(performance.venueAddress()));
