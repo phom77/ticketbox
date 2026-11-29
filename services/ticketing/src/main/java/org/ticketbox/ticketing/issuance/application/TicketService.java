@@ -143,14 +143,7 @@ public class TicketService {
         return updateTicketStatus(ticketId, newStatus, reason.strip(), actorId, null, true);
     }
 
-    /** Organizer change (reason optional); {@code requesterId} is the organization. */
-    @Transactional
-    public TicketResponse updateTicketStatus(
-            UUID ticketId, String newStatus, UUID requesterId, boolean admin) {
-        return updateTicketStatus(ticketId, newStatus, null, null, requesterId, admin);
-    }
-
-    /** Organizer change with the acting member recorded in the audit. */
+    /** Organizer change (reason optional); {@code requesterId} is the organization, the acting member is audited. */
     @Transactional
     public TicketResponse updateTicketStatus(UUID ticketId, String newStatus, UUID requesterId, UUID actorId) {
         return updateTicketStatus(ticketId, newStatus, null, actorId, requesterId, false);
