@@ -304,7 +304,11 @@ class GuidedSchedulingIntegrationTest {
         assertThatThrownBy(() -> tx(() -> scheduling.duplicate(other, other, source.id(), source.startsAt().plusDays(1))))
                 .isInstanceOf(AppException.class)
                 .extracting(failure -> ((AppException) failure).getErrorCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND);
-        UUID legacy = jdbc.queryForObject("SELECT id FROM concerts ORDER BY id LIMIT 1", UUID.class);
+        UUID legacy = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO concerts(id,title,venue_name,venue_address,event_date,created_by)
+                VALUES (?, 'Legacy fixture', 'Legacy room', 'Legacy address', now(), ?)
+                """, legacy, UUID.randomUUID());
         assertThatThrownBy(() -> tx(() -> scheduling.duplicate(owner, owner, legacy, source.startsAt().plusDays(1))))
                 .isInstanceOf(AppException.class)
                 .extracting(failure -> ((AppException) failure).getErrorCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND);

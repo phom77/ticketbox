@@ -50,6 +50,8 @@ class CheckinProjectionReceiverIntegrationTest {
                 .locations("classpath:db/migration")
                 .load()
                 .migrate();
+        // The fixtures are legacy demo concerts, which V15 removes from real databases.
+        org.ticketbox.checkin.support.LegacyDemoSeed.load(dataSource);
         jdbc = new JdbcTemplate(dataSource);
         transaction = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
         receiver = new CheckinProjectionReceiver(jdbc, JSON);

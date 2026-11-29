@@ -141,8 +141,9 @@ class WorkspaceOperationsIntegrationTest {
                 .andExpect(jsonPath("$.data.content[0].id").value(startsAtBound.toString()));
         mvc.perform(request(report).param("eventId", event.toString()).param("status", "ON_SALE_NOW")
                         .param("asOf", FROM.toString()).param("to", TO.toString()).param("size", "1"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalElements").value(1))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalElements").value(2))
                 .andExpect(jsonPath("$.data.content[0].id").value(active.toString()))
+                .andExpect(jsonPath("$.data.content[0].sales").value("ON_SALE"))
                 .andExpect(jsonPath("$.data.content[0].ticketingAcknowledged").value(true))
                 .andExpect(jsonPath("$.data.content[0].checkinAcknowledged").value(false));
         mvc.perform(request(report).param("from", TO.toString()).param("to", FROM.toString()))
@@ -153,6 +154,73 @@ class WorkspaceOperationsIntegrationTest {
         mvc.perform(request(report).param("concertId", legacy.toString()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalElements").value(1))
                 .andExpect(jsonPath("$.data.content[0].legacyConcertId").value(legacy.toString()));
+    }
+
+    @Test
+    void badgesAgeWithTheServerClockAndFollowOneRuleSet() throws Exception {
+        admin(4);
+        OffsetDateTime now = OffsetDateTime.now();
+        UUID event = event(owner, "Badge shows", now.minusDays(30));
+        UUID ended = badgeShow(event, "ON_SALE", now.minusHours(5), now.minusHours(3), now.minusDays(2), now.minusHours(6));
+        UUID closed = badgeShow(event, "ON_SALE", now.plusDays(2), now.plusDays(2).plusHours(2), now.minusDays(2), now.minusHours(1));
+        UUID live = badgeShow(event, "ON_SALE", now.minusHours(1), now.plusHours(2), now.minusDays(2), now.minusHours(1));
+        UUID open = badgeShow(event, "ON_SALE", now.plusDays(1), now.plusDays(1).plusHours(2), now.minusDays(2), now.plusDays(1));
+        UUID soldOut = badgeShow(event, "SOLD_OUT", now.plusDays(3), now.plusDays(3).plusHours(2), now.minusDays(2), now.plusDays(3));
+        UUID early = badgeShow(event, "ON_SALE", now.plusDays(4), now.plusDays(4).plusHours(2), now.plusDays(1), now.plusDays(3));
+        UUID suspended = badgeShow(event, "ON_SALE", now.plusDays(5), now.plusDays(5).plusHours(2), now.minusDays(1), now.plusDays(4));
+        jdbc.update("UPDATE performances SET sales_suspended = true WHERE id = ?", suspended);
+        UUID completed = badgeShow(event, "COMPLETED", now.plusDays(6), now.plusDays(6).plusHours(2), now.minusDays(2), now.plusDays(5));
+        UUID cancelled = badgeShow(event, "CANCELLED", now.plusDays(7), now.plusDays(7).plusHours(2), now.minusDays(2), now.plusDays(6));
+        UUID draft = badgeShow(event, "DRAFT", now.plusDays(8), now.plusDays(8).plusHours(2), now.plusDays(1), now.plusDays(7));
+        UUID inReview = badgeShow(event, "DRAFT", now.plusDays(9), now.plusDays(9).plusHours(2), now.plusDays(1), now.plusDays(8));
+        review(inReview, "SUBMITTED", null, now);
+        UUID releasing = badgeShow(event, "DRAFT", now.plusDays(10), now.plusDays(10).plusHours(2), now.plusDays(1), now.plusDays(9));
+        review(releasing, "SCHEDULED", null, now);
+        UUID changes = badgeShow(event, "DRAFT", now.plusDays(11), now.plusDays(11).plusHours(2), now.plusDays(1), now.plusDays(10));
+        review(changes, "CHANGES_REQUESTED", "Fix the map", now);
+
+        var detail = mvc.perform(request(ADMIN + "/events/" + event)).andExpect(status().isOk());
+        var expected = new String[][] {
+                {ended.toString(), "ENDED", "SALES_CLOSED"}, {closed.toString(), "SCHEDULED", "SALES_CLOSED"},
+                {live.toString(), "LIVE", "SALES_CLOSED"}, {open.toString(), "SCHEDULED", "ON_SALE"}, {soldOut.toString(), "SCHEDULED", "SOLD_OUT"},
+                {early.toString(), "SCHEDULED", "NOT_ON_SALE"}, {suspended.toString(), "SCHEDULED", "NOT_ON_SALE"},
+                {completed.toString(), "ENDED", "SALES_CLOSED"}, {cancelled.toString(), "CANCELLED", "NOT_ON_SALE"},
+                {draft.toString(), "DRAFT", "NOT_ON_SALE"}, {inReview.toString(), "IN_REVIEW", "NOT_ON_SALE"},
+                {releasing.toString(), "SCHEDULED", "NOT_ON_SALE"}, {changes.toString(), "DRAFT", "NOT_ON_SALE"}};
+        for (var row : expected) {
+            String path = "$.data.performances[?(@.id=='" + row[0] + "')]";
+            detail.andExpect(jsonPath(path + ".lifecycle").value(row[1])).andExpect(jsonPath(path + ".sales").value(row[2]));
+        }
+        // The event shows the earliest performance that has not ended or been cancelled: the live one, whose sale closed at the start.
+        detail.andExpect(jsonPath("$.data.lifecycle").value("LIVE")).andExpect(jsonPath("$.data.sales").value("SALES_CLOSED"));
+
+        UUID finished = event(owner, "Badge finished", now.minusDays(29));
+        badgeShow(finished, "ON_SALE", now.minusDays(3), now.minusDays(3).plusHours(2), now.minusDays(9), now.minusDays(4));
+        badgeShow(finished, "ON_SALE", now.minusDays(2), now.minusDays(2).plusHours(2), now.minusDays(9), now.minusDays(3));
+        UUID bare = event(owner, "Badge bare", now.minusDays(28));
+        mvc.perform(request(ADMIN + "/events").param("query", "badge ").param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content[?(@.id=='" + event + "')].lifecycle").value("LIVE"))
+                .andExpect(jsonPath("$.data.content[?(@.id=='" + finished + "')].lifecycle").value("ENDED"))
+                .andExpect(jsonPath("$.data.content[?(@.id=='" + finished + "')].sales").value("SALES_CLOSED"))
+                .andExpect(jsonPath("$.data.content[?(@.id=='" + bare + "')].lifecycle").value("DRAFT"))
+                .andExpect(jsonPath("$.data.content[?(@.id=='" + bare + "')].sales").value("NOT_ON_SALE"));
+
+        // On sale now and the next seven days use the same rules as the badges.
+        var report = ADMIN + "/operations-report";
+        mvc.perform(request(report).param("eventId", event.toString()).param("status", "ON_SALE_NOW").param("size", "50"))
+                .andExpect(jsonPath("$.data.totalElements").value(2))
+                .andExpect(jsonPath("$.data.content[*].sales", org.hamcrest.Matchers.everyItem(
+                        org.hamcrest.Matchers.anyOf(org.hamcrest.Matchers.is("ON_SALE"),
+                                org.hamcrest.Matchers.is("SOLD_OUT")))));
+        mvc.perform(request(report).param("eventId", event.toString()).param("status", "UPCOMING").param("size", "50"))
+                .andExpect(jsonPath("$.data.content[*].lifecycle", org.hamcrest.Matchers.everyItem(
+                        org.hamcrest.Matchers.anyOf(org.hamcrest.Matchers.is("SCHEDULED"),
+                                org.hamcrest.Matchers.is("LIVE")))))
+                .andExpect(jsonPath("$.data.content[?(@.id=='" + live + "')].lifecycle").value("LIVE"))
+                .andExpect(jsonPath("$.data.content[?(@.id=='" + ended + "')]").isEmpty())
+                .andExpect(jsonPath("$.data.content[?(@.id=='" + early + "')]").isNotEmpty())
+                .andExpect(jsonPath("$.data.content[?(@.id=='" + inReview + "')]").isEmpty());
     }
 
     @Test
@@ -294,6 +362,17 @@ class WorkspaceOperationsIntegrationTest {
                     VALUES (?,1,'{}',?,true)
                     """, id, actor);
         }
+        return id;
+    }
+
+    private UUID badgeShow(UUID event, String state, OffsetDateTime start, OffsetDateTime end,
+                           OffsetDateTime saleStart, OffsetDateTime saleEnd) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO performances(id,event_id,venue_space_id,starts_at,ends_at,timezone,
+                                         sale_start_at,sale_end_at,status,sales_suspended,public_visible,sale_version)
+                VALUES (?,?,?,?,?,'Asia/Ho_Chi_Minh',?,?,?,false,true,0)
+                """, id, event, space, start, end, saleStart, saleEnd, state);
         return id;
     }
 

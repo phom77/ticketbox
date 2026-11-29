@@ -16,15 +16,14 @@ export type Action =
 export const operatingDate = (time: string, performance: OperationsPerformance) =>
   formatPerformanceDateTime(time, performance.timezone, formatLanguage());
 
+/** The label comes from the Catalog badges, which age with the server clock. */
 export function availabilityLabel(performance: OperationsPerformance) {
-  if (performance.status === 'CANCELLED' || performance.status === 'COMPLETED')
-    return performance.status;
+  if (performance.lifecycle === 'CANCELLED') return 'CANCELLED';
+  if (performance.lifecycle === 'ENDED') return 'COMPLETED';
   if (!performance.ticketingAcknowledged) return 'SYNCING';
   if (performance.salesSuspended) return 'PAUSED';
-  const now = Date.now();
-  if (now < Date.parse(performance.saleStartAt)) return 'SCHEDULED';
-  if (now >= Date.parse(performance.saleEndAt)) return 'SALES_CLOSED';
-  return performance.status;
+  if (performance.sales === 'NOT_ON_SALE') return 'SCHEDULED';
+  return performance.sales;
 }
 
 export function indexUrl(query: string, page: number, performance?: string) {

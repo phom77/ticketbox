@@ -23,6 +23,8 @@ const row = (overrides: Partial<operations.OperationsEventRow>): operations.Oper
   posterUrl: null,
   status: 'ON_SALE',
   contentChangeInReview: false,
+  lifecycle: 'SCHEDULED',
+  sales: 'ON_SALE',
   ...overrides,
 });
 

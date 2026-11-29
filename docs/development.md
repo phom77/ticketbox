@@ -39,6 +39,18 @@ docker compose --profile monitoring up -d
 
 Optional monitoring exposes Prometheus at http://localhost:9090 and Grafana at http://localhost:3000. Grafana's local login is `admin` / `ticketbox-local` unless `GRAFANA_PASSWORD` is set. In the default Compose deployment, Prometheus scrapes Ticketing. Payment and Notification metrics have separate authentication requirements.
 
+### Demo catalogue
+
+A fresh stack has no events. The legacy demo concerts and their orders, tickets and check-in rows were removed by Catalog V28, Ticketing V29 and Check-in V15, and Identity V17 adds the TicketBox house organization (id `00000000-0000-0000-0000-00000000b0c5`). `scripts/seed/demo.mjs` fills the stack with native events through the public and organizer APIs, working as the seeded admin under support access (ADR 0008). It turns on the sales permission of each organization it uses through `PUT /api/admin/organizations/{id}/sales-permission`, so `TICKETBOX_PERFORMANCE_SALES_ORGANIZATIONS` can stay empty:
+
+```sh
+docker compose --profile demo run --rm seed          # or: node scripts/seed/demo.mjs http://localhost:18091
+```
+
+It creates the Riverside Arts and Saigon Live organizations when missing and eleven events across them and TicketBox. Together they cover every lifecycle badge (Draft, In review, Scheduled, Live, Ended, Cancelled) and the sales badges Not on sale, On sale and Sales closed, with GA and seated examples, MOCK-paid orders by `audience@ticketbox.com` and one refund request. Re-running skips events whose title already exists for the organization. Pass `--skip-timed` to leave out Live, Ended and Sales closed.
+
+Known limits: Catalog never stores a sold-out state for a native performance (stock lives in Ticketing, which sends no sold-out signal), so the Sold out badge cannot appear from API-created data; Indie Rooftop Night still sells its whole stock and the gap needs its own change. A release can only open a sale window in the future, so those three events use windows of a few minutes and the run takes about four minutes; the badges then age by themselves, so a stack that is seeded and left alone moves from Live to Ended without any action. Partially created events are not repaired on re-run: remove the volumes (`docker compose down -v`) to start again.
+
 ## Web and scanner
 
 Node.js 24 is used by Docker and CI. The web development server can call the running gateway:
