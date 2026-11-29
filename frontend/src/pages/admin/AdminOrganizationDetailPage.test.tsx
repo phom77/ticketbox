@@ -126,6 +126,8 @@ describe('admin organization detail', () => {
     });
     renderPage('?tab=settings');
     fireEvent.click(await screen.findByRole('switch', { name: /May sell tickets/ }));
+    expect(settings.setSalesPermission).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: 'Allow sales' }));
     await waitFor(() => expect(settings.setSalesPermission).toHaveBeenCalledWith('o1', true));
     expect(await screen.findByRole('switch', { name: /May sell tickets/ })).toBeChecked();
   });

@@ -71,6 +71,7 @@ export function AdminOrganizationDetailPage() {
   const [replacement, setReplacement] = useState('');
   const [events, setEvents] = useState<OperationsEventRow[] | 'error' | undefined>();
   const [permission, setPermission] = useState<SalesPermission | 'error' | undefined>();
+  const [salesChange, setSalesChange] = useState<boolean | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -533,29 +534,7 @@ export function AdminOrganizationDetailPage() {
                     role="switch"
                     checked={permission.enabled}
                     disabled={busy}
-                    onChange={(event) => {
-                      const enabled = event.target.checked;
-                      setBusy(true);
-                      setSalesPermission(organizationId, enabled)
-                        .then((result) => {
-                          setPermission(result.data);
-                          toast.success(
-                            t(
-                              enabled
-                                ? 'admin-platform:sales_enabled'
-                                : 'admin-platform:sales_disabled',
-                            ),
-                          );
-                        })
-                        .catch((failure: unknown) =>
-                          toast.error(
-                            failure instanceof Error
-                              ? failure.message
-                              : t('admin-platform:orgs_actionError'),
-                          ),
-                        )
-                        .finally(() => setBusy(false));
-                    }}
+                    onChange={(event) => setSalesChange(event.target.checked)}
                   />
                   <span>
                     <strong>{t('admin-platform:sales_toggle')}</strong>
@@ -584,6 +563,46 @@ export function AdminOrganizationDetailPage() {
           </AdminSection>
         ) : null}
       </PlatformTabs>
+
+      {salesChange !== null ? (
+        <AdminConfirmDialog
+          title={t(
+            salesChange
+              ? 'admin-platform:sales_confirmOnTitle'
+              : 'admin-platform:sales_confirmOffTitle',
+            { name: data.name },
+          )}
+          description={t(
+            salesChange ? 'admin-platform:sales_onHint' : 'admin-platform:sales_offHint',
+          )}
+          confirmLabel={t(
+            salesChange ? 'admin-platform:sales_confirmOn' : 'admin-platform:sales_confirmOff',
+          )}
+          destructive={!salesChange}
+          loading={busy}
+          onClose={() => setSalesChange(null)}
+          onConfirm={() => {
+            const enabled = salesChange;
+            setBusy(true);
+            setSalesPermission(organizationId, enabled)
+              .then((result) => {
+                setPermission(result.data);
+                toast.success(
+                  t(enabled ? 'admin-platform:sales_enabled' : 'admin-platform:sales_disabled'),
+                );
+              })
+              .catch((failure: unknown) =>
+                toast.error(
+                  failure instanceof Error ? failure.message : t('admin-platform:orgs_actionError'),
+                ),
+              )
+              .finally(() => {
+                setBusy(false);
+                setSalesChange(null);
+              });
+          }}
+        />
+      ) : null}
 
       {locking ? (
         <AdminConfirmDialog

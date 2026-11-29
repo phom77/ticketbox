@@ -465,6 +465,12 @@ class SalesLedgerIntegrationTest {
             assertThat(o.paidAt()).isNotNull();
         });
         assertThat(orders.listAdminOrders(null, null, buyer, "VNPAY", null, null, null)).isEmpty();
+        assertThatThrownBy(() -> orders.listAdminOrders(null, "NOPE", null, null, null, null, null))
+                .isInstanceOfSatisfying(AppException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_REQUEST));
+        assertThatThrownBy(() -> orders.listAdminOrdersPage(null, null, null, "PAYPAL", null, null, null, 0, 20))
+                .isInstanceOfSatisfying(AppException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_REQUEST));
         assertThat(orders.listAdminOrders(null, null, UUID.randomUUID(), null, null, null, null)).isEmpty();
         assertThat(orders.listAdminOrders(null, null, buyer, null, OffsetDateTime.now().plusDays(1), null, null)).isEmpty();
         String reference = jdbc.queryForObject("SELECT reference_code FROM orders WHERE id=?", String.class, other.order);

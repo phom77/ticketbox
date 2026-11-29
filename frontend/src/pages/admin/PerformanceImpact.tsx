@@ -91,7 +91,7 @@ export function PerformanceImpact({
             {current.content.map((order) => (
               <tr key={order.orderId}>
                 <th scope="row">
-                  <Link to={'/admin/orders?' + new URLSearchParams({ orderId: order.orderId })}>
+                  <Link to={`/admin/orders/${encodeURIComponent(order.orderId)}`}>
                     {order.referenceCode ?? t('admin:adminOrdersPage_openOrder')}
                   </Link>
                   <small>
