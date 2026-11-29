@@ -67,7 +67,7 @@ export function AdminOrganizationDetailPage() {
       }),
       getPlatformOrganizationMembers(organizationId, signal),
       getPlatformOrganizationInvites(organizationId, signal),
-      getSupportSessions(organizationId, 0, 10, signal).then((page) => page.content),
+      getSupportSessions(organizationId, 0, 10, signal),
     ])
       .then(([organizations, profile, members, invites, sessions]) => {
         if (signal.aborted) return;

@@ -102,9 +102,17 @@ export function OperationsReportsPage({ scope }: { scope: ManagementApiScope }) 
   const operations = !organizer || !!grants?.includes('EVENTS');
   const finance = !organizer || !!grants?.includes('FINANCE');
   const sales = !organizer || operations || finance;
+  // Links from an event or performance carry its ids without a view; they belong to the operations report.
+  const scoped = ['eventId', 'performanceId', 'concertId'].some((key) => params.has(key));
   const view = reportView(
     params.get('view'),
-    sales ? 'sales' : !operations && finance ? 'reconciliation' : 'operations',
+    operations && scoped
+      ? 'operations'
+      : sales
+        ? 'sales'
+        : !operations && finance
+          ? 'reconciliation'
+          : 'operations',
   );
   const allowed =
     view === 'operations'

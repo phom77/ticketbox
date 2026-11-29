@@ -198,6 +198,13 @@ For the organizer event workspace and sales reporting walkthrough, start an isol
 
 The final organizer walkthrough (`scripts/e2e/organizer-final.mjs`) covers classification, guided scheduling, seating and ticket authoring, settings and statements, and native check-in on the same kind of isolated project (for example `ticketbox-e2e-final` on ports 18120 and 18121, Check-in recreated with the short guest import cron through a Compose override file). Run `organizer-wave1.mjs` first for the Wave 1 regression, then `TICKETBOX_E2E_URL=http://localhost:18120 E2E_PROJECT=ticketbox-e2e-final node scripts/e2e/organizer-final.mjs`; set `FLOWS=2,3a,4b` to run a subset. It moves one fixture performance into the past by updating Ticketing's `performance_sales.ends_at` so a statement can be issued. Screenshots go to `.artifacts/e2e/final/screenshots/`.
 
+The admin workspace walkthrough (`scripts/e2e/admin-workspace.mjs`) runs against a live isolated project, for example `ticketbox-e2e-admin` on ports 18130 and 18131 with the fixture environment above. It checks the sidebar groups and drawer, the redirects from retired screens, the Needs action board, support-mode event creation and the banner, support sessions, platform sales and CSV export, the review queue tabs and organizer isolation, at 1440 and 390 pixels. Open the app through the host in `APP_ALLOWED_ORIGINS` (`localhost`, not `127.0.0.1`), or API writes from the browser fail with 403. The fixture sets a second organizer's role through `docker compose exec identity-db`, so keep `E2E_PROJECT` set.
+
+```sh
+export E2E_PROJECT=ticketbox-e2e-admin E2E_PORT=18130 CHECKIN_PORT=18131
+TICKETBOX_E2E_URL=http://localhost:18130 node scripts/e2e/admin-workspace.mjs
+```
+
 The directory, report and dashboard browser fixtures intercept API responses to exercise paging, recovery and organization changes. The live report test checks Ticketing's finance read and export permissions with a fixture organization. The performance organizer journey above exercises creation, correction, approval and reporting against the running services.
 
 Use `E2E_COMPOSE_OVERRIDE` if the isolated project uses additional Compose files. Run the basic split journey before the restore rehearsal. If the report directory contains fresh output from `performance-sales.py`, restore also verifies the V2 write mode and paid-order replay against the copied databases. Recreate Catalog with an empty publication allowlist to close publication of new shows. Existing pilot shows can disable offers through a sale revision while confirmed quotes expire. A show released through scheduled review keeps its approved offer terms. Use the performance operations workspace for a disruption affecting an open sale.

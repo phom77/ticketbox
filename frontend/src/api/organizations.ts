@@ -1,6 +1,5 @@
 import { translate } from '../i18n';
 import { api, apiGet } from './client';
-import type { Page } from './concerts';
 
 export type OrganizationGrant = 'MEMBERS' | 'EVENTS' | 'FINANCE' | 'ADMISSION';
 
@@ -122,7 +121,7 @@ export type SupportSession = {
 /** Support sessions of one organization, newest first. */
 export function getSupportSessions(id: string, page = 0, size = 20, signal?: AbortSignal) {
   const params = new URLSearchParams({ page: String(page), size: String(size) });
-  return apiGet<Page<SupportSession>>(
+  return apiGet<SupportSession[]>(
     `/api/admin/organizations/${encodeURIComponent(id)}/support-sessions?${params}`,
     signal,
   );
