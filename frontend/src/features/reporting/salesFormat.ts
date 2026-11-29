@@ -39,3 +39,22 @@ export function bucketPoints(buckets: SalesTrendBucket[], groupBy: SalesGrouping
     };
   });
 }
+
+const startFormatters = new Map<string, ReturnType<typeof dateFormatter>>();
+/** Start times print in the performance's own zone, or the organization's reporting zone for legacy rows. */
+export function startTime(value: string, zone: string) {
+  let formatter = startFormatters.get(zone);
+  if (!formatter) {
+    try {
+      formatter = dateFormatter({ dateStyle: 'medium', timeStyle: 'short', timeZone: zone });
+    } catch {
+      return startTime(value, 'Asia/Ho_Chi_Minh');
+    }
+    startFormatters.set(zone, formatter);
+  }
+  return formatter.format(new Date(value));
+}
+export const allowedGroupings = (days: number): SalesGrouping[] =>
+  days <= 7 ? ['hour', 'day', 'week'] : days <= 366 ? ['day', 'week'] : ['week'];
+const periodDay = dateFormatter({ dateStyle: 'medium', timeZone: 'UTC' });
+export const dayLabel = (value: string) => periodDay.format(new Date(`${value}T00:00:00Z`));

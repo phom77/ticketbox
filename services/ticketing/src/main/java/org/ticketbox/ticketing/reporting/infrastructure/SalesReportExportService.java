@@ -103,6 +103,11 @@ public class SalesReportExportService implements SalesReportExporter {
         if (report.offers() != null) {
             tables.add(breakdown("Ticket types", report.offers(), "Ticket type", usd));
         }
+        if (report.organizations() != null) {
+            tables.add(breakdown("Organizations", report.organizations(), "Organization id", usd));
+            tables.add(breakdown("Events", report.events(), "Event", usd));
+            tables.add(breakdown("Payment providers", report.providers(), "Provider", usd));
+        }
         return tables;
     }
 
@@ -121,7 +126,7 @@ public class SalesReportExportService implements SalesReportExporter {
     }
 
     private static List<String> row(BreakdownRow r, Rate usd) {
-        return join(List.of(Objects.toString(r.label(), ""), Objects.toString(r.detail(), ""),
+        return join(List.of(Objects.toString(r.label() != null ? r.label() : r.key(), ""), Objects.toString(r.detail(), ""),
                 Objects.toString(r.performanceTitle(), ""), Objects.toString(r.startsAt(), ""),
                 Long.toString(r.ticketsSold()), Long.toString(r.ticketsRefunded()), Long.toString(r.netTickets()),
                 Long.toString(r.orders()), Long.toString(r.grossSales()), Long.toString(r.refunds()),
@@ -192,7 +197,7 @@ public class SalesReportExportService implements SalesReportExporter {
 
     private static String filename(Report report, Rate usd) {
         var s = report.summary();
-        String scope = "ORGANIZATION".equals(s.scope().type()) ? "all-events"
+        String scope = "ORGANIZATION".equals(s.scope().type()) || "PLATFORM".equals(s.scope().type()) ? "all-events"
                 : Objects.toString(s.scope().name(), s.scope().type().toLowerCase(Locale.ROOT));
         String clean = Normalizer.normalize(scope, Normalizer.Form.NFC).trim()
                 .replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "").replaceAll("\\s+", "-").replaceAll("-{2,}", "-");

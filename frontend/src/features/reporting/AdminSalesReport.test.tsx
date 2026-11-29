@@ -1,0 +1,165 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SalesBreakdown, SalesSummary, SalesTrend } from '../../api/sales';
+import { AdminSalesReport } from './AdminSalesReport';
+import { PlatformSalesStrip } from './OverviewSales';
+
+const api = vi.hoisted(() => ({
+  getAdminSalesSummary: vi.fn(),
+  getAdminSalesTrend: vi.fn(),
+  getAdminSalesBreakdown: vi.fn(),
+  exportAdminSalesReport: vi.fn(),
+}));
+vi.mock('../../api/sales', () => api);
+const organizations = vi.hoisted(() => ({ getApprovedOrganizations: vi.fn() }));
+vi.mock('../../api/organizations', () => organizations);
+vi.mock('../../components/feedback/toast-context', () => ({
+  useToast: () => ({ error: vi.fn(), success: vi.fn() }),
+}));
+
+const summary: SalesSummary = {
+  scope: { type: 'PLATFORM' },
+  from: '2026-12-01',
+  to: '2026-12-30',
+  timezone: 'Asia/Ho_Chi_Minh',
+  provisional: false,
+  ticketsSold: 12,
+  ticketsRefunded: 2,
+  netTickets: 10,
+  orders: 6,
+  grossSales: 1200000,
+  refunds: 200000,
+  netSales: 1000000,
+};
+const trend: SalesTrend = {
+  groupBy: 'day',
+  timezone: 'Asia/Ho_Chi_Minh',
+  from: '2026-12-01',
+  to: '2026-12-30',
+  provisional: false,
+  buckets: [
+    {
+      start: '2026-12-01T00:00:00',
+      ticketsSold: 12,
+      ticketsRefunded: 2,
+      netTickets: 10,
+      orders: 6,
+      grossSales: 1200000,
+      refunds: 200000,
+      netSales: 1000000,
+    },
+  ],
+};
+const figures = {
+  ticketsSold: 12,
+  ticketsRefunded: 2,
+  netTickets: 10,
+  orders: 6,
+  grossSales: 1200000,
+  refunds: 200000,
+  netSales: 1000000,
+  provisional: false,
+};
+const breakdown = (by: SalesBreakdown['by']): SalesBreakdown => ({
+  by,
+  timezone: 'Asia/Ho_Chi_Minh',
+  from: '2026-12-01',
+  to: '2026-12-30',
+  provisional: false,
+  rows:
+    by === 'organization'
+      ? [{ key: 'org-1', ...figures }]
+      : by === 'event'
+        ? [{ key: 'e1', eventId: 'e1', label: 'Opening night', ...figures }]
+        : [{ label: 'MOMO', ...figures }],
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  api.getAdminSalesSummary.mockResolvedValue(summary);
+  api.getAdminSalesTrend.mockResolvedValue(trend);
+  api.getAdminSalesBreakdown.mockImplementation((_query: unknown, by: SalesBreakdown['by']) =>
+    Promise.resolve(breakdown(by)),
+  );
+  organizations.getApprovedOrganizations.mockResolvedValue([
+    { id: 'org-1', name: 'Acme Live', initialManagerId: 'm1' },
+    { id: 'org-2', name: 'Other Org', initialManagerId: 'm2' },
+  ]);
+});
+
+function renderReport() {
+  return render(
+    <MemoryRouter initialEntries={['/admin/reports?view=sales']}>
+      <AdminSalesReport />
+    </MemoryRouter>,
+  );
+}
+
+describe('AdminSalesReport', () => {
+  it('shows platform figures with organization, event and provider breakdowns', async () => {
+    renderReport();
+    expect(
+      await screen.findByRole('heading', { name: 'Sales by organization' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sales by event' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sales by payment provider' })).toBeInTheDocument();
+    expect(await screen.findByText('Acme Live')).toBeInTheDocument();
+    expect(screen.getByText('Opening night')).toBeInTheDocument();
+    expect(screen.getByText('MOMO')).toBeInTheDocument();
+    expect(screen.queryByText(/commission|fee/i)).not.toBeInTheDocument();
+    expect(api.getAdminSalesSummary.mock.calls[0][0].organizationId).toBeUndefined();
+  });
+
+  it('filters by organization and hides the organization breakdown', async () => {
+    renderReport();
+    await screen.findByText('Acme Live');
+    fireEvent.click(screen.getByRole('combobox', { name: 'Organization' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Other Org' }));
+    await waitFor(() =>
+      expect(api.getAdminSalesSummary).toHaveBeenLastCalledWith(
+        expect.objectContaining({ organizationId: 'org-2' }),
+        expect.anything(),
+      ),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('heading', { name: 'Sales by organization' }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it('exports the filtered report as CSV', async () => {
+    api.exportAdminSalesReport.mockResolvedValue({ blob: new Blob(['x']), filename: 'sales.csv' });
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    renderReport();
+    await screen.findByText('Acme Live');
+    fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+    await waitFor(() => expect(api.exportAdminSalesReport).toHaveBeenCalledTimes(1));
+  });
+
+  it('shows an error with retry when figures fail to load', async () => {
+    api.getAdminSalesSummary.mockRejectedValueOnce(new Error('boom'));
+    renderReport();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load sales figures.');
+    fireEvent.click(screen.getByRole('button', { name: /Try again/ }));
+    expect(await screen.findByText('Acme Live')).toBeInTheDocument();
+  });
+});
+
+describe('PlatformSalesStrip', () => {
+  it('shows today and last 7 days gross and net with a link to the report', async () => {
+    render(
+      <MemoryRouter>
+        <PlatformSalesStrip />
+      </MemoryRouter>,
+    );
+    expect(await screen.findAllByText(/1,000,000/)).toHaveLength(2);
+    expect(screen.getAllByText(/1,200,000/)).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Open sales report' })).toHaveAttribute(
+      'href',
+      '/admin/reports?view=sales',
+    );
+  });
+});

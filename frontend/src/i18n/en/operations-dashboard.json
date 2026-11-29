@@ -39,5 +39,6 @@
   "sellThrough": "{{percent}} sold to date ({{sold}} of {{capacity}})",
   "sellThroughLabel": "Sell-through for {{title}}",
   "checkedIn": "{{checked}} of {{total}} checked in",
-  "checkinUnavailable": "Check-in progress is unavailable."
+  "checkinUnavailable": "Check-in progress is unavailable.",
+  "platformSalesStrip": "Platform sales"
 }

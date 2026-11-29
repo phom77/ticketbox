@@ -39,5 +39,6 @@
   "sellThrough": "Đã bán đến nay {{percent}} ({{sold}}/{{capacity}})",
   "sellThroughLabel": "Tỷ lệ bán của {{title}}",
   "checkedIn": "Đã check-in {{checked}}/{{total}}",
-  "checkinUnavailable": "Chưa có tiến độ check-in."
+  "checkinUnavailable": "Chưa có tiến độ check-in.",
+  "platformSalesStrip": "Doanh số toàn nền tảng"
 }

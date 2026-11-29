@@ -15,6 +15,7 @@ import { ConcertPicker, type ConcertPickerItem } from '../../components/admin/Co
 import { WorkspaceSelect, type WorkspaceSelectOption } from '../../components/WorkspaceSelect';
 import { dateFormatter, numberFormatter } from '../../data/formatters';
 import { useOrganization } from '../../features/organizations/OrganizationProvider';
+import { AdminSalesReport } from '../../features/reporting/AdminSalesReport';
 import { SalesReport } from '../../features/reporting/SalesReport';
 import { StatementsView } from '../../features/reporting/StatementsView';
 import { ReconciliationPage } from '../organizer/ReconciliationPage';
@@ -102,7 +103,7 @@ export function OperationsReportsPage({ scope }: { scope: ManagementApiScope }) 
   const grants = organization?.selected?.grants;
   const operations = !organizer || !!grants?.includes('EVENTS');
   const finance = !organizer || !!grants?.includes('FINANCE');
-  const sales = organizer && (operations || finance);
+  const sales = !organizer || operations || finance;
   const view = reportView(
     params.get('view'),
     sales ? 'sales' : !operations && finance ? 'reconciliation' : 'operations',
@@ -199,8 +200,10 @@ export function OperationsReportsPage({ scope }: { scope: ManagementApiScope }) 
         <StatementsView key={organizationId} />
       ) : view === 'reconciliation' ? (
         <ReconciliationPage key={organizationId ?? scope} scope={scope} embedded />
-      ) : (
+      ) : organizer ? (
         <SalesReport key={organizationId} finance={finance} />
+      ) : (
+        <AdminSalesReport />
       )}
     </div>
   );

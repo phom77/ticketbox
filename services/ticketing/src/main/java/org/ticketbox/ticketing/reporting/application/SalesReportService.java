@@ -136,6 +136,9 @@ public class SalesReportService {
                 }
                 rows = store.byOffer(context.scope, context.start, context.end);
             }
+            case "organization" -> rows = store.byOrganization(context.scope, context.start, context.end);
+            case "event" -> rows = store.byEvent(context.scope, context.start, context.end);
+            case "provider" -> rows = store.byProvider(context.scope, context.start, context.end);
             default -> throw new AppException(ErrorCode.INVALID_REQUEST, "error.sales.unsupported-breakdown");
         }
         var ids = rows.stream().map(SalesReportStore.BreakdownRow::performanceId).distinct().toList();
@@ -143,7 +146,7 @@ public class SalesReportService {
         var net = "performance".equals(kind) ? store.netTickets(organization, ids) : Map.<UUID, Long>of();
         var mapped = rows.stream().map(row -> {
             Figures f = row.figures();
-            Long cap = capacity.get(row.performanceId());
+            Long cap = row.performanceId() == null ? null : capacity.get(row.performanceId());
             BigDecimal through = cap == null ? null : rate(net.getOrDefault(row.performanceId(), 0L), cap);
             return new BreakdownRow(row.key(), row.performanceId(), row.eventId(), row.label(), row.detail(),
                     row.performanceTitle(), row.startsAt(), row.provisional(), f.ticketsSold(), f.ticketsRefunded(),
@@ -168,6 +171,19 @@ public class SalesReportService {
                 trend(organization, zone, eventId, performanceId, from, to, null, true),
                 breakdown(organization, zone, eventId, performanceId, from, to, "performance", true),
                 scoped ? breakdown(organization, zone, eventId, performanceId, from, to, "offer", true) : null);
+    }
+
+    /**
+     * Platform report for exports: the organizer report plus organization, event and provider breakdowns. A null
+     * organization covers every organization. Money is included, so the caller must be a platform admin.
+     */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public Report platformReport(UUID organization, UUID eventId, UUID performanceId, LocalDate from, LocalDate to) {
+        var base = report(organization, DEFAULT_ZONE, eventId, performanceId, from, to);
+        return new Report(base.summary(), base.trend(), base.performances(), base.offers(),
+                breakdown(organization, DEFAULT_ZONE, eventId, performanceId, from, to, "organization", true),
+                breakdown(organization, DEFAULT_ZONE, eventId, performanceId, from, to, "event", true),
+                breakdown(organization, DEFAULT_ZONE, eventId, performanceId, from, to, "provider", true));
     }
 
     /** Events of the organization for the scope picker, from Ticketing's own data. */
@@ -219,7 +235,8 @@ public class SalesReportService {
 
     private Scope describe(Context context) {
         var scope = context.scope;
-        String type = scope.performanceId() != null ? "PERFORMANCE" : scope.eventId() != null ? "EVENT" : "ORGANIZATION";
+        String type = scope.performanceId() != null ? "PERFORMANCE" : scope.eventId() != null ? "EVENT"
+                : scope.organizationId() == null ? "PLATFORM" : "ORGANIZATION";
         return new Scope(type, scope.eventId(), scope.performanceId(), context.info.name());
     }
 

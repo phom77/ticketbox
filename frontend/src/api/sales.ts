@@ -11,7 +11,7 @@ export type SalesFigures = {
   netSales?: number;
 };
 
-export type SalesScopeType = 'ORGANIZATION' | 'EVENT' | 'PERFORMANCE';
+export type SalesScopeType = 'PLATFORM' | 'ORGANIZATION' | 'EVENT' | 'PERFORMANCE';
 
 export type SalesSummary = SalesFigures & {
   scope: { type: SalesScopeType; eventId?: string; performanceId?: string; name?: string };
@@ -37,10 +37,11 @@ export type SalesTrend = {
 };
 
 export type SalesBreakdownRow = SalesFigures & {
-  key: string;
-  performanceId: string;
-  eventId: string;
-  label: string;
+  /** Absent for provider rows; the organization id for organization rows. */
+  key?: string;
+  performanceId?: string;
+  eventId?: string;
+  label?: string;
   detail?: string;
   performanceTitle?: string;
   startsAt?: string;
@@ -50,7 +51,7 @@ export type SalesBreakdownRow = SalesFigures & {
 };
 
 export type SalesBreakdown = {
-  by: 'performance' | 'offer';
+  by: 'performance' | 'offer' | 'organization' | 'event' | 'provider';
   timezone: string;
   from: string;
   to: string;
@@ -90,8 +91,12 @@ export type SalesQuery = {
 
 const base = '/api/organizer/sales';
 
-function query(input: SalesQuery, extra: Record<string, string> = {}) {
+function query(
+  input: SalesQuery & { organizationId?: string },
+  extra: Record<string, string> = {},
+) {
   const params = new URLSearchParams({ from: input.from, to: input.to, ...extra });
+  if (input.organizationId) params.set('organizationId', input.organizationId);
   if (input.performanceId) params.set('performanceId', input.performanceId);
   else if (input.eventId) params.set('eventId', input.eventId);
   return params.toString();
@@ -160,6 +165,49 @@ export async function exportSalesReport(
 ): Promise<{ blob: Blob; filename?: string }> {
   const response = await api.get<unknown, { data: Blob; headers: Record<string, unknown> }>(
     `${base}/export?${query(input, currency ? { format, currency } : { format })}`,
+    { responseType: 'blob', includeHeaders: true, signal },
+  );
+  return {
+    blob: response.data,
+    filename: filenameFromDisposition(response.headers?.['content-disposition']),
+  };
+}
+
+/** Platform sales for admins, always in Asia/Ho_Chi_Minh; the organization filter is optional. */
+export type AdminSalesQuery = SalesQuery & { organizationId?: string };
+export type AdminSalesBreakdownBy = 'organization' | 'event' | 'provider';
+
+const adminBase = '/api/admin/sales';
+
+export function getAdminSalesSummary(input: AdminSalesQuery, signal?: AbortSignal) {
+  return apiGet<SalesSummary>(`${adminBase}/summary?${query(input)}`, signal);
+}
+
+export function getAdminSalesTrend(
+  input: AdminSalesQuery,
+  groupBy?: SalesGrouping,
+  signal?: AbortSignal,
+) {
+  return apiGet<SalesTrend>(
+    `${adminBase}/trend?${query(input, groupBy ? { groupBy } : {})}`,
+    signal,
+  );
+}
+
+export function getAdminSalesBreakdown(
+  input: AdminSalesQuery,
+  by: AdminSalesBreakdownBy,
+  signal?: AbortSignal,
+) {
+  return apiGet<SalesBreakdown>(`${adminBase}/breakdown?${query(input, { by })}`, signal);
+}
+
+export async function exportAdminSalesReport(
+  input: AdminSalesQuery,
+  signal?: AbortSignal,
+): Promise<{ blob: Blob; filename?: string }> {
+  const response = await api.get<unknown, { data: Blob; headers: Record<string, unknown> }>(
+    `${adminBase}/export?${query(input, { format: 'csv' })}`,
     { responseType: 'blob', includeHeaders: true, signal },
   );
   return {
