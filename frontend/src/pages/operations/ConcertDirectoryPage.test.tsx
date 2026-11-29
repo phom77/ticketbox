@@ -38,7 +38,7 @@ function renderDirectory(rows: operations.OperationsEventRow[], search = '') {
   });
   return render(
     <MemoryRouter initialEntries={['/organizer/events' + search]}>
-      <ConcertDirectoryPage scope="organizer" />
+      <ConcertDirectoryPage />
     </MemoryRouter>,
   );
 }

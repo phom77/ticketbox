@@ -5,8 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiClientError } from '../../api/client';
-import { getAdminConcerts, type ManagementApiScope } from '../../api/admin';
-import { getApprovedOrganizations, type ApprovedOrganization } from '../../api/organizations';
+import { getAdminConcerts } from '../../api/admin';
 import {
   downloadReconciliation,
   getReconciliation,
@@ -94,13 +93,9 @@ function validPeriod({ from, to }: ReconciliationFilters) {
   return validDay(from) && validDay(to) && from < to;
 }
 
-export function ReconciliationPage({
-  scope,
-  embedded = false,
-}: {
-  scope: ManagementApiScope;
-  embedded?: boolean;
-}) {
+/** The organizer's payment reconciliation. Platform admins use the Reports tab (AdminReconciliationView). */
+export function ReconciliationPage({ embedded = false }: { embedded?: boolean }) {
+  const scope = 'organizer';
   useTranslation();
   const [params, setParams] = useSearchParams();
   const [defaults] = useState(initialFilters);
@@ -109,12 +104,12 @@ export function ReconciliationPage({
       from: params.get('from') ?? defaults.from,
       to: params.get('to') ?? defaults.to,
       basis: params.get('basis') === 'COLLECTION' ? 'COLLECTION' : 'ATTEMPT',
-      organizationId: scope === 'admin' ? (params.get('organizationId') ?? '') : '',
+      organizationId: '',
       concertId: params.get('concertId') ?? '',
-      eventId: scope === 'organizer' ? (params.get('eventId') ?? '') : '',
-      unattributed: scope === 'admin' && params.get('unattributed') === 'true',
+      eventId: params.get('eventId') ?? '',
+      unattributed: false,
     }),
-    [defaults, params, scope],
+    [defaults, params],
   );
   const requestedPage = Number(params.get('page'));
   const page =
@@ -139,7 +134,6 @@ export function ReconciliationPage({
   const [exportError, setExportError] = useState('');
   const exportRequest = useRef<AbortController | null>(null);
   const Title = embedded ? 'h2' : 'h1';
-  const [organizations, setOrganizations] = useState<ApprovedOrganization[]>([]);
   const [concerts, setConcerts] = useState<ConcertPickerItem[]>([]);
   const [selectedConcert, setSelectedConcert] = useState<ConcertPickerItem>();
   const [concertQuery, setConcertQuery] = useState('');
@@ -181,21 +175,6 @@ export function ReconciliationPage({
       window.clearTimeout(timer);
     };
   }, [scope, concertQuery]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    if (scope === 'admin') {
-      void getApprovedOrganizations(controller.signal)
-        .then((value) => {
-          if (!controller.signal.aborted) setOrganizations(value);
-        })
-        .catch(() => {
-          if (!controller.signal.aborted)
-            setOptionsError(translate('organizer:reconciliationPage_khongTaiDuocDanhSachToChuc'));
-        });
-    }
-    return () => controller.abort();
-  }, [scope]);
 
   useEffect(() => {
     if (periodInvalid) return;
@@ -278,13 +257,7 @@ export function ReconciliationPage({
   if (active?.denied)
     return (
       <div className="workspace-records-panel operations-report-message">
-        <p role="alert">
-          {translate(
-            scope === 'organizer'
-              ? 'operations-reports:financeAccess'
-              : 'operations-reports:unavailableView',
-          )}
-        </p>
+        <p role="alert">{translate('operations-reports:financeAccess')}</p>
         <Link to={`/${scope}`} className="admin-secondary-action">
           {translate('operations-reports:backToDashboard')}
         </Link>
@@ -353,30 +326,6 @@ export function ReconciliationPage({
               ]}
             />
           </label>
-          {scope === 'admin' && (
-            <label className="workspace-records-field">
-              {translate('organizer:reconciliationPage_toChuc')}
-              <WorkspaceSelect
-                value={draft.unattributed ? 'unattributed' : draft.organizationId}
-                label={translate('organizer:reconciliationPage_toChuc')}
-                onChange={(value) =>
-                  setDraft({
-                    ...draft,
-                    organizationId: value === 'unattributed' ? '' : value,
-                    unattributed: value === 'unattributed',
-                  })
-                }
-                options={[
-                  { value: '', label: translate('organizer:reconciliationPage_tatCaToChuc') },
-                  {
-                    value: 'unattributed',
-                    label: translate('organizer:reconciliationPage_chuaXacDinhToChuc'),
-                  },
-                  ...organizations.map(({ id, name }) => ({ value: id, label: name })),
-                ]}
-              />
-            </label>
-          )}
           <ConcertPicker
             concerts={concerts}
             value={draft.concertId}
@@ -422,11 +371,6 @@ export function ReconciliationPage({
             >
               {translate('operations-reports:reconciliationClearEvent')}
             </button>
-          </p>
-        )}
-        {scope === 'admin' && (
-          <p className="workspace-records-field-note">
-            {translate('operations-reports:reconciliationAdminScope')}
           </p>
         )}
         {showPeriodError && (

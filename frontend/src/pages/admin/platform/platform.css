@@ -191,3 +191,47 @@
   gap: 0.5rem;
   justify-content: flex-end;
 }
+
+/* Reports filter bar: period, organization, event and actions share one wrapping grid. */
+.platform-filters .adm-filter-row {
+  display: grid;
+  grid-template-columns: auto repeat(2, minmax(12rem, 1fr)) auto;
+  align-items: end;
+  gap: var(--ops-space-3, 0.75rem) var(--ops-space-4, 1rem);
+}
+.platform-filters .platform-period {
+  align-items: flex-end;
+}
+.platform-filters .platform-filter-field {
+  min-width: 0;
+}
+.platform-filter-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+.platform-filter-actions:empty {
+  display: none;
+}
+@media (max-width: 1180px) {
+  .platform-filters .adm-filter-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .platform-filters .platform-period {
+    grid-column: 1 / -1;
+  }
+  .platform-filter-actions {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .platform-filters .adm-filter-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .platform-filter-actions {
+    justify-content: stretch;
+  }
+  .platform-filter-actions button {
+    inline-size: 100%;
+    justify-content: center;
+  }
+}

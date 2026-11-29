@@ -137,22 +137,27 @@ export function DataTable<T>({
               return (
                 <tr key={rowKey(row)} data-linked={href ? '' : undefined}>
                   {columns.map((column, index) => {
-                    const label = column.cardLabel ?? column.header;
+                    const isPrimary = index === primary;
+                    // The first real column is the card title, so it carries no label row.
+                    const label = isPrimary ? '' : (column.cardLabel ?? column.header);
                     const content = column.cell(row);
                     return (
                       <td
                         key={column.key}
                         data-label={column.hideHeader ? '' : label}
+                        data-primary={isPrimary ? '' : undefined}
                         data-align={column.align}
                         data-interactive={column.interactive ? '' : undefined}
                       >
-                        {href && index === primary ? (
-                          <Link className="adm-row-link" to={href}>
-                            {content}
-                          </Link>
-                        ) : (
-                          content
-                        )}
+                        <div className="adm-cell">
+                          {href && isPrimary ? (
+                            <Link className="adm-row-link" to={href}>
+                              {content}
+                            </Link>
+                          ) : (
+                            content
+                          )}
+                        </div>
                       </td>
                     );
                   })}

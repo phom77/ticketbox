@@ -315,7 +315,7 @@ export function App() {
                 path="events"
                 element={
                   <PerformanceEventAccess>
-                    <ConcertDirectoryPage scope="organizer" />
+                    <ConcertDirectoryPage />
                   </PerformanceEventAccess>
                 }
               />
@@ -358,7 +358,7 @@ export function App() {
                 path="reconciliation"
                 element={
                   <RequireOrganizationGrant grant="FINANCE">
-                    <ReconciliationPage scope="organizer" />
+                    <ReconciliationPage />
                   </RequireOrganizationGrant>
                 }
               />

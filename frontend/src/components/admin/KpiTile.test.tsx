@@ -21,7 +21,7 @@ describe('KpiTile', () => {
     rerender(<KpiTile label="Orders" value="3" change={0} />);
     expect(screen.getByText('No change compared with the previous period')).toBeInTheDocument();
     rerender(<KpiTile label="Orders" value="3" change={null} />);
-    expect(screen.getByText('No data for the previous period')).toBeInTheDocument();
+    expect(screen.getByText('No earlier data')).toBeInTheDocument();
   });
 
   it('draws a sparkline only for two or more points', () => {

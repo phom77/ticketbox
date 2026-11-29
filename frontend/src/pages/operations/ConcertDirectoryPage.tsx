@@ -2,13 +2,11 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, BarChart3, Eye, Search } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import type { ManagementApiScope } from '../../api/admin';
 import {
   getOperationsEvents,
   type OperationsEventRow,
   type OperationsPage,
 } from '../../api/operations';
-import { getApprovedOrganizations, type ApprovedOrganization } from '../../api/organizations';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
 import { numberFormatter } from '../../data/formatters';
@@ -30,9 +28,9 @@ const statuses = [
   'CANCELLED',
 ] as const;
 
-function concertPath(scope: ManagementApiScope, concert: OperationsEventRow) {
-  const base = `/${scope}/events/${encodeURIComponent(concert.id)}`;
-  if (scope === 'organizer' && concert.actionPerformanceId) {
+function concertPath(concert: OperationsEventRow) {
+  const base = `/organizer/events/${encodeURIComponent(concert.id)}`;
+  if (concert.actionPerformanceId) {
     const search = new URLSearchParams({ show: concert.actionPerformanceId });
     if (concert.changesRequested) search.set('step', 'review');
     return base + '?' + search;
@@ -40,26 +38,24 @@ function concertPath(scope: ManagementApiScope, concert: OperationsEventRow) {
   return base;
 }
 
-export function ConcertDirectoryPage({ scope }: { scope: ManagementApiScope }) {
+/** The organizer's event list. Platform admins use the Events page under /admin/events. */
+export function ConcertDirectoryPage() {
   const { t } = useTranslation();
   const [parameters, setParameters] = useSearchParams();
   const query = parameters.get('q') ?? '';
   const status = parameters.get('status') ?? '';
-  const organizationId = scope === 'admin' ? (parameters.get('organizationId') ?? '') : '';
   const page = Math.max(0, Math.min(1_000_000, parseInt(parameters.get('page') ?? '', 10) || 0));
   const [retry, setRetry] = useState(0);
-  const searchKey = JSON.stringify([scope, query, status, organizationId, page, retry]);
+  const searchKey = JSON.stringify([query, status, page, retry]);
   const [result, setResult] = useState<{
     key: string;
     data?: OperationsPage<OperationsEventRow>;
     error?: string;
   }>();
-  const [organizations, setOrganizations] = useState<ApprovedOrganization[]>([]);
-  const [organizationError, setOrganizationError] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    void getOperationsEvents(scope, { query, status, organizationId, page }, controller.signal)
+    void getOperationsEvents('organizer', { query, status, page }, controller.signal)
       .then((data) => {
         if (!controller.signal.aborted) setResult({ key: searchKey, data });
       })
@@ -68,31 +64,14 @@ export function ConcertDirectoryPage({ scope }: { scope: ManagementApiScope }) {
           setResult({ key: searchKey, error: error instanceof Error ? error.message : '' });
       });
     return () => controller.abort();
-  }, [scope, query, status, organizationId, page, searchKey]);
-
-  useEffect(() => {
-    if (scope !== 'admin') return;
-    const controller = new AbortController();
-    void getApprovedOrganizations(controller.signal)
-      .then((data) => {
-        if (!controller.signal.aborted) {
-          setOrganizationError(false);
-          setOrganizations(data);
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setOrganizationError(true);
-      });
-    return () => controller.abort();
-  }, [scope, retry]);
+  }, [query, status, page, searchKey]);
 
   const loaded = result?.key === searchKey ? result : undefined;
   const listing = loaded?.data;
-  const filtered = Boolean(query || status || organizationId || page);
-  const firstOrganizerConcert = scope === 'organizer' && !filtered;
-  const byId = new Map(organizations.map(({ id, name }) => [id, name]));
-  const title = scope === 'admin' ? t('concert-directory:title') : t('performances:eventList');
-  const path = `/${scope}/events`;
+  const filtered = Boolean(query || status || page);
+  const firstOrganizerConcert = !filtered;
+  const title = t('performances:eventList');
+  const path = '/organizer/events';
 
   function changeFilter(key: string, value: string) {
     const next = new URLSearchParams(parameters);
@@ -113,15 +92,9 @@ export function ConcertDirectoryPage({ scope }: { scope: ManagementApiScope }) {
       <AdminPageHeader
         title={title}
         actions={
-          scope === 'organizer' ? (
-            <Link className="admin-primary-action" to="/organizer/events/new">
-              {t('performances:createConcert')}
-            </Link>
-          ) : (
-            <Link className="admin-secondary-action" to="/admin/events/new">
-              {t('shared:partnerCreateAssisted')}
-            </Link>
-          )
+          <Link className="admin-primary-action" to="/organizer/events/new">
+            {t('performances:createConcert')}
+          </Link>
         }
       />
       <form
@@ -157,33 +130,7 @@ export function ConcertDirectoryPage({ scope }: { scope: ManagementApiScope }) {
             ]}
           />
         </div>
-        {scope === 'admin' && (
-          <div className="ops-field ops-field-select">
-            <span>{t('concert-directory:organization')}</span>
-            <WorkspaceSelect
-              label={t('concert-directory:organization')}
-              value={organizationId}
-              onChange={(value) => changeFilter('organizationId', value)}
-              options={[
-                { value: '', label: t('concert-directory:allOrganizations') },
-                ...organizations.map(({ id, name }) => ({ value: id, label: name })),
-              ]}
-            />
-          </div>
-        )}
       </form>
-      {organizationError && (
-        <p role="status">
-          {t('concert-directory:organizationsUnavailable')}{' '}
-          <button
-            type="button"
-            className="admin-secondary-action"
-            onClick={() => setRetry((value) => value + 1)}
-          >
-            {t('performances:refresh')}
-          </button>
-        </p>
-      )}
       {!loaded && <p role="status">{t('performances:loading')}</p>}
       {loaded && !listing && (
         <section className="admin-empty-state">
@@ -216,10 +163,9 @@ export function ConcertDirectoryPage({ scope }: { scope: ManagementApiScope }) {
             <thead>
               <tr>
                 <th scope="col">{t('concert-directory:name')}</th>
-                {scope === 'admin' && <th scope="col">{t('concert-directory:organization')}</th>}
                 <th scope="col">{t('performances:setupNextShowColumn')}</th>
                 <th scope="col">{t('concert-directory:status')}</th>
-                {scope === 'organizer' && <th scope="col">{t('concert-directory:actions')}</th>}
+                <th scope="col">{t('concert-directory:actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -233,7 +179,7 @@ export function ConcertDirectoryPage({ scope }: { scope: ManagementApiScope }) {
                       <span>
                         <Link
                           className="admin-table-primary"
-                          to={concertPath(scope, concert)}
+                          to={concertPath(concert)}
                           state={{ directorySearch: parameters.toString() }}
                         >
                           {concert.title}
@@ -244,14 +190,6 @@ export function ConcertDirectoryPage({ scope }: { scope: ManagementApiScope }) {
                       </span>
                     </div>
                   </td>
-                  {scope === 'admin' && (
-                    <td>
-                      {concert.organizationId
-                        ? (byId.get(concert.organizationId) ??
-                          t('concert-directory:organizationUnavailable'))
-                        : t('concert-directory:noOrganization')}
-                    </td>
-                  )}
                   <td>
                     {concert.nextStartsAt ? date.format(new Date(concert.nextStartsAt)) : '—'}
                   </td>
@@ -266,38 +204,36 @@ export function ConcertDirectoryPage({ scope }: { scope: ManagementApiScope }) {
                       </span>
                     )}
                   </td>
-                  {scope === 'organizer' && (
-                    <td>
-                      <div className="event-row-actions">
-                        <Link
-                          className="admin-primary-action ops-compact"
-                          to={concertPath(scope, concert)}
-                          state={{ directorySearch: parameters.toString() }}
-                        >
-                          <ArrowRight size={16} aria-hidden="true" />
-                          {t('concert-directory:open')}
-                        </Link>
-                        <Link
-                          className="admin-secondary-action ops-compact"
-                          to={`/organizer/events/${encodeURIComponent(concert.id)}/preview`}
-                        >
-                          <Eye size={16} aria-hidden="true" />
-                          {t('concert-directory:preview')}
-                        </Link>
-                        <Link
-                          className="admin-secondary-action ops-compact"
-                          to={`/organizer/reports?${new URLSearchParams(
-                            concert.legacyConcertId
-                              ? { concertId: concert.legacyConcertId }
-                              : { eventId: concert.id },
-                          )}`}
-                        >
-                          <BarChart3 size={16} aria-hidden="true" />
-                          {t('concert-directory:report')}
-                        </Link>
-                      </div>
-                    </td>
-                  )}
+                  <td>
+                    <div className="event-row-actions">
+                      <Link
+                        className="admin-primary-action ops-compact"
+                        to={concertPath(concert)}
+                        state={{ directorySearch: parameters.toString() }}
+                      >
+                        <ArrowRight size={16} aria-hidden="true" />
+                        {t('concert-directory:open')}
+                      </Link>
+                      <Link
+                        className="admin-secondary-action ops-compact"
+                        to={`/organizer/events/${encodeURIComponent(concert.id)}/preview`}
+                      >
+                        <Eye size={16} aria-hidden="true" />
+                        {t('concert-directory:preview')}
+                      </Link>
+                      <Link
+                        className="admin-secondary-action ops-compact"
+                        to={`/organizer/reports?${new URLSearchParams(
+                          concert.legacyConcertId
+                            ? { concertId: concert.legacyConcertId }
+                            : { eventId: concert.id },
+                        )}`}
+                      >
+                        <BarChart3 size={16} aria-hidden="true" />
+                        {t('concert-directory:report')}
+                      </Link>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>

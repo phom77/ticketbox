@@ -4,10 +4,13 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as insights from '../../api/management/insights';
 import * as operations from '../../api/operations';
+import { ToastProvider } from '../../components/feedback/ToastProvider';
+import * as scheduling from '../../api/performanceScheduling';
 import { PerformanceDirectory } from './PerformanceDirectory';
 
 vi.mock('../../api/operations');
 vi.mock('../../api/management/insights');
+vi.mock('../../api/performanceScheduling');
 
 const show = (over: Record<string, unknown>) => ({
   id: 'p1',
@@ -34,9 +37,11 @@ function Where() {
 function renderDirectory() {
   return render(
     <MemoryRouter initialEntries={['/admin/performance-operations']}>
-      <Routes>
-        <Route path="/admin/performance-operations" element={<PerformanceDirectory />} />
-      </Routes>
+      <ToastProvider>
+        <Routes>
+          <Route path="/admin/performance-operations" element={<PerformanceDirectory />} />
+        </Routes>
+      </ToastProvider>
       <Where />
     </MemoryRouter>,
   );
@@ -77,6 +82,38 @@ describe('PerformanceDirectory', () => {
     expect(
       await screen.findByText('/admin/performance-operations?performance=p1&action=postpone'),
     ).toBeVisible();
+  });
+
+  it('leaves ended performances out of the default window', async () => {
+    vi.mocked(operations.getOperationsReport).mockResolvedValue({
+      content: [show({}), show({ id: 'p3', title: 'Finished show', lifecycle: 'ENDED' })],
+      totalElements: 2,
+      totalPages: 1,
+      number: 0,
+      size: 100,
+    } as unknown as Awaited<ReturnType<typeof operations.getOperationsReport>>);
+    renderDirectory();
+    const table = await screen.findByRole('table', { name: 'Live operations' });
+    expect(within(table).getByText('Night of jazz')).toBeVisible();
+    expect(within(table).queryByText('Finished show')).toBeNull();
+  });
+
+  it('pauses sales in the performance organization after a confirmation with a reason', async () => {
+    vi.mocked(scheduling.pauseSalesAsSupport).mockResolvedValue({} as never);
+    renderDirectory();
+    await screen.findByRole('table', { name: 'Live operations' });
+    await userEvent.click(screen.getByRole('button', { name: 'Actions for Night of jazz' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Pause sales' }));
+    const confirm = screen.getByRole('button', { name: 'Pause sales' });
+    expect(confirm).toBeDisabled();
+    await userEvent.type(screen.getByLabelText(/Reason/), 'Venue safety check');
+    await userEvent.click(confirm);
+    expect(scheduling.pauseSalesAsSupport).toHaveBeenCalledWith(
+      'p1',
+      'o1',
+      expect.any(String),
+      'Venue safety check',
+    );
   });
 
   it('offers a distinct message when the window has no performances', async () => {

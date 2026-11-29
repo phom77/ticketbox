@@ -209,5 +209,19 @@
   "live_resume": "Resume sales",
   "live_postpone": "Postpone",
   "live_cancel": "Cancel performance",
-  "live_orders": "View orders"
+  "live_orders": "View orders",
+  "live_window_recent": "Recently ended (last 7 days)",
+  "live_empty_recent": "No performances ended in the last 7 days.",
+  "live_pause": "Pause sales",
+  "live_pause_title": "Pause sales?",
+  "live_pause_help": "Buyers cannot buy tickets for {{title}} until sales are resumed. Tickets already sold stay valid. The organization can see the pause and its reason.",
+  "live_pause_reason": "Reason (shown to the organization)",
+  "live_pause_confirm": "Pause sales",
+  "live_pause_done": "Sales are being paused.",
+  "live_resume_title": "Resume sales?",
+  "live_resume_help": "Buyers can buy tickets for {{title}} again.",
+  "live_resume_confirm": "Resume sales",
+  "live_resume_done": "Sales are being resumed.",
+  "live_cancel_dialog": "Keep as is",
+  "live_action_failed": "The change could not be saved. Try again."
 }

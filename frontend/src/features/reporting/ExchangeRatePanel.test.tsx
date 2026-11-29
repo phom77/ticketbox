@@ -27,7 +27,9 @@ describe('ExchangeRatePanel', () => {
     render(<ExchangeRatePanel />);
     expect(await screen.findByText(/1 USD = 25,000 VND/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('VND per 1 USD'), { target: { value: '25400.5' } });
-    fireEvent.change(screen.getByLabelText('Effective from'), { target: { value: '2026-12-05' } });
+    const date = screen.getByLabelText('Effective from, date');
+    fireEvent.change(date, { target: { value: '12/05/2026' } });
+    fireEvent.blur(date);
     fireEvent.click(screen.getByRole('button', { name: 'Save rate' }));
     await waitFor(() => expect(api.setUsdRate).toHaveBeenCalledWith(25400.5, '2026-12-05'));
     expect(toast.success).toHaveBeenCalledWith('Exchange rate saved.');

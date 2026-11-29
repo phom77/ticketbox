@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import './TrendChart.css';
 import { numberFormatter } from '../../data/formatters';
 import { money as vnd } from './salesFormat';
 import { niceTicks } from './trendScale';

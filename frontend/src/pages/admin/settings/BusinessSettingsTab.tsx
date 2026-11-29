@@ -203,6 +203,11 @@ function SettingsGroup({
 
   const dirty = group.fields.filter((field) => draft[field.key] !== current[field.key]);
 
+  /** "1 hour", "24 hours": the unit follows the number. */
+  function amount(unit: Unit, count: number) {
+    return `${integer.format(count)} ${t(`admin-platform:unit_${unit}`, { count })}`;
+  }
+
   function errorText(
     field: FieldSpec,
     setting: BusinessSetting | undefined,
@@ -214,8 +219,7 @@ function SettingsGroup({
       if (Number.isFinite(min) && Number.isFinite(max)) {
         return t('admin-platform:error_range', {
           min: integer.format(min),
-          max: integer.format(max),
-          unit: t(`admin-platform:unit_${field.unit}`),
+          max: amount(field.unit, max),
         });
       }
       return t('admin-platform:error_number');
@@ -279,7 +283,10 @@ function SettingsGroup({
           const setting = settings.get(cacheKey(field.service, field.key));
           const id = `setting-${field.field}`;
           const error = errors[field.key];
-          const unit = field.unit ? t(`admin-platform:unit_${field.unit}`) : undefined;
+          const shown = Number(draft[field.key]);
+          const unit = field.unit
+            ? t(`admin-platform:unit_${field.unit}`, { count: Number.isFinite(shown) ? shown : 0 })
+            : undefined;
           const defaultValue = setting?.default;
           return (
             <div className="platform-field" key={field.key}>
@@ -313,10 +320,9 @@ function SettingsGroup({
                 {setting
                   ? field.unit
                     ? t('admin-platform:hint_range', {
-                        default: String(defaultValue),
+                        default: amount(field.unit, Number(defaultValue)),
                         min: setting.min !== undefined ? integer.format(setting.min) : '',
-                        max: setting.max !== undefined ? integer.format(setting.max) : '',
-                        unit,
+                        max: setting.max !== undefined ? amount(field.unit, setting.max) : '',
                       })
                     : defaultValue
                       ? t('admin-platform:hint_default', { value: String(defaultValue) })
