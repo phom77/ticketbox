@@ -38,13 +38,6 @@ public class PaymentRemoteClient
         return providers == null ? List.of() : List.of(providers);
     }
 
-    @Override
-    public List<Map<String, String>> settings() {
-        var body = http.get().uri("/internal/settings").retrieve().body(
-                new org.springframework.core.ParameterizedTypeReference<Map<String, List<Map<String, String>>>>() {});
-        return body == null ? List.of() : body.getOrDefault("values", List.of());
-    }
-
     public PaymentSnapshot submit(PaymentIntent intent) {
         var snapshot =
                 http.post()

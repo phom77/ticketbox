@@ -62,6 +62,7 @@ public class OrderService {
     private final org.ticketbox.ticketing.inventory.application.port.InventoryPort inventory;
     private final PerformanceHolds performanceHolds;
     private final PerformanceStock performanceStock;
+    private final org.ticketbox.ticketing.settings.application.BusinessSettings businessSettings;
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
     private final OrderMapper orderMapper;
@@ -154,7 +155,7 @@ public class OrderService {
             throw new AppException(ErrorCode.INVALID_REQUEST, "error.performance.total-too-large");
         }
         var order = Order.awaitingPayment(scope.userId(), scope.performanceId(), new Money(total),
-                claim.clientKey(), checkout.now().plusMinutes(15));
+                claim.clientKey(), checkout.now().plus(businessSettings.unpaidOrderExpiry()));
         order.snapshotPerformance(sale.eventId(), sale.title(), sale.venueName(), sale.startsAt(), holdVersion);
         order.assignReferenceCode(orderRepository.nextReferenceCode());
         var saved = orderRepository.save(order);
@@ -333,7 +334,7 @@ public class OrderService {
                         request.concertId(),
                         new org.ticketbox.ticketing.order.domain.Money(totalAmount),
                         claim.clientKey(),
-                        now.plusMinutes(15));
+                        now.plus(businessSettings.unpaidOrderExpiry()));
 
         order.assignReferenceCode(orderRepository.nextReferenceCode());
         Order savedOrder = orderRepository.save(order);
