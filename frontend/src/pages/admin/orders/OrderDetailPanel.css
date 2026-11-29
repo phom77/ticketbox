@@ -34,3 +34,24 @@
   font-weight: 650;
   overflow-wrap: anywhere;
 }
+.order-panel .status-badge {
+  white-space: nowrap;
+}
+.order-panel .admin-table th,
+.order-panel .admin-table td {
+  vertical-align: top;
+}
+.order-panel .admin-table .order-cell-wrap {
+  min-inline-size: 8rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.order-panel .admin-table .is-numeric {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.order-panel-body > section + section {
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--line);
+}

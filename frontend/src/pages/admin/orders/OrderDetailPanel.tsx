@@ -99,19 +99,25 @@ export function OrderDetailPanel({
                 <table className="admin-table">
                   <thead>
                     <tr>
-                      <th>{t('admin:adminOrdersPage_loaiVe')}</th>
-                      <th>{t('admin:adminOrdersPage_soLuong')}</th>
-                      <th>{t('admin:adminOrdersPage_donGia')}</th>
-                      <th>{t('admin:adminOrdersPage_thanhTien')}</th>
+                      <th scope="col">{t('admin:adminOrdersPage_loaiVe')}</th>
+                      <th scope="col" className="is-numeric">
+                        {t('admin:adminOrdersPage_soLuong')}
+                      </th>
+                      <th scope="col" className="is-numeric">
+                        {t('admin:adminOrdersPage_donGia')}
+                      </th>
+                      <th scope="col" className="is-numeric">
+                        {t('admin:adminOrdersPage_thanhTien')}
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     {order.items.map((item) => (
                       <tr key={item.id}>
                         <td>{item.ticketTypeName}</td>
-                        <td>{item.quantity}</td>
-                        <td>{fmt(item.unitPrice)}</td>
-                        <td>{fmt(item.subtotal)}</td>
+                        <td className="is-numeric">{item.quantity}</td>
+                        <td className="is-numeric">{fmt(item.unitPrice)}</td>
+                        <td className="is-numeric">{fmt(item.subtotal)}</td>
                       </tr>
                     ))}
                   </tbody>
