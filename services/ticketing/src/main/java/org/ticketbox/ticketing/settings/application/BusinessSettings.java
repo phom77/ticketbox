@@ -53,6 +53,9 @@ public class BusinessSettings {
     private final BusinessSettingStore store;
     private final Map<String, Definition> definitions = new LinkedHashMap<>();
     private volatile Snapshot snapshot;
+    private final Duration configuredUnpaidExpiry;
+    private final Duration configuredShoppingSession;
+    private final Duration configuredOpenBefore;
 
     public BusinessSettings(
             BusinessSettingStore store,
@@ -62,9 +65,13 @@ public class BusinessSettings {
             @Value("${ticketbox.queue.admission-capacity:8}") int admissionCapacity,
             @Value("${ticketbox.queue.global-admission-capacity:32}") int globalAdmissionCapacity) {
         this.store = store;
-        define(new Definition(ORDER_UNPAID_EXPIRY, "minutes", 5, 60, unpaidExpiry.toMinutes()));
-        define(new Definition(QUEUE_SHOPPING_SESSION, "minutes", 5, 30, shoppingSession.toMinutes()));
-        define(new Definition(QUEUE_OPEN_BEFORE, "hours", 0, 24, openBefore.toHours()));
+        // Unsaved values apply the configured duration exactly; the listed default is rounded up to the unit.
+        this.configuredUnpaidExpiry = unpaidExpiry;
+        this.configuredShoppingSession = shoppingSession;
+        this.configuredOpenBefore = openBefore;
+        define(new Definition(ORDER_UNPAID_EXPIRY, "minutes", 5, 60, ceil(unpaidExpiry, Duration.ofMinutes(1))));
+        define(new Definition(QUEUE_SHOPPING_SESSION, "minutes", 5, 30, ceil(shoppingSession, Duration.ofMinutes(1))));
+        define(new Definition(QUEUE_OPEN_BEFORE, "hours", 0, 24, ceil(openBefore, Duration.ofHours(1))));
         define(new Definition(QUEUE_ADMISSION_CAPACITY, "people", 1, 500, admissionCapacity));
         define(new Definition(QUEUE_GLOBAL_ADMISSION_CAPACITY, "people", 1, 5000, globalAdmissionCapacity));
         define(new Definition(REFUNDS_ESCALATION_DAYS, "days", 1, 30, 3));
@@ -75,15 +82,25 @@ public class BusinessSettings {
     }
 
     public Duration unpaidOrderExpiry() {
-        return Duration.ofMinutes(value(ORDER_UNPAID_EXPIRY));
+        return duration(ORDER_UNPAID_EXPIRY, Duration.ofMinutes(1), configuredUnpaidExpiry);
     }
 
     public Duration shoppingSession() {
-        return Duration.ofMinutes(value(QUEUE_SHOPPING_SESSION));
+        return duration(QUEUE_SHOPPING_SESSION, Duration.ofMinutes(1), configuredShoppingSession);
     }
 
     public Duration waitingRoomOpenBefore() {
-        return Duration.ofHours(value(QUEUE_OPEN_BEFORE));
+        return duration(QUEUE_OPEN_BEFORE, Duration.ofHours(1), configuredOpenBefore);
+    }
+
+    private Duration duration(String key, Duration unit, Duration configured) {
+        Stored stored = load(false).values().get(key);
+        return stored == null ? configured : unit.multipliedBy(stored.value());
+    }
+
+    private static long ceil(Duration value, Duration unit) {
+        long units = value.dividedBy(unit);
+        return unit.multipliedBy(units).compareTo(value) < 0 ? units + 1 : units;
     }
 
     public int admissionCapacity() {

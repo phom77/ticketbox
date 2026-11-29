@@ -56,6 +56,16 @@ class BusinessSettingsTest {
     }
 
     @Test
+    void subUnitConfiguredDurationsApplyExactlyInsteadOfTruncatingToZero() {
+        var configured = new BusinessSettings(store, Duration.ofSeconds(90), Duration.ofSeconds(30),
+                Duration.ofMinutes(30), 8, 32);
+        assertThat(configured.unpaidOrderExpiry()).isEqualTo(Duration.ofSeconds(90));
+        assertThat(configured.shoppingSession()).isEqualTo(Duration.ofSeconds(30));
+        assertThat(configured.waitingRoomOpenBefore()).isEqualTo(Duration.ofMinutes(30));
+        assertThat(configured.list()).extracting(BusinessSettings.Entry::defaultValue).startsWith(2L, 1L, 1L);
+    }
+
+    @Test
     void unknownKeyIsEmpty() {
         assertThat(settings.update("nope", 1, UUID.randomUUID())).isEmpty();
     }
