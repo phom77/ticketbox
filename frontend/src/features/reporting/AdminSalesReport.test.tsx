@@ -3,6 +3,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SalesBreakdown, SalesSummary, SalesTrend } from '../../api/sales';
 import { AdminSalesReport } from './AdminSalesReport';
+import { AdminReportFilters } from './adminReportFilters';
+import { useAdminReportFilters } from './useAdminReportFilters';
 import { PlatformSalesStrip } from './OverviewSales';
 
 const api = vi.hoisted(() => ({
@@ -14,6 +16,11 @@ const api = vi.hoisted(() => ({
 vi.mock('../../api/sales', () => api);
 const organizations = vi.hoisted(() => ({ getApprovedOrganizations: vi.fn() }));
 vi.mock('../../api/organizations', () => organizations);
+vi.mock('../../api/operations', () => ({
+  getOperationsEvents: vi
+    .fn()
+    .mockResolvedValue({ content: [{ id: 'e1', title: 'Opening night' }] }),
+}));
 vi.mock('../../components/feedback/toast-context', () => ({
   useToast: () => ({ error: vi.fn(), success: vi.fn() }),
 }));
@@ -88,10 +95,20 @@ beforeEach(() => {
   ]);
 });
 
+function Harness() {
+  const filters = useAdminReportFilters();
+  return (
+    <>
+      <AdminReportFilters {...filters} values={filters.values} />
+      <AdminSalesReport filters={filters.values} />
+    </>
+  );
+}
+
 function renderReport() {
   return render(
     <MemoryRouter initialEntries={['/admin/reports?view=sales']}>
-      <AdminSalesReport />
+      <Harness />
     </MemoryRouter>,
   );
 }
@@ -110,16 +127,29 @@ describe('AdminSalesReport', () => {
     expect(api.getAdminSalesSummary.mock.calls[0][0].organizationId).toBeUndefined();
   });
 
-  it('labels rows without an organization as legacy', async () => {
+  it('gives rows without an organization no special label', async () => {
     api.getAdminSalesBreakdown.mockImplementation((_query: unknown, by: SalesBreakdown['by']) =>
       Promise.resolve(
         by === 'organization'
-          ? { ...breakdown(by), rows: [{ key: 'gone', ...figures }] }
+          ? { ...breakdown(by), rows: [{ key: 'gone', label: 'Old partner', ...figures }] }
           : breakdown(by),
       ),
     );
     renderReport();
-    expect(await screen.findByText('No organization (legacy)')).toBeInTheDocument();
+    expect(await screen.findByText('Old partner')).toBeInTheDocument();
+    expect(screen.queryByText(/legacy/i)).not.toBeInTheDocument();
+  });
+
+  it('applies a period preset at once, with no apply button', async () => {
+    renderReport();
+    await screen.findByText('Acme Live');
+    expect(screen.queryByRole('button', { name: /apply/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }));
+    await waitFor(() => {
+      const last =
+        api.getAdminSalesSummary.mock.calls[api.getAdminSalesSummary.mock.calls.length - 1][0];
+      expect(last.from).toBe(last.to);
+    });
   });
 
   it('paginates long breakdowns instead of listing every row', async () => {
@@ -143,10 +173,10 @@ describe('AdminSalesReport', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Event/ }));
     expect(screen.getByText('Event 10')).toBeInTheDocument();
     expect(screen.queryByText('Event 11')).not.toBeInTheDocument();
-    expect(screen.getByText('1–10 of 25')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('Showing 1–10 of 25')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
     expect(screen.getByText('Event 11')).toBeInTheDocument();
-    expect(screen.getByText('11–20 of 25')).toBeInTheDocument();
+    expect(screen.getByText('Showing 11–20 of 25')).toBeInTheDocument();
   });
 
   it('filters by organization and drops the organization tab', async () => {

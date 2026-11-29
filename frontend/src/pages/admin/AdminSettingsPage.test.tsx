@@ -1,131 +1,152 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PlatformService } from '../../api/platformSettings';
+import { ApiClientError } from '../../api/client';
+import { ToastProvider } from '../../components/feedback/ToastProvider';
 import { AdminSettingsPage } from './AdminSettingsPage';
 
-const api = vi.hoisted(() => ({ getPlatformSettings: vi.fn() }));
-vi.mock('../../api/platformSettings', () => api);
-const organizations = vi.hoisted(() => ({ getApprovedOrganizations: vi.fn() }));
-vi.mock('../../api/organizations', () => organizations);
+const api = vi.hoisted(() => ({
+  getBusinessSettings: vi.fn(),
+  saveBusinessSetting: vi.fn(),
+  getSystemStatus: vi.fn(),
+}));
+vi.mock('../../api/businessSettings', () => api);
 vi.mock('../../features/reporting/ExchangeRatePanel', () => ({
   ExchangeRatePanel: () => <div>USD rate editor</div>,
 }));
 
-const s = (key: string, value: string, source = 'ENV') => ({ key, value, source });
-const data: Record<PlatformService, ReturnType<typeof s>[]> = {
-  catalog: [
-    s('publication.organizations', 'org-1,org-9', 'TICKETBOX_PERFORMANCE_SALES_ORGANIZATIONS'),
-    s('organizer.legacyReadOnly', 'true'),
-    s('artistBio.maxFileSize', '10MB'),
-    s('poster.storageConfigured', 'no'),
-  ],
+const numeric = (key: string, value: number, min: number, max: number) => ({
+  key,
+  value,
+  default: value,
+  min,
+  max,
+});
+const lists: Record<string, unknown[]> = {
   ticketing: [
-    s('queue.adaptiveEnabled', 'false'),
-    s('queue.shoppingSessionTtl', 'PT10M', 'TICKETBOX_QUEUE_SHOPPING_SESSION_TTL'),
-    s('queue.waitingRoomOpenBefore', 'PT1H'),
-    s('payment.reconciliationIntervalMs', '10000'),
+    numeric('order.unpaidExpiry', 15, 5, 60),
+    numeric('queue.shoppingSession', 10, 5, 30),
+    numeric('queue.openBefore', 1, 0, 24),
+    numeric('queue.admissionCapacity', 50, 1, 500),
+    numeric('queue.globalAdmissionCapacity', 500, 1, 5000),
+    {
+      ...numeric('refunds.escalationDays', 3, 1, 30),
+      updatedBy: 'Minh Admin',
+      updatedAt: '2030-05-10T12:00:00Z',
+    },
   ],
-  payment: [
-    s('provider.mock', 'not configured'),
-    s('provider.momo', 'configured'),
-    s('provider.momo.mode', 'sandbox'),
-    s('provider.vnpay', 'configured'),
-    s('provider.vnpay.mode', 'production'),
+  notification: [
+    { key: 'email.senderName', value: 'TicketBox', default: 'TicketBox', maxLength: 80 },
+    { key: 'email.senderAddress', value: 'no-reply@example.test', default: '', maxLength: 254 },
   ],
-  notification: [s('email.configured', 'yes'), s('email.host', 'not set')],
-  identity: [
-    s('session.lifetime', 'PT24H'),
-    s('web.allowedOrigins', 'https://a.example,https://b.example'),
+  catalog: [
+    { key: 'site.supportUrl', value: '', default: '', maxLength: 300 },
+    { key: 'site.termsUrl', value: '', default: '', maxLength: 300 },
   ],
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  api.getPlatformSettings.mockImplementation((service: PlatformService) =>
-    Promise.resolve({ service, values: data[service] }),
-  );
-  organizations.getApprovedOrganizations.mockResolvedValue([
-    { id: 'org-1', name: 'Acme Live', initialManagerId: 'm' },
-  ]);
+  vi.resetAllMocks();
+  api.getBusinessSettings.mockImplementation((service: string) => Promise.resolve(lists[service]));
 });
 
-const renderPage = () =>
+const renderPage = (search = '') =>
   render(
-    <MemoryRouter>
-      <AdminSettingsPage />
-    </MemoryRouter>,
+    <ToastProvider>
+      <MemoryRouter initialEntries={['/admin/settings' + search]}>
+        <AdminSettingsPage />
+      </MemoryRouter>
+    </ToastProvider>,
   );
-const region = (name: string) => screen.getByRole('region', { name });
 
-describe('AdminSettingsPage', () => {
-  it('shows the read-only note, the editable rate and finance facts', async () => {
+describe('business settings', () => {
+  it('groups the settings with units, defaults and who saved them', async () => {
     renderPage();
-    expect(await screen.findByText(/Read-only\. Change these through deployment/)).toBeVisible();
-    expect(screen.getByText('USD rate editor')).toBeInTheDocument();
-    expect(within(region('Finance')).getByText('VND')).toBeInTheDocument();
+    const expiry = await screen.findByLabelText('Unpaid order expiry');
+    expect(expiry).toHaveValue(15);
+    expect(screen.getAllByText(/minutes/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Saved by Minh Admin/)).toBeVisible();
+    for (const heading of [
+      'Checkout',
+      'Waiting room',
+      'Refunds',
+      'Email',
+      'Buyer links',
+      'Finance',
+    ]) {
+      expect(screen.getByRole('heading', { name: heading })).toBeVisible();
+    }
+    expect(screen.getByText('USD rate editor')).toBeVisible();
+    expect(screen.queryByText(/VITE_|TICKETBOX_/)).not.toBeInTheDocument();
   });
 
-  it('formats durations, sizes and flags and shows each source', async () => {
+  it('saves only the changed group and shows the server range on a 400', async () => {
+    api.saveBusinessSetting.mockRejectedValue(
+      new ApiClientError('bad', 400, {
+        field: 'order.unpaidExpiry',
+        min: 5,
+        max: 60,
+        unit: 'minutes',
+      }),
+    );
     renderPage();
-    const queue = await screen.findByRole('region', { name: 'Waiting room and checkout' });
-    expect(await within(queue).findByText('10 minutes')).toBeInTheDocument();
-    expect(within(queue).getByText('1 hour')).toBeInTheDocument();
-    expect(within(queue).getByText('Disabled')).toBeInTheDocument();
-    expect(within(queue).getByText('TICKETBOX_QUEUE_SHOPPING_SESSION_TTL')).toBeInTheDocument();
-    const content = region('Content and media');
-    expect(await within(content).findByText('10 MB')).toBeInTheDocument();
-    expect(within(content).getByText('Not configured')).toBeInTheDocument();
-    expect(
-      within(await screen.findByRole('region', { name: 'Accounts and security' })).getByText(
-        '1 day',
+    const field = await screen.findByLabelText('Unpaid order expiry');
+    const group = field.closest('form')!;
+    expect(within(group).getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    fireEvent.change(field, { target: { value: '90' } });
+    fireEvent.click(within(group).getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText(/Enter a whole number from 5 to 60 minutes/)).toBeVisible();
+    expect(api.saveBusinessSetting).toHaveBeenCalledTimes(1);
+    expect(api.saveBusinessSetting).toHaveBeenCalledWith('ticketing', 'order.unpaidExpiry', 90);
+  });
+
+  it('saves a valid change', async () => {
+    api.saveBusinessSetting.mockResolvedValue({
+      data: {
+        ...numeric('refunds.escalationDays', 5, 1, 30),
+        updatedBy: 'Me',
+        updatedAt: '2030-06-01T00:00:00Z',
+      },
+      message: 'ok',
+    });
+    renderPage();
+    const field = await screen.findByLabelText('Escalate refund requests after');
+    fireEvent.change(field, { target: { value: '5' } });
+    fireEvent.click(within(field.closest('form')!).getByRole('button', { name: 'Save changes' }));
+    await waitFor(() =>
+      expect(api.saveBusinessSetting).toHaveBeenCalledWith(
+        'ticketing',
+        'refunds.escalationDays',
+        5,
       ),
-    ).toBeInTheDocument();
-  });
-
-  it('names publication organizations and falls back to the id', async () => {
-    renderPage();
-    const sales = await screen.findByRole('region', { name: 'Sales and publishing' });
-    expect(await within(sales).findByText('Acme Live')).toBeInTheDocument();
-    expect(within(sales).getByText('org-9')).toBeInTheDocument();
-    expect(within(sales).getByText('15 minutes')).toBeInTheDocument();
-    expect(within(sales).getByText('3 days without a decision')).toBeInTheDocument();
-  });
-
-  it('shows payment providers with status and mode badges', async () => {
-    renderPage();
-    const payments = await screen.findByRole('region', { name: 'Payments' });
-    expect(await within(payments).findByText('Sandbox')).toBeInTheDocument();
-    expect(within(payments).getByText('Production')).toBeInTheDocument();
-    expect(within(payments).getAllByText('Configured')).toHaveLength(2);
-    expect(within(payments).getByText('Not configured')).toBeInTheDocument();
-  });
-
-  it('keeps other sections when one service fails and retries only on demand', async () => {
-    api.getPlatformSettings.mockImplementation((service: PlatformService) =>
-      service === 'identity'
-        ? Promise.reject(new Error('down'))
-        : Promise.resolve({ service, values: data[service] }),
     );
-    renderPage();
-    const accounts = await screen.findByRole('region', { name: 'Accounts and security' });
-    expect(await within(accounts).findByRole('alert')).toHaveTextContent('Could not load');
-    expect(
-      await within(
-        await screen.findByRole('region', { name: 'Waiting room and checkout' }),
-      ).findByText('10 minutes'),
-    ).toBeInTheDocument();
-    api.getPlatformSettings.mockImplementation((service: PlatformService) =>
-      Promise.resolve({ service, values: data[service] }),
+  });
+});
+
+describe('system status', () => {
+  it('explains each check in plain language without environment names', async () => {
+    api.getSystemStatus.mockImplementation((service: string) =>
+      Promise.resolve({
+        service,
+        checks:
+          service === 'notification'
+            ? [{ code: 'EMAIL_DELIVERY', state: 'NOT_CONFIGURED' }]
+            : service === 'identity'
+              ? [{ code: 'PASSWORD_RESET', state: 'OK' }]
+              : [],
+      }),
     );
-    fireEvent.click(within(accounts).getByRole('button', { name: 'Try again' }));
-    expect(await within(accounts).findByText('1 day')).toBeInTheDocument();
+    renderPage('?tab=status');
+    expect(await screen.findByText('Email delivery')).toBeVisible();
+    expect(screen.getByText('Not set up')).toBeVisible();
+    expect(screen.getByText(/cannot be emailed/)).toBeVisible();
+    expect(screen.getByText('Working')).toBeVisible();
+    expect(screen.queryByText(/PASSWORD_RESET|EMAIL_DELIVERY|SMTP|env/i)).not.toBeInTheDocument();
   });
 
-  it('shows support links as not set when the build does not provide them', async () => {
-    renderPage();
-    const support = await screen.findByRole('region', { name: 'Support links' });
-    expect(within(support).getAllByText('Not set')).toHaveLength(2);
-    expect(within(support).getByText('VITE_SUPPORT_URL')).toBeInTheDocument();
+  it('reports a service that cannot be checked', async () => {
+    api.getSystemStatus.mockRejectedValue(new Error('down'));
+    renderPage('?tab=status');
+    expect((await screen.findAllByText('Not responding')).length).toBe(4);
   });
 });

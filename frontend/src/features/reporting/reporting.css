@@ -272,6 +272,7 @@
 }
 
 .trend-readout {
+  min-block-size: 1.75rem;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;

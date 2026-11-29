@@ -193,7 +193,11 @@ export function TrendChart({
     <div className="trend-panel">
       {header}
       <p className="trend-readout" aria-live={keyboard ? 'polite' : 'off'}>
-        <span>{active.point.label}</span>
+        <span>
+          {pointer || keyboard
+            ? active.point.label
+            : t('admin-platform:trend_latest', { label: active.point.label })}
+        </span>
         <strong>{format(value(active.point))}</strong>
       </p>
       <div

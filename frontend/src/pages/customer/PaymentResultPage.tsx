@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { isRequestCanceled } from '../../api/client';
 import type { Order } from '../../api/orders';
 import { PurchaseProgress } from '../../components/purchase/PurchaseProgress';
-import { supportUrl } from '../../features/ticket/buyerInformation';
+import { useBuyerLinks } from '../../features/ticket/buyerInformation';
 import { clearPendingPayment } from '../../features/ticket/checkoutPayment';
 import {
   confirmationPath,
@@ -110,6 +110,7 @@ function PaymentResult({
   awaitingSession: boolean;
 }) {
   const { t } = useTranslation();
+  const { supportUrl } = useBuyerLinks();
   const navigate = useNavigate();
   const [result, setResult] = useState<Result>(orderId ? 'checking' : 'missing');
   const [verifiedOrder, setVerifiedOrder] = useState<Pick<Order, 'id' | 'referenceCode'>>();

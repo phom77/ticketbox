@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router-dom';
-import { ActionMenu } from '../../components/admin/ActionMenu';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { getOrganizationStats, type OrganizationStats } from '../../api/management/insights';
 import {
   createPartnerLink,
   getApprovedOrganizations,
@@ -10,24 +9,37 @@ import {
   type ApprovedOrganization,
   type OrganizerApplication,
 } from '../../api/organizations';
+import { ActionMenu } from '../../components/admin/ActionMenu';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
+import { DataTable, type DataTableColumn } from '../../components/admin/DataTable';
+import { FilterBar } from '../../components/admin/FilterBar';
+import { StatusBadge } from '../../components/admin/StatusBadge';
 import { useToast } from '../../components/feedback/toast-context';
+import { currency, numberFormatter } from '../../data/formatters';
+import { formatAdminDate } from '../../features/format/adminDateTime';
 import { OrganizationApplications } from './OrganizationApplications';
-import './AdminOrganizations.css';
+import { PlatformTabs } from './platform/PlatformTabs';
+import './platform/platform.css';
+
+const integer = numberFormatter();
 
 function normalize(value: string) {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
-/** Applications waiting for approval, then a searchable directory of approved organizations. */
+/** Organization directory with live figures, and the applications waiting for a decision. */
 export function AdminOrganizationsPage() {
   const { t } = useTranslation();
   const toast = useToast();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'applications' ? 'applications' : 'organizations';
   const [organizations, setOrganizations] = useState<ApprovedOrganization[]>([]);
   const [applications, setApplications] = useState<OrganizerApplication[]>([]);
+  const [stats, setStats] = useState<Map<string, OrganizationStats>>(new Map());
+  const [statsFailed, setStatsFailed] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(false);
   const [revision, setRevision] = useState(0);
   const [query, setQuery] = useState('');
   const [link, setLink] = useState('');
@@ -43,27 +55,32 @@ export function AdminOrganizationsPage() {
         if (controller.signal.aborted) return;
         setOrganizations(nextOrganizations);
         setApplications(nextApplications);
-        setError('');
+        setError(false);
       })
-      .catch((failure: unknown) => {
-        if (!controller.signal.aborted)
-          setError(
-            failure instanceof Error
-              ? failure.message
-              : t('admin:adminOrganizationsPage_khongTheTaiDanhSachToChuc'),
-          );
+      .catch(() => {
+        if (!controller.signal.aborted) setError(true);
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
+    getOrganizationStats(controller.signal)
+      .then((rows) => {
+        if (controller.signal.aborted) return;
+        setStats(new Map(rows.map((row) => [row.organizationId, row])));
+        setStatsFailed(false);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setStatsFailed(true);
+      });
     return () => controller.abort();
-  }, [revision, t]);
+  }, [revision]);
 
   const matches = useMemo(() => {
     const term = normalize(query.trim());
     const sorted = [...organizations].sort((a, b) => a.name.localeCompare(b.name));
     return term ? sorted.filter((item) => normalize(item.name).includes(term)) : sorted;
   }, [organizations, query]);
+  const waiting = applications.filter((item) => !item.organizationId).length;
 
   async function createLink() {
     if (busy) return;
@@ -73,19 +90,88 @@ export function AdminOrganizationsPage() {
       setLink(new URL('/partner/apply#token=' + token, window.location.origin).href);
     } catch (failure) {
       toast.error(
-        failure instanceof Error
-          ? failure.message
-          : t('admin:adminOrganizationsPage_khongTheLuuThayDoi'),
+        failure instanceof Error ? failure.message : t('admin-platform:orgs_actionError'),
       );
     } finally {
       setBusy(false);
     }
   }
 
+  const figure = (value: string) => (statsFailed ? '—' : value);
+  const columns: DataTableColumn<ApprovedOrganization>[] = [
+    {
+      key: 'name',
+      header: t('admin-platform:orgs_colName'),
+      cell: (row) => <strong>{row.name}</strong>,
+    },
+    {
+      key: 'status',
+      header: t('admin-platform:orgs_colStatus'),
+      cell: (row) =>
+        row.status ? (
+          <StatusBadge tone={row.status === 'ACTIVE' ? 'success' : 'neutral'}>
+            {t(
+              row.status === 'ACTIVE'
+                ? 'admin-platform:orgs_active'
+                : 'admin-platform:orgs_inactive',
+            )}
+          </StatusBadge>
+        ) : (
+          '—'
+        ),
+    },
+    {
+      key: 'members',
+      header: t('admin-platform:orgs_colMembers'),
+      align: 'end',
+      cell: (row) => (row.memberCount === undefined ? '—' : integer.format(row.memberCount)),
+    },
+    {
+      key: 'live',
+      header: t('admin-platform:orgs_colLiveEvents'),
+      align: 'end',
+      cell: (row) => figure(integer.format(stats.get(row.id)?.liveEvents ?? 0)),
+    },
+    {
+      key: 'sales',
+      header: t('admin-platform:orgs_colNetSales'),
+      align: 'end',
+      cell: (row) => figure(currency.format(stats.get(row.id)?.netSales ?? 0)),
+    },
+    {
+      key: 'joined',
+      header: t('admin-platform:orgs_colJoined'),
+      cell: (row) => formatAdminDate(row.createdAt),
+    },
+    {
+      key: 'actions',
+      header: t('admin-platform:orgs_colActions'),
+      hideHeader: true,
+      interactive: true,
+      align: 'end',
+      cell: (row) => (
+        <ActionMenu<'workspace' | 'create'>
+          variant="overflow"
+          label={t('admin-platform:orgs_actions')}
+          ariaLabel={t('admin-platform:orgs_actionsFor', { name: row.name })}
+          options={[
+            { value: 'workspace', label: t('admin-platform:org_openWorkspace') },
+            { value: 'create', label: t('admin-platform:org_createEvent') },
+          ]}
+          onSelect={(action) => {
+            const next = new URLSearchParams({ organization: row.id });
+            navigate(action === 'workspace' ? '/organizer?' + next : '/admin/events/new?' + next);
+          }}
+        />
+      ),
+    },
+  ];
+
   return (
     <>
       <AdminPageHeader
-        title={t('shared:partnerOrganizations')}
+        title={t('admin-platform:orgs_title')}
+        description={t('admin-platform:orgs_description')}
         actions={
           <button
             type="button"
@@ -93,13 +179,13 @@ export function AdminOrganizationsPage() {
             disabled={busy}
             onClick={() => void createLink()}
           >
-            {t('shared:partnerCreateLink')}
+            {t('admin-platform:link_create')}
           </button>
         }
       />
       {error ? (
-        <p role="alert" className="admin-notice error">
-          {error}{' '}
+        <p role="alert" className="admin-notice error platform-error">
+          {t('admin-platform:orgs_loadError')}
           <button
             type="button"
             className="admin-secondary-action ops-compact"
@@ -108,14 +194,14 @@ export function AdminOrganizationsPage() {
               setRevision((value) => value + 1);
             }}
           >
-            {t('admin:orderSupportSections_thuLai')}
+            {t('admin-platform:retry')}
           </button>
         </p>
       ) : null}
       {link ? (
-        <div className="ops-toolbar">
-          <label className="ops-field ops-field-grow">
-            {t('shared:partnerPrivateLink')}
+        <div className="platform-link-box">
+          <label>
+            {t('admin-platform:link_label')}
             <input readOnly value={link} onFocus={(event) => event.currentTarget.select()} />
           </label>
           <button
@@ -124,92 +210,67 @@ export function AdminOrganizationsPage() {
             onClick={() =>
               void navigator.clipboard
                 .writeText(link)
-                .then(() => toast.success(t('shared:partnerLinkCopied')))
-                .catch(() => toast.error(t('admin:ops_copyFailed')))
+                .then(() => toast.success(t('admin-platform:link_copied')))
+                .catch(() => toast.error(t('admin-platform:link_copyFailed')))
             }
           >
-            {t('shared:partnerCopyLink')}
+            {t('admin-platform:link_copy')}
           </button>
         </div>
       ) : null}
-
-      <OrganizationApplications
-        applications={applications}
-        loading={loading}
-        onChanged={() => setRevision((value) => value + 1)}
-      />
-
-      <section className="admin-org-card" aria-labelledby="approved-organizations">
-        <header className="admin-org-card-header">
-          <h2 id="approved-organizations">
-            {t('admin:adminOrganizationsPage_daDuyet')}
-            {!loading ? <span className="ops-count">{organizations.length}</span> : null}
-          </h2>
-          <label className="ops-search admin-org-search">
-            <Search aria-hidden="true" size={16} />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              aria-label={t('admin:ops_orgSearch')}
-              placeholder={t('admin:ops_orgSearch')}
+      <PlatformTabs
+        label={t('admin-platform:orgs_tabs')}
+        value={tab}
+        onChange={(next) => {
+          const nextParams = new URLSearchParams(params);
+          if (next === 'applications') nextParams.set('tab', next);
+          else nextParams.delete('tab');
+          setParams(nextParams, { replace: true });
+        }}
+        tabs={[
+          {
+            id: 'organizations',
+            label: t('admin-platform:orgs_tabOrganizations'),
+            count: loading ? undefined : organizations.length,
+          },
+          {
+            id: 'applications',
+            label: t('admin-platform:orgs_tabApplications'),
+            count: loading ? undefined : waiting,
+          },
+        ]}
+      >
+        {tab === 'applications' ? (
+          <OrganizationApplications
+            applications={applications}
+            loading={loading}
+            onChanged={() => setRevision((value) => value + 1)}
+          />
+        ) : (
+          <>
+            <FilterBar
+              search={{
+                value: query,
+                onChange: setQuery,
+                label: t('admin-platform:orgs_search'),
+                placeholder: t('admin-platform:orgs_search'),
+              }}
             />
-          </label>
-        </header>
-        {loading ? <p role="status">{t('admin:adminOrganizationsPage_dangTaiToChuc')}</p> : null}
-        {!loading && !matches.length ? (
-          <p className="admin-org-empty">
-            {t(query ? 'admin:ops_orgNoMatch' : 'admin:ops_orgNone')}
-          </p>
-        ) : null}
-        {matches.length ? (
-          <div className="admin-table-wrap">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th scope="col">{t('shared:partnerOrganization')}</th>
-                  <th scope="col" className="admin-org-actions">
-                    <span className="sr-only">{t('shared:partnerActions')}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {matches.map((item) => (
-                  <tr key={item.id}>
-                    <td>
-                      <Link className="admin-table-primary" to={`/admin/organizations/${item.id}`}>
-                        {item.name}
-                      </Link>
-                    </td>
-                    <td className="admin-org-actions">
-                      <ActionMenu<'open' | 'workspace' | 'create'>
-                        variant="overflow"
-                        label={t('shared:partnerActions')}
-                        ariaLabel={t('admin:org_actionsFor', { name: item.name })}
-                        options={[
-                          { value: 'open', label: t('admin:org_open') },
-                          { value: 'workspace', label: t('admin:ops_orgOpenWorkspace') },
-                          { value: 'create', label: t('admin:ops_orgCreateEvent') },
-                        ]}
-                        onSelect={(action) => {
-                          const params = new URLSearchParams({ organization: item.id });
-                          navigate(
-                            action === 'open'
-                              ? `/admin/organizations/${item.id}`
-                              : action === 'workspace'
-                                ? '/organizer?' + params
-                                : '/admin/events/new?' + params,
-                          );
-                        }}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-      </section>
+            <DataTable
+              caption={t('admin-platform:orgs_tabOrganizations')}
+              columns={columns}
+              rows={matches}
+              rowKey={(row) => row.id}
+              getRowHref={(row) => `/admin/organizations/${row.id}`}
+              loading={loading}
+              filtered={!!query.trim()}
+              onClearFilters={() => setQuery('')}
+              empty={<p>{t('admin-platform:orgs_empty')}</p>}
+              filteredEmpty={<p>{t('admin-platform:orgs_noMatch')}</p>}
+            />
+          </>
+        )}
+      </PlatformTabs>
     </>
   );
 }
