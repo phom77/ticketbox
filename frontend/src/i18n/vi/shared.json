@@ -289,5 +289,12 @@
   "operationsOrganizationNoMatch": "Không có tổ chức nào khớp với tìm kiếm.",
   "supportNoOrganizationTitle": "Chưa có tổ chức nào được duyệt",
   "supportNoOrganizationBody": "Hãy duyệt một đơn đăng ký nhà tổ chức trước. Sau đó bạn có thể mở không gian làm việc của tổ chức đó với tư cách hỗ trợ TicketBox.",
-  "supportNoOrganizationAction": "Đến danh sách tổ chức"
+  "supportNoOrganizationAction": "Đến danh sách tổ chức",
+  "operationsGroupEvents": "Sự kiện",
+  "operationsGroupSales": "Bán vé và hỗ trợ",
+  "operationsReviewQueue": "Hàng chờ duyệt",
+  "operationsLiveOperations": "Vận hành trực tiếp",
+  "operationsSupportCases": "Yêu cầu hỗ trợ",
+  "operationsWaiting_one": "{{count}} đang chờ",
+  "operationsWaiting_other": "{{count}} đang chờ"
 }

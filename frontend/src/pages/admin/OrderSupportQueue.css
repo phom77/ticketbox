@@ -12,9 +12,7 @@
 }
 .order-support-queue-header h2 {
   margin: 0;
-  font:
-    700 18px/1.3 'Manrope',
-    sans-serif;
+  font: 700 18px/1.3 var(--ops-font);
 }
 .order-support-queue-filter {
   width: min(100%, 280px);

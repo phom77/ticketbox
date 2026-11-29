@@ -67,6 +67,8 @@ public class OrderConcurrencyTest {
 
     @Mock private org.ticketbox.ticketing.application.port.FallbackTicketNames fallbackNames;
 
+    @Mock private org.ticketbox.ticketing.settings.application.BusinessSettings businessSettings;
+
     @InjectMocks private OrderService orderService;
 
     private UUID concertId;
@@ -76,6 +78,8 @@ public class OrderConcurrencyTest {
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.lenient().when(businessSettings.unpaidOrderExpiry())
+                .thenReturn(java.time.Duration.ofMinutes(15));
         concertId = UUID.randomUUID();
         ticketTypeId = UUID.randomUUID();
 

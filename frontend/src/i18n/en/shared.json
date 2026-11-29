@@ -291,5 +291,12 @@
   "operationsOrganizationNoMatch": "No organization matches your search.",
   "supportNoOrganizationTitle": "No approved organizations",
   "supportNoOrganizationBody": "Approve an organizer application first. Then you can open its workspace as TicketBox support.",
-  "supportNoOrganizationAction": "Go to organizations"
+  "supportNoOrganizationAction": "Go to organizations",
+  "operationsGroupEvents": "Events",
+  "operationsGroupSales": "Sales and support",
+  "operationsReviewQueue": "Review queue",
+  "operationsLiveOperations": "Live operations",
+  "operationsSupportCases": "Support cases",
+  "operationsWaiting_one": "{{count}} waiting",
+  "operationsWaiting_other": "{{count}} waiting"
 }

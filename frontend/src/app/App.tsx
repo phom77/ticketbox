@@ -267,7 +267,10 @@ export function App() {
               />
               <Route path="reports" element={<OperationsReportsPage scope="admin" />} />
               <Route path="settings" element={<AdminSettingsPage />} />
-              <Route path="reconciliation" element={<ReconciliationPage scope="admin" />} />
+              <Route
+                path="reconciliation"
+                element={<Navigate to="/admin/reports?view=reconciliation" replace />}
+              />
               <Route path="notifications" element={<AdminNotificationsPage />} />
               <Route path="users" element={<AdminUsersPage />} />
               <Route path="organizations" element={<AdminOrganizationsPage />} />

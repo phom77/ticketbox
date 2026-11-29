@@ -1,37 +1,24 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { getContentRevisionQueue } from '../../api/eventContent';
-import { getOperationsReviews } from '../../api/operations';
-import { listDisruptionRequests } from '../../api/performanceScheduling';
-import { getAdminRefundRequests } from '../../api/refundRequests';
-import { getSupportQueue, type SupportQueueKind } from '../../api/supportQueue';
 import { numberFormatter } from '../../data/formatters';
 import { supportQueueLabels } from './orderSupportKind';
-import { formatAge, oldestOf } from './queueAge';
+import { formatAge } from './queueAge';
+import {
+  ESCALATION_DAYS,
+  loadContent,
+  loadRefunds,
+  loadReleases,
+  loadSchedule,
+  supportKinds,
+  supportLoader,
+  type QueueSummary,
+} from './queueSummaries';
 import './NeedsActionBoard.css';
 
-/** Refund requests an organizer left waiting longer than this land on the platform queue. */
-export const ESCALATION_DAYS = 3;
 const count = numberFormatter();
-const supportKinds = Object.keys(supportQueueLabels) as SupportQueueKind[];
-
-type QueueSummary = { count: number; oldest: string | null };
 type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: QueueSummary };
-
-function supportLoader(kind: SupportQueueKind) {
-  return async (signal: AbortSignal): Promise<QueueSummary> => {
-    const page = await getSupportQueue(kind, 0, signal);
-    return {
-      count: page.totalElements,
-      oldest: oldestOf(
-        page.content.map((item) => item.updatedAt),
-        page.totalElements,
-      ),
-    };
-  };
-}
 
 type Queue = {
   id: string;
@@ -71,75 +58,31 @@ function useQueues(queues: Queue[]) {
 /** The first thing an admin sees: queues that wait for a platform decision lead; empty ones collapse. */
 export function NeedsActionBoard() {
   const { t } = useTranslation();
-  const releases = useCallback(async (signal: AbortSignal): Promise<QueueSummary> => {
-    const page = await getOperationsReviews({ status: 'SUBMITTED', size: 100 }, signal);
-    return {
-      count: page.totalElements,
-      oldest: oldestOf(
-        page.content.map((row) => row.submittedAt),
-        page.totalElements,
-      ),
-    };
-  }, []);
-  const content = useCallback(async (signal: AbortSignal): Promise<QueueSummary> => {
-    const page = await getContentRevisionQueue('SUBMITTED', 0, signal);
-    return {
-      count: page.totalElements,
-      oldest: oldestOf(
-        page.content.map((row) => row.submittedAt),
-        page.totalElements,
-      ),
-    };
-  }, []);
-  const schedule = useCallback(async (signal: AbortSignal): Promise<QueueSummary> => {
-    const items = await listDisruptionRequests('REQUESTED', signal);
-    return {
-      count: items.length,
-      oldest: oldestOf(
-        items.map(({ request }) => request.requestedAt),
-        items.length,
-      ),
-    };
-  }, []);
-  const refunds = useCallback(async (signal: AbortSignal): Promise<QueueSummary> => {
-    const page = await getAdminRefundRequests(
-      { statuses: ['REQUESTED'], olderThanDays: ESCALATION_DAYS, page: 0, size: 100 },
-      signal,
-    );
-    return {
-      count: page.totalElements,
-      oldest: oldestOf(
-        page.content.map((row) => row.createdAt),
-        page.totalElements,
-      ),
-    };
-  }, []);
-
   const queues = useMemo<Queue[]>(
     () => [
       {
         id: 'releases',
         title: t('admin:ops_queueReleases'),
         to: '/admin/event-review?state=SUBMITTED',
-        load: releases,
+        load: loadReleases,
       },
       {
         id: 'content',
         title: t('admin:ops_queueContent'),
         to: '/admin/event-review?tab=content',
-        load: content,
+        load: loadContent,
       },
       {
         id: 'schedule',
         title: t('admin:ops_queueSchedule'),
         to: '/admin/event-review?tab=schedule',
-        load: schedule,
+        load: loadSchedule,
       },
       {
         id: 'refunds',
         title: t('admin:ops_queueRefunds', { count: ESCALATION_DAYS }),
         to: `/admin/refund-requests?olderThanDays=${ESCALATION_DAYS}`,
-        load: refunds,
+        load: loadRefunds,
       },
       ...supportKinds.map((kind) => ({
         id: `support-${kind}`,
@@ -148,7 +91,7 @@ export function NeedsActionBoard() {
         load: supportLoader(kind),
       })),
     ],
-    [t, releases, content, schedule, refunds],
+    [t],
   );
   const [states, retry] = useQueues(queues);
   const rows: Row[] = queues.map((queue) => ({

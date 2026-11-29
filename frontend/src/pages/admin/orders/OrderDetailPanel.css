@@ -37,9 +37,13 @@
 .order-panel .status-badge {
   white-space: nowrap;
 }
-.order-panel .admin-table th,
 .order-panel .admin-table td {
   vertical-align: top;
+}
+.order-panel .admin-table th {
+  height: auto;
+  padding-block: 0.55rem;
+  vertical-align: middle;
 }
 .order-panel .admin-table .order-cell-wrap {
   min-inline-size: 8rem;

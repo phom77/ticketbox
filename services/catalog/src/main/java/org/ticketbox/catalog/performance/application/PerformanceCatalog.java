@@ -28,11 +28,20 @@ public class PerformanceCatalog {
     private final PerformanceStore store;
     private final ClassificationQuery classifications;
     private final Set<String> publishingOrganizations;
+    private final SalesPermission salesPermission;
 
     public PerformanceCatalog(PerformanceStore store, ClassificationQuery classifications,
                               @Value("${ticketbox.performance-sales.organizations:}") String organizations) {
+        this(store, classifications, organizations, owner -> false);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public PerformanceCatalog(PerformanceStore store, ClassificationQuery classifications,
+                              @Value("${ticketbox.performance-sales.organizations:}") String organizations,
+                              SalesPermission salesPermission) {
         this.store = store;
         this.classifications = classifications;
+        this.salesPermission = salesPermission;
         publishingOrganizations = Arrays.stream(organizations.split(",")).map(String::trim)
                 .collect(Collectors.toUnmodifiableSet());
     }
@@ -270,7 +279,8 @@ public class PerformanceCatalog {
 
     Layout validatePublication(UUID owner, Performance performance, Long expectedSale, Long expectedLayout,
                                Long expectedEventDraft, Long expectedScheduleDraft) {
-        if (!publishingOrganizations.contains("*") && !publishingOrganizations.contains(owner.toString())) {
+        if (!publishingOrganizations.contains("*") && !publishingOrganizations.contains(owner.toString())
+                && !salesPermission.enabled(owner)) {
             throw new AppException(ErrorCode.UNAUTHORIZED, "error.performance.rollout-disabled");
         }
         var draft = store.draftLayout(performance.id()).orElse(null);
