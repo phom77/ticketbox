@@ -24,6 +24,7 @@ import {
   Gauge,
   LayoutDashboard,
   LifeBuoy,
+  RotateCcw,
   ListMusic,
   LogOut,
   Menu,
@@ -159,6 +160,16 @@ const adminNavigation: NavigationItem[] = [
     },
     icon: LifeBuoy,
     support: true,
+  },
+  {
+    to: '/admin/refund-requests',
+    get group() {
+      return translate('shared:operationsGroupOrders');
+    },
+    get label() {
+      return translate('shared:operationsRefundRequests');
+    },
+    icon: RotateCcw,
   },
   {
     to: '/admin/reports',

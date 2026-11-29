@@ -134,6 +134,38 @@ export function getOrganizerRefundRequests(
   return apiGet<ManagedRefundRequestPage>(`/api/organizer/manage/refund-requests?${query}`, signal);
 }
 
+/** Platform fallback: every organization's requests; olderThanDays keeps those left waiting. */
+export function getAdminRefundRequests(
+  filters: { statuses: RefundRequestStatus[]; olderThanDays?: number; page: number; size?: number },
+  signal?: AbortSignal,
+) {
+  const query = new URLSearchParams({
+    page: String(filters.page),
+    size: String(filters.size ?? 20),
+  });
+  filters.statuses.forEach((status) => query.append('status', status));
+  if (filters.olderThanDays !== undefined)
+    query.set('olderThanDays', String(filters.olderThanDays));
+  return apiGet<ManagedRefundRequestPage>(`/api/admin/refund-requests?${query}`, signal);
+}
+
+export async function approveAdminRefundRequest(id: string) {
+  const result = await apiCommand<ManagedRefundRequest>(
+    'POST',
+    `/api/admin/refund-requests/${encodeURIComponent(id)}/approve`,
+  );
+  return result.data;
+}
+
+export async function rejectAdminRefundRequest(id: string, note: string) {
+  const result = await apiCommand<ManagedRefundRequest>(
+    'POST',
+    `/api/admin/refund-requests/${encodeURIComponent(id)}/reject`,
+    { note },
+  );
+  return result.data;
+}
+
 export async function approveRefundRequest(id: string) {
   const result = await apiCommand<ManagedRefundRequest>(
     'POST',

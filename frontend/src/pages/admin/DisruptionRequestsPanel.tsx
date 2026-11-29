@@ -9,6 +9,8 @@ import {
 import { useToast } from '../../components/feedback/toast-context';
 import { formatLanguage } from '../../i18n';
 import { formatPerformanceDateTime } from '../organizer/performanceDateTime';
+import '../organizer/scheduling/scheduling.css';
+import './PerformanceOperationsPage.css';
 
 /** Platform queue of organizer cancel and postpone requests. Accepting opens the disruption workflow. */
 export function DisruptionRequestsPanel() {

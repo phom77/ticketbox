@@ -11,6 +11,8 @@ import {
 } from '../../api/admin';
 import { isRequestCanceled } from '../../api/client';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
+import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
+import { useToast } from '../../components/feedback/toast-context';
 import type { UserRole } from '../../features/auth/AuthContext';
 
 const roles: UserRole[] = ['STAFF', 'ADMIN'];
@@ -21,11 +23,12 @@ function isUserActive(user: AdminUser) {
 
 export function AdminUsersPage() {
   useTranslation();
+  const toast = useToast();
+  const [pendingRole, setPendingRole] = useState<{ user: AdminUser; role: UserRole } | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [savingId, setSavingId] = useState<string | null>(null);
-  const [notice, setNotice] = useState('');
 
   const activeCount = useMemo(() => users.filter(isUserActive).length, [users]);
 
@@ -57,19 +60,18 @@ export function AdminUsersPage() {
   async function changeRole(user: AdminUser, role: UserRole) {
     if (role === user.role || savingId) return;
     setSavingId(user.id);
-    setNotice('');
-    setError('');
     try {
       const result = await updateAdminUserRole(user.id, role);
       setUsers((current) => current.map((item) => (item.id === user.id ? result.data : item)));
-      setNotice(translate('admin:adminUsersPage_daCapNhatVaiTroCho', { arg1: user.fullName }));
+      toast.success(translate('admin:adminUsersPage_daCapNhatVaiTroCho', { arg1: user.fullName }));
     } catch (requestError) {
-      setError(
+      toast.error(
         requestError instanceof Error
           ? requestError.message
           : translate('admin:adminUsersPage_khongTheCapNhatVaiTro'),
       );
     } finally {
+      setPendingRole(null);
       setSavingId(null);
     }
   }
@@ -77,12 +79,10 @@ export function AdminUsersPage() {
   async function toggleStatus(user: AdminUser) {
     if (savingId) return;
     setSavingId(user.id);
-    setNotice('');
-    setError('');
     try {
       const result = await updateAdminUserStatus(user.id, !isUserActive(user));
       setUsers((current) => current.map((item) => (item.id === user.id ? result.data : item)));
-      setNotice(
+      toast.success(
         translate('admin:adminUsersPage_hien', {
           arg1: result.data.fullName,
           arg2: isUserActive(result.data)
@@ -91,7 +91,7 @@ export function AdminUsersPage() {
         }),
       );
     } catch (requestError) {
-      setError(
+      toast.error(
         requestError instanceof Error
           ? requestError.message
           : translate('admin:adminUsersPage_khongTheCapNhatTrangThai'),
@@ -118,14 +118,17 @@ export function AdminUsersPage() {
         }
       />
 
-      {notice ? (
-        <div className="admin-notice success" role="status">
-          {notice}
-        </div>
-      ) : null}
+      <p className="operations-dashboard-caption">{translate('admin:ops_usersRolesHelp')}</p>
       {error ? (
         <div className="admin-notice error" role="alert">
-          {error}
+          {error}{' '}
+          <button
+            type="button"
+            className="admin-secondary-action ops-compact"
+            onClick={() => void load()}
+          >
+            {translate('admin:orderSupportSections_thuLai')}
+          </button>
         </div>
       ) : null}
 
@@ -180,7 +183,10 @@ export function AdminUsersPage() {
                           label={`${translate('admin:adminUsersPage_vaiTro')} · ${user.fullName}`}
                           value={user.role}
                           disabled={savingId !== null}
-                          onChange={(role) => void changeRole(user, role as UserRole)}
+                          onChange={(role) => {
+                            if (role !== user.role)
+                              setPendingRole({ user, role: role as UserRole });
+                          }}
                           options={roles.map((role) => ({ value: role, label: role }))}
                         />
                       </td>
@@ -219,13 +225,27 @@ export function AdminUsersPage() {
             </table>
           </div>
         ) : (
-          <div className="admin-empty-state">
+          <div className="ops-empty">
             <UserCog aria-hidden="true" size={28} />
             <h2>{translate('admin:adminUsersPage_chuaCoNguoiDung')}</h2>
             <p>{translate('admin:adminUsersPage_taiKhoanSeXuatHienSauKhi')}</p>
           </div>
         )}
       </section>
+      {pendingRole ? (
+        <AdminConfirmDialog
+          title={translate('admin:ops_usersRoleConfirmTitle')}
+          description={translate('admin:ops_usersRoleConfirmBody', {
+            name: pendingRole.user.fullName,
+            role: pendingRole.role,
+          })}
+          confirmLabel={translate('admin:ops_usersRoleConfirm')}
+          destructive={pendingRole.role !== 'ADMIN' ? false : true}
+          loading={savingId !== null}
+          onConfirm={() => void changeRole(pendingRole.user, pendingRole.role)}
+          onClose={() => setPendingRole(null)}
+        />
+      ) : null}
     </>
   );
 }

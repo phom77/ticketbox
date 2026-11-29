@@ -329,9 +329,9 @@ try {
   checks.push('Exception queue loads only the chosen category and supports independent retry and pagination');
 
   for (const [kind, label] of [['UNKNOWN_PAYMENT', 'Kiểm tra lại giao dịch'], ['FAILED_EMAIL', 'Gửi lại email']]) {
-    await selectWorkspaceOption(queue.getByLabel('Loại ngoại lệ'), { value: kind });
+    await queue.getByRole('group', { name: 'Loại ngoại lệ' }).getByRole('button', { name: kind === 'UNKNOWN_PAYMENT' ? /^Giao dịch chưa rõ kết quả/ : /^Email vé gửi lỗi/ }).click();
     await queue.getByRole('button', { name: label }).click();
-    await queue.getByRole('alert').waitFor();
+    await operator.page.getByRole('alert').first().waitFor();
     await queue.getByRole('button', { name: label }).click();
     await queue.getByText('Không có trường hợp cần xử lý.', { exact: true }).waitFor();
     const [firstAction, secondAction] = operator.queueState.actions.filter((action) => action.kind === kind);

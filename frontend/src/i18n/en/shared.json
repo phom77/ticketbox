@@ -142,7 +142,7 @@
   "release_REJECTED": "Rejected",
   "release_CHANGES_REQUESTED": "Changes requested",
   "release_SUPERSEDED": "Send the current version for review",
-  "releaseQueue": "Event review",
+  "releaseQueue": "Review queue",
   "releaseQueueEmpty": "No events match this queue.",
   "releaseEvent": "Event",
   "releaseState": "Status",

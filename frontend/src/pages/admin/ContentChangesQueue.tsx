@@ -14,7 +14,6 @@ import {
 import type { Page } from '../../api/concerts';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
 import { useToast } from '../../components/feedback/toast-context';
-import { dateFormatter } from '../../data/formatters';
 import { describeClassification } from '../../features/discovery/classification';
 import {
   ageRatingLabelKey,
@@ -22,18 +21,10 @@ import {
   revisionLabelKey,
   type ContentDifference,
 } from '../../features/event/eventContent';
+import { SubmissionMeta } from './SubmissionMeta';
 import { DirectoryPagination } from '../operations/ConcertDirectoryPage';
 import './ContentChangesQueue.css';
 
-// The submission time is an instant: show it in the reviewer's own zone and name that zone.
-const formatDate = dateFormatter({
-  year: 'numeric',
-  month: 'short',
-  day: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZoneName: 'short',
-});
 const states: RevisionState[] = ['SUBMITTED', 'CHANGES_REQUESTED', 'REJECTED', 'APPROVED'];
 
 function fieldLabelKey(field: ContentDifference['field']) {
@@ -60,7 +51,11 @@ function fieldLabelKey(field: ContentDifference['field']) {
 }
 
 /** The Content changes tab of the release queue: submitted event content revisions and their decisions. */
-export function ContentChangesQueue() {
+export function ContentChangesQueue({
+  organizations = new Map<string, string>(),
+}: {
+  organizations?: Map<string, string>;
+}) {
   const { t } = useTranslation();
   const [parameters, setParameters] = useSearchParams();
   const state = states.find((value) => value === parameters.get('state')) ?? 'SUBMITTED';
@@ -98,16 +93,15 @@ export function ContentChangesQueue() {
   const listing = loaded?.data;
   return (
     <>
-      <div className="concert-directory-filters">
-        <label className="admin-field">
-          {t('shared:releaseState')}
+      <div className="ops-toolbar">
+        <div className="ops-field ops-field-select">
           <WorkspaceSelect
             label={t('shared:releaseState')}
             value={state}
             onChange={changeState}
             options={states.map((value) => ({ value, label: t(revisionLabelKey(value)) }))}
           />
-        </label>
+        </div>
       </div>
       {!loaded && <p role="status">{t('performances:loading')}</p>}
       {loaded && !listing && (
@@ -122,12 +116,22 @@ export function ContentChangesQueue() {
           </button>
         </p>
       )}
-      {listing && !listing.content.length && <p role="status">{t('event-content:queueEmpty')}</p>}
+      {listing && !listing.content.length && (
+        <section className="ops-empty">
+          <h2>{t('event-content:queueEmpty')}</h2>
+        </section>
+      )}
       {listing && listing.content.length > 0 && (
         <ul className="organization-list">
           {listing.content.map((row) => (
             <li key={row.eventId}>
-              <ContentChangeItem row={row} onChange={() => setRetry((value) => value + 1)} />
+              <ContentChangeItem
+                row={row}
+                organization={
+                  row.organizationId ? organizations.get(row.organizationId) : undefined
+                }
+                onChange={() => setRetry((value) => value + 1)}
+              />
             </li>
           ))}
         </ul>
@@ -139,7 +143,15 @@ export function ContentChangesQueue() {
   );
 }
 
-function ContentChangeItem({ row, onChange }: { row: ContentQueueRow; onChange: () => void }) {
+function ContentChangeItem({
+  row,
+  organization,
+  onChange,
+}: {
+  row: ContentQueueRow;
+  organization?: string;
+  onChange: () => void;
+}) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [detail, setDetail] = useState<ContentState>();
@@ -165,7 +177,12 @@ function ContentChangeItem({ row, onChange }: { row: ContentQueueRow; onChange: 
     <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>
         <strong>{row.title}</strong> · {t(revisionLabelKey(row.state))}
-        {row.submittedAt ? ' · ' + formatDate.format(new Date(row.submittedAt)) : ''}
+        <SubmissionMeta
+          organization={organization}
+          submittedAt={row.submittedAt}
+          eventId={row.eventId}
+          organizationId={row.organizationId}
+        />
       </summary>
       {open && (
         <>

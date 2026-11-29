@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Inbox, X } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { WorkspaceSelect } from '../../components/WorkspaceSelect';
+import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
+import { useToast } from '../../components/feedback/toast-context';
 import { ApiClientError, isRequestCanceled } from '../../api/client';
 import {
+  approveAdminRefundRequest,
   approveRefundRequest,
+  getAdminRefundRequests,
   getOrganizerRefundRequests,
+  rejectAdminRefundRequest,
   rejectRefundRequest,
   type ManagedRefundRequest,
   type ManagedRefundRequestPage,
@@ -36,9 +43,21 @@ function messageOf(error: unknown, fallback: string) {
   return error instanceof ApiClientError && error.message ? error.message : fallback;
 }
 
-/** Refund requests for the selected organization's events: approve, or decline with a note. */
-export function RefundRequestsPage() {
+const waitingFilters = ['', '1', '3', '7'];
+
+/**
+ * Refund requests: approve, or decline with a note. The organizer scope lists the selected
+ * organization's events; the admin scope is the platform fallback for requests left waiting.
+ */
+export function RefundRequestsPage({ scope = 'organizer' }: { scope?: 'organizer' | 'admin' }) {
   const { t } = useTranslation();
+  const admin = scope === 'admin';
+  const toast = useToast();
+  const [params, setParams] = useSearchParams();
+  const olderParam = params.get('olderThanDays') ?? '';
+  const olderThanDays =
+    admin && waitingFilters.includes(olderParam) && olderParam ? Number(olderParam) : undefined;
+  const [confirming, setConfirming] = useState<ManagedRefundRequest | null>(null);
   const [tab, setTab] = useState<Tab>('waiting');
   const [page, setPage] = useState(0);
   const [result, setResult] = useState<ManagedRefundRequestPage | null>(null);
@@ -48,13 +67,22 @@ export function RefundRequestsPage() {
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const noteId = useId();
 
   useEffect(() => {
     const controller = new AbortController();
     const statuses = tabs.find((item) => item.id === tab)?.statuses ?? [];
-    getOrganizerRefundRequests(statuses, page, controller.signal)
+    const request = admin
+      ? getAdminRefundRequests(
+          {
+            statuses,
+            olderThanDays: tab === 'waiting' ? olderThanDays : undefined,
+            page,
+          },
+          controller.signal,
+        )
+      : getOrganizerRefundRequests(statuses, page, controller.signal);
+    request
       .then((loaded) => {
         if (controller.signal.aborted) return;
         setResult(loaded);
@@ -66,7 +94,7 @@ export function RefundRequestsPage() {
         else setFailed(true);
       });
     return () => controller.abort();
-  }, [tab, page, attempt]);
+  }, [tab, page, attempt, admin, olderThanDays]);
 
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
 
@@ -75,19 +103,18 @@ export function RefundRequestsPage() {
     setPage(0);
     setResult(null);
     setRejecting(null);
-    setNotice(null);
   }
 
   async function approve(item: ManagedRefundRequest) {
     if (busy) return;
     setBusy(item.id);
-    setNotice(null);
     try {
-      await approveRefundRequest(item.id);
-      setNotice({ tone: 'success', text: t('organizer:refundQueue_approved') });
+      await (admin ? approveAdminRefundRequest : approveRefundRequest)(item.id);
+      toast.success(t('organizer:refundQueue_approved'));
     } catch (error) {
-      setNotice({ tone: 'error', text: messageOf(error, t('organizer:refundQueue_actionFailed')) });
+      toast.error(messageOf(error, t('organizer:refundQueue_actionFailed')));
     } finally {
+      setConfirming(null);
       setBusy(null);
       reload();
     }
@@ -97,14 +124,13 @@ export function RefundRequestsPage() {
     event.preventDefault();
     if (busy || !note.trim()) return;
     setBusy(item.id);
-    setNotice(null);
     try {
-      await rejectRefundRequest(item.id, note.trim());
-      setNotice({ tone: 'success', text: t('organizer:refundQueue_rejected') });
+      await (admin ? rejectAdminRefundRequest : rejectRefundRequest)(item.id, note.trim());
+      toast.success(t('organizer:refundQueue_rejected'));
       setRejecting(null);
       setNote('');
     } catch (error) {
-      setNotice({ tone: 'error', text: messageOf(error, t('organizer:refundQueue_actionFailed')) });
+      toast.error(messageOf(error, t('organizer:refundQueue_actionFailed')));
     } finally {
       setBusy(null);
       reload();
@@ -124,7 +150,9 @@ export function RefundRequestsPage() {
       <header className="workspace-records-header">
         <div>
           <h1>{t('organizer:refundQueue_title')}</h1>
-          <p className="workspace-records-field-note">{t('organizer:refundQueue_intro')}</p>
+          <p className="workspace-records-field-note">
+            {t(admin ? 'admin:ops_refundIntro' : 'organizer:refundQueue_intro')}
+          </p>
         </div>
       </header>
 
@@ -141,13 +169,29 @@ export function RefundRequestsPage() {
         ))}
       </div>
 
-      {notice ? (
-        <p
-          className={notice.tone === 'error' ? 'admin-notice error' : 'admin-notice'}
-          role={notice.tone === 'error' ? 'alert' : 'status'}
-        >
-          {notice.text}
-        </p>
+      {admin && tab === 'waiting' ? (
+        <div className="ops-toolbar">
+          <div className="ops-field ops-field-select">
+            <WorkspaceSelect
+              label={t('admin:ops_refundWaitingLonger')}
+              value={waitingFilters.includes(olderParam) ? olderParam : ''}
+              options={waitingFilters.map((value) => ({
+                value,
+                label: value
+                  ? t('admin:ops_refundOlderThan', { count: Number(value) })
+                  : t('admin:ops_refundAnyAge'),
+              }))}
+              onChange={(value) => {
+                const next = new URLSearchParams(params);
+                if (value) next.set('olderThanDays', value);
+                else next.delete('olderThanDays');
+                setParams(next, { replace: true });
+                setPage(0);
+                setResult(null);
+              }}
+            />
+          </div>
+        </div>
       ) : null}
 
       {failed ? (
@@ -194,7 +238,15 @@ export function RefundRequestsPage() {
                     <td>
                       <strong>{item.concertTitle}</strong>
                       <br />
-                      {item.orderReference ?? item.orderId}
+                      {admin ? (
+                        <Link
+                          to={'/admin/orders?' + new URLSearchParams({ orderId: item.orderId })}
+                        >
+                          {item.orderReference ?? item.orderId}
+                        </Link>
+                      ) : (
+                        (item.orderReference ?? item.orderId)
+                      )}
                       <br />
                       {currency.format(item.amount)}
                     </td>
@@ -262,7 +314,7 @@ export function RefundRequestsPage() {
                               className="admin-primary-action ops-compact"
                               type="button"
                               disabled={busy !== null}
-                              onClick={() => void approve(item)}
+                              onClick={() => (admin ? setConfirming(item) : void approve(item))}
                             >
                               <Check size={16} aria-hidden="true" />
                               {item.awaitingCase
@@ -277,7 +329,6 @@ export function RefundRequestsPage() {
                                 onClick={() => {
                                   setRejecting(item.id);
                                   setNote('');
-                                  setNotice(null);
                                 }}
                               >
                                 <X size={16} aria-hidden="true" />
@@ -323,6 +374,20 @@ export function RefundRequestsPage() {
           ) : null}
         </section>
       )}
+      {confirming ? (
+        <AdminConfirmDialog
+          title={t('admin:ops_refundApproveTitle')}
+          description={t('admin:ops_refundApproveBody', {
+            amount: currency.format(confirming.amount),
+            order: confirming.orderReference ?? confirming.orderId,
+          })}
+          confirmLabel={t('organizer:refundQueue_approve')}
+          destructive={false}
+          loading={busy !== null}
+          onConfirm={() => void approve(confirming)}
+          onClose={() => setConfirming(null)}
+        />
+      ) : null}
     </div>
   );
 }

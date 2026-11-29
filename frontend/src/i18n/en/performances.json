@@ -126,7 +126,7 @@
   "staffAssignmentsFailed": "Could not load the current assignments.",
   "staffDirectoryFailed": "Could not load the staff directory.",
   "assignStaff": "Assign staff",
-  "operations": "Performance operations",
+  "operations": "Live operations",
   "performanceId": "Performance ID",
   "lookup": "Look up",
   "operationsSubmitted": "Action submitted. Refresh to check progress.",

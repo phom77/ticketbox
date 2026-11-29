@@ -1,0 +1,13 @@
+.submission-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-block-start: 0.25rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.submission-meta a {
+  color: var(--coral);
+  font-weight: 650;
+}
