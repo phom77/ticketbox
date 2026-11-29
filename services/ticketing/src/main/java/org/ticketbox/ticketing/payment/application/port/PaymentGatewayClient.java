@@ -10,9 +10,6 @@ public interface PaymentGatewayClient {
 
     List<String> availableProviders();
 
-    /** Allow-listed, non-secret provider settings as {@code key}, {@code value}, {@code source} maps. */
-    List<Map<String, String>> settings();
-
     void mock(UUID order, boolean success);
 
     Map webhook(String provider, Map<String, String> body);
