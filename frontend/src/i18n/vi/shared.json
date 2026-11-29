@@ -141,7 +141,7 @@
   "release_REJECTED": "Đã từ chối",
   "release_CHANGES_REQUESTED": "Cần chỉnh sửa",
   "release_SUPERSEDED": "Gửi lại phiên bản hiện tại để duyệt",
-  "releaseQueue": "Duyệt sự kiện",
+  "releaseQueue": "Hàng chờ duyệt",
   "releaseQueueEmpty": "Không có sự kiện trong danh sách này.",
   "releaseEvent": "Sự kiện",
   "releaseState": "Trạng thái",

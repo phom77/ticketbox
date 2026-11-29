@@ -112,7 +112,7 @@ try {
   const concert = page.getByRole('button', { name: 'Events', exact: true });
   const concertNav = page.getByRole('navigation', { name: 'Events navigation' });
   const allConcerts = concertNav.getByRole('link', { name: 'All events', exact: true });
-  const review = concertNav.getByRole('link', { name: 'Event review', exact: true });
+  const review = concertNav.getByRole('link', { name: 'Review queue', exact: true });
   const primary = page.getByRole('navigation', { name: 'Management navigation' });
   const menu = page.getByRole('button', { name: 'Open navigation' });
   await concert.focus();

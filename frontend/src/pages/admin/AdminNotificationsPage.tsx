@@ -4,16 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bell, RefreshCw, RotateCw, Send } from 'lucide-react';
 import {
-  getAdminConcerts,
   getAdminNotifications,
   retryAdminNotification,
   sendAdminConcertReminder,
 } from '../../api/admin';
 import { isRequestCanceled } from '../../api/client';
-import type { ConcertDetail } from '../../api/concerts';
 import type { NotificationItem } from '../../api/notifications';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
-import { ConcertPicker } from '../../components/admin/ConcertPicker';
+import { EventPerformancePicker } from '../../components/admin/EventPerformancePicker';
+import { useToast } from '../../components/feedback/toast-context';
 
 const dateTime = dateFormatter({
   dateStyle: 'medium',
@@ -22,14 +21,13 @@ const dateTime = dateFormatter({
 
 export function AdminNotificationsPage() {
   useTranslation();
+  const toast = useToast();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [concerts, setConcerts] = useState<ConcertDetail[]>([]);
   const [selectedConcertId, setSelectedConcertId] = useState('');
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [sendingReminder, setSendingReminder] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
 
   const failedEmailCount = useMemo(
     () =>
@@ -41,13 +39,8 @@ export function AdminNotificationsPage() {
     setLoading(true);
     setError('');
     try {
-      const [notificationPage, concertPage] = await Promise.all([
-        getAdminNotifications(0, 50, signal),
-        getAdminConcerts(0, 50, undefined, signal),
-      ]);
+      const notificationPage = await getAdminNotifications(0, 50, signal);
       setNotifications(notificationPage.content);
-      setConcerts(concertPage.content);
-      setSelectedConcertId((current) => current || concertPage.content[0]?.id || '');
     } catch (requestError) {
       if (!isRequestCanceled(requestError)) {
         setError(
@@ -70,16 +63,14 @@ export function AdminNotificationsPage() {
   async function retry(item: NotificationItem) {
     if (savingId) return;
     setSavingId(item.id);
-    setError('');
-    setNotice('');
     try {
       const result = await retryAdminNotification(item.id);
       setNotifications((current) =>
         current.map((existing) => (existing.id === item.id ? result.data : existing)),
       );
-      setNotice(translate('admin:adminNotificationsPage_daDuaThongBaoVaoHangCho'));
+      toast.success(translate('admin:adminNotificationsPage_daDuaThongBaoVaoHangCho'));
     } catch (requestError) {
-      setError(
+      toast.error(
         requestError instanceof Error
           ? requestError.message
           : translate('admin:adminNotificationsPage_khongTheThuGuiLaiThongBao'),
@@ -92,18 +83,16 @@ export function AdminNotificationsPage() {
   async function sendReminder() {
     if (!selectedConcertId || sendingReminder) return;
     setSendingReminder(true);
-    setError('');
-    setNotice('');
     try {
       const result = await sendAdminConcertReminder(selectedConcertId);
-      setNotice(
+      toast.success(
         translate('admin:adminNotificationsPage_daTaoNhacLichChoNguoiGiu', {
           arg1: result.data.recipients,
         }),
       );
       await load();
     } catch (requestError) {
-      setError(
+      toast.error(
         requestError instanceof Error
           ? requestError.message
           : translate('admin:adminNotificationsPage_khongTheGuiNhacLichThuCong'),
@@ -130,29 +119,29 @@ export function AdminNotificationsPage() {
         }
       />
 
-      {notice ? (
-        <div className="admin-notice success" role="status">
-          {notice}
-        </div>
-      ) : null}
       {error ? (
         <div className="admin-notice error" role="alert">
-          {error}
+          {error}{' '}
+          <button
+            type="button"
+            className="admin-secondary-action ops-compact"
+            onClick={() => void load()}
+          >
+            {translate('admin:adminNotificationsPage_thuLai')}
+          </button>
         </div>
       ) : null}
 
-      <div className="admin-toolbar admin-reminder-toolbar">
+      <div className="ops-toolbar admin-reminder-toolbar">
         <div className="admin-reminder-copy">
           <span>{translate('admin:adminNotificationsPage_nhacLichThuCong')}</span>
           <small>{translate('admin:adminNotificationsPage_chonConcertVaGuiEmailNhacLich')}</small>
         </div>
-        <ConcertPicker
-          concerts={concerts}
+        <EventPerformancePicker
+          scope="admin"
+          required
           value={selectedConcertId}
           onChange={setSelectedConcertId}
-          label={translate('admin:adminNotificationsPage_concertGuiNhacLich')}
-          placeholder={translate('admin:adminNotificationsPage_chonConcert')}
-          disabled={loading || !concerts.length}
         />
         <button
           className="admin-primary-action"
@@ -250,7 +239,7 @@ export function AdminNotificationsPage() {
             </table>
           </div>
         ) : (
-          <div className="admin-empty-state">
+          <div className="ops-empty">
             <Bell aria-hidden="true" size={28} />
             <h2>{translate('admin:adminNotificationsPage_chuaCoThongBao')}</h2>
             <p>{translate('admin:adminNotificationsPage_thongBaoSeXuatHienSauKhi')}</p>

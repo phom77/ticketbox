@@ -63,6 +63,7 @@ async function onboard(admin, name, email) {
 
   await admin.page.reload();
   await admin.page.getByRole('row').filter({ hasText: name }).getByRole('button', { name: 'Duyệt tổ chức' }).click();
+  await admin.page.getByRole('alertdialog').getByRole('button', { name: 'Duyệt tổ chức' }).click();
   await admin.page.getByRole('row').filter({ hasText: name }).getByText('Đã duyệt').waitFor();
   await partner.page.goto(claimLink(email));
   await partner.page.getByLabel('Mật khẩu', { exact: true }).fill('password123');

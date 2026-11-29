@@ -9,6 +9,7 @@ import {
 import { ApiClientError } from '../../api/client';
 import { currency, dateFormatter } from '../../data/formatters';
 import { OrderRefundActions } from './OrderRefundActions';
+import { OrderTicketsTable } from './orders/OrderTicketsTable';
 
 const dateTime = dateFormatter({
   dateStyle: 'short',
@@ -16,20 +17,6 @@ const dateTime = dateFormatter({
   timeZone: 'Asia/Ho_Chi_Minh',
 });
 
-const ticketLabels: Record<string, string> = {
-  get VALID() {
-    return translate('admin:orderSupportSections_hopLe');
-  },
-  get USED() {
-    return translate('admin:orderSupportSections_daSoat');
-  },
-  get CANCELLED() {
-    return translate('admin:orderSupportSections_daHuy');
-  },
-  get TRANSFERRED() {
-    return translate('admin:orderSupportSections_daChuyenNhuong');
-  },
-};
 function originLabel(origin?: string | null) {
   if (origin === 'BUYER') return translate('admin:orderSupportSections_originBuyer');
   if (origin === 'POSTPONEMENT') return translate('admin:orderSupportSections_originPostponement');
@@ -216,7 +203,7 @@ function DetailTable({
   );
 }
 
-export function OrderSupportSections(props: DetailScope) {
+export function OrderSupportSections(props: DetailScope & { canManageTickets?: boolean }) {
   useTranslation();
   return (
     <>
@@ -300,22 +287,16 @@ export function OrderSupportSections(props: DetailScope) {
         section="tickets"
         title={translate('admin:orderSupportSections_veDaPhatHanh')}
       >
-        {(tickets) => (
-          <DetailTable
-            columns={[
-              translate('admin:orderSupportSections_maVe'),
-              translate('admin:orderSupportSections_trangThai'),
-              translate('admin:orderSupportSections_phatHanhLuc'),
-            ]}
-            rows={tickets.map((ticket) => ({
-              id: ticket.id,
-              values: [
-                ticket.referenceCode ?? '—',
-                ticketLabels[ticket.status] ?? ticket.status,
-                date(ticket.issuedAt),
-              ],
-            }))}
-            empty={translate('admin:orderSupportSections_chuaCoVeDuocPhatHanh')}
+        {(tickets, update) => (
+          <OrderTicketsTable
+            tickets={tickets}
+            scope={props.scope}
+            canManage={props.canManageTickets ?? false}
+            onChanged={(ticketId, status) =>
+              update((current) =>
+                current.map((ticket) => (ticket.id === ticketId ? { ...ticket, status } : ticket)),
+              )
+            }
           />
         )}
       </OrderSupportSection>

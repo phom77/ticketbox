@@ -1,4 +1,4 @@
-import { WorkspaceSelect } from '../../components/WorkspaceSelect';
+import { useToast } from '../../components/feedback/toast-context';
 import { dateFormatter } from '../../data/formatters';
 import { translate } from '../../i18n';
 import { useTranslation } from 'react-i18next';
@@ -52,6 +52,24 @@ function retryLabel(kind: SupportQueueKind) {
   return null;
 }
 
+/** Waiting counts of the four queues, shown on their tabs. */
+function useSupportCounts(revision: number) {
+  const [counts, setCounts] = useState<Partial<Record<SupportQueueKind, number>>>({});
+  useEffect(() => {
+    const controller = new AbortController();
+    for (const kind of Object.keys(supportQueueLabels) as SupportQueueKind[]) {
+      getSupportQueue(kind, 0, controller.signal)
+        .then((page) => {
+          if (!controller.signal.aborted)
+            setCounts((current) => ({ ...current, [kind]: page.totalElements }));
+        })
+        .catch(() => undefined);
+    }
+    return () => controller.abort();
+  }, [revision]);
+  return counts;
+}
+
 export function OrderSupportQueue({
   initialKind = 'UNKNOWN_PAYMENT',
   onFilterChange,
@@ -62,18 +80,15 @@ export function OrderSupportQueue({
   onRetryAccepted?: (kind: SupportQueueKind) => void;
 } = {}) {
   useTranslation();
+  const toast = useToast();
   const [kind, setKind] = useState<SupportQueueKind>(initialKind);
   const [page, setPage] = useState(0);
   const [revision, setRevision] = useState(0);
+  const counts = useSupportCounts(revision);
   const [result, setResult] = useState<SupportQueuePage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [pending, setPending] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{
-    kind: SupportQueueKind;
-    message: string;
-    failed: boolean;
-  } | null>(null);
   const actionIds = useRef(new Map<string, string>());
   const inFlight = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -133,17 +148,12 @@ export function OrderSupportQueue({
     const identity = `${kind}:${item.sourceId}`;
     inFlight.current = true;
     setPending(identity);
-    setFeedback(null);
     try {
       const actionId = actionIds.current.get(identity) ?? crypto.randomUUID();
       actionIds.current.set(identity, actionId);
       await retrySupportItem(kind, item, actionId);
       actionIds.current.delete(identity);
-      setFeedback({
-        kind,
-        message: translate('admin:orderSupportQueue_daTiepNhanYeuCau'),
-        failed: false,
-      });
+      toast.success(translate('admin:orderSupportQueue_daTiepNhanYeuCau'));
       onRetryAccepted?.(kind);
       if (category.current === kind) {
         if (button === document.activeElement) heading.current?.focus();
@@ -154,7 +164,7 @@ export function OrderSupportQueue({
         failure instanceof ApiClientError && failure.status === 403
           ? translate('admin:orderSupportQueue_banKhongCoQuyenThucHienThao')
           : translate('admin:orderSupportQueue_chuaTheXacNhanThaoTacHay');
-      setFeedback({ kind, message, failed: true });
+      toast.error(message);
     } finally {
       inFlight.current = false;
       setPending(null);
@@ -162,7 +172,6 @@ export function OrderSupportQueue({
   }
 
   const label = retryLabel(kind);
-  const activeFeedback = feedback?.kind === kind ? feedback : null;
 
   return (
     <section
@@ -173,22 +182,24 @@ export function OrderSupportQueue({
         <h2 id="order-support-queue-title" ref={heading} tabIndex={-1}>
           {translate('admin:orderSupportQueue_viecCanXuLy')}
         </h2>
-        <WorkspaceSelect
-          className="order-support-queue-filter"
-          label={translate('admin:orderSupportQueue_loaiNgoaiLe')}
-          value={kind}
-          onChange={(value) => selectCategory(value as SupportQueueKind)}
-          options={Object.entries(supportQueueLabels).map(([value, label]) => ({ value, label }))}
-        />
-      </header>
-      {activeFeedback && (
-        <p
-          className={`admin-notice ${activeFeedback.failed ? 'error' : 'success'}`}
-          role={activeFeedback.failed ? 'alert' : 'status'}
+        <div
+          className="ops-segmented"
+          role="group"
+          aria-label={translate('admin:orderSupportQueue_loaiNgoaiLe')}
         >
-          {activeFeedback.message}
-        </p>
-      )}
+          {(Object.keys(supportQueueLabels) as SupportQueueKind[]).map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={kind === value}
+              onClick={() => selectCategory(value)}
+            >
+              {supportQueueLabels[value]}
+              {counts[value] !== undefined ? ` (${counts[value]})` : ''}
+            </button>
+          ))}
+        </div>
+      </header>
       {loading && (
         <p className="order-support-queue-message" role="status">
           {translate('admin:orderSupportQueue_dangTaiDanhSach')}
