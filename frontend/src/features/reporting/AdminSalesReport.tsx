@@ -17,7 +17,8 @@ import {
 } from '../../api/sales';
 import { useToast } from '../../components/feedback/toast-context';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
-import { BreakdownTable, SalesHeadline } from './SalesReport';
+import { BreakdownTabs } from './BreakdownTabs';
+import { SalesHeadline } from './SalesReport';
 import { allowedGroupings } from './salesFormat';
 import { SalesPeriodControls } from './SalesPeriodControls';
 import {
@@ -235,38 +236,45 @@ export function AdminSalesReport() {
             display={vnd}
             onGrouping={(next: SalesGrouping) => update({ groupBy: next })}
           />
-          {!organizationId && (
-            <BreakdownTable
-              title={t('operations-reports:salesByOrganization')}
-              first={t('operations-reports:salesColOrganization')}
-              rows={loaded.organizations.rows.map((row) => ({
-                ...row,
-                label: names.get(row.key ?? '') ?? t('operations-reports:salesUnknownOrganization'),
-              }))}
-              finance
-              display={vnd}
-              zone={loaded.summary.timezone}
-            />
-          )}
-          <BreakdownTable
-            title={t('operations-reports:salesByEvent')}
-            first={t('operations-reports:salesColEvent')}
-            rows={loaded.events.rows}
-            finance
+          <BreakdownTabs
+            label={t('operations-reports:salesBreakdowns')}
             display={vnd}
             zone={loaded.summary.timezone}
-          />
-          <BreakdownTable
-            title={t('operations-reports:salesByProvider')}
-            first={t('operations-reports:salesColProvider')}
-            rows={loaded.providers.rows.map((row) => ({
-              ...row,
-              label:
-                row.label === 'UNKNOWN' ? t('operations-reports:salesProviderUnknown') : row.label,
-            }))}
-            finance
-            display={vnd}
-            zone={loaded.summary.timezone}
+            tabs={[
+              ...(organizationId
+                ? []
+                : [
+                    {
+                      id: 'organization',
+                      label: t('operations-reports:salesColOrganization'),
+                      first: t('operations-reports:salesColOrganization'),
+                      rows: loaded.organizations.rows.map((row) => ({
+                        ...row,
+                        label:
+                          names.get(row.key ?? '') ??
+                          t('operations-reports:salesUnknownOrganization'),
+                      })),
+                    },
+                  ]),
+              {
+                id: 'event',
+                label: t('operations-reports:salesColEvent'),
+                first: t('operations-reports:salesColEvent'),
+                rows: loaded.events.rows,
+              },
+              {
+                id: 'provider',
+                label: t('operations-reports:salesColProvider'),
+                first: t('operations-reports:salesColProvider'),
+                rows: loaded.providers.rows.map((row) => ({
+                  ...row,
+                  label:
+                    row.label === 'UNKNOWN'
+                      ? t('operations-reports:salesProviderUnknown')
+                      : row.label,
+                })),
+              },
+            ]}
           />
         </>
       )}
