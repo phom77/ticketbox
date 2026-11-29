@@ -230,9 +230,14 @@ public class OrganizerOnboarding {
     }
 
     private void requireManager(UUID organization, UUID actor) {
-        if (!organizations.grants(organization, actor).contains(OrganizationGrant.MEMBERS)) {
+        if (!organizations.grants(organization, actor).contains(OrganizationGrant.MEMBERS)
+                && !(organizations.displayName(organization).isPresent() && platformAdmin(actor))) {
             throw new AppException(ErrorCode.FORBIDDEN, "error.forbidden");
         }
+    }
+
+    private boolean platformAdmin(UUID actor) {
+        return accounts.findById(actor).filter(User::isActive).filter(user -> user.getRole() == User.Role.ADMIN).isPresent();
     }
 
     private static String normalize(String email) {

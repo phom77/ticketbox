@@ -111,6 +111,8 @@ Admin creates partner application links under `/api/admin/organizations/applicat
 
 `GET /api/organizations/{id}/admission-staff` requires EVENTS in the selected organization. It returns account ID, name and email for active staff with ADMISSION in that organization. Use the name and email as picker labels. The account ID remains the input to the existing performance assignment API.
 
+Platform admins have support access to every approved organization (ADR 0008): `GET /internal/split/v1/organization-access/{id}` returns all grants with `support: true` when the admin is not a member, and `GET /api/organizations` lists every approved organization for them with `support: true` and all grants. Identity member and invitation endpoints treat the admin as manager and audit those actions with a `SUPPORT_` prefix (for example `SUPPORT_INVITED`). Identity records support sessions when an organizer request is authorized, and `GET /api/admin/organizations/{id}/support-sessions?page&size` lists them newest first with admin name and email. The organization profile endpoints still require membership; admins read profiles under `/api/admin/organizations/{id}/profile`.
+
 Platform admins can recover an organization without an active manager via `PUT /api/admin/organizations/{id}/manager` with the replacement organizer's `email`. Integrations may continue to send `accountId`. Send exactly one of the two fields.
 
 ## Performance purchase v2

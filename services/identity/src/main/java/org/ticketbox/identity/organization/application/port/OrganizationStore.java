@@ -11,7 +11,11 @@ import java.util.UUID;
 public interface OrganizationStore {
     record Organization(UUID id, String name, UUID initialManagerId) {}
 
-    record Membership(UUID id, String name, Set<OrganizationGrant> grants) {}
+    record Membership(UUID id, String name, Set<OrganizationGrant> grants, boolean support) {
+        public Membership(UUID id, String name, Set<OrganizationGrant> grants) {
+            this(id, name, grants, false);
+        }
+    }
 
     record Member(UUID accountId, Set<OrganizationGrant> grants, boolean active, String email, String fullName, String role) {}
 
@@ -36,6 +40,9 @@ public interface OrganizationStore {
 
     /** A member's grants with the organization's reporting timezone, read in one query. Null timezone when unknown. */
     record MemberAccess(Set<OrganizationGrant> grants, String reportingTimezone) {}
+
+    /** Reporting timezone (default applied) of an existing organization; empty when it does not exist. */
+    Optional<String> reportingTimezone(UUID organizationId);
 
     MemberAccess memberAccess(UUID organizationId, UUID accountId);
 

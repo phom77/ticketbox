@@ -11,6 +11,8 @@ import org.ticketbox.identity.organization.application.port.OrganizationStore.In
 import org.ticketbox.identity.organization.application.port.OrganizationStore.Member;
 import org.ticketbox.identity.organization.application.port.OrganizationStore.Membership;
 import org.ticketbox.identity.organization.application.port.OrganizationStore.Organization;
+import org.ticketbox.identity.organization.application.port.SupportSessionStore;
+import org.ticketbox.identity.organization.application.port.SupportSessionStore.SupportSession;
 import org.ticketbox.identity.organization.domain.OrganizationGrant;
 
 import java.nio.charset.StandardCharsets;
@@ -31,11 +33,15 @@ public class OrganizationService {
             Set.of(OrganizationGrant.MEMBERS, OrganizationGrant.EVENTS, OrganizationGrant.FINANCE);
 
     private final OrganizationStore store;
-    private final UserRepository accounts;
+    private static final Set<OrganizationGrant> SUPPORT_GRANTS = Set.copyOf(java.util.EnumSet.allOf(OrganizationGrant.class));
 
-    public OrganizationService(OrganizationStore store, UserRepository accounts) {
+    private final UserRepository accounts;
+    private final SupportSessionStore supportSessions;
+
+    public OrganizationService(OrganizationStore store, UserRepository accounts, SupportSessionStore supportSessions) {
         this.store = store;
         this.accounts = accounts;
+        this.supportSessions = supportSessions;
     }
 
     @Transactional
@@ -82,6 +88,15 @@ public class OrganizationService {
 
     public List<Membership> memberships(User actor) {
         var memberships = memberships(actor.getId());
+        if (actor.getRole() == User.Role.ADMIN) {
+            var own = memberships.stream().map(Membership::id).collect(java.util.stream.Collectors.toSet());
+            return java.util.stream.Stream.concat(memberships.stream(), store.organizations().stream()
+                            .filter(org -> !own.contains(org.id()))
+                            .map(org -> new Membership(org.id(), org.name(), SUPPORT_GRANTS, true)))
+                    .sorted(Comparator.comparing(Membership::name, String.CASE_INSENSITIVE_ORDER)
+                            .thenComparing(Membership::id))
+                    .toList();
+        }
         if (actor.getRole() != User.Role.STAFF) return memberships;
         return memberships.stream().filter(member -> member.grants().contains(OrganizationGrant.ADMISSION))
                 .map(member -> new Membership(member.id(), member.name(), Set.of(OrganizationGrant.ADMISSION))).toList();
@@ -132,23 +147,42 @@ public class OrganizationService {
         }
     }
 
+    public List<SupportSession> supportSessions(UUID organization, int page, int size) {
+        if (store.displayName(organization).isEmpty()) throw notFound();
+        return supportSessions.list(organization, Math.max(page, 0), Math.min(Math.max(size, 1), 100));
+    }
+
     public Set<OrganizationGrant> access(UUID actor, UUID organization) {
         Set<OrganizationGrant> grants = store.grants(organization, actor);
         if (grants.isEmpty()) {
+            // No session write here: callers may hold the organization row lock, which the session's FK would wait on.
+            if (isSupportActor(actor, organization)) return SUPPORT_GRANTS;
             throw forbidden();
         }
         return grants;
     }
 
-    /** Grants plus the organization's reporting timezone (null when it has no saved profile). */
-    public record ScopedAccess(Set<OrganizationGrant> grants, String reportingTimezone) {}
+    /** A platform admin who is not a member of an existing (approved) organization acts as support. */
+    private boolean isSupportActor(UUID actor, UUID organization) {
+        return store.displayName(organization).isPresent() && store.grants(organization, actor).isEmpty()
+                && accounts.findById(actor).filter(User::isActive)
+                        .filter(user -> user.getRole() == User.Role.ADMIN).isPresent();
+    }
+
+    /** Grants, the organization's reporting timezone (null when unknown) and whether they come from support access. */
+    public record ScopedAccess(Set<OrganizationGrant> grants, String reportingTimezone, boolean support) {}
 
     public ScopedAccess scopedAccess(User actor, UUID organization) {
         var access = store.memberAccess(organization, actor.getId());
-        if (access.grants().isEmpty()) throw forbidden();
-        if (actor.getRole() != User.Role.STAFF) return new ScopedAccess(access.grants(), access.reportingTimezone());
+        if (access.grants().isEmpty()) {
+            if (actor.getRole() != User.Role.ADMIN || !actor.isActive()) throw forbidden();
+            var timezone = store.reportingTimezone(organization).orElseThrow(this::forbidden);
+            supportSessions.touch(actor.getId(), organization);
+            return new ScopedAccess(SUPPORT_GRANTS, timezone, true);
+        }
+        if (actor.getRole() != User.Role.STAFF) return new ScopedAccess(access.grants(), access.reportingTimezone(), false);
         if (!access.grants().contains(OrganizationGrant.ADMISSION)) throw forbidden();
-        return new ScopedAccess(Set.of(OrganizationGrant.ADMISSION), access.reportingTimezone());
+        return new ScopedAccess(Set.of(OrganizationGrant.ADMISSION), access.reportingTimezone(), false);
     }
 
     public Set<OrganizationGrant> access(User actor, UUID organization) {
@@ -169,7 +203,7 @@ public class OrganizationService {
         Instant expiresAt = Instant.now().plus(Duration.ofHours(24));
         store.invalidateInvitations(organization, target);
         store.saveInvitation(hash(code), new Invitation(organization, target, grants, expiresAt, false));
-        store.audit(organization, actor, target, "INVITED", grants);
+        store.audit(organization, actor, target, auditAction(actor, organization, "INVITED"), grants);
         return new InviteCode(code, expiresAt);
     }
 
@@ -202,6 +236,7 @@ public class OrganizationService {
     @Transactional
     public void updateMember(UUID actor, UUID organization, UUID target, Set<OrganizationGrant> grants) {
         lockAndRequireManager(actor, organization);
+        String action = auditAction(actor, organization, "GRANTS_UPDATED");
         Set<OrganizationGrant> previous = store.grants(organization, target);
         if (previous.isEmpty()) {
             throw notFound();
@@ -217,7 +252,7 @@ public class OrganizationService {
         }
         store.saveGrants(organization, target, grants);
         store.invalidateInvitations(organization, target);
-        store.audit(organization, actor, target, "GRANTS_UPDATED", grants);
+        store.audit(organization, actor, target, action, grants);
     }
 
     private void lockAndRequireManager(UUID actor, UUID organization) {
@@ -231,6 +266,10 @@ public class OrganizationService {
         if (!access(actor, organization).contains(OrganizationGrant.MEMBERS)) {
             throw forbidden();
         }
+    }
+
+    private String auditAction(UUID actor, UUID organization, String action) {
+        return isSupportActor(actor, organization) ? "SUPPORT_" + action : action;
     }
 
     private void requireActiveAccount(UUID account) {

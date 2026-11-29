@@ -20,6 +20,7 @@
       },
       "organization-profile": {
         "org.ticketbox.identity.organization.OrganizationProfileIntegrationTest": [],
+        "org.ticketbox.identity.organization.OrganizationSupportAccessIntegrationTest": [],
         "org.ticketbox.identity.organization.domain.LogoImageTest": [],
         "org.ticketbox.identity.web.UploadTooLargeHandlerTest": [],
         "org.ticketbox.identity.organization.infrastructure.CloudinaryOrganizationImageStorageTest": []

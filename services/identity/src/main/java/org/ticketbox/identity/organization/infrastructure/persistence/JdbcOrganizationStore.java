@@ -89,6 +89,14 @@ class JdbcOrganizationStore implements OrganizationStore {
     }
 
     @Override
+    public Optional<String> reportingTimezone(UUID organizationId) {
+        return jdbc.queryForList("""
+                SELECT COALESCE(p.reporting_timezone, 'Asia/Ho_Chi_Minh') FROM organizations o
+                LEFT JOIN organization_profiles p ON p.organization_id = o.id WHERE o.id = ?
+                """, String.class, organizationId).stream().findFirst();
+    }
+
+    @Override
     public MemberAccess memberAccess(UUID organizationId, UUID accountId) {
         return jdbc.query("""
                 SELECT m.grants, COALESCE(p.reporting_timezone, 'Asia/Ho_Chi_Minh') AS reporting_timezone FROM organization_members m
