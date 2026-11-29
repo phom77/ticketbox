@@ -83,6 +83,12 @@ async function fixture(role, { actor = requesterId, refund, disruption, staffDir
       if (url.pathname === performance + '/publication') {
         return reply({ status: 'ON_SALE', ticketingAcknowledged: true, checkinAcknowledged: true });
       }
+      if (url.pathname === '/api/organizer/manage/concerts/' + performanceId + '/checkin-summary') {
+        return reply({ concertId: performanceId, totalTickets: 0, validTickets: 0, usedTickets: 0, cancelledTickets: 0,
+          transferredTickets: 0, checkedIn: 0, onlineCheckins: 0, offlineCheckins: 0, latestCheckedAt: null,
+          datasetUpdatedAt: null, gates: [], guestsTotal: 0, guestsCheckedIn: 0 });
+      }
+      if (url.pathname === performance + '/checkins') return reply({ content: [], page: 0, size: 10, totalElements: 0, totalPages: 0 });
       if (url.pathname === '/api/organizations/org-a/admission-staff') {
         return staffDirectory.unavailable ? reply(null, 503) : reply([staffCandidate]);
       }
@@ -346,7 +352,7 @@ try {
   }
   checks.push('Payment and email actions keep the same identity when the first response is lost');
 
-  await selectWorkspaceOption(queue.getByLabel('Loại ngoại lệ'), { value: 'PENDING_REFUND' });
+  await queue.getByRole('group', { name: 'Loại ngoại lệ' }).getByRole('button', { name: /^Chờ xử lý hoàn tiền/ }).click();
   await queue.getByRole('link', { name: first.referenceCode }).waitFor();
   assert.equal(await queue.getByRole('button', { name: /Gửi lại|Kiểm tra lại/ }).count(), 0);
   for (const width of [1440, 768, 390]) {
@@ -451,8 +457,9 @@ try {
 
   const organizerDisruption = { current: null, commands: [], requests: [] };
   const eventOrganizer = await fixture('ORGANIZER', { disruption: organizerDisruption });
+  // The legacy concert workspace was retired; its URL now opens the event workspace.
   await eventOrganizer.page.goto(`${origin}/organizer/concerts/${concertId}?tab=operations`);
-  await eventOrganizer.page.getByRole('heading', { name: 'Vận hành tại cổng' }).waitFor();
+  await eventOrganizer.page.waitForURL((url) => url.pathname === '/organizer/events/' + concertId);
   assert.equal(await eventOrganizer.page.getByRole('region', { name: 'Hoãn hoặc hủy buổi diễn' }).count(), 0);
   assert.deepEqual(organizerDisruption.requests, []);
   await eventOrganizer.close();

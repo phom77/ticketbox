@@ -128,7 +128,7 @@ try {
   await admin.locator('main').getByRole('link', { name: 'Arena Sessions', exact: true }).click();
   assert.equal(new URL(admin.url()).pathname, '/admin/events/' + event.id);
   await admin.getByRole('heading', { name: 'Arena Sessions', exact: true }).waitFor();
-  await admin.getByText('Sunroom Live', { exact: true }).first().waitFor();
+  await admin.getByText('Owner: Sunroom Live', { exact: true }).waitFor();
   await admin.getByRole('button', { name: 'Collapse Concert sidebar' }).click();
   const context = admin.getByRole('group', { name: 'Arena Sessions' });
   const overview = context.getByRole('link', { name: 'Overview', exact: true });
