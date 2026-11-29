@@ -1,7 +1,6 @@
 package org.ticketbox.catalog.artistbio.web;
 
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.validation.Valid;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -13,20 +12,15 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-import org.ticketbox.catalog.artistbio.application.ArtistBioComposerService;
 import org.ticketbox.catalog.artistbio.application.ArtistBioJobService;
 import org.ticketbox.catalog.artistbio.application.dto.ArtistBioJobResponse;
 import org.ticketbox.catalog.artistbio.application.dto.ArtistBioJobSubmissionResponse;
-import org.ticketbox.catalog.artistbio.application.dto.ComposeArtistBioRequest;
-import org.ticketbox.catalog.artistbio.application.dto.UpdateArtistBioRequest;
 import org.ticketbox.catalog.artistbio.domain.ArtistPdfJob;
 import org.ticketbox.catalog.web.ApiResponse;
 import org.ticketbox.catalog.web.MultipartUpload;
@@ -41,12 +35,9 @@ import java.util.UUID;
 public class ArtistBioJobController {
 
     private final ArtistBioJobService jobService;
-    private final ArtistBioComposerService composerService;
 
-    public ArtistBioJobController(
-            ArtistBioJobService jobService, ArtistBioComposerService composerService) {
+    public ArtistBioJobController(ArtistBioJobService jobService) {
         this.jobService = jobService;
-        this.composerService = composerService;
     }
 
     @PostMapping(
@@ -124,33 +115,6 @@ public class ArtistBioJobController {
         return ApiResponse.success(
                 jobService.apply(
                         jobId, userId(authentication), organizationId, isPlatformRequest(authentication, organizationId), overwrite));
-    }
-
-    @PostMapping("/concerts/{concertId}/artist-bio-jobs/compose")
-    public ApiResponse<ArtistBioJobResponse> compose(
-            @PathVariable UUID concertId,
-            @Valid @RequestBody ComposeArtistBioRequest request,
-            @RequestAttribute(name = OrganizationAccess.ORGANIZATION, required = false) UUID organizationId,
-            Authentication authentication) {
-        return ApiResponse.success(
-                ArtistBioJobResponse.from(
-                        composerService.compose(
-                                concertId,
-                                request.sourceJobIds(),
-                                userId(authentication),
-                                organizationId,
-                                isPlatformRequest(authentication, organizationId))));
-    }
-
-    @PutMapping("/concerts/{concertId}/artist-bio")
-    public ApiResponse<Void> publishReviewedBio(
-            @PathVariable UUID concertId,
-            @Valid @RequestBody UpdateArtistBioRequest request,
-            @RequestAttribute(name = OrganizationAccess.ORGANIZATION, required = false) UUID organizationId,
-            Authentication authentication) {
-        jobService.publishReviewedBio(
-                concertId, request.artistBio(), organizationId, isPlatformRequest(authentication, organizationId));
-        return ApiResponse.success(null);
     }
 
     private ArtistBioJobSubmissionResponse submission(

@@ -355,19 +355,6 @@ public class JdbcPerformanceStore implements PerformanceStore {
     }
 
     @Override
-    public Optional<UUID> legacyEventId(UUID concert, UUID organizer) {
-        return jdbc.queryForList("""
-                SELECT e.id FROM events e JOIN concerts c ON c.id=e.legacy_concert_id
-                WHERE e.legacy_concert_id=? AND (?::uuid IS NULL OR c.organization_id=?)
-                """, UUID.class, concert, organizer, organizer).stream().findFirst();
-    }
-
-    @Override
-    public void bumpContentVersion(UUID eventId) {
-        jdbc.update("UPDATE events SET content_version=content_version+1 WHERE id=?", eventId);
-    }
-
-    @Override
     public List<Venue> venues(UUID organizer) {
         return jdbc.query(venueSelect() + " WHERE v.organization_id=? ORDER BY v.name,v.id LIMIT 500",
                 this::venue, organizer);

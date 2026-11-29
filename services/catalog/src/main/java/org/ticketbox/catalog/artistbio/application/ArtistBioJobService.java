@@ -241,20 +241,6 @@ public class ArtistBioJobService implements EventBioCleanup {
     }
 
     /**
-     * Publishes organizer-reviewed copy. AI output is intentionally only a draft; the public
-     * concert page never receives it until this action.
-     */
-    @Transactional
-    public void publishReviewedBio(
-            UUID concertId, String artistBio, UUID requesterId, boolean admin) {
-        String cleaned = new ArtistBioTextCleaner().sanitizeGeneratedBio(artistBio);
-        if (cleaned.isBlank()) {
-            throw new AppException(ErrorCode.INVALID_REQUEST, "error.artist-bio.blank");
-        }
-        concertPort.applyArtistBio(concertId, cleaned, requesterId, admin, true);
-    }
-
-    /**
      * Restores jobs that were queued before a process restart and makes a failed state visible for
      * jobs whose worker died while processing.
      */
