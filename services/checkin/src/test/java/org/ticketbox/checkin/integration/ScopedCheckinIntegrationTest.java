@@ -84,8 +84,6 @@ class ScopedCheckinIntegrationTest {
         registry.add("spring.datasource.password", POSTGRES::getPassword);
         registry.add("spring.flyway.user", POSTGRES::getUsername);
         registry.add("spring.flyway.password", POSTGRES::getPassword);
-        // These fixtures use the legacy demo concerts that V15 removes.
-        registry.add("spring.flyway.target", () -> "14");
     }
 
     @Test
@@ -572,6 +570,11 @@ class ScopedCheckinIntegrationTest {
 
     @TestConfiguration
     static class StubIdentityConfiguration {
+        /** The fixtures are legacy demo concerts, which V15 removes from real databases. */
+        @Bean org.springframework.boot.autoconfigure.flyway.FlywayMigrationStrategy legacyDemoSeed() {
+            return org.ticketbox.checkin.support.LegacyDemoSeed.afterMigrate();
+        }
+
         @Bean IdentityHttp identityHttp() {
             return new IdentityHttp();
         }

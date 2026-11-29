@@ -52,12 +52,12 @@ class TicketingCatalogReceiverIntegrationTest {
         Flyway.configure()
                 .dataSource(url, postgres.getUsername(), postgres.getPassword())
                 .locations("classpath:db/migration")
-                // The fixtures use the legacy demo concerts that V26 removes.
-                .target("25")
                 .load()
                 .migrate();
-        return new JdbcTemplate(
-                new DriverManagerDataSource(url, postgres.getUsername(), postgres.getPassword()));
+        var dataSource = new DriverManagerDataSource(url, postgres.getUsername(), postgres.getPassword());
+        // The fixtures are legacy demo concerts, which V28 removes from real databases.
+        org.ticketbox.ticketing.support.LegacyDemoSeed.load(dataSource);
+        return new JdbcTemplate(dataSource);
     }
 
     ObjectNode catalog(UUID id, long version, String title) {

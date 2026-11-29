@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.*;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.jdbc.datasource.init.ScriptUtils;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -18,7 +16,7 @@ class CheckinLabPartitionIntegrationTest {
     static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
 
     @Test
-    void monthlyAuditPreservesRowsBoundaryFallbackAndAdmissionUniqueness() throws Exception {
+    void monthlyAuditPreservesRowsBoundaryFallbackAndAdmissionUniqueness() {
         var jdbc =
                 new JdbcTemplate(
                         new DriverManagerDataSource(
@@ -160,13 +158,9 @@ class CheckinLabPartitionIntegrationTest {
     }
 
     /** The fixtures are the demo tickets that migration V15 removed; load them again. */
-    private void reseedDemoTickets() throws Exception {
-        try (var connection =
-                java.sql.DriverManager.getConnection(
-                        postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())) {
-            ScriptUtils.executeSqlScript(
-                    connection, new ClassPathResource("db/migration/V2__demo_seed.sql"));
-        }
+    private void reseedDemoTickets() {
+        org.ticketbox.checkin.support.LegacyDemoSeed.load(
+                new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword()));
     }
 
     private void migrate(boolean lab) {

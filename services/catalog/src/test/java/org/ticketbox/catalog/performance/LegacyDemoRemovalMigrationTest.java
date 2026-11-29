@@ -19,7 +19,7 @@ class LegacyDemoRemovalMigrationTest {
     @Test
     void removesOnlyTheSeededLegacyConcertsAndTheirRows() {
         var source = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
-        Flyway.configure().dataSource(source).target("25").load().migrate();
+        Flyway.configure().dataSource(source).target("27").load().migrate();
         var jdbc = new JdbcTemplate(source);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM concerts", Integer.class)).isEqualTo(21);
 

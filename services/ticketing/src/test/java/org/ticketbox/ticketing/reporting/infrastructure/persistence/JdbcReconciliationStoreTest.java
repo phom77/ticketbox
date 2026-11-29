@@ -26,8 +26,9 @@ class JdbcReconciliationStoreTest {
     @Test
     void reportsStableScopedSnapshotsAndExactLocalDates() throws Exception {
         var datasource = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
-        // The fixture uses a legacy demo concert that V26 removes.
-        Flyway.configure().dataSource(datasource).target("25").load().migrate();
+        Flyway.configure().dataSource(datasource).load().migrate();
+        // The fixture uses a legacy demo concert, which V28 removes from real databases.
+        org.ticketbox.ticketing.support.LegacyDemoSeed.load(datasource);
         var jdbc = new NamedParameterJdbcTemplate(datasource);
         var sql = jdbc.getJdbcTemplate();
         var reconciliation = new ReconciliationService(new JdbcReconciliationStore(jdbc));

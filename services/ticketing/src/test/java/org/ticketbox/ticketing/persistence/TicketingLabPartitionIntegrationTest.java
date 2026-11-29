@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.*;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.jdbc.datasource.init.ScriptUtils;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -18,7 +16,7 @@ class TicketingLabPartitionIntegrationTest {
     static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
 
     @Test
-    void hashMigrationPreservesEventsReplayChecksAndAppendOnlyPermissions() throws Exception {
+    void hashMigrationPreservesEventsReplayChecksAndAppendOnlyPermissions() {
         var jdbc = database("ticketing");
         jdbc.execute("CREATE ROLE ticketing_runtime LOGIN PASSWORD 'runtime-test'");
         jdbc.execute(
@@ -118,19 +116,10 @@ class TicketingLabPartitionIntegrationTest {
                         url(name), postgres.getUsername(), postgres.getPassword()));
     }
 
-    /** The partition fixtures are the demo orders that migration V26 removed; load them again. */
-    void reseedDemoOrders() throws Exception {
-        try (var connection =
-                java.sql.DriverManager.getConnection(
-                        url("ticketing"), postgres.getUsername(), postgres.getPassword())) {
-            // The dump empties search_path, which the order triggers need.
-            String seed =
-                    new ClassPathResource("db/migration/V2__demo_seed.sql")
-                            .getContentAsString(java.nio.charset.StandardCharsets.UTF_8)
-                            .replace("'search_path', ''", "'search_path', 'public'");
-            ScriptUtils.executeSqlScript(
-                    connection, new org.springframework.core.io.ByteArrayResource(seed.getBytes()));
-        }
+    /** The partition fixtures are the demo orders that migration V28 removed; load them again. */
+    void reseedDemoOrders() {
+        org.ticketbox.ticketing.support.LegacyDemoSeed.load(
+                new DriverManagerDataSource(url("ticketing"), postgres.getUsername(), postgres.getPassword()));
     }
 
     String url(String name) {

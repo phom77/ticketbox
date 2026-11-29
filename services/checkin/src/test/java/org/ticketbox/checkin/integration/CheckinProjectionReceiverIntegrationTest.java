@@ -48,10 +48,10 @@ class CheckinProjectionReceiverIntegrationTest {
         Flyway.configure()
                 .dataSource(dataSource)
                 .locations("classpath:db/migration")
-                // The fixtures use the legacy demo concerts that V26 removes.
-                .target("14")
                 .load()
                 .migrate();
+        // The fixtures are legacy demo concerts, which V15 removes from real databases.
+        org.ticketbox.checkin.support.LegacyDemoSeed.load(dataSource);
         jdbc = new JdbcTemplate(dataSource);
         transaction = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
         receiver = new CheckinProjectionReceiver(jdbc, JSON);
