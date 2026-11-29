@@ -175,10 +175,15 @@
   "salesOrganizationsError": "Không tải được danh sách tổ chức. Số liệu của tất cả tổ chức vẫn được hiển thị.",
   "salesByOrganization": "Doanh số theo tổ chức",
   "salesColOrganization": "Tổ chức",
-  "salesUnknownOrganization": "Tổ chức không xác định",
+  "salesUnknownOrganization": "Không có tổ chức (cũ)",
   "salesByEvent": "Doanh số theo sự kiện",
   "salesColEvent": "Sự kiện",
   "salesByProvider": "Doanh số theo cổng thanh toán",
   "salesColProvider": "Cổng thanh toán",
-  "salesProviderUnknown": "Chưa ghi nhận"
+  "salesProviderUnknown": "Chưa ghi nhận",
+  "salesBreakdowns": "Chi tiết doanh số",
+  "salesPagination": "Phân trang {{title}}",
+  "salesPageRange": "{{from}}–{{to}} trên {{total}}",
+  "salesPrevious": "Trước",
+  "salesNext": "Sau"
 }

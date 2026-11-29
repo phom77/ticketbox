@@ -1,5 +1,5 @@
 {
-  "asOf": "Tình hình mở bán và lịch diễn tính đến {{time}} theo giờ Việt Nam (ICT, UTC+7)",
+  "asOf": "Cập nhật {{time}} (ICT)",
   "concertActivity": "Tình hình concert",
   "createConcert": "Tạo concert",
   "dateRange": "{{from}} đến {{to}} (ICT)",
@@ -40,5 +40,6 @@
   "sellThroughLabel": "Tỷ lệ bán của {{title}}",
   "checkedIn": "Đã check-in {{checked}}/{{total}}",
   "checkinUnavailable": "Chưa có tiến độ check-in.",
-  "platformSalesStrip": "Doanh số toàn nền tảng"
+  "platformSalesStrip": "Doanh số nền tảng",
+  "liveStatus": "Trạng thái hiện tại"
 }
