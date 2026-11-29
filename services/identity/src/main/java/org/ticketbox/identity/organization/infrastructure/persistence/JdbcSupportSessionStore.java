@@ -38,6 +38,16 @@ class JdbcSupportSessionStore implements SupportSessionStore {
     }
 
     private void upsert(UUID adminId, UUID organizationId) {
+        // Fast path without a lock: a session written within the throttle window needs no write.
+        boolean fresh = Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM organization_support_sessions
+                               WHERE admin_id = ? AND organization_id = ?
+                                 AND last_seen_at > now() - make_interval(mins => ?))
+                """, Boolean.class, adminId, organizationId, WRITE_THROTTLE_MINUTES));
+        if (fresh) return;
+        // Serializes concurrent first checks of one admin and organization so they start a single session.
+        jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> { },
+                "support-session:" + adminId + ":" + organizationId);
         // Extends the latest session only when it is idle-valid and the last write is older than the throttle.
         int extended = jdbc.update("""
                 UPDATE organization_support_sessions SET last_seen_at = now()

@@ -116,8 +116,12 @@ public class OrganizerOnboarding {
         if (!organizations.lock(organization)) throw notFound();
         requireManager(organization, actor);
         requireDelivery();
-        return recipients.stream().map(OrganizerOnboarding::normalize).distinct()
+        var results = recipients.stream().map(OrganizerOnboarding::normalize).distinct()
                 .map(email -> invite(organization, actor, email, grants)).toList();
+        if (supportActor(organization, actor) && results.stream().anyMatch(result -> "QUEUED".equals(result.outcome()))) {
+            organizations.audit(organization, actor, actor, "SUPPORT_EMAIL_INVITED", grants);
+        }
+        return results;
     }
 
     @Transactional
@@ -127,6 +131,9 @@ public class OrganizerOnboarding {
         var invitation = store.pending(organization).stream().filter(link -> link.managerId() == null
                 && link.email().equals(normalize(email))).findFirst().orElseThrow(OrganizerOnboarding::notFound);
         issue(organization, null, invitation.email(), invitation.grants(), actor);
+        if (supportActor(organization, actor)) {
+            organizations.audit(organization, actor, actor, "SUPPORT_EMAIL_INVITE_RESENT", invitation.grants());
+        }
     }
 
     @Transactional
@@ -234,6 +241,11 @@ public class OrganizerOnboarding {
                 && !(organizations.displayName(organization).isPresent() && platformAdmin(actor))) {
             throw new AppException(ErrorCode.FORBIDDEN, "error.forbidden");
         }
+    }
+
+    /** A platform admin acting without membership; their manager actions are audited with a SUPPORT_ prefix. */
+    private boolean supportActor(UUID organization, UUID actor) {
+        return organizations.grants(organization, actor).isEmpty() && platformAdmin(actor);
     }
 
     private boolean platformAdmin(UUID actor) {

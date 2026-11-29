@@ -53,17 +53,20 @@ public class OrganizationProfiles {
     private final OrganizationProfileStore profiles;
     private final OrganizationImageStorage images;
     private final TransactionTemplate transaction;
+    private final OrganizationService access;
 
     public OrganizationProfiles(OrganizationStore organizations, OrganizationProfileStore profiles,
-                                OrganizationImageStorage images, TransactionTemplate transaction) {
+                                OrganizationImageStorage images, TransactionTemplate transaction,
+                                OrganizationService access) {
         this.transaction = transaction;
+        this.access = access;
         this.organizations = organizations;
         this.profiles = profiles;
         this.images = images;
     }
 
     public View view(UUID actor, UUID organization) {
-        var grants = organizations.grants(organization, actor);
+        var grants = access.effectiveGrants(actor, organization);
         if (grants.isEmpty()) throw notFound();
         return view(organization, grants);
     }
@@ -118,7 +121,7 @@ public class OrganizationProfiles {
      */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public View replaceLogo(UUID actor, UUID organization, LogoUpload upload, long expectedVersion) {
-        var early = organizations.grants(organization, actor);
+        var early = access.effectiveGrants(actor, organization);
         if (early.isEmpty()) throw notFound();
         if (!early.contains(OrganizationGrant.MEMBERS)) throw forbidden();
         var problem = LogoImage.check(upload.bytes(), upload.contentType());
@@ -167,7 +170,7 @@ public class OrganizationProfiles {
                        long expectedVersion, String action, List<String> fields) {
         if (fields.isEmpty()) return view(organization, grants);
         if (!profiles.save(next, expectedVersion, actor)) throw new ProfileConflict(view(organization, grants));
-        organizations.auditFields(organization, actor, action, fields);
+        organizations.auditFields(organization, actor, access.auditAction(actor, organization, action), fields);
         return view(organization, grants);
     }
 
@@ -179,7 +182,7 @@ public class OrganizationProfiles {
 
     private Set<OrganizationGrant> lockedGrants(UUID actor, UUID organization) {
         if (!organizations.lock(organization)) throw notFound();
-        var grants = organizations.grants(organization, actor);
+        var grants = access.effectiveGrants(actor, organization);
         if (grants.isEmpty()) throw notFound();
         return grants;
     }

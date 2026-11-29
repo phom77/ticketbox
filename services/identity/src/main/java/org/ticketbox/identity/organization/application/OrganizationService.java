@@ -153,13 +153,24 @@ public class OrganizationService {
     }
 
     public Set<OrganizationGrant> access(UUID actor, UUID organization) {
-        Set<OrganizationGrant> grants = store.grants(organization, actor);
-        if (grants.isEmpty()) {
-            // No session write here: callers may hold the organization row lock, which the session's FK would wait on.
-            if (isSupportActor(actor, organization)) return SUPPORT_GRANTS;
-            throw forbidden();
-        }
+        Set<OrganizationGrant> grants = effectiveGrants(actor, organization);
+        if (grants.isEmpty()) throw forbidden();
         return grants;
+    }
+
+    /**
+     * Member grants, or every grant for a platform admin acting as support, or empty. Records no support session:
+     * callers may hold the organization row lock, which the session's FK would wait on.
+     */
+    public Set<OrganizationGrant> effectiveGrants(UUID actor, UUID organization) {
+        Set<OrganizationGrant> grants = store.grants(organization, actor);
+        if (!grants.isEmpty()) return grants;
+        return isSupportActor(actor, organization) ? SUPPORT_GRANTS : Set.of();
+    }
+
+    /** The audit action for an organization action, prefixed with {@code SUPPORT_} when taken under support access. */
+    public String auditAction(UUID actor, UUID organization, String action) {
+        return isSupportActor(actor, organization) ? "SUPPORT_" + action : action;
     }
 
     /** A platform admin who is not a member of an existing (approved) organization acts as support. */
@@ -172,6 +183,11 @@ public class OrganizationService {
     /** Grants, the organization's reporting timezone (null when unknown) and whether they come from support access. */
     public record ScopedAccess(Set<OrganizationGrant> grants, String reportingTimezone, boolean support) {}
 
+    /**
+     * Runs outside a transaction so the support session write (its own transaction) never holds a second pooled
+     * connection while this check holds one; concurrent checks could otherwise exhaust the pool.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
     public ScopedAccess scopedAccess(User actor, UUID organization) {
         var access = store.memberAccess(organization, actor.getId());
         if (access.grants().isEmpty()) {
@@ -266,10 +282,6 @@ public class OrganizationService {
         if (!access(actor, organization).contains(OrganizationGrant.MEMBERS)) {
             throw forbidden();
         }
-    }
-
-    private String auditAction(UUID actor, UUID organization, String action) {
-        return isSupportActor(actor, organization) ? "SUPPORT_" + action : action;
     }
 
     private void requireActiveAccount(UUID account) {
