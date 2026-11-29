@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom';
 import { getManagedCheckinSummary, type CheckinSummary } from '../../api/management/checkin';
 import { ApiClientError, isRequestCanceled } from '../../api/client';
 import {
-  getAdminSalesSummary,
   getSalesOnSale,
   getSalesSummary,
   getSalesUpcoming,
@@ -14,7 +13,7 @@ import {
 import { dashboardTime } from '../operations-dashboard/dashboardContext';
 import { CurrencyNote } from './CurrencyNote';
 import { formatPercent, integer } from './salesFormat';
-import { useDisplayMoney, vndDisplay, type DisplayMoney } from './useDisplayMoney';
+import { useDisplayMoney, type DisplayMoney } from './useDisplayMoney';
 import { presetRange, reportingToday } from './salesPeriod';
 import '../operations-dashboard/dashboard.css';
 import './reporting.css';
@@ -108,49 +107,6 @@ export function OverviewSales({ finance }: { finance: boolean }) {
         <NextSevenDays />
       </div>
     </section>
-  );
-}
-
-/** Platform gross and net for today and the last 7 days, linking to Reports › Sales (admin overview). */
-export function PlatformSalesStrip() {
-  const { t } = useTranslation();
-  const load = useCallback(async (signal: AbortSignal) => {
-    const today = reportingToday();
-    const [day, week] = await Promise.all([
-      getAdminSalesSummary(presetRange('today', today), signal),
-      getAdminSalesSummary(presetRange('last7', today), signal),
-    ]);
-    return { day, week };
-  }, []);
-  const [result, retry] = useSection(load);
-  return (
-    <Section
-      title={t('operations-dashboard:platformSalesStrip')}
-      result={result}
-      retry={retry}
-      action={
-        <Link className="admin-secondary-action" to="/admin/reports?view=sales">
-          {t('operations-dashboard:openSalesReport')}
-        </Link>
-      }
-    >
-      {({ day, week }) => (
-        <dl className="sales-strip">
-          <Period
-            label={t('operations-dashboard:salesToday')}
-            summary={day}
-            finance
-            display={vndDisplay}
-          />
-          <Period
-            label={t('operations-dashboard:salesLast7')}
-            summary={week}
-            finance
-            display={vndDisplay}
-          />
-        </dl>
-      )}
-    </Section>
   );
 }
 

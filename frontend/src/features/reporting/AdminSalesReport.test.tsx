@@ -5,7 +5,6 @@ import type { SalesBreakdown, SalesSummary, SalesTrend } from '../../api/sales';
 import { AdminSalesReport } from './AdminSalesReport';
 import { AdminReportFilters } from './adminReportFilters';
 import { useAdminReportFilters } from './useAdminReportFilters';
-import { PlatformSalesStrip } from './OverviewSales';
 
 const api = vi.hoisted(() => ({
   getAdminSalesSummary: vi.fn(),
@@ -182,7 +181,7 @@ describe('AdminSalesReport', () => {
   it('filters by organization and drops the organization tab', async () => {
     renderReport();
     await screen.findByText('Acme Live');
-    fireEvent.click(screen.getByRole('combobox', { name: 'Organization' }));
+    fireEvent.focus(screen.getByRole('combobox', { name: 'Organization' }));
     fireEvent.click(await screen.findByRole('option', { name: 'Other Org' }));
     await waitFor(() =>
       expect(api.getAdminSalesSummary).toHaveBeenLastCalledWith(
@@ -211,21 +210,5 @@ describe('AdminSalesReport', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load sales figures.');
     fireEvent.click(screen.getByRole('button', { name: /Try again/ }));
     expect(await screen.findByText('Acme Live')).toBeInTheDocument();
-  });
-});
-
-describe('PlatformSalesStrip', () => {
-  it('shows today and last 7 days gross and net with a link to the report', async () => {
-    render(
-      <MemoryRouter>
-        <PlatformSalesStrip />
-      </MemoryRouter>,
-    );
-    expect(await screen.findAllByText(/1,000,000/)).toHaveLength(2);
-    expect(screen.getAllByText(/1,200,000/)).toHaveLength(2);
-    expect(screen.getByRole('link', { name: 'Open sales report' })).toHaveAttribute(
-      'href',
-      '/admin/reports?view=sales',
-    );
   });
 });

@@ -1,5 +1,6 @@
 import { Download, RefreshCw } from 'lucide-react';
 import { paymentProviderLabel } from '../format/adminLabels';
+import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -54,6 +55,9 @@ export function AdminSalesReport({
   const [organizations, setOrganizations] = useState<ApprovedOrganization[]>([]);
   const [exporting, setExporting] = useState(false);
   const exportRequest = useRef<AbortController>();
+  // The Export button sits in the shared filter bar, which renders just above this tab.
+  const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setActionsSlot(document.getElementById('admin-report-actions')), []);
 
   const scope: AdminSalesQuery = useMemo(
     () => ({
@@ -153,17 +157,20 @@ export function AdminSalesReport({
 
   return (
     <div className="sales-report">
-      <div className="sales-actions">
-        <button
-          className="admin-secondary-action"
-          type="button"
-          disabled={exporting || !loaded}
-          onClick={() => void download()}
-        >
-          <Download size={16} aria-hidden />
-          {t('operations-reports:salesExport_csv')}
-        </button>
-      </div>
+      {actionsSlot
+        ? createPortal(
+            <button
+              className="admin-secondary-action"
+              type="button"
+              disabled={exporting || !loaded}
+              onClick={() => void download()}
+            >
+              <Download size={16} aria-hidden />
+              {t('operations-reports:salesExport_csv')}
+            </button>,
+            actionsSlot,
+          )
+        : null}
 
       {error ? null : !current ? (
         <p role="status">{t('operations-reports:salesLoading')}</p>

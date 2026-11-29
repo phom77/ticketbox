@@ -5,7 +5,7 @@ import { getOperationsEvents } from '../../api/operations';
 import { getApprovedOrganizations, type ApprovedOrganization } from '../../api/organizations';
 import { FilterBar, type FilterChip } from '../../components/admin/FilterBar';
 import { DateTimePicker } from '../../components/date/DateTimePicker';
-import { SearchableWorkspaceSelect } from '../../components/SearchableWorkspaceSelect';
+import { WorkspaceCombobox } from '../../components/WorkspaceCombobox';
 import {
   periodPresets,
   presetOf,
@@ -101,7 +101,7 @@ export function AdminReportFilters({
       >
         <div className="platform-period">
           <div
-            className="sales-presets"
+            className="adm-segmented"
             role="group"
             aria-label={t('operations-reports:salesPeriod')}
           >
@@ -139,9 +139,10 @@ export function AdminReportFilters({
         </div>
         <label className="platform-filter-field">
           <span>{t('admin-platform:filters_organization')}</span>
-          <SearchableWorkspaceSelect
+          <WorkspaceCombobox
             label={t('admin-platform:filters_organization')}
-            searchLabel={t('admin-platform:filters_searchOrganizations')}
+            placeholder={t('admin-platform:filters_searchOrganizations')}
+            noMatchLabel={t('admin-platform:filters_noOrganizations')}
             value={values.organizationId}
             onChange={(id) => update({ organizationId: id || undefined, eventId: undefined })}
             options={[
@@ -152,9 +153,10 @@ export function AdminReportFilters({
         </label>
         <label className="platform-filter-field">
           <span>{t('admin-platform:filters_event')}</span>
-          <SearchableWorkspaceSelect
+          <WorkspaceCombobox
             label={t('admin-platform:filters_event')}
-            searchLabel={t('admin-platform:filters_searchEvents')}
+            placeholder={t('admin-platform:filters_searchEvents')}
+            noMatchLabel={t('admin-platform:filters_noEvents')}
             value={values.eventId}
             onChange={(id) => update({ eventId: id || undefined })}
             options={[
@@ -166,6 +168,7 @@ export function AdminReportFilters({
             ]}
           />
         </label>
+        <div className="platform-filter-actions" id="admin-report-actions" />
       </FilterBar>
       {problem ? (
         <p className="revenue-date-error" role="alert">

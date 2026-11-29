@@ -158,3 +158,71 @@
   color: var(--muted);
   font-size: 0.875rem;
 }
+
+.workspace-combobox {
+  position: relative;
+  display: block;
+  min-inline-size: 0;
+}
+
+.workspace-combobox-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  padding-inline: 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--cream);
+}
+
+.workspace-combobox-field:focus-within {
+  outline: 2px solid var(--coral);
+  outline-offset: 2px;
+}
+
+.workspace-combobox-field > svg {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+.workspace-combobox-field input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  outline: none;
+}
+
+.workspace-combobox-field input::placeholder {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.workspace-combobox-list {
+  position: absolute;
+  inset-block-start: calc(100% + 0.3rem);
+  inset-inline: 0;
+  z-index: 40;
+  max-block-size: 18rem;
+  margin: 0;
+  padding: 0.25rem;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  background: var(--surface);
+  box-shadow: 0 12px 24px rgb(12 23 42 / 0.16);
+}
+
+.workspace-combobox-empty {
+  padding: 0.6rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
