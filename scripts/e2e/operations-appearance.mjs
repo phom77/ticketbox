@@ -109,9 +109,9 @@ try {
 
   await useSession(admin.accessToken);
   await page.goto('/admin');
-  const concert = page.getByRole('button', { name: 'Concert', exact: true });
-  const concertNav = page.getByRole('navigation', { name: 'Concert navigation' });
-  const allConcerts = concertNav.getByRole('link', { name: 'All concerts', exact: true });
+  const concert = page.getByRole('button', { name: 'Events', exact: true });
+  const concertNav = page.getByRole('navigation', { name: 'Events navigation' });
+  const allConcerts = concertNav.getByRole('link', { name: 'All events', exact: true });
   const review = concertNav.getByRole('link', { name: 'Event review', exact: true });
   const primary = page.getByRole('navigation', { name: 'Management navigation' });
   const menu = page.getByRole('button', { name: 'Open navigation' });
@@ -156,8 +156,8 @@ try {
   await language.press('Home');
   await language.press('Enter');
   await page.getByRole('button', { name: 'Mở điều hướng' }).click();
-  await page.getByRole('navigation', { name: 'Điều hướng concert' })
-    .getByRole('link', { name: 'Tất cả concert', exact: true }).waitFor();
+  await page.getByRole('navigation', { name: 'Điều hướng sự kiện' })
+    .getByRole('link', { name: 'Tất cả sự kiện', exact: true }).waitFor();
   await page.keyboard.press('Escape');
   await vietnamese.click();
   await page.getByRole('option', { name: 'English', exact: true }).click();

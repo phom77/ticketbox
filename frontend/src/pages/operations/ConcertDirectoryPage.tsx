@@ -34,9 +34,6 @@ const statuses = [
 ] as const;
 
 function concertPath(scope: ManagementApiScope, concert: OperationsEventRow) {
-  // Organizers open a legacy concert in the event workspace; its event id is the concert id.
-  if (concert.legacyConcertId && scope === 'admin')
-    return `/admin/concerts/${encodeURIComponent(concert.legacyConcertId)}`;
   const base = `/${scope}/events/${encodeURIComponent(concert.id)}`;
   if (scope === 'organizer' && concert.actionPerformanceId) {
     const search = new URLSearchParams({ show: concert.actionPerformanceId });
@@ -124,7 +121,7 @@ export function ConcertDirectoryPage({ scope }: { scope: ManagementApiScope }) {
               {t('performances:createConcert')}
             </Link>
           ) : (
-            <Link className="admin-secondary-action" to="/admin/concerts?create=1">
+            <Link className="admin-secondary-action" to="/admin/events/new">
               {t('shared:partnerCreateAssisted')}
             </Link>
           )

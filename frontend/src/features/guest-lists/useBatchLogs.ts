@@ -6,10 +6,10 @@ import {
   type BatchLogSource,
   type BatchLogStatus,
   type ManagementApiScope,
-} from '../../../api/admin';
-import type { Page } from '../../../api/concerts';
-import { ApiClientError, isRequestCanceled } from '../../../api/client';
-import { translate } from '../../../i18n';
+} from '../../api/admin';
+import type { Page } from '../../api/concerts';
+import { ApiClientError, isRequestCanceled } from '../../api/client';
+import { translate } from '../../i18n';
 import { isActiveBatch, sources, statuses } from './batchLabels';
 
 /**

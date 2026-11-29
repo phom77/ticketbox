@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { BatchLogStatus } from '../../../api/admin';
+import type { BatchLogStatus } from '../../api/admin';
 import { isActiveBatch, statusLabel } from './batchLabels';
 
 export function BatchStatus({ status }: { status: BatchLogStatus }) {

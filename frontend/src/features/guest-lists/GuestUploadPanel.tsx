@@ -1,9 +1,9 @@
 import { FileClock, FileText, UploadCloud } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { BatchLog } from '../../../api/admin';
-import type { ConcertDetail } from '../../../api/concerts';
-import { ConcertPicker } from '../../../components/admin/ConcertPicker';
-import { translate } from '../../../i18n';
+import type { BatchLog } from '../../api/admin';
+import type { ConcertDetail } from '../../api/concerts';
+import { ConcertPicker } from '../../components/admin/ConcertPicker';
+import { translate } from '../../i18n';
 import { BatchSnapshot } from './BatchSnapshot';
 import type { useGuestCsvUpload } from './useGuestCsvUpload';
 

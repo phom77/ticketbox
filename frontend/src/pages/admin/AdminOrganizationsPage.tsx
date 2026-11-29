@@ -250,9 +250,7 @@ export function AdminOrganizationsPage() {
           <>
             <Link
               className="admin-secondary-action"
-              to={
-                '/admin/concerts?' + new URLSearchParams({ create: '1', organizationId: selected })
-              }
+              to={'/admin/events/new?' + new URLSearchParams({ organization: selected })}
             >
               {t('shared:partnerCreateAssisted')}
             </Link>

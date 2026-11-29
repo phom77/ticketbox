@@ -179,7 +179,7 @@ function ReleaseQueue() {
                 <>
                   <Link
                     className="admin-table-primary"
-                    to={`/admin/concerts/${encodeURIComponent(row.legacyConcertId)}`}
+                    to={`/admin/events/${encodeURIComponent(row.eventId)}`}
                   >
                     {row.title}
                   </Link>

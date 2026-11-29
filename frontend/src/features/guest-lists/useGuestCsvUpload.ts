@@ -1,7 +1,7 @@
 import { type FormEvent, useRef, useState } from 'react';
-import { importGuestList, type ManagementApiScope } from '../../../api/admin';
-import { useToast } from '../../../components/feedback/toast-context';
-import { translate } from '../../../i18n';
+import { importGuestList, type ManagementApiScope } from '../../api/admin';
+import { useToast } from '../../components/feedback/toast-context';
+import { translate } from '../../i18n';
 
 /** Validates and uploads a guest CSV (up to 10 MB), then hands the new batch to the tracker. */
 export function useGuestCsvUpload({

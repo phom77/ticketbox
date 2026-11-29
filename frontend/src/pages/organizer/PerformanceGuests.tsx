@@ -2,12 +2,12 @@ import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import type { ConcertDetail } from '../../api/concerts';
-import { BatchDetailDialog } from '../admin/guest-imports/BatchDetailDialog';
-import { BatchHistory } from '../admin/guest-imports/BatchHistory';
-import { GuestUploadPanel } from '../admin/guest-imports/GuestUploadPanel';
-import { useBatchLogs } from '../admin/guest-imports/useBatchLogs';
-import { useBatchTracking } from '../admin/guest-imports/useBatchTracking';
-import { useGuestCsvUpload } from '../admin/guest-imports/useGuestCsvUpload';
+import { BatchDetailDialog } from '../../features/guest-lists/BatchDetailDialog';
+import { BatchHistory } from '../../features/guest-lists/BatchHistory';
+import { GuestUploadPanel } from '../../features/guest-lists/GuestUploadPanel';
+import { useBatchLogs } from '../../features/guest-lists/useBatchLogs';
+import { useBatchTracking } from '../../features/guest-lists/useBatchTracking';
+import { useGuestCsvUpload } from '../../features/guest-lists/useGuestCsvUpload';
 
 /**
  * Guest lists of one performance. Check-in keys guests by the performance id for native performances, so
