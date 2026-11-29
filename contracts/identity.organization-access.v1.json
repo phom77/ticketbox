@@ -13,6 +13,7 @@
       "minItems": 1,
       "uniqueItems": true
     },
+    "support": {"type": "boolean", "default": false, "description": "Optional. True when the grants come from platform-admin support access instead of a membership. Consumers ignore it for authorization."},
     "reportingTimezone": {"type": "string", "description": "Optional IANA time zone id of the organization. Consumers treat an absent or invalid value as Asia/Ho_Chi_Minh."}
   }
 }
