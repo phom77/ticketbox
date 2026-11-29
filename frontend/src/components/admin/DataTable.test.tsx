@@ -42,7 +42,9 @@ describe('DataTable', () => {
     expect(within(table).getByRole('columnheader', { name: 'Event' })).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', { name: 'Actions' })).toBeInTheDocument();
     const cell = within(table).getByText('Alpha').closest('td');
-    expect(cell).toHaveAttribute('data-label', 'Event');
+    // The first column is the card title, so it has no label row.
+    expect(cell).toHaveAttribute('data-label', '');
+    expect(cell).toHaveAttribute('data-primary');
     expect(screen.getAllByRole('row')).toHaveLength(3);
   });
 

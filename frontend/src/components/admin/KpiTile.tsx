@@ -44,6 +44,7 @@ export function KpiTile({
   lowerIsBetter,
   sparkline,
   footnote,
+  emphasis,
 }: {
   label: string;
   value: ReactNode;
@@ -51,6 +52,8 @@ export function KpiTile({
   lowerIsBetter?: boolean;
   sparkline?: number[];
   footnote?: string;
+  /** Highlights the headline figure of a group. */
+  emphasis?: boolean;
 }) {
   const { t } = useTranslation('admin-ui');
   let delta: ReactNode = null;
@@ -79,13 +82,15 @@ export function KpiTile({
     }
   }
   return (
-    <div className="adm-kpi">
+    <div className="adm-kpi" data-emphasis={emphasis ? '' : undefined}>
       <span className="adm-kpi-label">{label}</span>
       <strong className="adm-kpi-value">{value}</strong>
-      <div className="adm-kpi-foot">
-        {delta}
-        {sparkline ? <Sparkline points={sparkline} /> : null}
-      </div>
+      {delta || (sparkline && sparkline.length > 1) ? (
+        <div className="adm-kpi-foot">
+          {delta}
+          {sparkline ? <Sparkline points={sparkline} /> : null}
+        </div>
+      ) : null}
       {footnote ? <small className="adm-kpi-note">{footnote}</small> : null}
     </div>
   );
