@@ -176,7 +176,6 @@
   "salesOrganizationsError": "Could not load organizations. Figures for all organizations are still shown.",
   "salesByOrganization": "Sales by organization",
   "salesColOrganization": "Organization",
-  "salesUnknownOrganization": "No organization (legacy)",
   "salesByEvent": "Sales by event",
   "salesColEvent": "Event",
   "salesByProvider": "Sales by payment provider",

@@ -17,7 +17,7 @@ import { clearStoredQueueAdmission, getStoredQueueAdmission, leaveQueue } from '
 import { BuyerInformationLinks } from '../../components/BuyerInformationLinks';
 import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
 import { useOrderPoster } from '../../features/performance/useOrderPoster';
-import { termsUrl } from '../../features/ticket/buyerInformation';
+import { useBuyerLinks } from '../../features/ticket/buyerInformation';
 import {
   clearPendingPayment,
   orderWindowExpired,
@@ -105,6 +105,7 @@ const paymentOptions: Array<{
 
 export function CheckoutPage() {
   useTranslation();
+  const { termsUrl } = useBuyerLinks();
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();

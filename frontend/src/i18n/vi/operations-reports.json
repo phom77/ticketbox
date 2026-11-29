@@ -175,7 +175,6 @@
   "salesOrganizationsError": "Không tải được danh sách tổ chức. Số liệu của tất cả tổ chức vẫn được hiển thị.",
   "salesByOrganization": "Doanh số theo tổ chức",
   "salesColOrganization": "Tổ chức",
-  "salesUnknownOrganization": "Không có tổ chức (cũ)",
   "salesByEvent": "Doanh số theo sự kiện",
   "salesColEvent": "Sự kiện",
   "salesByProvider": "Doanh số theo cổng thanh toán",
