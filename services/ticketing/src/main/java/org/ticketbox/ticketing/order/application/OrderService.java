@@ -479,9 +479,8 @@ public class OrderService {
     /** Admin list: newest first, at most {@link #ADMIN_LIST_LIMIT} orders, with payment time, provider and buyer. */
     public List<OrderResponse> listAdminOrders(UUID concertId, String status, UUID buyerId, String provider,
             OffsetDateTime from, OffsetDateTime to, String referencePrefix) {
-        String normalizedStatus = status == null || status.isBlank() ? null : Order.Status.valueOf(status).name();
-        String normalizedProvider = provider == null || provider.isBlank() ? null
-                : Order.PaymentProvider.valueOf(provider.strip().toUpperCase(java.util.Locale.ROOT)).name();
+        String normalizedStatus = adminFilter(Order.Status.class, status);
+        String normalizedProvider = adminFilter(Order.PaymentProvider.class, provider);
         String prefix = referencePrefix == null || referencePrefix.isBlank() ? null
                 : referencePrefix.strip().toUpperCase(java.util.Locale.ROOT)
                         .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
@@ -499,9 +498,8 @@ public class OrderService {
         if (page < 0 || size < 1) {
             throw new AppException(ErrorCode.INVALID_REQUEST, "error.invalid-request");
         }
-        String normalizedStatus = status == null || status.isBlank() ? null : Order.Status.valueOf(status).name();
-        String normalizedProvider = provider == null || provider.isBlank() ? null
-                : Order.PaymentProvider.valueOf(provider.strip().toUpperCase(java.util.Locale.ROOT)).name();
+        String normalizedStatus = adminFilter(Order.Status.class, status);
+        String normalizedProvider = adminFilter(Order.PaymentProvider.class, provider);
         String prefix = referencePrefix == null || referencePrefix.isBlank() ? null
                 : referencePrefix.strip().toUpperCase(java.util.Locale.ROOT)
                         .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
@@ -521,6 +519,16 @@ public class OrderService {
             int totalPages) {}
 
     static final int ADMIN_PAGE_MAX_SIZE = 100;
+
+    /** A blank filter means none; an unknown value is a bad request rather than a server error. */
+    private static <E extends Enum<E>> String adminFilter(Class<E> type, String value) {
+        if (value == null || value.isBlank()) return null;
+        try {
+            return Enum.valueOf(type, value.strip().toUpperCase(java.util.Locale.ROOT)).name();
+        } catch (IllegalArgumentException unknown) {
+            throw new AppException(ErrorCode.INVALID_REQUEST, "error.invalid-request");
+        }
+    }
 
     static final int ADMIN_LIST_LIMIT = 500;
 
