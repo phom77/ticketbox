@@ -275,9 +275,9 @@ class PerformanceCatalogIntegrationTest {
                 """, legacy, owner, owner);
         var path = "/api/organizer/manage/concerts/" + legacy + "/category";
         organizerRequest(MockMvcRequestBuilders.get(path), owner, json.createObjectNode(), 200);
-        // No PUT handler remains; the shared GlobalExceptionHandler reports the unsupported method as 500.
+        // No PUT handler remains, so the method is not allowed.
         organizerRequest(MockMvcRequestBuilders.put(path), owner,
-                json.createObjectNode().put("category", "family"), 500);
+                json.createObjectNode().put("category", "family"), 405);
     }
 
     @Test
