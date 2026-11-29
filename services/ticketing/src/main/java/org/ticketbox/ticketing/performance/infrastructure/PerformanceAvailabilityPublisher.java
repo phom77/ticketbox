@@ -14,7 +14,8 @@ import org.springframework.web.client.RestClient;
 /**
  * Delivers the sold-out state of native performances to Catalog (contract
  * ticketing.performance-availability.v1). The outbox keeps one row per performance with a version
- * that grows with each change; Catalog acknowledges the version it handled.
+ * that grows with each change; Catalog acknowledges the version it handled. Each run first sweeps the
+ * performances whose stock changed since the last run (see V29).
  */
 @Component
 public class PerformanceAvailabilityPublisher {
@@ -32,6 +33,12 @@ public class PerformanceAvailabilityPublisher {
 
     @Scheduled(fixedDelayString = "${split.availability-interval-ms:2000}")
     public void publish() {
+        try {
+            // Recompute dirty performances from committed stock; checkout transactions never do this work.
+            jdbc.queryForObject("SELECT sweep_performance_availability(500)", Integer.class);
+        } catch (RuntimeException failure) {
+            LOG.warn("Availability sweep will retry: {}", failure.getMessage());
+        }
         var pending = jdbc.query("""
                 SELECT performance_id,version,sold_out FROM performance_availability_outbox
                 WHERE delivered_version<version ORDER BY performance_id LIMIT 100
