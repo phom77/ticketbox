@@ -53,6 +53,8 @@ The stock invariant for a normal sale is `total = available + held + allocated`,
 
 `contracts/` contains versioned JSON schemas for payment intents, results, ACKs and notification commands. Stable event/request IDs are retained across retries. Internal HTTP uses dedicated service tokens; provider callbacks verify signatures. The public gateway blocks internal and actuator routes.
 
+Native performance sold-out signal: Ticketing owns stock. A database trigger records in `performance_availability_outbox` (versioned per performance) when sellable stock of a V2 performance reaches zero or returns; held stock is not sold out. `PerformanceAvailabilityPublisher` PUTs `ticketing.performance-availability.v1` to Catalog's `/internal/split/v1/performances/{id}/availability` and marks the version delivered only when Catalog acknowledges it with the same version. Catalog's inbox (`performance_availability_inbox`) ignores stale or duplicate versions and moves the performance only between ON_SALE and SOLD_OUT; DRAFT, CANCELLED and COMPLETED are never overridden.
+
 The supplied Compose configuration is a single-host development deployment with demo credentials. Real merchant certification, production failover, signing-key rotation, multi-device field testing and large-scale capacity acceptance remain separate work. No 80,000-user capacity claim is made.
 
 ## Order event sourcing — đợt 1
