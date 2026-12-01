@@ -46,14 +46,7 @@ function OrganizerConcertActivity({ name, finance }: { name: string; finance: bo
             empty={t('operations-dashboard:noDrafts')}
             renderItem={(item) => (
               <li key={item.id}>
-                <Link
-                  to={dashboardConcertPath(
-                    'organizer',
-                    item.id,
-                    item.legacyConcertId,
-                    item.actionPerformanceId,
-                  )}
-                >
+                <Link to={dashboardConcertPath('organizer', item.id, item.actionPerformanceId)}>
                   {item.title}
                 </Link>
                 <p>
@@ -77,7 +70,6 @@ function OrganizerConcertActivity({ name, finance }: { name: string; finance: bo
                   to={dashboardConcertPath(
                     'organizer',
                     item.id,
-                    item.legacyConcertId,
                     item.actionPerformanceId,
                     'review',
                   )}

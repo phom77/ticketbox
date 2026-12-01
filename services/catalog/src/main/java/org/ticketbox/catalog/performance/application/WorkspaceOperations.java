@@ -43,7 +43,6 @@ public class WorkspaceOperations {
         OffsetDateTime to = filters.to();
         OffsetDateTime asOf = filters.asOf() == null ? OffsetDateTime.now(REPORT_ZONE) : filters.asOf();
         if (filters.status() == ReportStatus.UPCOMING && from == null && to == null && validDate(asOf)) {
-            from = asOf;
             to = asOf.atZoneSameInstant(REPORT_ZONE).plusDays(7).toOffsetDateTime();
         }
         if (!validDate(from) || !validDate(to) || !validDate(asOf)

@@ -79,9 +79,17 @@ const ConcertDirectoryPage = lazyNamed(
   () => import('../pages/operations/ConcertDirectoryPage'),
   'ConcertDirectoryPage',
 );
+const AdminEventsPage = lazyNamed(
+  () => import('../pages/admin/AdminEventsPage'),
+  'AdminEventsPage',
+);
 const AdminEventWorkspacePage = lazyNamed(
   () => import('../pages/admin/AdminEventWorkspacePage'),
   'AdminEventWorkspacePage',
+);
+const AdminCreateEventPage = lazyNamed(
+  () => import('../pages/admin/AdminCreateEventPage'),
+  'AdminCreateEventPage',
 );
 const AdminSettingsPage = lazyNamed(
   () => import('../pages/admin/AdminSettingsPage'),
@@ -90,6 +98,10 @@ const AdminSettingsPage = lazyNamed(
 const OperationsReportsPage = lazyNamed(
   () => import('../pages/operations/OperationsReportsPage'),
   'OperationsReportsPage',
+);
+const AdminRefundRequestsPage = lazyNamed(
+  () => import('../pages/admin/AdminRefundRequestsPage'),
+  'AdminRefundRequestsPage',
 );
 const RefundRequestsPage = lazyNamed(
   () => import('../pages/organizer/RefundRequestsPage'),
@@ -111,25 +123,17 @@ const OrganizationSettingsPage = lazyNamed(
   () => import('../pages/organizer/OrganizationSettingsPage'),
   'OrganizationSettingsPage',
 );
-const AdminArtistBioPage = lazyNamed(
-  () => import('../pages/admin/AdminArtistBioPage'),
-  'AdminArtistBioPage',
-);
-const AdminConcertsPage = lazyNamed(
-  () => import('../pages/admin/AdminConcertsPage'),
-  'AdminConcertsPage',
-);
-const ConcertWorkspacePage = lazyNamed(
-  () => import('../pages/admin/ConcertWorkspacePage'),
-  'ConcertWorkspacePage',
-);
-const AdminGuestImportsPage = lazyNamed(
-  () => import('../pages/admin/AdminGuestImportsPage'),
-  'AdminGuestImportsPage',
-);
 const AdminNotificationsPage = lazyNamed(
   () => import('../pages/admin/AdminNotificationsPage'),
   'AdminNotificationsPage',
+);
+const AdminOrganizationDetailPage = lazyNamed(
+  () => import('../pages/admin/AdminOrganizationDetailPage'),
+  'AdminOrganizationDetailPage',
+);
+const AdminOrderPage = lazyNamed(
+  () => import('../pages/admin/orders/AdminOrderPage'),
+  'AdminOrderPage',
 );
 const AdminOrdersPage = lazyNamed(
   () => import('../pages/admin/AdminOrdersPage'),
@@ -142,10 +146,6 @@ const AdminOverviewPage = lazyNamed(
 const AdminPublicationQueuePage = lazyNamed(
   () => import('../pages/admin/AdminPublicationQueuePage'),
   'AdminPublicationQueuePage',
-);
-const AdminTicketTypesPage = lazyNamed(
-  () => import('../pages/admin/AdminTicketTypesPage'),
-  'AdminTicketTypesPage',
 );
 const AdminUsersPage = lazyNamed(() => import('../pages/admin/AdminUsersPage'), 'AdminUsersPage');
 const OrganizerOverviewPage = lazyNamed(
@@ -266,23 +266,37 @@ export function App() {
               }
             >
               <Route index element={<AdminOverviewPage />} />
-              <Route path="events" element={<ConcertDirectoryPage scope="admin" />} />
+              <Route path="events" element={<AdminEventsPage />} />
+              <Route path="events/new" element={<AdminCreateEventPage />} />
               <Route path="events/:eventId" element={<AdminEventWorkspacePage />} />
               <Route path="performance-operations" element={<PerformanceOperationsPage />} />
-              <Route path="concerts" element={<AdminConcertsPage />} />
               <Route path="event-review" element={<AdminPublicationQueuePage />} />
-              <Route path="concerts/:id" element={<ConcertWorkspacePage />} />
-              <Route path="artist-bio" element={<AdminArtistBioPage />} />
-              <Route path="ticket-types" element={<AdminTicketTypesPage />} />
-              <Route path="guests" element={<AdminGuestImportsPage />} />
               <Route path="orders" element={<AdminOrdersPage />} />
+              <Route path="orders/:id" element={<AdminOrderPage />} />
+              <Route
+                path="support"
+                element={<Navigate to="/admin/orders?support=UNKNOWN_PAYMENT" replace />}
+              />
+              <Route path="refund-requests" element={<AdminRefundRequestsPage />} />
+              <Route
+                path="organizations/:organizationId"
+                element={<AdminOrganizationDetailPage />}
+              />
               <Route path="reports" element={<OperationsReportsPage scope="admin" />} />
               <Route path="settings" element={<AdminSettingsPage />} />
-              <Route path="reconciliation" element={<ReconciliationPage scope="admin" />} />
+              <Route
+                path="reconciliation"
+                element={<Navigate to="/admin/reports?view=reconciliation" replace />}
+              />
               <Route path="notifications" element={<AdminNotificationsPage />} />
               <Route path="users" element={<AdminUsersPage />} />
               <Route path="organizations" element={<AdminOrganizationsPage />} />
-              <Route path="batch-logs" element={<Navigate to="/admin/guests" replace />} />
+              <Route path="concerts" element={<Navigate to="/admin/events" replace />} />
+              <Route path="concerts/:id" element={<Navigate to="/admin/events" replace />} />
+              <Route path="ticket-types" element={<Navigate to="/admin/events" replace />} />
+              <Route path="guests" element={<Navigate to="/admin/events" replace />} />
+              <Route path="artist-bio" element={<Navigate to="/admin/events" replace />} />
+              <Route path="batch-logs" element={<Navigate to="/admin/events" replace />} />
             </Route>
             <Route
               path="/organizer"
@@ -301,7 +315,7 @@ export function App() {
                 path="events"
                 element={
                   <PerformanceEventAccess>
-                    <ConcertDirectoryPage scope="organizer" />
+                    <ConcertDirectoryPage />
                   </PerformanceEventAccess>
                 }
               />
@@ -344,7 +358,7 @@ export function App() {
                 path="reconciliation"
                 element={
                   <RequireOrganizationGrant grant="FINANCE">
-                    <ReconciliationPage scope="organizer" />
+                    <ReconciliationPage />
                   </RequireOrganizationGrant>
                 }
               />

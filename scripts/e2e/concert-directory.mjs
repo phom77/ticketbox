@@ -47,15 +47,18 @@ async function session(role, { empty = false } = {}) {
 }
 
 async function verifyNavigationRails(page, workspace) {
+  const admin = workspace === 'admin';
+  const sectionName = admin ? 'Events' : 'Concert';
+  const allName = admin ? 'All events' : 'All concerts';
   await page.goto(`/${workspace}/events`);
   const mainNav = page.getByRole('navigation', { name: 'Management navigation' });
-  const concertNav = page.getByRole('navigation', { name: 'Concert navigation' });
+  const concertNav = page.getByRole('navigation', { name: admin ? 'Events navigation' : 'Concert navigation' });
   const mainCollapse = page.getByRole('button', { name: 'Collapse main sidebar' });
   const mainExpand = page.getByRole('button', { name: 'Expand main sidebar' });
   const concertCollapse = page.getByRole('button', { name: 'Collapse Concert sidebar' });
   const concertExpand = page.getByRole('button', { name: 'Expand Concert sidebar' });
-  const concert = mainNav.getByRole('button', { name: 'Concert', exact: true });
-  const allConcerts = concertNav.getByRole('link', { name: 'All concerts' });
+  const concert = mainNav.getByRole('button', { name: sectionName, exact: true });
+  const allConcerts = concertNav.getByRole('link', { name: allName });
 
   await mainCollapse.waitFor();
   const { width: primaryWidth } = await mainNav.boundingBox();
@@ -68,8 +71,8 @@ async function verifyNavigationRails(page, workspace) {
   assert(await mainExpand.evaluate((node) => node === document.activeElement && node.matches(':focus-visible')));
   assert((await mainNav.boundingBox()).width < primaryWidth / 2);
   assert.equal((await concertNav.boundingBox()).width, concertWidth);
-  assert.equal(await concert.getAttribute('title'), 'Concert');
-  assert.equal(await concert.getByText('Concert', { exact: true }).isVisible(), false);
+  assert.equal(await concert.getAttribute('title'), sectionName);
+  assert.equal(await concert.getByText(sectionName, { exact: true }).isVisible(), false);
 
   await concertCollapse.focus();
   await concertCollapse.press('Space');
@@ -78,8 +81,8 @@ async function verifyNavigationRails(page, workspace) {
   assert((await concertNav.boundingBox()).width < concertWidth / 2);
   assert((await page.getByRole('main').boundingBox()).width > contentWidth);
   assert.equal(await allConcerts.getAttribute('aria-current'), 'page');
-  assert.equal(await allConcerts.getAttribute('title'), 'All concerts');
-  assert.equal(await allConcerts.getByText('All concerts', { exact: true }).isVisible(), false);
+  assert.equal(await allConcerts.getAttribute('title'), allName);
+  assert.equal(await allConcerts.getByText(allName, { exact: true }).isVisible(), false);
 
   await concert.press('Enter');
   assert.equal(await concert.getAttribute('aria-expanded'), 'false');
@@ -100,10 +103,10 @@ async function verifyNavigationRails(page, workspace) {
     const menu = page.getByRole('button', { name: 'Open navigation' });
     await menu.press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Management navigation' });
-    await allConcerts.getByText('All concerts', { exact: true }).waitFor();
+    await allConcerts.getByText(allName, { exact: true }).waitFor();
     assert.equal(await dialog.getByRole('button', { name: /sidebar/ }).count(), 0);
     await dialog.getByRole('button', { name: 'Back to main navigation' }).press('Enter');
-    await concert.getByText('Concert', { exact: true }).waitFor();
+    await concert.getByText(sectionName, { exact: true }).waitFor();
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });
     assert(await menu.evaluate((node) => document.activeElement === node));
@@ -125,7 +128,7 @@ try {
   await admin.locator('main').getByRole('link', { name: 'Arena Sessions', exact: true }).click();
   assert.equal(new URL(admin.url()).pathname, '/admin/events/' + event.id);
   await admin.getByRole('heading', { name: 'Arena Sessions', exact: true }).waitFor();
-  await admin.getByText('Sunroom Live', { exact: true }).first().waitFor();
+  await admin.getByText('Owner: Sunroom Live', { exact: true }).waitFor();
   await admin.getByRole('button', { name: 'Collapse Concert sidebar' }).click();
   const context = admin.getByRole('group', { name: 'Arena Sessions' });
   const overview = context.getByRole('link', { name: 'Overview', exact: true });
@@ -141,7 +144,7 @@ try {
   await admin.getByRole('heading', { name: 'Arena Sessions', exact: true }).waitFor();
   await admin.goto('/admin/events');
   assert.equal(await admin.locator('main').getByRole('link', { name: 'Legacy Concert', exact: true }).getAttribute('href'),
-    '/admin/concerts/' + legacy.legacyConcertId);
+    '/admin/events/' + legacy.id);
 
   const organizer = await session('ORGANIZER');
   await verifyNavigationRails(organizer, 'organizer');

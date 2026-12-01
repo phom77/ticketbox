@@ -22,4 +22,15 @@ public record OrderResponse(
         @JsonInclude(JsonInclude.Include.NON_NULL) String performanceTitle,
         @JsonInclude(JsonInclude.Include.NON_NULL) String performanceVenueName,
         @JsonInclude(JsonInclude.Include.NON_NULL) OffsetDateTime performanceStartsAt,
-        @JsonInclude(JsonInclude.Include.NON_NULL) String referenceCode) {}
+        @JsonInclude(JsonInclude.Include.NON_NULL) String referenceCode,
+        /** Admin responses only: payment time, provider and buyer account. */
+        @JsonInclude(JsonInclude.Include.NON_NULL) OffsetDateTime paidAt,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String provider,
+        @JsonInclude(JsonInclude.Include.NON_NULL) UUID buyerId) {
+
+    public OrderResponse withAdminFacts(OffsetDateTime paidAt, String provider, UUID buyerId) {
+        return new OrderResponse(id, concertId, concertTitle, status, totalAmount, paymentUrl, expiresAt, createdAt,
+                items, performanceId, eventId, performanceTitle, performanceVenueName, performanceStartsAt,
+                referenceCode, paidAt, provider, buyerId);
+    }
+}

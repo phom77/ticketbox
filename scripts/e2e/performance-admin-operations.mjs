@@ -20,6 +20,13 @@ const reportDirectory = process.env.E2E_REPORT_DIRECTORY;
 const baseTime = Math.floor(Date.now() / 60_000) * 60_000;
 const at = hours => new Date(baseTime + hours * 3_600_000).toISOString();
 const local = hours => at(hours + 7).slice(0, 16);
+// Date and time pickers: typed date (en-US) and 24-hour time, in the performance time zone.
+const usDate = value => { const [year, month, day] = value.slice(0, 10).split('-'); return month + '/' + day + '/' + year; };
+async function pickWhen(page, name, value) {
+  const date = page.locator('input[name="' + name + '"]');
+  await date.fill(usDate(value));
+  await date.locator('xpath=ancestor::div[@role="group"]').getByRole('combobox').fill(value.slice(11, 16));
+}
 const token = session => ({ Authorization: 'Bearer ' + session.accessToken });
 
 async function api(method, path, headers, data, status = 200) {
@@ -93,7 +100,7 @@ try {
   await context.addCookies([{ name: 'ticketbox_auth_token', value: admin.accessToken, url: baseURL }]);
   await page.goto('/admin/performance-operations');
   await page.getByRole('searchbox', { name: 'Find a performance' }).fill(venueName);
-  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await page.getByRole('searchbox', { name: 'Find a performance' }).press('Enter');
   const record = page.getByRole('link', { name: new RegExp(title) });
   await record.waitFor();
   await capture('search');
@@ -114,14 +121,13 @@ try {
   await page.getByRole('button', { name: 'Discard changes', exact: true }).click();
   await page.getByRole('button', { name: 'Postpone performance', exact: true }).click();
   const starts = page.locator('input[name="startsAt"]');
-  assert.equal(await starts.getAttribute('type'), 'datetime-local');
-  assert.equal(await starts.inputValue(), local(72));
-  await starts.fill(local(96));
+  assert.equal(await starts.inputValue(), usDate(local(72)));
+  await pickWhen(page, 'startsAt', local(96));
   await page.getByRole('textbox', { name: 'Reason' }).fill('Sound check moved');
   await page.getByRole('button', { name: 'Review change', exact: true }).click();
   await page.getByText('End time must be after the start time.').waitFor();
-  await page.locator('input[name="endsAt"]').fill(local(99));
-  await page.locator('input[name="doorsOpenAt"]').fill(local(95));
+  await pickWhen(page, 'endsAt', local(99));
+  await pickWhen(page, 'doorsOpenAt', local(95));
   await capture('reschedule');
   await page.getByRole('button', { name: 'Review change', exact: true }).click();
   const postpone = page.getByRole('dialog', { name: 'Postpone performance' });

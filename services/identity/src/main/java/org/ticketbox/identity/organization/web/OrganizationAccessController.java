@@ -38,7 +38,8 @@ class OrganizationAccessController {
         var actor = sessions.organizationAccount(authorization);
         var access = organizations.scopedAccess(actor, id);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(new Access(actor.getId(), id, access.grants(), access.reportingTimezone()));
+                .body(new Access(actor.getId(), id, access.grants(), access.reportingTimezone(),
+                        access.support() ? Boolean.TRUE : null));
     }
 
     @GetMapping("/platform-access")
@@ -84,5 +85,6 @@ class OrganizationAccessController {
 
     /** The timezone is omitted when the organization has no readable profile; callers fall back to their default. */
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-    record Access(UUID accountId, UUID organizationId, Set<OrganizationGrant> grants, String reportingTimezone) {}
+    record Access(UUID accountId, UUID organizationId, Set<OrganizationGrant> grants, String reportingTimezone,
+                  Boolean support) {}
 }

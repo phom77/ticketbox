@@ -397,7 +397,7 @@ describe('DisruptionRequestsPanel', () => {
     scheduling.listDisruptionRequests.mockResolvedValue([item]);
     render(wrap(<DisruptionRequestsPanel />));
     expect(await screen.findByText('Artist ill')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Review and confirm' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Review and accept' })).toHaveAttribute(
       'href',
       '/admin/performance-operations?performance=p1&request=r1',
     );
@@ -411,11 +411,13 @@ describe('DisruptionRequestsPanel', () => {
     await user.click(await screen.findByRole('button', { name: 'Decline' }));
     const confirm = screen.getByRole('button', { name: 'Decline request' });
     expect(confirm).toBeDisabled();
-    await user.type(screen.getByLabelText('Reason for declining'), 'Not needed');
+    await user.type(screen.getByLabelText(/Reason for declining/), 'Not needed');
     await user.click(confirm);
     await waitFor(() =>
       expect(scheduling.declineDisruptionRequest).toHaveBeenCalledWith('r1', 'Not needed'),
     );
-    expect(await screen.findByText('No organizer requests are waiting.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('No schedule requests are waiting for a decision.'),
+    ).toBeInTheDocument();
   });
 });

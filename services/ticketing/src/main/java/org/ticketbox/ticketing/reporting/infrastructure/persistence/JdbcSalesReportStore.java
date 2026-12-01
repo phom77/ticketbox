@@ -65,11 +65,23 @@ public class JdbcSalesReportStore implements SalesReportStore {
         }
         var rows = jdbc.query("""
                 SELECT c.title, ps.timezone FROM concerts c LEFT JOIN performance_sales ps ON ps.id = c.id
-                 WHERE c.organization_id = :org AND %s ORDER BY c.event_date, c.id LIMIT 1
-                """.formatted(where), params, (r, n) -> new ScopeInfo(r.getString("title"),
+                 WHERE %s%s ORDER BY c.event_date, c.id LIMIT 1
+                """.formatted(orgMatch("c", scope.organizationId()), where), params, (r, n) -> new ScopeInfo(r.getString("title"),
                 scope.performanceId() != null && r.getString("timezone") != null
                         ? ZoneId.of(r.getString("timezone")) : null));
         return rows.stream().findFirst();
+    }
+
+    @Override
+    public Optional<OffsetDateTime> firstLedgerAt(Scope scope) {
+        String where = orgMatch("l", scope.organizationId()) + "TRUE";
+        if (scope.performanceId() != null) {
+            where += " AND l.performance_id = :perf";
+        } else if (scope.eventId() != null) {
+            where += " AND l.event_id = :event";
+        }
+        return Optional.ofNullable(jdbc.queryForObject("SELECT min(l.occurred_at) FROM sales_ledger l WHERE " + where,
+                period(scope, null, null), OffsetDateTime.class));
     }
 
     @Override
@@ -106,9 +118,9 @@ public class JdbcSalesReportStore implements SalesReportStore {
                   FROM concerts c
                   LEFT JOIN performance_sales ps ON ps.id = c.id
                   CROSS JOIN LATERAL (SELECT %s FROM sales_ledger l WHERE l.performance_id = c.id AND %s) agg
-                 WHERE c.organization_id = :org AND %s
+                 WHERE %s%s
                  ORDER BY c.event_date, c.id LIMIT 500
-                """.formatted(ENDED, SUMS, rangeWhere(), filter), params,
+                """.formatted(ENDED, SUMS, rangeWhere(), orgMatch("c", scope.organizationId()), filter), params,
                 (r, n) -> new BreakdownRow(r.getObject("performance_id", UUID.class),
                         r.getObject("performance_id", UUID.class), r.getObject("event_id", UUID.class),
                         r.getString("title"), null, null, r.getObject("event_date", OffsetDateTime.class),
@@ -136,6 +148,50 @@ public class JdbcSalesReportStore implements SalesReportStore {
     }
 
     @Override
+    public List<BreakdownRow> byOrganization(Scope scope, OffsetDateTime from, OffsetDateTime to) {
+        return grouped(scope, from, to, "l.organization_id", "max(l.organization_id::text)::uuid AS key, NULL AS label",
+                (r) -> new Object[] {r.getObject("key", UUID.class), null, null});
+    }
+
+    @Override
+    public List<BreakdownRow> byEvent(Scope scope, OffsetDateTime from, OffsetDateTime to) {
+        return grouped(scope, from, to, "l.event_id",
+                "l.event_id AS key, (array_agg(c.title ORDER BY c.event_date, c.id))[1] AS label",
+                (r) -> new Object[] {r.getObject("key", UUID.class), r.getObject("key", UUID.class),
+                        r.getString("label")});
+    }
+
+    @Override
+    public List<BreakdownRow> byProvider(Scope scope, OffsetDateTime from, OffsetDateTime to) {
+        return grouped(scope, from, to, "COALESCE(l.provider, 'UNKNOWN')",
+                "NULL::uuid AS key, COALESCE(l.provider, 'UNKNOWN') AS label",
+                (r) -> new Object[] {null, null, r.getString("label")});
+    }
+
+    private interface Keys {
+        Object[] of(ResultSet r) throws SQLException;
+    }
+
+    /** Ledger rows grouped by {@code group}, largest gross first; keys are {key, eventId, label}. */
+    private List<BreakdownRow> grouped(Scope scope, OffsetDateTime from, OffsetDateTime to, String group, String select,
+            Keys keys) {
+        return jdbc.query("""
+                SELECT %s, NOT bool_and(%s) AS provisional, %s
+                  FROM sales_ledger l
+                  JOIN concerts c ON c.id = l.performance_id
+                  LEFT JOIN performance_sales ps ON ps.id = c.id
+                 WHERE %s
+                 GROUP BY %s
+                 ORDER BY COALESCE(SUM(l.amount) FILTER (WHERE l.kind = 'SALE'), 0) DESC, 1
+                 LIMIT 500
+                """.formatted(select, ENDED, SUMS, ledgerWhere(scope), group), period(scope, from, to), (r, n) -> {
+                    Object[] k = keys.of(r);
+                    return new BreakdownRow((UUID) k[0], null, (UUID) k[1], (String) k[2], null, null, null,
+                            r.getBoolean("provisional"), figures(r));
+                });
+    }
+
+    @Override
     public boolean provisional(Scope scope, OffsetDateTime from, OffsetDateTime to) {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT EXISTS (SELECT 1 FROM sales_ledger l
@@ -155,8 +211,8 @@ public class JdbcSalesReportStore implements SalesReportStore {
         }
         return jdbc.queryForList("""
                 SELECT c.id FROM concerts c LEFT JOIN performance_sales ps ON ps.id = c.id
-                 WHERE c.organization_id = :org AND %s AND c.status NOT IN ('DRAFT', 'CANCELLED')
-                """.formatted(EVENT_MATCH), new MapSqlParameterSource("org", scope.organizationId())
+                 WHERE %s%s AND c.status NOT IN ('DRAFT', 'CANCELLED')
+                """.formatted(orgMatch("c", scope.organizationId()), EVENT_MATCH), new MapSqlParameterSource("org", scope.organizationId())
                 .addValue("event", scope.eventId()), UUID.class);
     }
 
@@ -192,9 +248,9 @@ public class JdbcSalesReportStore implements SalesReportStore {
         }
         jdbc.query("""
                 SELECT performance_id, SUM(CASE kind WHEN 'SALE' THEN quantity ELSE -quantity END) AS net
-                  FROM sales_ledger WHERE organization_id = :org AND performance_id IN (:ids)
+                  FROM sales_ledger WHERE %sperformance_id IN (:ids)
                  GROUP BY performance_id
-                """, new MapSqlParameterSource("org", organizationId).addValue("ids", ids),
+                """.formatted(orgMatch("", organizationId)), new MapSqlParameterSource("org", organizationId).addValue("ids", ids),
                 (org.springframework.jdbc.core.RowCallbackHandler) r ->
                         result.put(r.getObject("performance_id", UUID.class), r.getLong("net")));
         return result;
@@ -268,11 +324,19 @@ public class JdbcSalesReportStore implements SalesReportStore {
     }
 
     private static String ledgerWhere(Scope scope) {
-        String where = "l.organization_id = :org AND " + rangeWhere();
+        String where = orgMatch("l", scope.organizationId()) + rangeWhere();
         if (scope.performanceId() != null) {
             return where + " AND l.performance_id = :perf";
         }
         return scope.eventId() != null ? where + " AND l.event_id = :event" : where;
+    }
+
+    /** The organization predicate, with a trailing AND; empty for platform scope (null organization). */
+    private static String orgMatch(String alias, UUID organizationId) {
+        if (organizationId == null) {
+            return "";
+        }
+        return (alias.isEmpty() ? "" : alias + ".") + "organization_id = :org AND ";
     }
 
     private static String rangeWhere() {

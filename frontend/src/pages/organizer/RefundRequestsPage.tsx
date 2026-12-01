@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Inbox, X } from 'lucide-react';
+import { useToast } from '../../components/feedback/toast-context';
 import { ApiClientError, isRequestCanceled } from '../../api/client';
 import {
   approveRefundRequest,
@@ -36,9 +37,10 @@ function messageOf(error: unknown, fallback: string) {
   return error instanceof ApiClientError && error.message ? error.message : fallback;
 }
 
-/** Refund requests for the selected organization's events: approve, or decline with a note. */
+/** Refund requests of the selected organization's events: approve, or decline with a note. */
 export function RefundRequestsPage() {
   const { t } = useTranslation();
+  const toast = useToast();
   const [tab, setTab] = useState<Tab>('waiting');
   const [page, setPage] = useState(0);
   const [result, setResult] = useState<ManagedRefundRequestPage | null>(null);
@@ -48,7 +50,6 @@ export function RefundRequestsPage() {
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const noteId = useId();
 
   useEffect(() => {
@@ -75,18 +76,16 @@ export function RefundRequestsPage() {
     setPage(0);
     setResult(null);
     setRejecting(null);
-    setNotice(null);
   }
 
   async function approve(item: ManagedRefundRequest) {
     if (busy) return;
     setBusy(item.id);
-    setNotice(null);
     try {
       await approveRefundRequest(item.id);
-      setNotice({ tone: 'success', text: t('organizer:refundQueue_approved') });
+      toast.success(t('organizer:refundQueue_approved'));
     } catch (error) {
-      setNotice({ tone: 'error', text: messageOf(error, t('organizer:refundQueue_actionFailed')) });
+      toast.error(messageOf(error, t('organizer:refundQueue_actionFailed')));
     } finally {
       setBusy(null);
       reload();
@@ -97,14 +96,13 @@ export function RefundRequestsPage() {
     event.preventDefault();
     if (busy || !note.trim()) return;
     setBusy(item.id);
-    setNotice(null);
     try {
       await rejectRefundRequest(item.id, note.trim());
-      setNotice({ tone: 'success', text: t('organizer:refundQueue_rejected') });
+      toast.success(t('organizer:refundQueue_rejected'));
       setRejecting(null);
       setNote('');
     } catch (error) {
-      setNotice({ tone: 'error', text: messageOf(error, t('organizer:refundQueue_actionFailed')) });
+      toast.error(messageOf(error, t('organizer:refundQueue_actionFailed')));
     } finally {
       setBusy(null);
       reload();
@@ -140,15 +138,6 @@ export function RefundRequestsPage() {
           </button>
         ))}
       </div>
-
-      {notice ? (
-        <p
-          className={notice.tone === 'error' ? 'admin-notice error' : 'admin-notice'}
-          role={notice.tone === 'error' ? 'alert' : 'status'}
-        >
-          {notice.text}
-        </p>
-      ) : null}
 
       {failed ? (
         <div className="workspace-records-panel">
@@ -277,7 +266,6 @@ export function RefundRequestsPage() {
                                 onClick={() => {
                                   setRejecting(item.id);
                                   setNote('');
-                                  setNotice(null);
                                 }}
                               >
                                 <X size={16} aria-hidden="true" />

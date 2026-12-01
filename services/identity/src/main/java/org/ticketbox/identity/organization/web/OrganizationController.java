@@ -17,13 +17,15 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.ticketbox.identity.application.error.AppException;
 import org.ticketbox.identity.application.error.ErrorCode;
 import org.ticketbox.identity.organization.application.OrganizationService;
 import org.ticketbox.identity.organization.application.port.OrganizationStore.Member;
 import org.ticketbox.identity.organization.application.port.OrganizationStore.Membership;
-import org.ticketbox.identity.organization.application.port.OrganizationStore.Organization;
+import org.ticketbox.identity.organization.application.port.OrganizationStore;
+import org.ticketbox.identity.organization.application.port.SupportSessionStore.SupportSession;
 import org.ticketbox.identity.organization.domain.OrganizationGrant;
 import org.ticketbox.identity.web.ApiResponse;
 import org.ticketbox.identity.web.security.SessionAccess;
@@ -43,10 +45,10 @@ class OrganizationController {
     }
 
     @GetMapping("/api/admin/organizations")
-    ApiResponse<List<Organization>> approved(
+    ApiResponse<List<OrganizationStore.OrganizationSummary>> approved(
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
         sessions.requirePlatformAdmin(authorization);
-        return ApiResponse.success(organizations.organizations());
+        return ApiResponse.success(organizations.summaries());
     }
 
     @PostMapping("/api/admin/organizations")
@@ -76,6 +78,14 @@ class OrganizationController {
     @GetMapping("/api/organizations")
     ApiResponse<List<Membership>> memberships(@RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
         return ApiResponse.success(organizations.memberships(sessions.organizationAccount(authorization)));
+    }
+
+    @GetMapping("/api/admin/organizations/{id}/support-sessions")
+    ApiResponse<List<SupportSession>> supportSessions(@PathVariable UUID id,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        sessions.requirePlatformAdmin(authorization);
+        return ApiResponse.success(organizations.supportSessions(id, page, size));
     }
 
     @GetMapping("/api/admin/organizations/{id}/members")

@@ -42,6 +42,14 @@ export function getOrganizationProfile(id: string, signal?: AbortSignal) {
   return apiGet<OrganizationProfile>(base(id), signal);
 }
 
+/** The same profile for a platform admin, who does not need a membership. */
+export function getAdminOrganizationProfile(id: string, signal?: AbortSignal) {
+  return apiGet<OrganizationProfile>(
+    `/api/admin/organizations/${encodeURIComponent(id)}/profile`,
+    signal,
+  );
+}
+
 export function updateOrganizationProfile(id: string, changes: ContactChanges, version: number) {
   return apiCommand<OrganizationProfile>('PUT', base(id), { ...changes, version });
 }

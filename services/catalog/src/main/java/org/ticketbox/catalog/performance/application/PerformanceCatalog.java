@@ -28,11 +28,20 @@ public class PerformanceCatalog {
     private final PerformanceStore store;
     private final ClassificationQuery classifications;
     private final Set<String> publishingOrganizations;
+    private final SalesPermission salesPermission;
 
     public PerformanceCatalog(PerformanceStore store, ClassificationQuery classifications,
                               @Value("${ticketbox.performance-sales.organizations:}") String organizations) {
+        this(store, classifications, organizations, owner -> false);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public PerformanceCatalog(PerformanceStore store, ClassificationQuery classifications,
+                              @Value("${ticketbox.performance-sales.organizations:}") String organizations,
+                              SalesPermission salesPermission) {
         this.store = store;
         this.classifications = classifications;
+        this.salesPermission = salesPermission;
         publishingOrganizations = Arrays.stream(organizations.split(",")).map(String::trim)
                 .collect(Collectors.toUnmodifiableSet());
     }
@@ -103,29 +112,6 @@ public class PerformanceCatalog {
     @Transactional(readOnly = true)
     public ConcertCategory legacyEventCategory(UUID concert, UUID owner) {
         return store.legacyEventCategory(concert, owner).orElseThrow(PerformanceCatalog::missing);
-    }
-
-    /**
-     * Sets the segment of the event mapped to a legacy concert. The genre and tags are kept while the segment is
-     * unchanged and reset when it changes; the content version moves so open editors see the change.
-     */
-    @Transactional
-    public ConcertCategory setLegacyEventCategory(UUID concert, UUID owner, String category) {
-        UUID eventId = store.legacyEventId(concert, owner).orElseThrow(PerformanceCatalog::missing);
-        var current = store.classification(eventId);
-        EventClassification stored = null;
-        if (category != null && !category.isBlank()) {
-            var requested = EventClassification.fromLegacyCategory(category);
-            require(requested != null, "error.performance.invalid-category");
-            boolean sameSegment = current != null && requested.segment().equals(current.segment());
-            stored = sameSegment ? current : requested;
-            // Re-check against the reference data so a retired segment is refused.
-            stored = EventClassification.of(stored.segment(), stored.primaryGenre(), stored.secondaryGenres(),
-                    classifications.reference(), current);
-        }
-        store.writeClassification(eventId, stored);
-        store.bumpContentVersion(eventId);
-        return new ConcertCategory(stored == null ? null : stored.segment());
     }
 
     /** Re-checks a classification built by a caller against the reference data. */
@@ -203,7 +189,7 @@ public class PerformanceCatalog {
     public Sale saveSale(UUID owner, UUID actor, UUID id, long expected, PerformanceSale sale) {
         var performance = owned(owner, id);
         version(expected, performance.saleVersion());
-        require("DRAFT".equals(performance.status()) || "ON_SALE".equals(performance.status()),
+        require(List.of("DRAFT", "ON_SALE", "SOLD_OUT").contains(performance.status()),
                 "error.performance.sale-locked");
         var layout = store.draftLayout(id).map(Layout::layout).orElse(null);
         boolean alreadyPublished = !"DRAFT".equals(performance.status());
@@ -293,7 +279,8 @@ public class PerformanceCatalog {
 
     Layout validatePublication(UUID owner, Performance performance, Long expectedSale, Long expectedLayout,
                                Long expectedEventDraft, Long expectedScheduleDraft) {
-        if (!publishingOrganizations.contains("*") && !publishingOrganizations.contains(owner.toString())) {
+        if (!publishingOrganizations.contains("*") && !publishingOrganizations.contains(owner.toString())
+                && !salesPermission.enabled(owner)) {
             throw new AppException(ErrorCode.UNAUTHORIZED, "error.performance.rollout-disabled");
         }
         var draft = store.draftLayout(performance.id()).orElse(null);
@@ -449,6 +436,14 @@ public class PerformanceCatalog {
                 "error.performance.invalid-background");
     }
 
+    /**
+     * A native SOLD_OUT only mirrors Ticketing's own availability signal. Snapshots keep telling Ticketing and
+     * Check-in the sale is open, so a republished snapshot never stops Ticketing from selling restocked places.
+     */
+    static String saleStatus(String status) {
+        return "SOLD_OUT".equals(status) ? "ON_SALE" : status;
+    }
+
     static String privateBackgroundUrl(UUID performance, UUID asset) {
         return "/api/organizer/manage/v2/performances/" + performance + "/layout/background/" + asset;
     }
@@ -459,7 +454,7 @@ public class PerformanceCatalog {
         return new SaleSnapshot(performance.id(), performance.eventId(), owner, version, layoutVersion, checksum,
                 event.title(), performance.venueName(), performance.startsAt(), performance.endsAt(),
                 performance.doorsOpenAt(), performance.timezone(), performance.saleStartAt(), performance.saleEndAt(),
-                status, suspended, resumedAdmissionAt, performance.publicVisible(), performance.maxPerAccount(),
+                saleStatus(status), suspended, resumedAdmissionAt, performance.publicVisible(), performance.maxPerAccount(),
                 null, sale.groups(), sale.offers(), event.segment(), event.primaryGenre(),
                 performance.venueCity() != null && !performance.venueCity().isBlank()
                         ? performance.venueCity() : VenueCity.of(performance.venueAddress()));

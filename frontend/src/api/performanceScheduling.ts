@@ -94,6 +94,33 @@ export const pauseSales = (id: string, actionId: string, reason: string) =>
 export const resumeSales = (id: string, pauseId: string) =>
   api.post<unknown, SalesPause>(performance(id) + '/sales/resume', { pauseId });
 
+/**
+ * Support access (ADR 0008): a platform admin pauses or resumes sales with the performance's organization
+ * named in the request, instead of switching the workspace into that organization.
+ */
+const asOrganization = (organizationId: string) => ({
+  headers: { 'X-Organization-Id': organizationId },
+});
+export const getSalesStateAsSupport = (id: string, organizationId: string, signal?: AbortSignal) =>
+  apiGet<SalesState>(performance(id) + '/sales', signal, asOrganization(organizationId));
+export const pauseSalesAsSupport = (
+  id: string,
+  organizationId: string,
+  actionId: string,
+  reason: string,
+) =>
+  api.post<unknown, SalesPause>(
+    performance(id) + '/sales/pause',
+    { actionId, reason },
+    asOrganization(organizationId),
+  );
+export const resumeSalesAsSupport = (id: string, organizationId: string, pauseId: string) =>
+  api.post<unknown, SalesPause>(
+    performance(id) + '/sales/resume',
+    { pauseId },
+    asOrganization(organizationId),
+  );
+
 export type DisruptionRequestInput = {
   kind: 'CANCEL' | 'POSTPONE';
   reason: string;

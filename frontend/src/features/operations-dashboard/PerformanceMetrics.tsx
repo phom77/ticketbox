@@ -62,9 +62,7 @@ export function PerformanceMetrics({
         empty={t('operations-dashboard:noUpcoming')}
         renderItem={(item) => (
           <li key={item.id}>
-            <Link to={dashboardConcertPath(scope, item.eventId, item.legacyConcertId, item.id)}>
-              {item.title}
-            </Link>
+            <Link to={dashboardConcertPath(scope, item.eventId, item.id)}>{item.title}</Link>
             <p>
               {item.startsAt && (
                 <>

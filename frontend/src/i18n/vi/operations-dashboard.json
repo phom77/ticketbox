@@ -1,12 +1,9 @@
 {
-  "asOf": "Tình hình mở bán và lịch diễn tính đến {{time}} theo giờ Việt Nam (ICT, UTC+7)",
+  "asOf": "Cập nhật {{time}} (ICT)",
   "concertActivity": "Tình hình concert",
   "createConcert": "Tạo concert",
   "dateRange": "{{from}} đến {{to}} (ICT)",
   "support": "Đơn hàng cần hỗ trợ",
-  "browseSupport": "Xem hàng chờ hỗ trợ",
-  "supportScope": "Một đơn hàng có thể xuất hiện trong nhiều hàng chờ.",
-  "lookUpOrders": "Tra cứu đơn hàng",
   "loading": "Đang tải…",
   "forbidden": "Quyền hiện tại của bạn không cho phép truy cập các bản ghi này.",
   "loadError": "Không thể tải dữ liệu này.",
@@ -39,5 +36,6 @@
   "sellThrough": "Đã bán đến nay {{percent}} ({{sold}}/{{capacity}})",
   "sellThroughLabel": "Tỷ lệ bán của {{title}}",
   "checkedIn": "Đã check-in {{checked}}/{{total}}",
-  "checkinUnavailable": "Chưa có tiến độ check-in."
+  "checkinUnavailable": "Chưa có tiến độ check-in.",
+  "liveStatus": "Trạng thái hiện tại"
 }

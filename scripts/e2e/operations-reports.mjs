@@ -223,24 +223,9 @@ try {
     await page.getByText('Your organization hasn’t granted concert management access.').waitFor();
     assert.equal(requests.operational.length, 0);
 
-    await page.getByRole('link', { name: 'Revenue', exact: true }).click();
-    await page.getByText('The date filter applies to the daily trend. Totals, ticket types and CSV or PDF exports cover the entire concert.').waitFor();
-    await page.waitForURL((current) => current.searchParams.get('concertId') === concertId);
-    assert.equal(url(page).searchParams.get('view'), 'revenue');
-    for (const [format, label] of [['csv', 'Export CSV'], ['pdf', 'Export PDF']]) {
-      const [download] = await Promise.all([
-        page.waitForEvent('download'),
-        page.getByRole('button', { name: label }).click(),
-      ]);
-      assert(download.suggestedFilename().endsWith('.' + format));
-      assert.deepEqual(Object.fromEntries(requests.export.at(-1)), { format });
-    }
-    await page.getByRole('link', { name: 'Organization orders' }).waitFor();
-    await page.getByRole('combobox', { name: 'Active organization' }).press('Enter');
-    await page.getByRole('option', { name: 'Event office' }).click();
-    await page.getByText('Your organization hasn’t granted access to financial reports.').waitFor();
-    assert.equal(await page.getByRole('link', { name: 'Organization orders' }).count(), 0);
-    assert.equal(url(page).searchParams.get('concertId'), null);
+    // The per-concert revenue view was replaced by live Sales (covered by organizer-wave1.mjs and admin-workspace.mjs).
+    await page.getByRole('link', { name: 'Sales', exact: true }).click();
+    await page.waitForURL((current) => current.searchParams.get('view') === 'sales');
   });
   console.log('Operational filters, paging and history, report recovery, finance exports and organization access passed.');
   if (process.env.TICKETBOX_E2E_LIVE_URL) await verifyLiveExportGrants(process.env.TICKETBOX_E2E_LIVE_URL);

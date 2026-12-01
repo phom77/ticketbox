@@ -1,9 +1,10 @@
 import { translate } from '../i18n';
 import { useTranslation } from 'react-i18next';
-import { buyerInformationLinks } from '../features/ticket/buyerInformation';
+import { buyerInformationLinks as build, useBuyerLinks } from '../features/ticket/buyerInformation';
 
 export function BuyerInformationLinks() {
   useTranslation();
+  const buyerInformationLinks = build(useBuyerLinks());
   if (!buyerInformationLinks.length) return null;
   return (
     <nav

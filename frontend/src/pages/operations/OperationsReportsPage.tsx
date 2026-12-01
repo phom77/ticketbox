@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { formatAdminDateTime } from '../../features/format/adminDateTime';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -13,8 +14,14 @@ import {
 import { getApprovedOrganizations } from '../../api/organizations';
 import { ConcertPicker, type ConcertPickerItem } from '../../components/admin/ConcertPicker';
 import { WorkspaceSelect, type WorkspaceSelectOption } from '../../components/WorkspaceSelect';
-import { dateFormatter, numberFormatter } from '../../data/formatters';
+import { numberFormatter } from '../../data/formatters';
 import { useOrganization } from '../../features/organizations/OrganizationProvider';
+import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
+import { AdminSalesReport } from '../../features/reporting/AdminSalesReport';
+import { AdminReportFilters } from '../../features/reporting/adminReportFilters';
+import { useAdminReportFilters } from '../../features/reporting/useAdminReportFilters';
+import { AdminOperationsReport } from './AdminOperationsReport';
+import { AdminReconciliationView } from './AdminReconciliationView';
 import { SalesReport } from '../../features/reporting/SalesReport';
 import { StatementsView } from '../../features/reporting/StatementsView';
 import { ReconciliationPage } from '../organizer/ReconciliationPage';
@@ -27,7 +34,6 @@ import '../organizer/WorkspaceRecords.css';
 import './OperationsReportsPage.css';
 
 const zone = DEFAULT_PERFORMANCE_TIME_ZONE;
-const dateTime = dateFormatter({ dateStyle: 'medium', timeStyle: 'short', timeZone: zone });
 const count = numberFormatter();
 const dayInMs = 86400000;
 const reportStatuses = [
@@ -87,8 +93,6 @@ function performancePath(
   returnTo: string,
 ) {
   const params = new URLSearchParams({ returnTo });
-  if (row.legacyConcertId && scope === 'admin')
-    return `/admin/concerts/${encodeURIComponent(row.legacyConcertId)}?${params}`;
   params.set('show', row.id);
   return `/${scope}/events/${encodeURIComponent(row.eventId)}?${params}`;
 }
@@ -102,10 +106,18 @@ export function OperationsReportsPage({ scope }: { scope: ManagementApiScope }) 
   const grants = organization?.selected?.grants;
   const operations = !organizer || !!grants?.includes('EVENTS');
   const finance = !organizer || !!grants?.includes('FINANCE');
-  const sales = organizer && (operations || finance);
+  const sales = !organizer || operations || finance;
+  // Links from an event or performance carry its ids without a view; they belong to the operations report.
+  const scoped = ['eventId', 'performanceId', 'concertId'].some((key) => params.has(key));
   const view = reportView(
     params.get('view'),
-    sales ? 'sales' : !operations && finance ? 'reconciliation' : 'operations',
+    operations && scoped
+      ? 'operations'
+      : sales
+        ? 'sales'
+        : !operations && finance
+          ? 'reconciliation'
+          : 'operations',
   );
   const allowed =
     view === 'operations'
@@ -115,6 +127,16 @@ export function OperationsReportsPage({ scope }: { scope: ManagementApiScope }) 
         : view === 'statements'
           ? organizer && finance
           : finance;
+  const adminFilters = useAdminReportFilters();
+  const adminLink = (target: ReportView) => {
+    const next = new URLSearchParams();
+    for (const name of ['from', 'to', 'organizationId', 'eventId']) {
+      const value = params.get(name);
+      if (value) next.set(name, value);
+    }
+    next.set('view', target);
+    return `?${next}`;
+  };
   const previous = useRef(organizationId);
   const switchingOrganization = previous.current !== organizationId;
   const resetFilters = switchingOrganization && params.size > (params.has('view') ? 1 : 0);
@@ -136,26 +158,33 @@ export function OperationsReportsPage({ scope }: { scope: ManagementApiScope }) 
 
   return (
     <div className="workspace-records operations-reports">
-      <header className="workspace-records-header operations-reports-header">
-        <h1>{t('operations-reports:title')}</h1>
-        <div className="workspace-records-actions">
-          {returnTo && (
-            <Link to={returnTo} className="admin-secondary-action">
-              <ArrowLeft size={16} aria-hidden />
-              {t('operations-reports:backToConcert')}
-            </Link>
-          )}
-          {organizer && finance && (
-            <Link to="/organizer/orders" className="admin-secondary-action">
-              {t('operations-reports:orders')}
-            </Link>
-          )}
-        </div>
-      </header>
+      {organizer ? (
+        <header className="workspace-records-header operations-reports-header">
+          <h1>{t('operations-reports:title')}</h1>
+          <div className="workspace-records-actions">
+            {returnTo && (
+              <Link to={returnTo} className="admin-secondary-action">
+                <ArrowLeft size={16} aria-hidden />
+                {t('operations-reports:backToConcert')}
+              </Link>
+            )}
+            {organizer && finance && (
+              <Link to="/organizer/orders" className="admin-secondary-action">
+                {t('operations-reports:orders')}
+              </Link>
+            )}
+          </div>
+        </header>
+      ) : (
+        <AdminPageHeader
+          title={t('operations-reports:title')}
+          description={t('admin-platform:reports_description')}
+        />
+      )}
       <nav aria-label={t('operations-reports:views')} className="operations-report-views">
         {sales && (
           <Link
-            to={view === 'sales' ? `?${params}` : '?view=sales'}
+            to={organizer ? (view === 'sales' ? `?${params}` : '?view=sales') : adminLink('sales')}
             aria-current={view === 'sales' ? 'page' : undefined}
           >
             {t('operations-reports:sales')}
@@ -163,7 +192,13 @@ export function OperationsReportsPage({ scope }: { scope: ManagementApiScope }) 
         )}
         {operations && (
           <Link
-            to={view === 'operations' ? `?${params}` : '?view=operations'}
+            to={
+              organizer
+                ? view === 'operations'
+                  ? `?${params}`
+                  : '?view=operations'
+                : adminLink('operations')
+            }
             aria-current={view === 'operations' ? 'page' : undefined}
           >
             {t('operations-reports:operations')}
@@ -171,7 +206,13 @@ export function OperationsReportsPage({ scope }: { scope: ManagementApiScope }) 
         )}
         {finance && (
           <Link
-            to={view === 'reconciliation' ? `?${params}` : `?${reconciliation}`}
+            to={
+              organizer
+                ? view === 'reconciliation'
+                  ? `?${params}`
+                  : `?${reconciliation}`
+                : adminLink('reconciliation')
+            }
             aria-current={view === 'reconciliation' ? 'page' : undefined}
           >
             {t('operations-reports:reconciliation')}
@@ -186,6 +227,13 @@ export function OperationsReportsPage({ scope }: { scope: ManagementApiScope }) 
           </Link>
         )}
       </nav>
+      {!organizer ? (
+        <AdminReportFilters
+          values={adminFilters.values}
+          update={adminFilters.update}
+          today={adminFilters.today}
+        />
+      ) : null}
       {!allowed ? (
         <ReportAccessNotice
           scope={scope}
@@ -193,14 +241,23 @@ export function OperationsReportsPage({ scope }: { scope: ManagementApiScope }) 
         />
       ) : resetFilters ? (
         <p role="status">{t('operations-reports:loading')}</p>
+      ) : !organizer && view === 'operations' ? (
+        <AdminOperationsReport
+          filters={adminFilters.values}
+          returnTo={`/admin/reports?${params}`}
+        />
+      ) : !organizer && view === 'reconciliation' ? (
+        <AdminReconciliationView filters={adminFilters.values} />
       ) : view === 'operations' ? (
         <OperationalReport key={organizationId ?? scope} scope={scope} />
       ) : view === 'statements' ? (
         <StatementsView key={organizationId} />
       ) : view === 'reconciliation' ? (
-        <ReconciliationPage key={organizationId ?? scope} scope={scope} embedded />
-      ) : (
+        <ReconciliationPage key={organizationId ?? scope} embedded />
+      ) : organizer ? (
         <SalesReport key={organizationId} finance={finance} />
+      ) : (
+        <AdminSalesReport filters={adminFilters.values} />
       )}
     </div>
   );
@@ -358,7 +415,7 @@ function OperationalReport({ scope }: { scope: ManagementApiScope }) {
         }
         performanceLabel={
           firstRow?.startsAt && filters.performanceId === firstRow.id
-            ? dateTime.format(new Date(firstRow.startsAt))
+            ? formatAdminDateTime(firstRow.startsAt)
             : undefined
         }
         invalid={invalid ?? (error === 'requestPeriod' ? error : undefined)}
@@ -613,7 +670,7 @@ function OperationalFilters({
       )}
       {filters.asOf && instantIsValid(filters.asOf) && (
         <p className="workspace-records-field-note">
-          {t('operations-reports:asOf', { date: dateTime.format(new Date(filters.asOf)) })}
+          {t('operations-reports:asOf', { date: formatAdminDateTime(filters.asOf) })}
         </p>
       )}
       {filterProblem && (
@@ -706,7 +763,7 @@ function OperationalResults({
             <tbody>
               {report.content.map((row) => {
                 const startsAt = row.startsAt
-                  ? dateTime.format(new Date(row.startsAt))
+                  ? formatAdminDateTime(row.startsAt)
                   : t('operations-reports:unscheduled');
                 const status = reportStatuses.find((value) => value === row.status);
                 const review = reviewStatuses.find((value) => value === row.publicationStatus);

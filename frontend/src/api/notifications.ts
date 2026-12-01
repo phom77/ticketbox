@@ -15,6 +15,10 @@ export type NotificationItem = {
   readAt: string | null;
   read: boolean;
   createdAt: string;
+  /** Admin list only. */
+  attempts?: number;
+  lastError?: string | null;
+  referenceId?: string | null;
 };
 
 export function getNotifications(page = 0, size = 20, signal?: AbortSignal) {

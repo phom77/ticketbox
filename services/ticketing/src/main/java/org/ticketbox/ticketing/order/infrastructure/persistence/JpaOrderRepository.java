@@ -42,6 +42,51 @@ public interface JpaOrderRepository
             UUID orderId, String referenceCode, UUID buyerId, String transactionRef, Pageable pageable);
 
     @Override
+    @Query(value = """
+            SELECT o.* FROM orders o
+            WHERE (CAST(:concertId AS uuid) IS NULL OR o.concert_id = :concertId)
+              AND (CAST(:status AS text) IS NULL OR o.status = :status)
+              AND (CAST(:buyerId AS uuid) IS NULL OR o.user_id = :buyerId)
+              AND (CAST(:provider AS text) IS NULL OR o.payment_provider = :provider)
+              AND (CAST(:from AS timestamptz) IS NULL OR o.created_at >= :from)
+              AND (CAST(:to AS timestamptz) IS NULL OR o.created_at < :to)
+              AND (CAST(:referencePrefix AS text) IS NULL OR o.reference_code LIKE :referencePrefix)
+            ORDER BY o.created_at DESC, o.id LIMIT :limit
+            """, nativeQuery = true)
+    List<Order> searchAdmin(@Param("concertId") UUID concertId, @Param("status") String status,
+            @Param("buyerId") UUID buyerId, @Param("provider") String provider, @Param("from") OffsetDateTime from,
+            @Param("to") OffsetDateTime to, @Param("referencePrefix") String referencePrefix,
+            @Param("limit") int limit);
+
+    @Override
+    @Query(value = """
+            SELECT o.*
+            FROM orders o
+            WHERE (CAST(:concertId AS uuid) IS NULL OR o.concert_id = :concertId)
+              AND (CAST(:status AS text) IS NULL OR o.status = :status)
+              AND (CAST(:buyerId AS uuid) IS NULL OR o.user_id = :buyerId)
+              AND (CAST(:provider AS text) IS NULL OR o.payment_provider = :provider)
+              AND (CAST(:from AS timestamptz) IS NULL OR o.created_at >= :from)
+              AND (CAST(:to AS timestamptz) IS NULL OR o.created_at < :to)
+              AND (CAST(:referencePrefix AS text) IS NULL OR o.reference_code LIKE :referencePrefix)
+            ORDER BY o.created_at DESC, o.id
+            """, countQuery = """
+            SELECT count(*)
+            FROM orders o
+            WHERE (CAST(:concertId AS uuid) IS NULL OR o.concert_id = :concertId)
+              AND (CAST(:status AS text) IS NULL OR o.status = :status)
+              AND (CAST(:buyerId AS uuid) IS NULL OR o.user_id = :buyerId)
+              AND (CAST(:provider AS text) IS NULL OR o.payment_provider = :provider)
+              AND (CAST(:from AS timestamptz) IS NULL OR o.created_at >= :from)
+              AND (CAST(:to AS timestamptz) IS NULL OR o.created_at < :to)
+              AND (CAST(:referencePrefix AS text) IS NULL OR o.reference_code LIKE :referencePrefix)
+            """, nativeQuery = true)
+    org.springframework.data.domain.Page<Order> searchAdminPage(@Param("concertId") UUID concertId,
+            @Param("status") String status, @Param("buyerId") UUID buyerId, @Param("provider") String provider,
+            @Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to,
+            @Param("referencePrefix") String referencePrefix, Pageable pageable);
+
+    @Override
     @Query(value = "SELECT 'DH-' || nextval('order_reference_code_seq')", nativeQuery = true)
     String nextReferenceCode();
 

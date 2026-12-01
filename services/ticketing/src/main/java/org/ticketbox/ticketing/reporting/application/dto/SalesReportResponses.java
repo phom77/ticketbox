@@ -22,7 +22,20 @@ public final class SalesReportResponses {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Summary(Scope scope, LocalDate from, LocalDate to, String timezone, boolean provisional,
                           long ticketsSold, long ticketsRefunded, long netTickets, long orders, Long capacity,
-                          BigDecimal sellThrough, Long grossSales, Long refunds, Long netSales) {}
+                          BigDecimal sellThrough, Long grossSales, Long refunds, Long netSales, Summary previous) {
+        public Summary(Scope scope, LocalDate from, LocalDate to, String timezone, boolean provisional,
+                       long ticketsSold, long ticketsRefunded, long netTickets, long orders, Long capacity,
+                       BigDecimal sellThrough, Long grossSales, Long refunds, Long netSales) {
+            this(scope, from, to, timezone, provisional, ticketsSold, ticketsRefunded, netTickets, orders, capacity,
+                    sellThrough, grossSales, refunds, netSales, null);
+        }
+
+        /** The same figures for the preceding period of equal length. */
+        public Summary withPrevious(Summary previous) {
+            return new Summary(scope, from, to, timezone, provisional, ticketsSold, ticketsRefunded, netTickets,
+                    orders, capacity, sellThrough, grossSales, refunds, netSales, previous);
+        }
+    }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record TrendBucket(LocalDateTime start, long ticketsSold, long ticketsRefunded, long netTickets,
@@ -53,5 +66,10 @@ public final class SalesReportResponses {
     public record EventPage(List<EventOption> content, int page, int size, boolean hasMore) {}
 
     /** Everything an export contains: the same figures the screen shows. */
-    public record Report(Summary summary, Trend trend, Breakdown performances, Breakdown offers) {}
+    public record Report(Summary summary, Trend trend, Breakdown performances, Breakdown offers,
+                         Breakdown organizations, Breakdown events, Breakdown providers) {
+        public Report(Summary summary, Trend trend, Breakdown performances, Breakdown offers) {
+            this(summary, trend, performances, offers, null, null, null);
+        }
+    }
 }

@@ -104,8 +104,8 @@ async function adminDashboard() {
   });
 
   await page.goto('/admin');
-  const needsReview = page.getByRole('region', { name: 'Awaiting review', exact: true });
-  await needsReview.getByRole('status').filter({ hasText: 'Loading' }).waitFor();
+  const board = page.getByRole('region', { name: 'Needs action', exact: true });
+  await board.getByRole('status').filter({ hasText: 'Loading' }).first().waitFor();
   const { target } = await metric(page, 'Next seven days', 26);
   assert.equal(target.pathname, '/admin/reports');
   for (const key of ['status', 'from', 'to', 'asOf']) {
@@ -121,9 +121,10 @@ async function adminDashboard() {
   assert.equal((await metric(page, 'On sale now', 0)).target.searchParams.get('status'), 'ON_SALE_NOW');
 
   allowReview();
-  await metric(page, 'Awaiting review', 38, '/admin/event-review?state=SUBMITTED');
-  assert.equal(await page.getByRole('link', { name: review.title, exact: true }).getAttribute('href'), '/admin/concerts/legacy-show');
-  const supportLink = await metric(page, 'Refund pending', 27, '/admin/orders?support=PENDING_REFUND');
+  const releases = board.getByRole('link', { name: 'Open Releases waiting review', exact: true });
+  assert.equal(await releases.getAttribute('href'), '/admin/event-review?state=SUBMITTED');
+  const supportLink = { link: board.getByRole('link', { name: 'Open Refund pending', exact: true }) };
+  assert.equal(await supportLink.link.getAttribute('href'), '/admin/orders?support=PENDING_REFUND');
   assert.equal(await page.locator('.operations-shell').getAttribute('data-theme'), 'light');
   await verifyWidths(page, 'admin-dashboard');
   await supportLink.link.press('Enter');

@@ -8,9 +8,7 @@
 .order-refund-actions h4 {
   margin: 0;
   color: var(--cream);
-  font:
-    700 1rem/1.4 'Manrope',
-    sans-serif;
+  font: 700 1rem/1.4 var(--ops-font);
 }
 .order-refund-form {
   display: grid;

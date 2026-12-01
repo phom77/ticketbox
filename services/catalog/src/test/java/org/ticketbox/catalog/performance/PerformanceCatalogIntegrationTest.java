@@ -267,50 +267,17 @@ class PerformanceCatalogIntegrationTest {
     }
 
     @Test
-    void setsTheCategoryOfALegacyConcertThroughItsMappedEvent() {
+    void readsTheCategoryOfALegacyConcertButItsWriteRoutesAreGone() {
         UUID legacy = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO concerts (id,title,venue_name,venue_address,event_date,status,created_by,organization_id)
                 VALUES (?,'Legacy category','Hall','Main Street',now() + interval '40 days','DRAFT',?,?)
                 """, legacy, owner, owner);
         var path = "/api/organizer/manage/concerts/" + legacy + "/category";
-        assertThat(organizerRequest(MockMvcRequestBuilders.get(path), owner, json.createObjectNode(), 200)
-                .path("category").isNull()).isTrue();
-        organizerRequest(MockMvcRequestBuilders.put(path), owner, json.createObjectNode().put("category", "bogus"), 400);
-        organizerRequest(MockMvcRequestBuilders.put(path), UUID.randomUUID(),
-                json.createObjectNode().put("category", "family"), 404);
-        var saved = organizerRequest(MockMvcRequestBuilders.put(path), owner,
-                json.createObjectNode().put("category", "family"), 200);
-        assertThat(saved.path("category").asText()).isEqualTo("family");
-        assertThat(jdbc.queryForObject("SELECT segment_id FROM events WHERE id=?", String.class, legacy))
-                .isEqualTo("family");
-        assertThat(catalog.setLegacyEventCategory(legacy, null, null).category()).isNull();
-        assertThat(jdbc.queryForObject("SELECT segment_id FROM events WHERE id=?", String.class, legacy)).isNull();
-    }
-
-    @Test
-    void settingTheLegacyCategoryKeepsGenresWhileTheSegmentIsUnchangedAndBumpsTheContentVersion() {
-        UUID legacy = UUID.randomUUID();
-        jdbc.update("""
-                INSERT INTO concerts (id,title,venue_name,venue_address,event_date,status,created_by,organization_id)
-                VALUES (?,'Legacy keeps genre','Hall','Main Street',now() + interval '40 days','DRAFT',?,?)
-                """, legacy, owner, owner);
-        catalog.setLegacyEventCategory(legacy, null, "concerts");
-        UUID mapped = jdbc.queryForObject("SELECT id FROM events WHERE legacy_concert_id=?", UUID.class, legacy);
-        jdbc.update("UPDATE events SET primary_genre_id='vpop' WHERE id=?", mapped);
-        jdbc.update("INSERT INTO event_genres(event_id, genre_id, sort) VALUES (?, 'indie', 0)", mapped);
-        long version = jdbc.queryForObject("SELECT content_version FROM events WHERE id=?", Long.class, mapped);
-
-        catalog.setLegacyEventCategory(legacy, null, "concerts");
-        assertThat(jdbc.queryForObject("SELECT primary_genre_id FROM events WHERE id=?", String.class, mapped)).isEqualTo("vpop");
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM event_genres WHERE event_id=?", Integer.class, mapped)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT content_version FROM events WHERE id=?", Long.class, mapped)).isEqualTo(version + 1);
-
-        catalog.setLegacyEventCategory(legacy, null, "sports");
-        assertThat(jdbc.queryForObject("SELECT segment_id FROM events WHERE id=?", String.class, mapped)).isEqualTo("sports");
-        assertThat(jdbc.queryForObject("SELECT primary_genre_id FROM events WHERE id=?", String.class, mapped)).isNull();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM event_genres WHERE event_id=?", Integer.class, mapped)).isZero();
-        assertThat(jdbc.queryForObject("SELECT content_version FROM events WHERE id=?", Long.class, mapped)).isEqualTo(version + 2);
+        organizerRequest(MockMvcRequestBuilders.get(path), owner, json.createObjectNode(), 200);
+        // No PUT handler remains, so the method is not allowed.
+        organizerRequest(MockMvcRequestBuilders.put(path), owner,
+                json.createObjectNode().put("category", "family"), 405);
     }
 
     @Test
@@ -811,6 +778,27 @@ class PerformanceCatalogIntegrationTest {
         assertThat(jdbc.queryForObject("""
                 SELECT count(DISTINCT payload->>'layoutChecksum') FROM performance_sale_publications WHERE performance_id=?
                 """, Integer.class, night.id())).isEqualTo(1);
+    }
+
+    @Test
+    void aSoldOutPerformanceKeepsItsSaleEditableAndItsSnapshotsSellable() {
+        var night = newPerformance(5);
+        tx(() -> catalog.saveSale(owner, owner, night.id(), 0, maplessSale(night.saleStartAt(), night.saleEndAt())));
+        tx(() -> catalog.publish(owner, owner, night.id(), 1L, 0L, null, null));
+        jdbc.update("UPDATE performance_sale_publications SET ticketing_ack=true,checkin_ack=true WHERE performance_id=?",
+                night.id());
+        // Ticketing's availability signal marked the performance sold out.
+        jdbc.update("UPDATE performances SET status='SOLD_OUT' WHERE id=?", night.id());
+
+        var current = catalog.sale(owner, night.id());
+        var revised = tx(() -> catalog.saveSale(owner, owner, night.id(), current.version(),
+                new PerformanceSale(current.groups(), current.offers())));
+        assertThat(jdbc.queryForObject("""
+                SELECT payload->>'status' FROM performance_sale_publications WHERE performance_id=? AND version=?
+                """, String.class, night.id(), revised.version()))
+                .as("Ticketing keeps selling places that come back").isEqualTo("ON_SALE");
+        assertThat(jdbc.queryForObject("SELECT status FROM performances WHERE id=?", String.class, night.id()))
+                .isEqualTo("SOLD_OUT");
     }
 
     /** The emitted payload must satisfy the contract Ticketing and Check-in consume. */

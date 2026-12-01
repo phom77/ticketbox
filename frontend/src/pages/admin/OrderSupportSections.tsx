@@ -1,4 +1,5 @@
 import { translate } from '../../i18n';
+import { paymentProviderLabel } from '../../features/format/adminLabels';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
@@ -7,29 +8,11 @@ import {
   type OrderSupportDetails,
 } from '../../api/admin';
 import { ApiClientError } from '../../api/client';
-import { currency, dateFormatter } from '../../data/formatters';
+import { currency } from '../../data/formatters';
 import { OrderRefundActions } from './OrderRefundActions';
+import { formatAdminDateTime } from '../../features/format/adminDateTime';
+import { OrderTicketsTable } from './orders/OrderTicketsTable';
 
-const dateTime = dateFormatter({
-  dateStyle: 'short',
-  timeStyle: 'short',
-  timeZone: 'Asia/Ho_Chi_Minh',
-});
-
-const ticketLabels: Record<string, string> = {
-  get VALID() {
-    return translate('admin:orderSupportSections_hopLe');
-  },
-  get USED() {
-    return translate('admin:orderSupportSections_daSoat');
-  },
-  get CANCELLED() {
-    return translate('admin:orderSupportSections_daHuy');
-  },
-  get TRANSFERRED() {
-    return translate('admin:orderSupportSections_daChuyenNhuong');
-  },
-};
 function originLabel(origin?: string | null) {
   if (origin === 'BUYER') return translate('admin:orderSupportSections_originBuyer');
   if (origin === 'POSTPONEMENT') return translate('admin:orderSupportSections_originPostponement');
@@ -95,8 +78,23 @@ const deliveryLabels: Record<string, string> = {
   },
 };
 
+function PaymentBadge({ state, origin }: { state: string; origin?: string | null }) {
+  const tone =
+    state === 'SUCCEEDED' || state === 'RESOLVED_MANUALLY' || state === 'APPROVED'
+      ? 'badge-success'
+      : state === 'FAILED' || state === 'REVIEW_REQUIRED' || state === 'RECONCILIATION_REQUIRED'
+        ? 'badge-error'
+        : 'badge-muted';
+  return (
+    <>
+      <span className={`status-badge ${tone}`}>{paymentLabels[state] ?? state}</span>
+      {origin ? <span className="admin-table-secondary">{originLabel(origin)}</span> : null}
+    </>
+  );
+}
+
 function date(value: string | null) {
-  return value ? dateTime.format(new Date(value)) : '—';
+  return formatAdminDateTime(value);
 }
 
 type DetailScope = { orderId: string; scope: ManagementApiScope };
@@ -183,10 +181,12 @@ function DetailTable({
   columns,
   rows,
   empty,
+  wrap = [],
 }: {
   columns: string[];
-  rows: { id: string; values: string[] }[];
+  rows: { id: string; values: ReactNode[] }[];
   empty: string;
+  wrap?: number[];
 }) {
   useTranslation();
   if (!rows.length) return <p>{empty}</p>;
@@ -206,7 +206,12 @@ function DetailTable({
           {rows.map(({ id, values }) => (
             <tr key={id}>
               {values.map((value, index) => (
-                <td key={columns[index]}>{value}</td>
+                <td
+                  key={columns[index]}
+                  className={wrap.includes(index) ? 'order-cell-wrap' : undefined}
+                >
+                  {value}
+                </td>
               ))}
             </tr>
           ))}
@@ -216,7 +221,7 @@ function DetailTable({
   );
 }
 
-export function OrderSupportSections(props: DetailScope) {
+export function OrderSupportSections(props: DetailScope & { canManageTickets?: boolean }) {
   useTranslation();
   return (
     <>
@@ -228,6 +233,7 @@ export function OrderSupportSections(props: DetailScope) {
         {({ attempt, cases }, update, reload) => (
           <>
             <DetailTable
+              wrap={[2]}
               columns={[
                 translate('admin:orderSupportSections_congThanhToan'),
                 translate('admin:orderSupportSections_trangThai'),
@@ -240,8 +246,8 @@ export function OrderSupportSections(props: DetailScope) {
                       {
                         id: 'attempt',
                         values: [
-                          attempt.provider,
-                          paymentLabels[attempt.state] ?? attempt.state,
+                          paymentProviderLabel(attempt.provider),
+                          <PaymentBadge state={attempt.state} />,
                           attempt.transactionId || '—',
                           date(attempt.verifiedAt),
                         ],
@@ -252,6 +258,7 @@ export function OrderSupportSections(props: DetailScope) {
               empty={translate('admin:orderSupportSections_chuaCoLanThanhToanNao')}
             />
             <DetailTable
+              wrap={[2]}
               columns={[
                 translate('admin:orderSupportSections_trangThai'),
                 translate('admin:orderSupportSections_soTien'),
@@ -261,9 +268,7 @@ export function OrderSupportSections(props: DetailScope) {
               rows={cases.map((item) => ({
                 id: item.id,
                 values: [
-                  [paymentLabels[item.state] ?? item.state, originLabel(item.origin)]
-                    .filter(Boolean)
-                    .join(' · '),
+                  <PaymentBadge state={item.state} origin={item.origin} />,
                   currency.format(item.amount),
                   item.externalReference || '—',
                   date(item.recordedAt),
@@ -300,22 +305,16 @@ export function OrderSupportSections(props: DetailScope) {
         section="tickets"
         title={translate('admin:orderSupportSections_veDaPhatHanh')}
       >
-        {(tickets) => (
-          <DetailTable
-            columns={[
-              translate('admin:orderSupportSections_maVe'),
-              translate('admin:orderSupportSections_trangThai'),
-              translate('admin:orderSupportSections_phatHanhLuc'),
-            ]}
-            rows={tickets.map((ticket) => ({
-              id: ticket.id,
-              values: [
-                ticket.referenceCode ?? '—',
-                ticketLabels[ticket.status] ?? ticket.status,
-                date(ticket.issuedAt),
-              ],
-            }))}
-            empty={translate('admin:orderSupportSections_chuaCoVeDuocPhatHanh')}
+        {(tickets, update) => (
+          <OrderTicketsTable
+            tickets={tickets}
+            scope={props.scope}
+            canManage={props.canManageTickets ?? false}
+            onChanged={(ticketId, status) =>
+              update((current) =>
+                current.map((ticket) => (ticket.id === ticketId ? { ...ticket, status } : ticket)),
+              )
+            }
           />
         )}
       </OrderSupportSection>

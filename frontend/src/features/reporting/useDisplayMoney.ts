@@ -105,3 +105,14 @@ export function useDisplayMoney(): DisplayMoney {
     };
   }, [state]);
 }
+
+/** Platform views are always in VND, the currency amounts are stored in. */
+export const vndDisplay: DisplayMoney = {
+  chosen: 'VND',
+  currency: 'VND',
+  rateMissing: false,
+  rateError: false,
+  convert: (vnd) => vnd,
+  format: (vnd) => money.format(vnd),
+  formatConverted: (amount) => money.format(amount),
+};

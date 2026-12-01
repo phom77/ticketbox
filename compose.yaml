@@ -358,6 +358,22 @@ services:
       - pg_isready -U checkin_owner -d ticketbox_checkin
       interval: 2s
       retries: 30
+  seed:
+    image: node:24-alpine
+    profiles:
+    - demo
+    restart: 'no'
+    working_dir: /seed
+    command:
+    - node
+    - demo.mjs
+    - http://gateway
+    environment:
+      TICKETBOX_DEMO_PASSWORD: ${TICKETBOX_DEMO_PASSWORD:-password123}
+    volumes:
+    - ./scripts/seed:/seed:ro
+    depends_on:
+    - gateway
 volumes:
   payment_data: null
   notification_data: null

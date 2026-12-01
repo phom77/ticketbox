@@ -1,6 +1,6 @@
 import { apiCommand, apiGet } from '../client';
 import type { Page } from '../concerts';
-import type { Order, OrderStatus } from '../orders';
+import type { Order, OrderStatus, PaymentProvider } from '../orders';
 import type { Ticket } from '../tickets';
 import type { NotificationItem } from '../notifications';
 import { managementBase } from './scope';
@@ -8,16 +8,55 @@ import type { ManagementApiScope } from './scope';
 
 // ---- Admin Order & Ticket Management ----
 
+export type AdminOrderFilters = {
+  concertId?: string;
+  status?: OrderStatus;
+  /** Admin only. `from` and `to` are inclusive dates; `q` is a reference code prefix. */
+  buyerId?: string;
+  provider?: PaymentProvider;
+  from?: string;
+  to?: string;
+  q?: string;
+};
+
+function orderQuery(params?: AdminOrderFilters) {
+  const query = new URLSearchParams();
+  for (const key of ['concertId', 'status', 'buyerId', 'provider', 'from', 'to', 'q'] as const) {
+    const value = params?.[key];
+    if (value) query.set(key, value);
+  }
+  return query;
+}
+
 export function getAdminOrders(
-  params?: { concertId?: string; status?: OrderStatus },
+  params?: AdminOrderFilters,
   scope: ManagementApiScope = 'admin',
   signal?: AbortSignal,
 ) {
-  const query = new URLSearchParams();
-  if (params?.concertId) query.set('concertId', params.concertId);
-  if (params?.status) query.set('status', params.status);
-  const qs = query.toString();
+  const qs = orderQuery(params).toString();
   return apiGet<Order[]>(`${managementBase(scope)}/orders${qs ? `?${qs}` : ''}`, signal);
+}
+
+export type AdminOrderPage = {
+  content: Order[];
+  /** Zero-based. */
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+};
+
+/** The admin order list, one page at a time (newest first). */
+export function getAdminOrderPage(
+  params: AdminOrderFilters,
+  page: number,
+  size: number,
+  signal?: AbortSignal,
+) {
+  const query = orderQuery(params);
+  query.set('page', String(page));
+  query.set('size', String(size));
+  return apiGet<AdminOrderPage>(`/api/admin/orders?${query}`, signal);
 }
 
 export type OrderSupportLookup = {
@@ -113,29 +152,38 @@ export function getOrderSupportSection<K extends keyof OrderSupportDetails>(
   );
 }
 
-export function getAdminOrderDetail(orderId: string, scope: ManagementApiScope = 'admin') {
-  return apiGet<Order>(`${managementBase(scope)}/orders/${encodeURIComponent(orderId)}`);
-}
-
-export function getAdminConcertTickets(
-  concertId: string,
-  status?: string,
+export function getAdminOrderDetail(
+  orderId: string,
   scope: ManagementApiScope = 'admin',
+  signal?: AbortSignal,
 ) {
-  const qs = status ? `?status=${encodeURIComponent(status)}` : '';
-  return apiGet<Ticket[]>(
-    `${managementBase(scope)}/concerts/${encodeURIComponent(concertId)}/tickets${qs}`,
-  );
+  return apiGet<Order>(`${managementBase(scope)}/orders/${encodeURIComponent(orderId)}`, signal);
 }
 
+/** Admins must give a reason; it is recorded with the change in the order timeline. */
 export function updateAdminTicketStatus(
   ticketId: string,
   status: string,
   scope: ManagementApiScope = 'admin',
+  reason?: string,
 ) {
   return apiCommand<Ticket>(
     'patch',
     `${managementBase(scope)}/tickets/${encodeURIComponent(ticketId)}/status`,
-    { status },
+    reason ? { status, reason } : { status },
+  );
+}
+
+export type OrderTimelineEntry = {
+  at: string;
+  kind: string;
+  detail?: string;
+  actor?: string;
+};
+
+export function getAdminOrderTimeline(orderId: string, signal?: AbortSignal) {
+  return apiGet<OrderTimelineEntry[]>(
+    `/api/admin/orders/${encodeURIComponent(orderId)}/timeline`,
+    signal,
   );
 }

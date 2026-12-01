@@ -64,14 +64,6 @@ export function OrderRefundActions({ orderId, attempt, cases, onUpdate, onReload
   useTranslation();
   const { user } = useAuth();
   const current = cases[0];
-  const verified =
-    attempt?.verifiedAt &&
-    attempt.transactionId &&
-    Number.isSafeInteger(attempt.requestedAmount) &&
-    attempt.requestedAmount >= 0 &&
-    (attempt.state === 'SUCCEEDED' || attempt.state === 'RECONCILIATION_REQUIRED');
-  const canRequest =
-    verified && (!current || (current.state === 'REVIEW_REQUIRED' && !current.requestedBy));
   const canApprove =
     current?.state === 'REQUESTED' && !!current.requestedBy && current.requestedBy !== user?.id;
   const canResume = current?.state === 'HOLD_PENDING' && current.approvedBy === user?.id;
@@ -176,7 +168,7 @@ export function OrderRefundActions({ orderId, attempt, cases, onUpdate, onReload
     }
   }
 
-  if (user?.role !== 'ADMIN' || (!canRequest && !canAbort && !notice && !action)) return null;
+  if (user?.role !== 'ADMIN' || (!canAbort && !notice && !action)) return null;
 
   return (
     <div className="order-refund-actions">
@@ -203,15 +195,6 @@ export function OrderRefundActions({ orderId, attempt, cases, onUpdate, onReload
       )}
       {!action ? (
         <div className="order-refund-buttons">
-          {canRequest && (
-            <button
-              type="button"
-              className="admin-secondary-action"
-              onClick={() => open('REQUEST')}
-            >
-              {actions.REQUEST.open}
-            </button>
-          )}
           {(canApprove || canResume) && (
             <button
               type="button"
@@ -241,7 +224,7 @@ export function OrderRefundActions({ orderId, attempt, cases, onUpdate, onReload
       ) : (
         <form className="order-refund-form" onSubmit={(event) => void submit(event)}>
           <p>{actions[action].open}</p>
-          {(action === 'CONFIRM' || action === 'REQUEST') && typeof amount === 'number' && (
+          {action === 'CONFIRM' && typeof amount === 'number' && (
             <p>
               {translate('admin:orderRefundActions_soTienHoanToanDon')}{' '}
               <strong>{currency.format(amount)}</strong>

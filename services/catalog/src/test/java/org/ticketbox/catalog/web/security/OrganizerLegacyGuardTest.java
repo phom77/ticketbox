@@ -23,13 +23,10 @@ class OrganizerLegacyGuardTest {
         for (var write : new String[][] {
                 {"POST", BASE + "/concerts"}, {"PUT", BASE + "/concerts" + ID}, {"DELETE", BASE + "/concerts" + ID},
                 {"PATCH", BASE + "/concerts" + ID + "/status"}, {"PUT", BASE + "/concerts" + ID + "/poster"},
-                {"DELETE", BASE + "/concerts" + ID + "/poster"}, {"PUT", BASE + "/concerts" + ID + "/category"},
-                {"POST", BASE + "/concerts" + ID + "/ticket-types"}, {"PUT", BASE + "/ticket-types" + ID},
+                {"DELETE", BASE + "/concerts" + ID + "/poster"},                {"POST", BASE + "/concerts" + ID + "/ticket-types"}, {"PUT", BASE + "/ticket-types" + ID},
                 {"PATCH", BASE + "/ticket-types" + ID + "/status"}, {"DELETE", BASE + "/ticket-types" + ID},
                 {"POST", BASE + "/concerts" + ID + "/publication"},
-                {"POST", BASE + "/concerts" + ID + "/artist-bio-jobs"},
-                {"POST", BASE + "/concerts" + ID + "/artist-bio-jobs/compose"},
-                {"PUT", BASE + "/concerts" + ID + "/artist-bio"}}) {
+                {"POST", BASE + "/concerts" + ID + "/artist-bio-jobs"}}) {
             assertThatThrownBy(() -> allowed(guard, write[0], write[1]))
                     .describedAs(write[0] + " " + write[1])
                     .isInstanceOfSatisfying(AppException.class, error -> {

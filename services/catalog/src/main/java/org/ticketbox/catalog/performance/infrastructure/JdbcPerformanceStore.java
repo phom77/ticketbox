@@ -156,7 +156,7 @@ public class JdbcPerformanceStore implements PerformanceStore {
               AND p.status <> 'DRAFT'
             """;
     private static final String OPERATIONS_FIELDS = """
-            SELECT p.id,e.title,v.name AS venue_name,s.name AS space_name,p.starts_at,p.ends_at,
+            SELECT badge.lifecycle,badge.sales,p.id,e.title,v.name AS venue_name,s.name AS space_name,p.starts_at,p.ends_at,
                    p.doors_open_at,p.timezone,p.sale_start_at,p.sale_end_at,p.status,p.sales_suspended,
                    COALESCE(pub.ticketing_ack,false) AS ticketing_ack,COALESCE(pub.checkin_ack,false) AS checkin_ack,
                    EXISTS(SELECT 1 FROM performance_sales_pauses sp WHERE sp.performance_id=p.id
@@ -164,7 +164,9 @@ public class JdbcPerformanceStore implements PerformanceStore {
             """;
     private static final String OPERATIONS_ACK = """
             LEFT JOIN performance_sale_publications pub ON pub.performance_id=p.id AND pub.version=p.sale_version
-            """;
+            """ + PerformanceBadges.lateral("CURRENT_TIMESTAMP", """
+            (SELECT r.state FROM performance_publication_reviews r WHERE r.performance_id=p.id
+             ORDER BY r.submitted_at DESC, r.id LIMIT 1)""");
 
     private final JdbcTemplate jdbc;
     private final NamedParameterJdbcTemplate named;
@@ -352,19 +354,6 @@ public class JdbcPerformanceStore implements PerformanceStore {
                 WHERE e.legacy_concert_id=? AND (?::uuid IS NULL OR c.organization_id=?)
                 """, (rs, row) -> new ConcertCategory(rs.getString("segment_id")), concert, organizer, organizer)
                 .stream().findFirst();
-    }
-
-    @Override
-    public Optional<UUID> legacyEventId(UUID concert, UUID organizer) {
-        return jdbc.queryForList("""
-                SELECT e.id FROM events e JOIN concerts c ON c.id=e.legacy_concert_id
-                WHERE e.legacy_concert_id=? AND (?::uuid IS NULL OR c.organization_id=?)
-                """, UUID.class, concert, organizer, organizer).stream().findFirst();
-    }
-
-    @Override
-    public void bumpContentVersion(UUID eventId) {
-        jdbc.update("UPDATE events SET content_version=content_version+1 WHERE id=?", eventId);
     }
 
     @Override
@@ -560,7 +549,7 @@ public class JdbcPerformanceStore implements PerformanceStore {
                 rs.getString("space_name"), time(rs, "starts_at"), time(rs, "ends_at"), time(rs, "doors_open_at"),
                 rs.getString("timezone"), time(rs, "sale_start_at"), time(rs, "sale_end_at"), rs.getString("status"),
                 rs.getBoolean("sales_suspended"), rs.getBoolean("ticketing_ack"), rs.getBoolean("checkin_ack"),
-                rs.getBoolean("organizer_paused"));
+                rs.getBoolean("organizer_paused"), rs.getString("lifecycle"), rs.getString("sales"));
     }
 
     private Optional<Performance> performanceView(UUID id) {

@@ -78,7 +78,6 @@ beforeEach(() => {
 describe('ContentChangesQueue', () => {
   it('compares the live and proposed content and marks what changed', async () => {
     renderQueue();
-    await userEvent.click(await screen.findByText('Live show', { selector: 'strong' }));
     const table = await screen.findByRole('table');
     expect(within(table).getByText('Old description')).toBeInTheDocument();
     expect(within(table).getByText('New description')).toBeInTheDocument();
@@ -92,7 +91,6 @@ describe('ContentChangesQueue', () => {
       revision: { ...revision, state: 'APPROVED' },
     });
     renderQueue();
-    await userEvent.click(await screen.findByText('Live show', { selector: 'strong' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Approve changes' }));
     await waitFor(() =>
       expect(content.decideContentRevision).toHaveBeenCalledWith('e1', 'APPROVE', 3, ''),
@@ -102,7 +100,6 @@ describe('ContentChangesQueue', () => {
   it('shows the latest revision again when a decision hits a conflict', async () => {
     vi.mocked(content.decideContentRevision).mockRejectedValue(new ApiClientError('Stale', 409));
     renderQueue();
-    await userEvent.click(await screen.findByText('Live show', { selector: 'strong' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Approve changes' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/changed while you were reviewing/);
     expect(content.getContentRevisionReview).toHaveBeenCalledTimes(2);
@@ -110,7 +107,6 @@ describe('ContentChangesQueue', () => {
 
   it('needs a reason before asking for changes or rejecting', async () => {
     renderQueue();
-    await userEvent.click(await screen.findByText('Live show', { selector: 'strong' }));
     expect(await screen.findByRole('button', { name: 'Request changes' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Reject' })).toBeDisabled();
     await userEvent.type(screen.getByRole('textbox'), 'Needs a venue name');

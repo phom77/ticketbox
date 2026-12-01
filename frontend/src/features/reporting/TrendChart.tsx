@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import './TrendChart.css';
 import { numberFormatter } from '../../data/formatters';
 import { money as vnd } from './salesFormat';
 import { niceTicks } from './trendScale';
@@ -193,7 +194,11 @@ export function TrendChart({
     <div className="trend-panel">
       {header}
       <p className="trend-readout" aria-live={keyboard ? 'polite' : 'off'}>
-        <span>{active.point.label}</span>
+        <span>
+          {pointer || keyboard
+            ? active.point.label
+            : t('admin-platform:trend_latest', { label: active.point.label })}
+        </span>
         <strong>{format(value(active.point))}</strong>
       </p>
       <div

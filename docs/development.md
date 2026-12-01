@@ -39,6 +39,18 @@ docker compose --profile monitoring up -d
 
 Optional monitoring exposes Prometheus at http://localhost:9090 and Grafana at http://localhost:3000. Grafana's local login is `admin` / `ticketbox-local` unless `GRAFANA_PASSWORD` is set. In the default Compose deployment, Prometheus scrapes Ticketing. Payment and Notification metrics have separate authentication requirements.
 
+### Demo catalogue
+
+A fresh stack has no events. The legacy demo concerts and their orders, tickets and check-in rows were removed by Catalog V28, Ticketing V29 and Check-in V15, and Identity V17 adds the TicketBox house organization (id `00000000-0000-0000-0000-00000000b0c5`). `scripts/seed/demo.mjs` fills the stack with native events through the public and organizer APIs, working as the seeded admin under support access (ADR 0008). It turns on the sales permission of each organization it uses through `PUT /api/admin/organizations/{id}/sales-permission`, so `TICKETBOX_PERFORMANCE_SALES_ORGANIZATIONS` can stay empty:
+
+```sh
+docker compose --profile demo run --rm seed          # or: node scripts/seed/demo.mjs http://localhost:18091
+```
+
+It creates the Riverside Arts and Saigon Live organizations when missing and eleven events across them and TicketBox. Together they cover every lifecycle badge (Draft, In review, Scheduled, Live, Ended, Cancelled) and the sales badges Not on sale, On sale and Sales closed, with GA and seated examples, MOCK-paid orders by `audience@ticketbox.com` and one refund request. Re-running skips events whose title already exists for the organization. Pass `--skip-timed` to leave out Live, Ended and Sales closed.
+
+Known limits: Catalog never stores a sold-out state for a native performance (stock lives in Ticketing, which sends no sold-out signal), so the Sold out badge cannot appear from API-created data; Indie Rooftop Night still sells its whole stock and the gap needs its own change. A release can only open a sale window in the future, so those three events use windows of a few minutes and the run takes about four minutes; the badges then age by themselves, so a stack that is seeded and left alone moves from Live to Ended without any action. Partially created events are not repaired on re-run: remove the volumes (`docker compose down -v`) to start again.
+
 ## Web and scanner
 
 Node.js 24 is used by Docker and CI. The web development server can call the running gateway:
@@ -197,6 +209,13 @@ TICKETBOX_E2E_LIVE_URL="$TICKETBOX_E2E_URL" node scripts/e2e/operations-reports.
 For the organizer event workspace and sales reporting walkthrough, start an isolated `ticketbox-e2e-wave1` project on loopback ports 18110 and 18111 with the same fixture environment, recreate Check-in with `GUEST_LIST_IMPORT_CRON="*/15 * * * * *"` so queued guest imports run within seconds, and run `E2E_PROJECT=ticketbox-e2e-wave1 node scripts/e2e/organizer-wave1.mjs` with `TICKETBOX_E2E_URL=http://localhost:18110`. It creates a native event, stages and approves a content revision, deletes a draft performance, opens a legacy concert read-only, imports guests, sells two performances, refunds one order and checks the Sales report and Overview as FINANCE and EVENTS-only members. Screenshots at 1440, 834 and 390 pixels go to `.artifacts/e2e/wave1/screenshots/`.
 
 The final organizer walkthrough (`scripts/e2e/organizer-final.mjs`) covers classification, guided scheduling, seating and ticket authoring, settings and statements, and native check-in on the same kind of isolated project (for example `ticketbox-e2e-final` on ports 18120 and 18121, Check-in recreated with the short guest import cron through a Compose override file). Run `organizer-wave1.mjs` first for the Wave 1 regression, then `TICKETBOX_E2E_URL=http://localhost:18120 E2E_PROJECT=ticketbox-e2e-final node scripts/e2e/organizer-final.mjs`; set `FLOWS=2,3a,4b` to run a subset. It moves one fixture performance into the past by updating Ticketing's `performance_sales.ends_at` so a statement can be issued. Screenshots go to `.artifacts/e2e/final/screenshots/`.
+
+The admin workspace walkthrough (`scripts/e2e/admin-workspace.mjs`) runs against a live isolated project, for example `ticketbox-e2e-admin` on ports 18130 and 18131 with the fixture environment above. It checks the sidebar groups and drawer, the redirects from retired screens, the Needs action board, support-mode event creation and the banner, support sessions, platform sales and CSV export, the review queue tabs and organizer isolation, at 1440 and 390 pixels. Open the app through the host in `APP_ALLOWED_ORIGINS` (`localhost`, not `127.0.0.1`), or API writes from the browser fail with 403. The fixture sets a second organizer's role through `docker compose exec identity-db`, so keep `E2E_PROJECT` set.
+
+```sh
+export E2E_PROJECT=ticketbox-e2e-admin E2E_PORT=18130 CHECKIN_PORT=18131
+TICKETBOX_E2E_URL=http://localhost:18130 node scripts/e2e/admin-workspace.mjs
+```
 
 The directory, report and dashboard browser fixtures intercept API responses to exercise paging, recovery and organization changes. The live report test checks Ticketing's finance read and export permissions with a fixture organization. The performance organizer journey above exercises creation, correction, approval and reporting against the running services.
 

@@ -32,6 +32,7 @@ def main():
     prefix = "/api/organizer/manage/v2"
     event = request("POST", prefix + "/events", manager, {
         "title": "Local hybrid series " + run, "description": "GA and numbered seats",
+        "segment": "concerts", "primaryGenre": "vpop", "genres": [],
     }, headers=scope)
     venue = request("POST", prefix + "/venues", manager, {
         "name": "Fixture Arena", "address": "Fixture Road", "spaceName": "Main room",

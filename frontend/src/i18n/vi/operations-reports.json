@@ -75,7 +75,6 @@
   "review_PUBLISHED": "Đã phát hành",
   "review_ON_SALE": "Đã phát hành",
   "reconciliationPeriod": "Kỳ đối soát tính từ ngày bắt đầu đến trước ngày kết thúc theo giờ Việt Nam. Tệp CSV dùng cùng kỳ, mốc tính và bộ lọc đã áp dụng.",
-  "reconciliationAdminScope": "Tất cả tổ chức chỉ gồm giao dịch đã gắn tổ chức. Chọn Chưa xác định tổ chức để xem giao dịch chưa được gắn.",
   "reconciliationSync": "Nhận bản ghi đồng bộ",
   "reconciliationCount": "Giao dịch",
   "reconciliationInvalidPeriod": "Chọn ngày bắt đầu và ngày kết thúc muộn hơn.",
@@ -171,5 +170,14 @@
   "rateInvalid": "Nhập tỷ giá từ 1 đến 1.000.000 và chọn ngày.",
   "rateHistory": "Lịch sử tỷ giá",
   "currencyRateError": "Không tải được tỷ giá USD. Số tiền đang hiển thị bằng VND.",
-  "rateSuperseded": "Đã có tỷ giá hiệu lực từ {{date}}, nên tỷ giá này sẽ không được áp dụng hôm nay."
+  "rateSuperseded": "Đã có tỷ giá hiệu lực từ {{date}}, nên tỷ giá này sẽ không được áp dụng hôm nay.",
+  "salesColOrganization": "Tổ chức",
+  "salesColEvent": "Sự kiện",
+  "salesColProvider": "Cổng thanh toán",
+  "salesProviderUnknown": "Chưa ghi nhận",
+  "salesBreakdowns": "Chi tiết doanh số",
+  "salesPagination": "Phân trang {{title}}",
+  "salesPageRange": "{{from}}–{{to}} trên {{total}}",
+  "salesPrevious": "Trước",
+  "salesNext": "Sau"
 }

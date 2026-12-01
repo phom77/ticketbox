@@ -14,8 +14,24 @@ export type AdminUser = {
 
 // ---- Admin User Management ----
 
-export function getAdminUsers(page = 0, size = 20, signal?: AbortSignal) {
-  return apiGet<Page<AdminUser>>(`/api/admin/users?page=${page}&size=${size}`, signal);
+export type AdminUserFilters = { q?: string; role?: UserRole; active?: boolean };
+
+/** Without filters this lists staff accounts; a search text without a role looks across every role. */
+export function getAdminUsers(
+  page = 0,
+  size = 20,
+  signal?: AbortSignal,
+  filters: AdminUserFilters = {},
+) {
+  const params = new URLSearchParams({ page: String(page), size: String(size) });
+  if (filters.q) params.set('q', filters.q);
+  if (filters.role) params.set('role', filters.role);
+  if (filters.active !== undefined) params.set('active', String(filters.active));
+  return apiGet<Page<AdminUser>>(`/api/admin/users?${params}`, signal);
+}
+
+export function getAdminUser(userId: string, signal?: AbortSignal) {
+  return apiGet<AdminUser>(`/api/admin/users/${encodeURIComponent(userId)}`, signal);
 }
 
 export function updateAdminUserRole(userId: string, role: UserRole) {

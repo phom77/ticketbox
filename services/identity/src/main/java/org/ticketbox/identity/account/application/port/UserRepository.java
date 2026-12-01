@@ -8,6 +8,11 @@ public interface UserRepository {
     org.springframework.data.domain.Page<User> findByRoleIn(
             java.util.Collection<User.Role> roles, org.springframework.data.domain.Pageable pageable);
 
+    /** {@code pattern} is a lower-cased LIKE pattern over email, name and phone; null filters are ignored. */
+    org.springframework.data.domain.Page<User> search(
+            java.util.Collection<String> roles, String pattern, Boolean active,
+            org.springframework.data.domain.Pageable pageable);
+
     Optional<User> findByEmail(String email);
 
     java.util.List<User> findTop2ByEmailIgnoreCase(String email);

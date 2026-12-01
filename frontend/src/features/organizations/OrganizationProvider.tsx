@@ -11,7 +11,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { setRequestOrganization } from '../../api/client';
 import {
   getOrganizationMemberships,
@@ -35,6 +35,7 @@ const OrganizationContext = createContext<OrganizationContextValue | null>(null)
 export function OrganizationProvider({ children }: { children: ReactNode }) {
   useTranslation();
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const storageKey = `ticketbox.organization.${user?.id}`;
   const [memberships, setMemberships] = useState<OrganizationMembership[]>([]);
   const [selectedId, setSelectedId] = useState(() => sessionStorage.getItem(storageKey) ?? '');
@@ -53,7 +54,10 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       try {
         const next = await getOrganizationMemberships(controller.signal);
         if (controller.signal.aborted) return;
-        const wanted = preferred ?? sessionStorage.getItem(storageKey);
+        const wanted =
+          preferred ??
+          new URLSearchParams(window.location.search).get('organization') ??
+          sessionStorage.getItem(storageKey);
         const id = next.find((organization) => organization.id === wanted)?.id ?? next[0]?.id ?? '';
         setMemberships(next);
         setSelectedId(id);
@@ -78,6 +82,24 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     void reload();
     return () => pending.current?.abort();
   }, [reload]);
+
+  // A deep link (?organization=<id>) selects that organization, then leaves the URL.
+  const requested = searchParams.get('organization');
+  useEffect(() => {
+    if (!requested || loading) return;
+    if (memberships.some((membership) => membership.id === requested)) {
+      sessionStorage.setItem(storageKey, requested);
+      setSelectedId(requested);
+    }
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete('organization');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [requested, loading, memberships, storageKey, setSearchParams]);
 
   useLayoutEffect(() => {
     setRequestOrganization(selected?.id ?? null);
@@ -104,7 +126,7 @@ export function useOrganization() {
 export function RequireOrganizationMembership({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const organization = useOrganization();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   if (organization?.loading)
     return (
       <p className="buyer-state" role="status">
@@ -112,6 +134,15 @@ export function RequireOrganizationMembership({ children }: { children: ReactNod
       </p>
     );
   if (organization?.selected) return <>{children}</>;
+  if (user?.role === 'ADMIN' && !organization?.error)
+    return (
+      <AuthLayout title={t('shared:supportNoOrganizationTitle')}>
+        <p>{t('shared:supportNoOrganizationBody')}</p>
+        <Link className="button button-secondary" to="/admin/organizations">
+          {t('shared:supportNoOrganizationAction')}
+        </Link>
+      </AuthLayout>
+    );
   return (
     <AuthLayout title={t('shared:partnerNoMembership')}>
       {organization?.error ? <p role="alert">{organization.error}</p> : null}

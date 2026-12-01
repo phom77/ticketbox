@@ -5,6 +5,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -17,7 +19,6 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
-import org.ticketbox.catalog.artistbio.application.ArtistBioComposerService;
 import org.ticketbox.catalog.artistbio.application.ArtistBioJobService;
 import org.ticketbox.catalog.artistbio.application.dto.ArtistBioJobResponse;
 import org.ticketbox.catalog.config.SecurityConfig;
@@ -32,7 +33,6 @@ import java.util.UUID;
 @Import(SecurityConfig.class)
 class ArtistBioJobControllerTest {
 
-    @MockBean private ArtistBioComposerService composerService;
     @Autowired private MockMvc mockMvc;
     @MockBean private ArtistBioJobService jobService;
     @MockBean private JwtService jwtService;
@@ -66,6 +66,18 @@ class ArtistBioJobControllerTest {
                         get("/api/admin/artist-bio-jobs")
                                 .with(authentication(auth(UUID.randomUUID(), "AUDIENCE"))))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void retiredConcertArtistBioWriteRoutesAreGone() throws Exception {
+        String concert = UUID.randomUUID().toString();
+        var admin = authentication(auth(UUID.randomUUID(), "ADMIN"));
+        mockMvc.perform(post("/api/admin/concerts/" + concert + "/artist-bio-jobs/compose")
+                        .contentType("application/json").content("{}").with(admin))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(put("/api/admin/concerts/" + concert + "/artist-bio")
+                        .contentType("application/json").content("{}").with(admin))
+                .andExpect(status().isNotFound());
     }
 
     private UsernamePasswordAuthenticationToken auth(UUID userId, String role) {

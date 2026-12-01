@@ -22,6 +22,8 @@ export type OrganizationMembership = {
   id: string;
   name: string;
   grants: OrganizationGrant[];
+  /** True when a platform admin acts for this organization as support; it grants every permission. */
+  support?: boolean;
 };
 
 export type OrganizationMember = {
@@ -37,6 +39,9 @@ export type ApprovedOrganization = {
   id: string;
   name: string;
   initialManagerId: string;
+  memberCount?: number;
+  status?: 'ACTIVE' | 'INACTIVE';
+  createdAt?: string;
 };
 
 export function getOrganizationMemberships(signal?: AbortSignal) {
@@ -105,6 +110,24 @@ export function updateOrganizationMember(
 
 export function getApprovedOrganizations(signal?: AbortSignal) {
   return apiGet<ApprovedOrganization[]>('/api/admin/organizations', signal);
+}
+
+export type SupportSession = {
+  id: string;
+  adminId: string;
+  adminName: string;
+  adminEmail: string;
+  startedAt: string;
+  lastSeenAt: string;
+};
+
+/** Support sessions of one organization, newest first. */
+export function getSupportSessions(id: string, page = 0, size = 20, signal?: AbortSignal) {
+  const params = new URLSearchParams({ page: String(page), size: String(size) });
+  return apiGet<SupportSession[]>(
+    `/api/admin/organizations/${encodeURIComponent(id)}/support-sessions?${params}`,
+    signal,
+  );
 }
 
 export function createPartnerLink() {
