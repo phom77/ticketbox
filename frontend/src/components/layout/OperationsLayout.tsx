@@ -50,6 +50,7 @@ import { SearchableWorkspaceSelect } from '../SearchableWorkspaceSelect';
 import { WorkspaceRouteBoundary } from './WorkspaceRouteBoundary';
 import { useThemePreference } from '../../hooks/useThemePreference';
 import type { OperationsConcertContext } from './operationsConcertNavigation';
+import { useAdminQueueCounts, type AdminQueueCounts } from '../../pages/admin/useAdminQueueCounts';
 
 type WorkspaceMode = 'admin' | 'organizer' | 'staff';
 type Sidebar = 'primary' | 'concert';
@@ -116,6 +117,8 @@ type NavigationItem = {
   group?: string;
   /** Items that share a path are told apart by the support query parameter. */
   support?: boolean;
+  /** Waiting-count badge, loaded from the admin queues. */
+  countKey?: keyof AdminQueueCounts;
 };
 
 const drawerQuery = '(max-width: 1150px)';
@@ -140,9 +143,40 @@ const adminNavigation: NavigationItem[] = [
     end: true,
   },
   {
+    to: '/admin/events',
+    get group() {
+      return translate('shared:operationsGroupEvents');
+    },
+    get label() {
+      return translate('shared:operationsEvents');
+    },
+    icon: CalendarDays,
+  },
+  {
+    to: '/admin/event-review',
+    get group() {
+      return translate('shared:operationsGroupEvents');
+    },
+    get label() {
+      return translate('shared:operationsReviewQueue');
+    },
+    icon: ClipboardCheck,
+    countKey: 'review',
+  },
+  {
+    to: '/admin/performance-operations',
+    get group() {
+      return translate('shared:operationsGroupEvents');
+    },
+    get label() {
+      return translate('shared:operationsLiveOperations');
+    },
+    icon: Gauge,
+  },
+  {
     to: '/admin/orders',
     get group() {
-      return translate('shared:operationsGroupOrders');
+      return translate('shared:operationsGroupSales');
     },
     get label() {
       return translate('shared:operationsOrders');
@@ -153,26 +187,31 @@ const adminNavigation: NavigationItem[] = [
   {
     to: '/admin/orders?support=UNKNOWN_PAYMENT',
     get group() {
-      return translate('shared:operationsGroupOrders');
+      return translate('shared:operationsGroupSales');
     },
     get label() {
-      return translate('shared:operationsSupportQueues');
+      return translate('shared:operationsSupportCases');
     },
     icon: LifeBuoy,
     support: true,
+    countKey: 'support',
   },
   {
     to: '/admin/refund-requests',
     get group() {
-      return translate('shared:operationsGroupOrders');
+      return translate('shared:operationsGroupSales');
     },
     get label() {
       return translate('shared:operationsRefundRequests');
     },
     icon: RotateCcw,
+    countKey: 'refunds',
   },
   {
     to: '/admin/reports',
+    get group() {
+      return translate('shared:operationsGroupSales');
+    },
     get label() {
       return translate('shared:operationsReports');
     },
@@ -180,6 +219,9 @@ const adminNavigation: NavigationItem[] = [
   },
   {
     to: '/admin/organizations',
+    get group() {
+      return translate('shared:operationsGroupPlatform');
+    },
     get label() {
       return translate('shared:operationsLayout_toChuc');
     },
@@ -298,7 +340,7 @@ const organizerNavigation: NavigationItem[] = [
   },
 ];
 
-const concertRoutes = new Set(['events', 'event-review', 'performance-operations']);
+const concertRoutes = new Set(['events']);
 
 function isPlainLinkClick(event: MouseEvent<HTMLAnchorElement>) {
   return (
@@ -366,9 +408,10 @@ export function OperationsLayout({ mode }: { mode: WorkspaceMode }) {
     mode === 'staff'
       ? translate('shared:operationsLayout_dieuHuongNhanVien')
       : translate('shared:operationsLayout_dieuHuongQuanLy');
+  // Admin uses one flat sidebar; only organizers get the event submenu.
   const canOpenConcert =
-    mode === 'admin' ||
-    (mode === 'organizer' && !!organization?.selected?.grants.includes('EVENTS'));
+    mode === 'organizer' && !!organization?.selected?.grants.includes('EVENTS');
+  const queueCounts = useAdminQueueCounts(mode === 'admin', location.pathname);
   const pathname = location.pathname.replace(/\/$/, '');
   const inConcert = canOpenConcert && concertRoutes.has(pathname.split('/')[2]);
   const concertOpen =
@@ -380,9 +423,7 @@ export function OperationsLayout({ mode }: { mode: WorkspaceMode }) {
       ? concert
       : null;
   const organizerId = organization?.selected?.id;
-  const concertLabel = translate(
-    mode === 'admin' ? 'shared:operationsEvents' : 'shared:operationsConcert',
-  );
+  const concertLabel = translate('shared:operationsConcert');
   const logoutLabel = translate('shared:operationsLayout_dangXuat');
 
   useEffect(() => {
@@ -431,6 +472,17 @@ export function OperationsLayout({ mode }: { mode: WorkspaceMode }) {
 
   const staffPerformance = new URLSearchParams(location.search).get('performance');
 
+  function countBadge(item: NavigationItem) {
+    const waiting = item.countKey ? queueCounts[item.countKey] : undefined;
+    if (!waiting) return null;
+    return (
+      <span className="operations-nav-count operations-sidebar-label">
+        <span aria-hidden="true">{waiting > 99 ? '99+' : waiting}</span>
+        <span className="sr-only">{translate('shared:operationsWaiting', { count: waiting })}</span>
+      </span>
+    );
+  }
+
   function navigationLink(item: NavigationItem, collapsed: boolean) {
     const Icon = item.icon;
     const label = item.label;
@@ -449,6 +501,7 @@ export function OperationsLayout({ mode }: { mode: WorkspaceMode }) {
         >
           <Icon aria-hidden size={18} strokeWidth={1.8} />
           <span className="operations-sidebar-label">{label}</span>
+          {countBadge(item)}
         </Link>
       );
     }
@@ -466,6 +519,7 @@ export function OperationsLayout({ mode }: { mode: WorkspaceMode }) {
       >
         <Icon aria-hidden size={18} strokeWidth={1.8} />
         <span className="operations-sidebar-label">{label}</span>
+        {countBadge(item)}
       </NavLink>
     );
   }
@@ -533,18 +587,11 @@ export function OperationsLayout({ mode }: { mode: WorkspaceMode }) {
     </aside>
   );
 
-  const isAdmin = mode === 'admin';
-  const allConcerts = isAdmin ? '/admin/events' : '/organizer/events';
-  const create = isAdmin ? '/admin/events/new' : '/organizer/events/new';
+  const allConcerts = '/organizer/events';
+  const create = '/organizer/events/new';
   const creating = pathname === create;
-  const review = '/admin/event-review';
-  const performanceOperations = '/admin/performance-operations';
-  const allConcertsLabel = translate(
-    isAdmin ? 'shared:operationsAllEvents' : 'shared:operationsAllConcerts',
-  );
-  const createLabel = translate(
-    isAdmin ? 'shared:operationsCreateEvent' : 'performances:createConcert',
-  );
+  const allConcertsLabel = translate('shared:operationsAllConcerts');
+  const createLabel = translate('performances:createConcert');
   const reportLabel = translate('concert-directory:openReport');
   const reportParameters = new URLSearchParams(location.search);
   reportParameters.delete('returnTo');
@@ -584,12 +631,7 @@ export function OperationsLayout({ mode }: { mode: WorkspaceMode }) {
           />
         </div>
       )}
-      <nav
-        className="operations-nav"
-        aria-label={translate(
-          isAdmin ? 'shared:operationsEventsNavigation' : 'shared:operationsConcertNavigation',
-        )}
-      >
+      <nav className="operations-nav" aria-label={translate('shared:operationsConcertNavigation')}>
         <Link
           to={allConcerts}
           aria-current={!creating && pathname === allConcerts ? 'page' : undefined}
@@ -608,22 +650,6 @@ export function OperationsLayout({ mode }: { mode: WorkspaceMode }) {
           <Ticket aria-hidden size={18} />
           <span className="operations-sidebar-label">{createLabel}</span>
         </Link>
-        {isAdmin && (
-          <>
-            {navigationLink(
-              { to: review, label: translate('shared:releaseQueue'), icon: ClipboardCheck },
-              concertRail,
-            )}
-            {navigationLink(
-              {
-                to: performanceOperations,
-                label: translate('performances:operations'),
-                icon: Gauge,
-              },
-              concertRail,
-            )}
-          </>
-        )}
         {activeConcert && (
           <div className="operations-concert-context" role="group" aria-label={activeConcert.title}>
             <p className="operations-sidebar-label">{activeConcert.title}</p>

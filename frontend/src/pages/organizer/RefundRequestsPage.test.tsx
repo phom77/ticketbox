@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -22,20 +22,20 @@ const request = {
   awaitingCase: false,
 };
 
-function renderPage(url: string) {
+function renderPage() {
   return render(
     <ToastProvider>
-      <MemoryRouter initialEntries={[url]}>
-        <RefundRequestsPage scope="admin" />
+      <MemoryRouter initialEntries={['/organizer/refund-requests']}>
+        <RefundRequestsPage />
       </MemoryRouter>
     </ToastProvider>,
   );
 }
 
-describe('RefundRequestsPage as the platform fallback', () => {
+describe('RefundRequestsPage (organizer)', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.mocked(refunds.getAdminRefundRequests).mockResolvedValue({
+    vi.mocked(refunds.getOrganizerRefundRequests).mockResolvedValue({
       content: [request],
       page: 0,
       size: 20,
@@ -44,26 +44,38 @@ describe('RefundRequestsPage as the platform fallback', () => {
     });
   });
 
-  it('lists requests of every organization filtered by how long they waited', async () => {
-    renderPage('/admin/refund-requests?olderThanDays=3');
-    await screen.findByText('Live show');
-    expect(refunds.getAdminRefundRequests).toHaveBeenCalledWith(
-      expect.objectContaining({ statuses: ['REQUESTED'], olderThanDays: 3, page: 0 }),
+  it('lists waiting requests of the selected organization through the organizer API', async () => {
+    renderPage();
+    expect(await screen.findByText('Live show')).toBeInTheDocument();
+    expect(refunds.getOrganizerRefundRequests).toHaveBeenCalledWith(
+      ['REQUESTED'],
+      0,
       expect.anything(),
     );
-    expect(refunds.getOrganizerRefundRequests).not.toHaveBeenCalled();
+    expect(refunds.getAdminRefundRequests).not.toHaveBeenCalled();
+    expect(screen.queryByRole('link', { name: /DH-1/ })).not.toBeInTheDocument();
   });
 
-  it('asks for confirmation before approving', async () => {
-    vi.mocked(refunds.approveAdminRefundRequest).mockResolvedValue({
-      ...request,
-      status: 'APPROVED',
-    });
-    renderPage('/admin/refund-requests');
+  it('approves with the organizer endpoint', async () => {
+    vi.mocked(refunds.approveRefundRequest).mockResolvedValue({} as never);
+    renderPage();
     await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(refunds.approveRefundRequest).toHaveBeenCalledWith('r1'));
     expect(refunds.approveAdminRefundRequest).not.toHaveBeenCalled();
-    const dialog = await screen.findByRole('alertdialog');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Approve' }));
-    await waitFor(() => expect(refunds.approveAdminRefundRequest).toHaveBeenCalledWith('r1'));
+    expect(await screen.findByText(/Request approved/)).toBeInTheDocument();
+  });
+
+  it('declines only with a note for the buyer', async () => {
+    vi.mocked(refunds.rejectRefundRequest).mockResolvedValue({} as never);
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Decline' }));
+    const send = screen.getByRole('button', { name: 'Send decline' });
+    expect(send).toBeDisabled();
+    await userEvent.type(screen.getByLabelText(/Note for the buyer/), '  Show already happened ');
+    await userEvent.click(send);
+    await waitFor(() =>
+      expect(refunds.rejectRefundRequest).toHaveBeenCalledWith('r1', 'Show already happened'),
+    );
+    expect(refunds.rejectAdminRefundRequest).not.toHaveBeenCalled();
   });
 });

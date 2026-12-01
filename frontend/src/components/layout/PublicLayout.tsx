@@ -14,7 +14,10 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { getUnreadNotificationCount, isNotificationAccessDenied } from '../../api/notifications';
 import { useAuth, type UserSummary } from '../../features/auth/AuthContext';
 import { getRoleHome, getRoleHomeLabel } from '../../features/auth/roleRoutes';
-import { buyerInformationLinks } from '../../features/ticket/buyerInformation';
+import {
+  buyerInformationLinks as buildBuyerInformationLinks,
+  useBuyerLinks,
+} from '../../features/ticket/buyerInformation';
 import {
   combineQuery,
   matchCity,
@@ -555,6 +558,7 @@ export function PublicLayout() {
 }
 
 function Footer({ user }: { user: UserSummary | null }) {
+  const buyerInformationLinks = buildBuyerInformationLinks(useBuyerLinks());
   const canBrowse = !user || user.role === 'AUDIENCE' || user.role === 'ORGANIZER';
 
   return (

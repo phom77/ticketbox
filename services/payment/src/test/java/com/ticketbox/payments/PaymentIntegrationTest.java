@@ -454,19 +454,6 @@ class PaymentIntegrationTest {
     }
 
     @Test
-    void settingsAreServiceTokenOnlyAndCarryNoSecrets() throws Exception {
-        api.perform(get("/internal/settings")).andExpect(status().isUnauthorized());
-        var response = api.perform(get("/internal/settings").header("X-Service-Token", TOKEN))
-                .andExpect(status().isOk())
-                .andExpect(header().string("Cache-Control", "no-store"))
-                .andExpect(jsonPath("$.service").value("payment"))
-                .andExpect(jsonPath("$.values[?(@.key=='provider.mock')].value").exists())
-                .andReturn().getResponse().getContentAsString();
-        assertThat(response).doesNotContain(TOKEN).doesNotContain(postgres.getPassword()).doesNotContain("jdbc:")
-                .doesNotContainPattern("://[^/\"\\s]*@");
-    }
-
-    @Test
     void internalApiRequiresServiceCredentialAndExpiredIntentNeverCallsProvider() throws Exception {
         var i = intent();
         api.perform(

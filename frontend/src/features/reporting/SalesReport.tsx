@@ -39,6 +39,8 @@ import {
   reportingToday,
 } from './salesPeriod';
 import { SalesPeriodControls } from './SalesPeriodControls';
+import { KpiTile } from '../../components/admin/KpiTile';
+import { WorkspaceSelect } from '../../components/WorkspaceSelect';
 import { TrendChart } from './TrendChart';
 import './reporting.css';
 
@@ -481,19 +483,18 @@ export function SalesHeadline({
           }}
           title={<h2 id="sales-trend-heading">{t('operations-reports:salesTrend')}</h2>}
           actions={
-            <label className="sales-group-by">
+            <div className="sales-group-by">
               <span>{t('operations-reports:salesGroupBy')}</span>
-              <select
+              <WorkspaceSelect
+                label={t('operations-reports:salesGroupBy')}
                 value={trend.groupBy}
-                onChange={(event) => onGrouping(event.target.value as SalesGrouping)}
-              >
-                {allowedGroupings(days).map((option) => (
-                  <option key={option} value={option}>
-                    {t(`operations-reports:salesGroup_${option}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={(next) => onGrouping(next as SalesGrouping)}
+                options={allowedGroupings(days).map((option) => ({
+                  value: option,
+                  label: t(`operations-reports:salesGroup_${option}`),
+                }))}
+              />
+            </div>
           }
         />
       </section>
@@ -513,11 +514,12 @@ export function Metric({
   emphasis?: boolean;
 }) {
   return (
-    <div className={emphasis ? 'sales-kpi is-emphasis' : 'sales-kpi'}>
-      <span>{label}</span>
-      <strong className="money-figure">{value}</strong>
-      {note ? <small>{note}</small> : null}
-    </div>
+    <KpiTile
+      label={label}
+      value={<span className="money-figure">{value}</span>}
+      footnote={note}
+      emphasis={emphasis}
+    />
   );
 }
 

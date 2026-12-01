@@ -73,6 +73,18 @@ public class JdbcSalesReportStore implements SalesReportStore {
     }
 
     @Override
+    public Optional<OffsetDateTime> firstLedgerAt(Scope scope) {
+        String where = orgMatch("l", scope.organizationId()) + "TRUE";
+        if (scope.performanceId() != null) {
+            where += " AND l.performance_id = :perf";
+        } else if (scope.eventId() != null) {
+            where += " AND l.event_id = :event";
+        }
+        return Optional.ofNullable(jdbc.queryForObject("SELECT min(l.occurred_at) FROM sales_ledger l WHERE " + where,
+                period(scope, null, null), OffsetDateTime.class));
+    }
+
+    @Override
     public Figures totals(Scope scope, OffsetDateTime from, OffsetDateTime to) {
         return jdbc.queryForObject("SELECT " + SUMS + " FROM sales_ledger l WHERE " + ledgerWhere(scope),
                 period(scope, from, to), (r, n) -> figures(r));

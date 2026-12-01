@@ -37,6 +37,10 @@ export type Order = {
   expiresAt: string;
   createdAt: string;
   items: OrderItem[];
+  /** Admin responses only. */
+  paidAt?: string | null;
+  provider?: PaymentProvider | null;
+  buyerId?: string | null;
 };
 
 export type PaymentProvider = 'MOCK' | 'VNPAY' | 'MOMO';

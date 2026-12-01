@@ -1,376 +1,298 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { Search } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
   getOperationsPerformanceReview,
   getOperationsReviews,
-  type OperationsPage,
   type OperationsReviewRow,
 } from '../../api/operations';
 import { decidePerformanceReview, type PerformanceReview } from '../../api/performanceManagement';
-import type { ReviewDecision } from '../../api/publication';
+import { DataTable } from '../../components/admin/DataTable';
+import { DescriptionList } from '../../components/admin/DescriptionList';
+import { StatusBadge } from '../../components/admin/StatusBadge';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
 import { useToast } from '../../components/feedback/toast-context';
-import { dateFormatter, numberFormatter } from '../../data/formatters';
-import { DirectoryPagination } from '../operations/ConcertDirectoryPage';
-import { SubmissionMeta } from './SubmissionMeta';
+import { formatAdminDateTime } from '../../features/format/adminDateTime';
+import { vndDisplay } from '../../features/reporting/useDisplayMoney';
+import { previewPath } from './previewPath';
+import {
+  DecisionBar,
+  QueuePager,
+  ReviewCard,
+  ReviewSection,
+  type DecisionAction,
+} from './review/ReviewCard';
+import { QueueState } from './review/QueueState';
+import { useAdminResource } from './useAdminResource';
+import type { QueueView } from './review/queueView';
 
-const path = '/admin/event-review';
-const formatDate = dateFormatter({
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Asia/Ho_Chi_Minh',
-});
-const money = numberFormatter({ style: 'currency', currency: 'VND', maximumFractionDigits: 0 });
+const PAGE_SIZE = 10;
+const historyStates = ['SCHEDULED', 'CHANGES_REQUESTED', 'REJECTED', 'HELD', 'RELEASED', 'MISSED'];
 
-/** The Releases tab: performance releases waiting for, or past, a platform decision. */
-export function ReleaseQueue({ organizations }: { organizations: Map<string, string> }) {
-  const { t } = useTranslation();
+function stateTone(state: string) {
+  if (state === 'SUBMITTED') return 'warning' as const;
+  if (state === 'REJECTED' || state === 'MISSED') return 'danger' as const;
+  if (state === 'RELEASED' || state === 'SCHEDULED') return 'success' as const;
+  return 'neutral' as const;
+}
+
+/** The Releases tab: performance releases waiting for a decision, oldest first, and the decided ones. */
+export function ReleaseQueue({
+  organizations,
+  view,
+  onChange,
+}: {
+  organizations: Map<string, string>;
+  view: QueueView;
+  onChange: () => void;
+}) {
+  const { t } = useTranslation('admin-events');
   const [parameters, setParameters] = useSearchParams();
-  const [retry, setRetry] = useState(0);
-  const query = parameters.get('q') ?? '';
-  const status = parameters.get('state') ?? 'ALL';
+  const state = parameters.get('state') ?? '';
   const eventId = parameters.get('eventId') ?? undefined;
   const performanceId = parameters.get('performanceId') ?? undefined;
   const concertId = parameters.get('concertId') ?? undefined;
   const organizationId = parameters.get('organizationId') ?? undefined;
-  const page = Math.max(0, Math.min(1_000_000, parseInt(parameters.get('page') ?? '', 10) || 0));
-  const searchKey = JSON.stringify([
-    query,
-    status,
-    eventId,
-    performanceId,
-    concertId,
-    organizationId,
-    page,
-    retry,
-  ]);
-  const [result, setResult] = useState<{
-    key: string;
-    data?: OperationsPage<OperationsReviewRow>;
-    error?: string;
-  }>();
+  const page = Math.max(0, (parseInt(parameters.get('page') ?? '', 10) || 1) - 1);
+  const [revision, setRevision] = useState(0);
+  const historyState = view === 'history' && historyStates.includes(state) ? state : '';
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void getOperationsReviews(
-      { query, status, eventId, performanceId, concertId, organizationId, page },
-      controller.signal,
-    )
-      .then((data) => {
-        if (!controller.signal.aborted) setResult({ key: searchKey, data });
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted)
-          setResult({ key: searchKey, error: error instanceof Error ? error.message : '' });
-      });
-    return () => controller.abort();
-  }, [query, status, eventId, performanceId, concertId, organizationId, page, searchKey]);
+  const [resource, retry] = useAdminResource(
+    async (signal) => {
+      const result = await getOperationsReviews(
+        {
+          status: view === 'waiting' ? 'SUBMITTED' : historyState || 'ALL',
+          eventId,
+          performanceId,
+          concertId,
+          organizationId,
+          size: 100,
+        },
+        signal,
+      );
+      const rows = result.content.filter(
+        (row) => (view === 'waiting') === (row.status === 'SUBMITTED'),
+      );
+      const time = (row: OperationsReviewRow) => Date.parse(row.submittedAt);
+      return rows.sort((a, b) => (view === 'waiting' ? time(a) - time(b) : time(b) - time(a)));
+    },
+    JSON.stringify([
+      view,
+      historyState,
+      eventId,
+      performanceId,
+      concertId,
+      organizationId,
+      revision,
+    ]),
+  );
 
-  function changeFilter(key: string, value: string) {
-    const next = new URLSearchParams(parameters);
-    if (value) next.set(key, value);
-    else next.delete(key);
-    next.delete('page');
-    setParameters(next);
+  function setPage(next: number) {
+    const search = new URLSearchParams(parameters);
+    if (next > 0) search.set('page', String(next + 1));
+    else search.delete('page');
+    setParameters(search);
   }
 
-  function applySearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    changeFilter('q', String(new FormData(event.currentTarget).get('q') ?? '').trim());
-  }
-
-  const loaded = result?.key === searchKey ? result : undefined;
-  const listing = loaded?.data;
   return (
     <>
-      <div className="ops-toolbar">
-        <form key={query} onSubmit={applySearch} className="ops-field ops-field-grow" role="search">
-          <label className="ops-search">
-            <Search aria-hidden="true" size={17} />
-            <input
-              type="search"
-              name="q"
-              defaultValue={query}
-              maxLength={160}
-              aria-label={t('shared:releaseEvent')}
-              placeholder={t('shared:releaseEvent')}
-            />
-          </label>
-        </form>
-        <div className="ops-field ops-field-select">
+      {view === 'history' && (
+        <div className="review-filters">
           <WorkspaceSelect
-            label={t('shared:releaseState')}
-            value={status}
-            onChange={(value) => changeFilter('state', value)}
+            label={t('admin-events:review_stateFilter')}
+            value={historyState}
+            onChange={(value) => {
+              const search = new URLSearchParams(parameters);
+              if (value) search.set('state', value);
+              else search.delete('state');
+              search.delete('page');
+              setParameters(search);
+            }}
             options={[
-              { value: 'ALL', label: t('shared:releaseAllStates') },
-              ...[
-                'SUBMITTED',
-                'SCHEDULED',
-                'CHANGES_REQUESTED',
-                'REJECTED',
-                'HELD',
-                'RELEASED',
-                'MISSED',
-              ].map((value) => ({ value, label: t(`shared:release_${value}`) })),
+              { value: '', label: t('admin-events:review_allDecided') },
+              ...historyStates.map((value) => ({ value, label: t(`review_${value}`) })),
             ]}
           />
         </div>
-        {parameters.size > 0 && (
-          <Link className="admin-secondary-action ops-compact" to={path + '?tab=releases'}>
-            {t('concert-directory:clearFilters')}
-          </Link>
+      )}
+      <QueueState
+        resource={resource}
+        retry={retry}
+        count={(rows) => rows.length}
+        empty={t(view === 'waiting' ? 'review_releasesEmpty' : 'review_historyEmpty')}
+      >
+        {(rows) => (
+          <>
+            <ul className="review-list">
+              {rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((row) => (
+                <li key={row.id}>
+                  <ReleaseCard
+                    row={row}
+                    organization={
+                      row.organizationId ? organizations.get(row.organizationId) : undefined
+                    }
+                    onDecided={() => {
+                      setRevision((value) => value + 1);
+                      onChange();
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+            <QueuePager page={page} size={PAGE_SIZE} total={rows.length} onPage={setPage} />
+          </>
         )}
-        <button
-          className="admin-secondary-action ops-compact"
-          type="button"
-          disabled={!loaded}
-          onClick={() => setRetry((value) => value + 1)}
-        >
-          {t('shared:publicationPanel_kiemTraLai')}
-        </button>
-      </div>
-      {!loaded && <p role="status">{t('shared:publicationPanel_dangKiemTraDieuKienMoBan')}</p>}
-      {loaded && !listing && (
-        <p role="alert" className="admin-notice error">
-          {loaded.error || t('requestFailed')}{' '}
-          <button
-            type="button"
-            className="admin-secondary-action ops-compact"
-            onClick={() => setRetry((value) => value + 1)}
-          >
-            {t('performances:refresh')}
-          </button>
-        </p>
-      )}
-      {listing && !listing.content.length && (
-        <section className="ops-empty">
-          <h2>{t('shared:releaseQueueEmpty')}</h2>
-        </section>
-      )}
-      {listing && listing.content.length > 0 && (
-        <ul className="organization-list">
-          {listing.content.map((row) => (
-            <li key={row.id}>
-              {row.model === 'LEGACY' && row.legacyConcertId ? (
-                <>
-                  <Link
-                    className="admin-table-primary"
-                    to={`/admin/events/${encodeURIComponent(row.eventId)}`}
-                  >
-                    {row.title}
-                  </Link>
-                  <p>
-                    {t(`shared:release_${row.status}`)} ·{' '}
-                    {row.publishAt ? `${formatDate.format(new Date(row.publishAt))} (ICT)` : '—'}
-                  </p>
-                </>
-              ) : (
-                <PerformanceReviewSummary
-                  row={row}
-                  organization={
-                    row.organizationId ? organizations.get(row.organizationId) : undefined
-                  }
-                  initiallyOpen={row.performanceId === performanceId}
-                  onChange={() => setRetry((value) => value + 1)}
-                />
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {listing && <DirectoryPagination path={path} parameters={parameters} page={listing} />}
+      </QueueState>
     </>
   );
 }
 
-function PerformanceReviewSummary({
+function ReleaseCard({
   row,
   organization,
-  initiallyOpen,
-  onChange,
+  onDecided,
 }: {
   row: OperationsReviewRow;
   organization?: string;
-  initiallyOpen: boolean;
-  onChange: () => void;
+  onDecided: () => void;
 }) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(initiallyOpen);
-  const [detail, setDetail] = useState<PerformanceReview>();
-  const [error, setError] = useState('');
-  const [retry, setRetry] = useState(0);
-
-  useEffect(() => {
-    if (!open || detail) return;
-    const controller = new AbortController();
-    void getOperationsPerformanceReview(row.performanceId, controller.signal)
-      .then((data) => {
-        if (!controller.signal.aborted) setDetail(data);
-      })
-      .catch((failure: unknown) => {
-        if (!controller.signal.aborted)
-          setError(failure instanceof Error ? failure.message : t('requestFailed'));
-      });
-    return () => controller.abort();
-  }, [open, detail, row.performanceId, retry, t]);
-
-  return (
-    <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>
-        <strong>{row.title}</strong> · {t(`shared:release_${row.status}`)} ·{' '}
-        {row.publishAt
-          ? `${formatDate.format(new Date(row.publishAt))} (ICT)`
-          : t('scheduling:releaseWhenApproved')}
-        <SubmissionMeta
-          organization={organization}
-          submittedAt={row.submittedAt}
-          eventId={row.eventId}
-          organizationId={row.organizationId}
-        />
-      </summary>
-      {open && (
-        <>
-          {error && (
-            <p role="alert">
-              {error}{' '}
-              <button
-                type="button"
-                className="admin-secondary-action"
-                onClick={() => {
-                  setError('');
-                  setRetry((value) => value + 1);
-                }}
-              >
-                {t('performances:refresh')}
-              </button>
-            </p>
-          )}
-          {!detail && !error && <p role="status">{t('performances:loading')}</p>}
-          {detail && <PerformanceReviewItem row={detail} onChange={onChange} />}
-        </>
-      )}
-    </details>
-  );
-}
-
-function PerformanceReviewItem({
-  row,
-  onChange,
-}: {
-  row: PerformanceReview;
-  onChange: () => void;
-}) {
-  const { t } = useTranslation();
+  const { t } = useTranslation('admin-events');
   const toast = useToast();
-  const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const summary = row.summary;
+  const legacy = row.model === 'LEGACY' && row.legacyConcertId;
+  const [detail, retry] = useAdminResource(
+    (signal) =>
+      legacy ? Promise.resolve(null) : getOperationsPerformanceReview(row.performanceId, signal),
+    row.performanceId + row.revision,
+  );
+  const review: PerformanceReview | undefined =
+    detail.status === 'ready' ? (detail.data ?? undefined) : undefined;
 
-  async function decide(action: ReviewDecision | 'HOLD') {
+  async function decide(action: DecisionAction, reason: string) {
+    if (!review) return;
     setBusy(true);
     setError('');
     try {
-      const updated = await decidePerformanceReview(row.performanceId, row.id, action, reason);
-      toast.success(
-        t('concert-directory:reviewSaved', { state: t(`shared:release_${updated.state}`) }),
-      );
-      onChange();
-      setReason('');
+      const updated = await decidePerformanceReview(row.performanceId, review.id, action, reason);
+      toast.success(t('admin-events:review_saved', { state: t(`review_${updated.state}`) }));
+      onDecided();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : t('requestFailed'));
+      setError(failure instanceof Error ? failure.message : t('admin-events:state_error'));
     } finally {
       setBusy(false);
     }
   }
 
+  const summary = review?.summary;
+  const offers = summary?.offers.filter((offer) => offer.active) ?? [];
+  const state = review?.state ?? row.status;
   return (
-    <>
-      <p>{formatDate.format(new Date(summary.startsAt))}</p>
-      <p>
-        {summary.venueName} · {summary.spaceName} ·{' '}
-        {t(summary.publicVisible ? 'performances:reviewPublic' : 'performances:reviewPrivate')}
-      </p>
-      {summary.description && <p>{summary.description}</p>}
-      <dl className="publication-status">
-        <div>
-          <dt>{t('shared:releasePublishAt')} (ICT)</dt>
-          <dd>
-            {row.publishAt
-              ? formatDate.format(new Date(row.publishAt))
-              : t('scheduling:releaseWhenApproved')}
-          </dd>
-        </div>
-        <div>
-          <dt>{t('shared:releaseSaleAt')} (ICT)</dt>
-          <dd>{formatDate.format(new Date(summary.saleStartAt))}</dd>
-        </div>
-      </dl>
-      <ul>
-        {summary.offers
-          .filter((offer) => offer.active)
-          .map((offer, index) => (
-            <li key={index}>
-              {offer.name} · {money.format(offer.price)} ·{' '}
-              {formatDate.format(new Date(offer.saleStartAt))} →{' '}
-              {formatDate.format(new Date(offer.saleEndAt))}
-            </li>
-          ))}
-      </ul>
-      {row.reason && <p>{row.reason}</p>}
-      {error && <p role="alert">{error}</p>}
-      {(row.state === 'SUBMITTED' || row.state === 'SCHEDULED') && (
-        <div className="organization-form">
-          <label className="admin-field">
-            {t('shared:releaseReason')}
-            <textarea
-              value={reason}
-              maxLength={1000}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </label>
-          {row.state === 'SUBMITTED' ? (
-            <>
-              <button
-                type="button"
-                className="admin-primary-action"
-                disabled={busy}
-                onClick={() => void decide('APPROVE')}
-              >
-                {t('shared:releaseApprove')}
-              </button>
-              <button
-                type="button"
-                className="admin-secondary-action"
-                disabled={busy || !reason.trim()}
-                onClick={() => void decide('REQUEST_CHANGES')}
-              >
-                {t('shared:releaseRequestChanges')}
-              </button>
-              <button
-                type="button"
-                className="admin-secondary-action"
-                disabled={busy || !reason.trim()}
-                onClick={() => void decide('REJECT')}
-              >
-                {t('shared:releaseReject')}
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              className="admin-secondary-action"
-              disabled={busy || !reason.trim()}
-              onClick={() => void decide('HOLD')}
-            >
-              {t('shared:releaseHold')}
-            </button>
-          )}
+    <ReviewCard
+      title={row.title}
+      organization={organization}
+      waitingSince={row.status === 'SUBMITTED' ? row.submittedAt : null}
+      previewTo={previewPath(row.eventId, row.organizationId)}
+      badge={<StatusBadge tone={stateTone(state)}>{t(`review_${state}`)}</StatusBadge>}
+      footer={
+        review && (review.state === 'SUBMITTED' || review.state === 'SCHEDULED') ? (
+          <DecisionBar
+            approveLabel={t('admin-events:review_approve')}
+            mode={review.state === 'SUBMITTED' ? 'decide' : 'hold'}
+            busy={busy}
+            error={error}
+            onDecide={(action, reason) => void decide(action, reason)}
+          />
+        ) : undefined
+      }
+    >
+      {legacy && <p className="adm-muted">{t('admin-events:review_legacy')}</p>}
+      {!legacy && detail.status === 'loading' && (
+        <p className="adm-muted" role="status">
+          {t('admin-events:state_loading')}
+        </p>
+      )}
+      {!legacy && detail.status === 'error' && (
+        <div className="adm-inline-error">
+          <p role="alert">{t('admin-events:review_detailError')}</p>
+          <button type="button" className="admin-secondary-action ops-compact" onClick={retry}>
+            {t('admin-events:state_retry')}
+          </button>
         </div>
       )}
-    </>
+      {summary && review && (
+        <>
+          <ReviewSection title={t('admin-events:review_schedule')}>
+            <DescriptionList
+              items={[
+                {
+                  label: t('admin-events:review_startsAt'),
+                  value: formatAdminDateTime(summary.startsAt),
+                },
+                {
+                  label: t('admin-events:review_saleStarts'),
+                  value: formatAdminDateTime(summary.saleStartAt),
+                },
+                {
+                  label: t('admin-events:review_saleEnds'),
+                  value: formatAdminDateTime(summary.saleEndAt),
+                },
+                {
+                  label: t('admin-events:review_releaseAt'),
+                  value: review.publishAt
+                    ? formatAdminDateTime(review.publishAt)
+                    : t('admin-events:review_releaseOnApproval'),
+                },
+              ]}
+            />
+          </ReviewSection>
+          <ReviewSection title={t('admin-events:review_venue')}>
+            <DescriptionList
+              items={[
+                { label: t('admin-events:col_venue'), value: summary.venueName },
+                { label: t('admin-events:review_room'), value: summary.spaceName },
+                {
+                  label: t('admin-events:review_visibility'),
+                  value: t(summary.publicVisible ? 'review_public' : 'review_private'),
+                },
+                { label: t('admin-events:event_description'), value: summary.description },
+              ]}
+            />
+          </ReviewSection>
+          <ReviewSection title={t('admin-events:review_tickets')}>
+            <DataTable
+              caption={t('admin-events:review_tickets')}
+              rows={offers}
+              rowKey={(offer) => offer.name}
+              empty={<p>{t('admin-events:review_noTickets')}</p>}
+              columns={[
+                {
+                  key: 'name',
+                  header: t('admin-events:review_ticketName'),
+                  cell: (offer) => offer.name,
+                },
+                {
+                  key: 'price',
+                  header: t('admin-events:review_price'),
+                  align: 'end',
+                  cell: (offer) => vndDisplay.format(offer.price),
+                },
+                {
+                  key: 'window',
+                  header: t('admin-events:review_saleWindow'),
+                  cell: (offer) =>
+                    `${formatAdminDateTime(offer.saleStartAt)} – ${formatAdminDateTime(offer.saleEndAt)}`,
+                },
+              ]}
+            />
+          </ReviewSection>
+          {review.reason && (
+            <ReviewSection title={t('admin-events:review_decisionReason')}>
+              <p>{review.reason}</p>
+            </ReviewSection>
+          )}
+        </>
+      )}
+    </ReviewCard>
   );
 }

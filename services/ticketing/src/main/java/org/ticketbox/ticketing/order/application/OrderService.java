@@ -62,6 +62,7 @@ public class OrderService {
     private final org.ticketbox.ticketing.inventory.application.port.InventoryPort inventory;
     private final PerformanceHolds performanceHolds;
     private final PerformanceStock performanceStock;
+    private final org.ticketbox.ticketing.settings.application.BusinessSettings businessSettings;
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
     private final OrderMapper orderMapper;
@@ -154,7 +155,7 @@ public class OrderService {
             throw new AppException(ErrorCode.INVALID_REQUEST, "error.performance.total-too-large");
         }
         var order = Order.awaitingPayment(scope.userId(), scope.performanceId(), new Money(total),
-                claim.clientKey(), checkout.now().plusMinutes(15));
+                claim.clientKey(), checkout.now().plus(businessSettings.unpaidOrderExpiry()));
         order.snapshotPerformance(sale.eventId(), sale.title(), sale.venueName(), sale.startsAt(), holdVersion);
         order.assignReferenceCode(orderRepository.nextReferenceCode());
         var saved = orderRepository.save(order);
@@ -333,7 +334,7 @@ public class OrderService {
                         request.concertId(),
                         new org.ticketbox.ticketing.order.domain.Money(totalAmount),
                         claim.clientKey(),
-                        now.plusMinutes(15));
+                        now.plus(businessSettings.unpaidOrderExpiry()));
 
         order.assignReferenceCode(orderRepository.nextReferenceCode());
         Order savedOrder = orderRepository.save(order);
@@ -475,6 +476,72 @@ public class OrderService {
 
     // ---- Admin / Organizer ----
 
+    /** Admin list: newest first, at most {@link #ADMIN_LIST_LIMIT} orders, with payment time, provider and buyer. */
+    public List<OrderResponse> listAdminOrders(UUID concertId, String status, UUID buyerId, String provider,
+            OffsetDateTime from, OffsetDateTime to, String referencePrefix) {
+        String normalizedStatus = adminFilter(Order.Status.class, status);
+        String normalizedProvider = adminFilter(Order.PaymentProvider.class, provider);
+        String prefix = referencePrefix == null || referencePrefix.isBlank() ? null
+                : referencePrefix.strip().toUpperCase(java.util.Locale.ROOT)
+                        .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        if (prefix != null && prefix.length() > 40) {
+            throw new AppException(ErrorCode.INVALID_REQUEST, "error.invalid-request");
+        }
+        List<Order> orders = orderRepository.searchAdmin(concertId, normalizedStatus, buyerId, normalizedProvider,
+                from, to, prefix, ADMIN_LIST_LIMIT);
+        return withAdminFacts(orders, toOrderResponses(orders));
+    }
+
+    /** One page of the admin list (newest first) with the same filters; {@code size} is capped at 100. */
+    public AdminOrderPage listAdminOrdersPage(UUID concertId, String status, UUID buyerId, String provider,
+            OffsetDateTime from, OffsetDateTime to, String referencePrefix, int page, int size) {
+        if (page < 0 || size < 1) {
+            throw new AppException(ErrorCode.INVALID_REQUEST, "error.invalid-request");
+        }
+        String normalizedStatus = adminFilter(Order.Status.class, status);
+        String normalizedProvider = adminFilter(Order.PaymentProvider.class, provider);
+        String prefix = referencePrefix == null || referencePrefix.isBlank() ? null
+                : referencePrefix.strip().toUpperCase(java.util.Locale.ROOT)
+                        .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        if (prefix != null && prefix.length() > 40) {
+            throw new AppException(ErrorCode.INVALID_REQUEST, "error.invalid-request");
+        }
+        int pageSize = Math.min(size, ADMIN_PAGE_MAX_SIZE);
+        org.springframework.data.domain.Page<Order> found = orderRepository.searchAdminPage(concertId,
+                normalizedStatus, buyerId, normalizedProvider, from, to, prefix,
+                org.springframework.data.domain.PageRequest.of(page, pageSize));
+        return new AdminOrderPage(withAdminFacts(found.getContent(), toOrderResponses(found.getContent())),
+                page, pageSize, found.getTotalElements(), found.getTotalPages());
+    }
+
+    /** A page of admin orders; {@code page} is zero-based. */
+    public record AdminOrderPage(List<OrderResponse> content, int page, int size, long totalElements,
+            int totalPages) {}
+
+    static final int ADMIN_PAGE_MAX_SIZE = 100;
+
+    /** A blank filter means none; an unknown value is a bad request rather than a server error. */
+    private static <E extends Enum<E>> String adminFilter(Class<E> type, String value) {
+        if (value == null || value.isBlank()) return null;
+        try {
+            return Enum.valueOf(type, value.strip().toUpperCase(java.util.Locale.ROOT)).name();
+        } catch (IllegalArgumentException unknown) {
+            throw new AppException(ErrorCode.INVALID_REQUEST, "error.invalid-request");
+        }
+    }
+
+    static final int ADMIN_LIST_LIMIT = 500;
+
+    private static List<OrderResponse> withAdminFacts(List<Order> orders, List<OrderResponse> responses) {
+        List<OrderResponse> result = new ArrayList<>(responses.size());
+        for (int i = 0; i < responses.size(); i++) {
+            Order order = orders.get(i);
+            result.add(responses.get(i).withAdminFacts(order.getPaidAt(),
+                    order.getPaymentProvider() == null ? null : order.getPaymentProvider().name(), order.getUserId()));
+        }
+        return result;
+    }
+
     public List<OrderResponse> listAllOrders(UUID concertId, String status) {
         List<Order> orders;
 
@@ -578,7 +645,7 @@ public class OrderService {
                                                 ErrorCode.ORDER_NOT_FOUND,
                                                 "error.order-not-found"));
 
-        return toOrderResponse(order);
+        return withAdminFacts(List.of(order), List.of(toOrderResponse(order))).get(0);
     }
 
     public OrderResponse getManagedOrderDetail(UUID orderId, UUID requesterId, boolean admin) {

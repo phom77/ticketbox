@@ -91,4 +91,67 @@ describe('ActionMenu', () => {
     act(() => screen.getByRole('button', { name: 'After' }).focus());
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
+
+  it('renders the list in a portal outside the clipping container', async () => {
+    render(
+      <div data-testid="clip" style={{ overflow: 'hidden' }}>
+        <ActionMenu
+          variant="overflow"
+          label="More"
+          onSelect={vi.fn()}
+          options={[{ value: 'a', label: 'A' }]}
+        />
+      </div>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'More' }));
+    const menu = screen.getByRole('menu');
+    expect(screen.getByTestId('clip')).not.toContainElement(menu);
+    expect(menu).toHaveStyle({ position: 'fixed' });
+  });
+
+  it('flips above the trigger near the bottom of the viewport and aligns to the left near the edge', async () => {
+    setup();
+    const trigger = screen.getByRole('button', { name: 'More' });
+    trigger.getBoundingClientRect = () =>
+      ({
+        top: 740,
+        bottom: 780,
+        left: 10,
+        right: 60,
+        width: 50,
+        height: 40,
+        x: 10,
+        y: 740,
+      }) as DOMRect;
+    const original = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function () {
+      if (this.getAttribute('role') === 'menu')
+        return {
+          top: 0,
+          left: 0,
+          right: 200,
+          bottom: 120,
+          width: 200,
+          height: 120,
+          x: 0,
+          y: 0,
+        } as DOMRect;
+      return original.call(this);
+    };
+    try {
+      await userEvent.click(trigger);
+      const menu = screen.getByRole('menu');
+      expect(parseFloat(menu.style.top)).toBeLessThan(740);
+      expect(parseFloat(menu.style.left)).toBe(10);
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = original;
+    }
+  });
+
+  it('closes on an outside click', async () => {
+    setup();
+    await userEvent.click(screen.getByRole('button', { name: 'More' }));
+    await userEvent.click(document.body);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
 });

@@ -11,6 +11,15 @@ export type OperationsPage<T> = {
   size: number;
 };
 
+export type PerformanceLifecycle =
+  | 'DRAFT'
+  | 'IN_REVIEW'
+  | 'SCHEDULED'
+  | 'LIVE'
+  | 'ENDED'
+  | 'CANCELLED';
+export type PerformanceSales = 'NOT_ON_SALE' | 'ON_SALE' | 'SOLD_OUT' | 'SALES_CLOSED';
+
 export type OperationsEventRow = {
   id: string;
   title: string;
@@ -28,6 +37,9 @@ export type OperationsEventRow = {
   /** The most urgent status among the performances; an event without any is a draft. */
   status: string;
   contentChangeInReview: boolean;
+  /** Badges computed by Catalog for the event's most relevant performance. */
+  lifecycle: PerformanceLifecycle;
+  sales: PerformanceSales;
 };
 
 export type OperationsPerformanceRow = {
@@ -49,6 +61,8 @@ export type OperationsPerformanceRow = {
   publicationStatus: string | null;
   ticketingAcknowledged: boolean | null;
   checkinAcknowledged: boolean | null;
+  lifecycle: PerformanceLifecycle;
+  sales: PerformanceSales;
 };
 
 export type OperationsReviewRow = {

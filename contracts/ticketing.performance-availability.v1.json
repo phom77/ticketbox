@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ticketing performance availability signal v1",
+  "description": "Sent by Ticketing to Catalog (PUT /internal/split/v1/performances/{id}/availability) when the sellable stock of a native performance reaches zero (soldOut true) or returns (soldOut false). Held stock is not sold out. Versions grow per performance; Catalog ignores versions not newer than the last one handled and acknowledges with {\"version\": n}. Catalog only moves ON_SALE <-> SOLD_OUT.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["performanceId", "version", "soldOut"],
+  "properties": {
+    "performanceId": { "type": "string", "format": "uuid" },
+    "version": { "type": "integer", "minimum": 1 },
+    "soldOut": { "type": "boolean" }
+  }
+}

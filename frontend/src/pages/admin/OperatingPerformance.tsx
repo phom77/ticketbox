@@ -23,10 +23,13 @@ export function OperatingPerformance({
   id,
   back,
   requestId,
+  action,
 }: {
   id: string;
   back: string;
   requestId?: string;
+  /** Opens the matching step once the performance allows it, for links from the live operations list. */
+  action?: 'postpone' | 'cancel' | 'resume';
 }) {
   const { t } = useTranslation(namespace);
   const [request, setRequest] = useState<DisruptionRequest | null>(null);
@@ -155,6 +158,20 @@ export function OperatingPerformance({
   const canResume =
     detail && status?.state === 'PAUSED' && Date.now() < Date.parse(detail.saleEndAt) && !loadError;
   const canComplete = canOperate && detail && Date.now() >= Date.parse(detail.endsAt);
+
+  const actionApplied = useRef(false);
+  useEffect(() => {
+    if (actionApplied.current || !action) return;
+    if ((action === 'postpone' || action === 'cancel') && canOperate) {
+      actionApplied.current = true;
+      setKind(action === 'postpone' ? 'POSTPONE' : 'CANCEL');
+    } else if (action === 'resume' && canResume && status) {
+      actionApplied.current = true;
+      openConfirmation({ kind: 'RESUME', operationId: status.id });
+    }
+    // openConfirmation only reads state that is already in the dependency list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [action, canOperate, canResume, status]);
 
   return (
     <div className="performance-ops">

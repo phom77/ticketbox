@@ -70,8 +70,10 @@ api.interceptors.request.use(
   (config) => {
     const token = getAuthToken();
     if (token) config.headers.Authorization = `Bearer ${token}`;
+    // A call may name its organization itself (an admin acting under support access).
     if (
       requestOrganization &&
+      !config.headers['X-Organization-Id'] &&
       (config.url?.startsWith('/api/organizer/') || config.url?.startsWith('/api/v2/staff/'))
     ) {
       config.headers['X-Organization-Id'] = requestOrganization;
@@ -148,8 +150,12 @@ export async function publicGet<T>(path: string, signal?: AbortSignal): Promise<
   return publicApi.get<unknown, T>(path, { signal });
 }
 
-export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
-  return api.get<unknown, T>(path, { signal });
+export async function apiGet<T>(
+  path: string,
+  signal?: AbortSignal,
+  config?: import('axios').AxiosRequestConfig,
+): Promise<T> {
+  return api.get<unknown, T>(path, { ...config, signal });
 }
 
 export async function apiCommand<T>(

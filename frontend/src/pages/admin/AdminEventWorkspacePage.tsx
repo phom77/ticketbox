@@ -1,22 +1,29 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { Pencil } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Activity, FileCheck, Info, Pencil } from 'lucide-react';
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { getOperationsEvent } from '../../api/operations';
-import { getApprovedOrganizations, type ApprovedOrganization } from '../../api/organizations';
-import { ActionMenu } from '../../components/admin/ActionMenu';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { getOperationsEvent, getOperationsReviews } from '../../api/operations';
+import { getAdminOrders } from '../../api/management/orders';
+import type { Order } from '../../api/orders';
+import { getAdminSalesSummary, getAdminSalesTrend, type SalesSummary } from '../../api/sales';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
-import { useOperationsConcert } from '../../components/layout/operationsConcertNavigation';
-import { WorkspaceSelect } from '../../components/WorkspaceSelect';
-import { formatLanguage } from '../../i18n';
-import { formatPerformanceDateTime } from '../organizer/performanceDateTime';
-import { reportReturnPath } from '../../features/operations/reportReturn';
-import { eventStatusKey } from '../../features/operations/eventStatus';
-import '../operations/ConcertDirectoryPage.css';
-import '../organizer/PerformanceWorkspace.css';
-import './AdminEventWorkspacePage.css';
+import { AdminSection } from '../../components/admin/AdminSection';
+import { DataTable } from '../../components/admin/DataTable';
+import { DescriptionList } from '../../components/admin/DescriptionList';
+import { KpiTile } from '../../components/admin/KpiTile';
+import { LifecycleBadge, SalesBadge, StatusBadge } from '../../components/admin/StatusBadge';
+import { formatAdminDateTime } from '../../features/format/adminDateTime';
+import { bucketPoints, integer } from '../../features/reporting/salesFormat';
+import { presetRange } from '../../features/reporting/salesPeriod';
+import { TrendChart } from '../../features/reporting/TrendChart';
+import { vndDisplay } from '../../features/reporting/useDisplayMoney';
+import { AdminResourceState } from './AdminResourceState';
+import { useAdminResource } from './useAdminResource';
+import { useOrganizationNames } from './useOrganizationNames';
+import './adminEvents.css';
 
-type AdminEvent = Awaited<ReturnType<typeof getOperationsEvent>>;
+const tabs = ['overview', 'sales', 'orders', 'reviews'] as const;
+type Tab = (typeof tabs)[number];
 
 export function AdminEventWorkspacePage() {
   const { eventId } = useParams();
@@ -24,246 +31,384 @@ export function AdminEventWorkspacePage() {
 }
 
 function EventWorkspace({ id }: { id: string }) {
-  const { t } = useTranslation();
-  const [search, setSearch] = useSearchParams();
-  const location = useLocation();
-  const navigate = useNavigate();
-  const [result, setResult] = useState<{ data?: AdminEvent; error?: string }>();
-  const [organizations, setOrganizations] = useState<ApprovedOrganization[]>([]);
-  const [retry, setRetry] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void getOperationsEvent(id, controller.signal)
-      .then((data) => {
-        if (!controller.signal.aborted) setResult({ data });
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted)
-          setResult({ error: error instanceof Error ? error.message : '' });
-      });
-    void getApprovedOrganizations(controller.signal)
-      .then((data) => {
-        if (!controller.signal.aborted) setOrganizations(data);
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [id, retry]);
-
-  const directory = location.state?.directorySearch;
-  const reportBack = reportReturnPath(search.get('returnTo'), 'admin');
-  const back =
-    reportBack ??
-    (typeof directory === 'string' && directory ? '/admin/events?' + directory : '/admin/events');
-  const event = result?.data;
-  const performance =
-    event?.performances.find((row) => row.id === search.get('show')) ?? event?.performances[0];
-  const review =
-    performance?.publicationStatus &&
-    '/admin/event-review?' +
-      new URLSearchParams({ performanceId: performance.id, state: performance.publicationStatus });
-  const operations =
-    performance &&
-    performance.status !== 'DRAFT' &&
-    '/admin/performance-operations?' + new URLSearchParams({ performance: performance.id });
-  const reportParameters = new URLSearchParams(search);
-  reportParameters.delete('returnTo');
-  const report =
-    event &&
-    '/admin/reports?' +
-      new URLSearchParams({
-        returnTo: location.pathname + (reportParameters.size ? '?' + reportParameters : ''),
-        eventId: event.id,
-        ...(performance ? { performanceId: performance.id } : {}),
-      });
-  const editInSupportMode =
-    event?.organizationId &&
-    '/organizer/events/' +
-      encodeURIComponent(event.id) +
-      '?' +
-      new URLSearchParams({
-        organization: event.organizationId,
-        ...(performance ? { show: performance.id } : {}),
-      });
-  const overview = location.pathname + location.search;
-  const contextualNavigation = useMemo(
-    () =>
-      event
-        ? {
-            title: event.title,
-            eventId: event.id,
-            performanceId: performance?.id,
-            links: [
-              {
-                to: overview,
-                label: t('admin:concertWorkspacePage_tongQuan'),
-                icon: Info,
-                current: true,
-                state: location.state,
-              },
-              ...(review
-                ? [{ to: review, label: t('concert-directory:openReview'), icon: FileCheck }]
-                : []),
-              ...(operations
-                ? [{ to: operations, label: t('concert-directory:openOperations'), icon: Activity }]
-                : []),
-            ],
-          }
-        : null,
-    [event, overview, location.state, performance?.id, review, operations, t],
-  );
-  useOperationsConcert(contextualNavigation);
-
-  const owner = event?.organizationId
-    ? (organizations.find(({ id }) => id === event.organizationId)?.name ??
-      t('concert-directory:organizationUnavailable'))
-    : t('admin:eventWorkspace_noOwner');
-  const displayTime = (value: string | null, timezone: string) =>
-    value ? formatPerformanceDateTime(value, timezone, formatLanguage()) : '—';
-  const secondary: { value: string; label: string }[] = [];
-  if (review) secondary.push({ value: review, label: t('concert-directory:openReview') });
-  if (operations)
-    secondary.push({ value: operations, label: t('concert-directory:openOperations') });
-  if (report) secondary.push({ value: report, label: t('concert-directory:openReport') });
+  const { t } = useTranslation('admin-events');
+  const [params, setParams] = useSearchParams();
+  const requested = params.get('tab');
+  const tab: Tab = tabs.find((value) => value === requested) ?? 'overview';
+  const organizations = useOrganizationNames();
+  const [event, retry] = useAdminResource((signal) => getOperationsEvent(id, signal), id);
 
   return (
-    <div className="concert-directory-detail admin-event-workspace">
-      <Link className="performance-flow-back" to={back}>
-        {t(reportBack ? 'shared:operationsReports' : 'concert-directory:title')}
+    <>
+      <Link className="performance-flow-back" to="/admin/events">
+        {t('admin-events:events_title')}
       </Link>
-      {!result && <p role="status">{t('performances:loading')}</p>}
-      {result && !event && (
-        <section className="admin-empty-state">
-          <p role="alert">{result.error || t('requestFailed')}</p>
-          <button
-            className="admin-secondary-action"
-            type="button"
-            onClick={() => {
-              setResult(undefined);
-              setRetry((value) => value + 1);
-            }}
-          >
-            {t('performances:refresh')}
-          </button>
-        </section>
-      )}
-      {event && (
-        <>
-          <AdminPageHeader
-            title={event.title}
-            description={t('admin:eventWorkspace_owner', { organization: owner })}
-            actions={
-              <>
-                {editInSupportMode && (
-                  <Link className="admin-primary-action" to={editInSupportMode}>
-                    <Pencil aria-hidden size={17} />
-                    {t('admin:eventWorkspace_edit')}
-                  </Link>
-                )}
-                {secondary.length > 2 ? (
-                  <ActionMenu
-                    variant="overflow"
-                    label={t('admin:eventWorkspace_more')}
-                    options={secondary}
-                    onSelect={(value) => navigate(value, { state: location.state })}
-                  />
-                ) : (
-                  secondary.map(({ value, label }) => (
-                    <Link key={value} className="admin-secondary-action" to={value}>
-                      {label}
-                    </Link>
-                  ))
-                )}
-              </>
-            }
-          />
-          {event.description && <p>{event.description}</p>}
-          {!event.organizationId && (
-            <section className="performance-section-card" role="note">
-              <h3>{t('admin:eventWorkspace_noOwnerTitle')}</h3>
-              <p>{t('admin:eventWorkspace_noOwnerBody')}</p>
-            </section>
-          )}
-          {!performance && <p>{t('concert-directory:noPerformances')}</p>}
-          {performance && (
+      <AdminResourceState resource={event} retry={retry}>
+        {(data) => {
+          const owner = data.organizationId
+            ? (organizations.get(data.organizationId) ??
+              t('admin-events:events_unknownOrganization'))
+            : t('admin-events:event_noOwner');
+          const performanceId = params.get('show') ?? data.performances[0]?.id;
+          const edit =
+            data.organizationId &&
+            '/organizer/events/' +
+              encodeURIComponent(data.id) +
+              '?' +
+              new URLSearchParams({
+                organization: data.organizationId,
+                ...(performanceId ? { show: performanceId } : {}),
+              });
+          const report =
+            '/admin/reports?' +
+            new URLSearchParams({
+              returnTo: `/admin/events/${data.id}`,
+              eventId: data.id,
+              ...(performanceId ? { performanceId } : {}),
+            });
+          return (
             <>
-              <label className="admin-field">
-                {t('concert-directory:selectPerformance')}
-                <WorkspaceSelect
-                  label={t('concert-directory:selectPerformance')}
-                  value={performance.id}
-                  options={event.performances.map((row) => ({
-                    value: row.id,
-                    label: [displayTime(row.startsAt, row.timezone), row.venueName, row.spaceName]
-                      .filter(Boolean)
-                      .join(' · '),
-                  }))}
-                  onChange={(value) => {
-                    const next = new URLSearchParams(search);
-                    next.set('show', value);
-                    setSearch(next, { state: location.state });
-                  }}
-                />
-              </label>
-              <section
-                className="performance-section-card admin-event-summary"
-                aria-labelledby="admin-event-summary"
+              <AdminPageHeader
+                title={data.title}
+                description={t('admin-events:event_owner', { organization: owner })}
+                actions={
+                  <>
+                    {edit && (
+                      <Link className="admin-primary-action" to={edit}>
+                        <Pencil aria-hidden size={17} />
+                        {t('admin-events:event_edit')}
+                      </Link>
+                    )}
+                    <Link className="admin-secondary-action" to={report}>
+                      {t('admin-events:event_report')}
+                    </Link>
+                  </>
+                }
+              />
+              <p className="admin-badge-row admin-event-badges">
+                <LifecycleBadge status={data.lifecycle} />
+                <SalesBadge status={data.sales} />
+              </p>
+              {!data.organizationId && (
+                <p className="admin-event-note" role="note">
+                  {t('admin-events:event_noOwnerNote')}
+                </p>
+              )}
+              <div
+                className="ops-segmented admin-tabs"
+                role="tablist"
+                aria-label={t('admin-events:event_tabs')}
               >
-                <h3 id="admin-event-summary">
-                  {displayTime(performance.startsAt, performance.timezone)}
-                </h3>
-                <dl className="admin-event-facts">
-                  <div>
-                    <dt>{t('concert-directory:status')}</dt>
-                    <dd>{t(eventStatusKey(performance.status))}</dd>
-                  </div>
-                  <div>
-                    <dt>{t('concert-directory:publication')}</dt>
-                    <dd>
-                      {performance.publicationStatus
-                        ? t(`shared:release_${performance.publicationStatus}`, {
-                            defaultValue: performance.publicationStatus,
-                          })
-                        : t('concert-directory:publicationMissing')}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t('shared:releaseSaleAt')}</dt>
-                    <dd>{displayTime(performance.saleStartAt, performance.timezone)}</dd>
-                  </div>
-                  {(
-                    [
-                      ['performances:ticketing', performance.ticketingAcknowledged],
-                      ['performances:checkin', performance.checkinAcknowledged],
-                    ] as const
-                  ).map(([label, synced]) => (
-                    <div key={label}>
-                      <dt>{t(label)}</dt>
-                      <dd>
-                        {synced === null
-                          ? '—'
-                          : t(synced ? 'performances:synced' : 'performances:notSynced')}
-                      </dd>
-                    </div>
-                  ))}
-                  <div>
-                    <dt>{t('admin:eventWorkspace_venue')}</dt>
-                    <dd>
-                      {[performance.venueName, performance.spaceName].filter(Boolean).join(' · ') ||
-                        '—'}
-                    </dd>
-                  </div>
-                </dl>
-              </section>
+                {tabs.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === value}
+                    onClick={() => {
+                      const next = new URLSearchParams(params);
+                      if (value === 'overview') next.delete('tab');
+                      else next.set('tab', value);
+                      setParams(next, { replace: true });
+                    }}
+                  >
+                    {t(`event_tab_${value}`)}
+                  </button>
+                ))}
+              </div>
+              {tab === 'overview' && (
+                <Overview event={data} owner={owner} hasOwner={Boolean(data.organizationId)} />
+              )}
+              {tab === 'sales' && <EventSales eventId={data.id} />}
+              {tab === 'orders' && <EventOrders event={data} />}
+              {tab === 'reviews' && <EventReviews eventId={data.id} />}
             </>
-          )}
-          {event.organizationId && (
-            <p className="admin-event-note" role="note">
-              {t('admin:eventWorkspace_supportNote')}
-            </p>
-          )}
-        </>
-      )}
-    </div>
+          );
+        }}
+      </AdminResourceState>
+    </>
   );
+}
+
+type EventDetail = Awaited<ReturnType<typeof getOperationsEvent>>;
+
+function Overview({
+  event,
+  owner,
+  hasOwner,
+}: {
+  event: EventDetail;
+  owner: string;
+  hasOwner: boolean;
+}) {
+  const { t } = useTranslation('admin-events');
+  return (
+    <>
+      <AdminSection title={t('admin-events:event_details')}>
+        <DescriptionList
+          items={[
+            {
+              label: t('admin-events:event_owner_label'),
+              value: hasOwner ? owner : t('admin-events:event_noOwner'),
+            },
+            {
+              label: t('admin-events:events_colNext'),
+              value: formatAdminDateTime(event.nextStartsAt),
+            },
+            {
+              label: t('admin-events:event_performances'),
+              value: integer.format(event.performances.length),
+            },
+            { label: t('admin-events:event_description'), value: event.description, wide: true },
+          ]}
+        />
+      </AdminSection>
+      <AdminSection title={t('admin-events:event_performances')}>
+        <DataTable
+          caption={t('admin-events:event_performances')}
+          rows={event.performances}
+          rowKey={(row) => row.id}
+          getRowHref={(row) =>
+            '/admin/performance-operations?' + new URLSearchParams({ performance: row.id })
+          }
+          empty={<p>{t('admin-events:event_noPerformances')}</p>}
+          columns={[
+            {
+              key: 'start',
+              header: t('admin-events:col_start'),
+              cell: (row) => formatAdminDateTime(row.startsAt),
+            },
+            {
+              key: 'venue',
+              header: t('admin-events:col_venue'),
+              cell: (row) => [row.venueName, row.spaceName].filter(Boolean).join(' · ') || '—',
+            },
+            {
+              key: 'status',
+              header: t('admin-events:col_status'),
+              cell: (row) => (
+                <span className="admin-badge-row">
+                  <LifecycleBadge status={row.lifecycle} />
+                  <SalesBadge status={row.sales} />
+                </span>
+              ),
+            },
+            {
+              key: 'window',
+              header: t('admin-events:event_saleWindow'),
+              cell: (row) =>
+                row.saleStartAt
+                  ? `${formatAdminDateTime(row.saleStartAt)} – ${formatAdminDateTime(row.saleEndAt)}`
+                  : '—',
+            },
+          ]}
+        />
+      </AdminSection>
+    </>
+  );
+}
+
+const salesPeriods = ['last7', 'last30'] as const;
+
+function EventSales({ eventId }: { eventId: string }) {
+  const { t } = useTranslation('admin-events');
+  const [period, setPeriod] = useState<(typeof salesPeriods)[number]>('last30');
+  const range = useMemo(() => presetRange(period), [period]);
+  const key = eventId + period;
+  const [summary, retrySummary] = useAdminResource(
+    (signal) => getAdminSalesSummary({ ...range, eventId }, signal),
+    key + 's',
+  );
+  const [trend, retryTrend] = useAdminResource(
+    (signal) => getAdminSalesTrend({ ...range, eventId }, 'day', signal),
+    key + 't',
+  );
+  return (
+    <AdminSection
+      title={t('admin-events:event_salesTitle')}
+      actions={
+        <div className="ops-segmented" role="group" aria-label={t('admin-events:dashboard_period')}>
+          {salesPeriods.map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={period === value}
+              onClick={() => setPeriod(value)}
+            >
+              {t(`period_${value}`)}
+            </button>
+          ))}
+        </div>
+      }
+    >
+      <AdminResourceState resource={summary} retry={retrySummary}>
+        {(data: SalesSummary) => (
+          <div className="admin-dash-kpis">
+            <KpiTile
+              label={t('admin-events:dashboard_netSales')}
+              value={vndDisplay.format(data.netSales ?? 0)}
+            />
+            <KpiTile
+              label={t('admin-events:dashboard_tickets')}
+              value={integer.format(data.netTickets)}
+            />
+            <KpiTile
+              label={t('admin-events:dashboard_orders')}
+              value={integer.format(data.orders)}
+            />
+            <KpiTile
+              label={t('admin-events:dashboard_refunds')}
+              value={vndDisplay.format(data.refunds ?? 0)}
+            />
+          </div>
+        )}
+      </AdminResourceState>
+      <AdminResourceState resource={trend} retry={retryTrend}>
+        {(data) =>
+          data.buckets.length === 0 ? (
+            <p className="adm-muted">{t('admin-events:dashboard_trendEmpty')}</p>
+          ) : (
+            <TrendChart
+              points={bucketPoints(data.buckets, data.groupBy)}
+              money={{
+                convert: vndDisplay.convert,
+                format: vndDisplay.formatConverted,
+                unit: vndDisplay.currency,
+              }}
+            />
+          )
+        }
+      </AdminResourceState>
+    </AdminSection>
+  );
+}
+
+function EventOrders({ event }: { event: EventDetail }) {
+  const { t } = useTranslation('admin-events');
+  const [orders, retry] = useAdminResource(async (signal) => {
+    const ids = event.performances.slice(0, 20).map((row) => row.id);
+    const pages = await Promise.all(
+      ids.map((concertId) => getAdminOrders({ concertId }, 'admin', signal)),
+    );
+    const unique = new Map<string, Order>();
+    for (const order of pages.flat()) unique.set(order.id, order);
+    return [...unique.values()].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  }, event.id);
+  return (
+    <AdminSection title={t('admin-events:event_tab_orders')}>
+      <AdminResourceState resource={orders} retry={retry}>
+        {(rows) => (
+          <DataTable
+            caption={t('admin-events:event_tab_orders')}
+            rows={rows}
+            rowKey={(row) => row.id}
+            getRowHref={(row) => `/admin/orders/${encodeURIComponent(row.id)}`}
+            empty={<p>{t('admin-events:event_ordersEmpty')}</p>}
+            columns={[
+              {
+                key: 'ref',
+                header: t('admin-events:orders_reference'),
+                cell: (row) => row.referenceCode ?? row.id.slice(0, 8),
+              },
+              {
+                key: 'date',
+                header: t('admin-events:orders_placed'),
+                cell: (row) => formatAdminDateTime(row.createdAt),
+              },
+              {
+                key: 'status',
+                header: t('admin-events:col_status'),
+                cell: (row) => (
+                  <StatusBadge
+                    tone={
+                      row.status === 'PAID'
+                        ? 'success'
+                        : row.status === 'AWAITING_PAYMENT'
+                          ? 'warning'
+                          : 'neutral'
+                    }
+                  >
+                    {t(`orderStatus_${row.status}`)}
+                  </StatusBadge>
+                ),
+              },
+              {
+                key: 'total',
+                header: t('admin-events:orders_total'),
+                align: 'end',
+                cell: (row) => vndDisplay.format(row.totalAmount),
+              },
+            ]}
+          />
+        )}
+      </AdminResourceState>
+    </AdminSection>
+  );
+}
+
+function EventReviews({ eventId }: { eventId: string }) {
+  const { t } = useTranslation('admin-events');
+  const [reviews, retry] = useAdminResource(
+    (signal) => getOperationsReviews({ eventId, status: 'ALL', size: 100 }, signal),
+    eventId,
+  );
+  return (
+    <AdminSection
+      title={t('admin-events:event_reviewHistory')}
+      actions={
+        <Link className="admin-secondary-action ops-compact" to="/admin/event-review">
+          {t('admin-events:event_openQueue')}
+        </Link>
+      }
+    >
+      <AdminResourceState resource={reviews} retry={retry}>
+        {(page) => (
+          <DataTable
+            caption={t('admin-events:event_reviewHistory')}
+            rows={page.content}
+            rowKey={(row) => row.id}
+            empty={<p>{t('admin-events:event_reviewsEmpty')}</p>}
+            columns={[
+              {
+                key: 'show',
+                header: t('admin-events:event_performance'),
+                cell: (row) => row.title,
+              },
+              {
+                key: 'state',
+                header: t('admin-events:col_status'),
+                cell: (row) => (
+                  <StatusBadge tone={reviewTone(row.status)}>
+                    {t(`review_${row.status}`)}
+                  </StatusBadge>
+                ),
+              },
+              {
+                key: 'submitted',
+                header: t('admin-events:review_submitted'),
+                cell: (row) => formatAdminDateTime(row.submittedAt),
+              },
+              {
+                key: 'publish',
+                header: t('admin-events:review_publishAt'),
+                cell: (row) => formatAdminDateTime(row.publishAt),
+              },
+              {
+                key: 'reason',
+                header: t('admin-events:review_reason'),
+                cell: (row) => row.reason ?? '—',
+              },
+            ]}
+          />
+        )}
+      </AdminResourceState>
+    </AdminSection>
+  );
+}
+
+function reviewTone(state: string) {
+  if (state === 'SUBMITTED') return 'warning' as const;
+  if (state === 'REJECTED' || state === 'MISSED') return 'danger' as const;
+  if (state === 'RELEASED' || state === 'SCHEDULED') return 'success' as const;
+  return 'neutral' as const;
 }

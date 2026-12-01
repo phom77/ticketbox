@@ -72,6 +72,9 @@ class SalesLedgerIntegrationTest {
     @Autowired private RefundOrderEffects effects;
     @Autowired private SalesLedger ledger;
     @Autowired private SalesReportService reports;
+    @Autowired private org.ticketbox.ticketing.reporting.application.InsightsService insights;
+    @Autowired private org.ticketbox.ticketing.order.application.OrderTimelineService timelines;
+    @Autowired private org.ticketbox.ticketing.issuance.application.TicketService tickets;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private PlatformTransactionManager transactions;
     @Autowired private org.springframework.context.ApplicationContext context;
@@ -79,6 +82,7 @@ class SalesLedgerIntegrationTest {
     @MockBean private RefundProviders providers;
     @MockBean private PaymentRemoteClient payment;
     @MockBean private UserContactPort identity;
+    @MockBean private org.ticketbox.ticketing.order.application.port.OrderDeliveryStatus delivery;
 
     private static final OffsetDateTime PAID = OffsetDateTime.parse("2026-12-01T03:00:00Z");
     private static final OffsetDateTime REFUNDED = OffsetDateTime.parse("2026-12-05T03:00:00Z");
@@ -340,6 +344,168 @@ class SalesLedgerIntegrationTest {
         } finally {
             identity.stop(0);
         }
+    }
+
+    @Test
+    void summaryCanCompareWithThePrecedingPeriod() {
+        var org = UUID.randomUUID();
+        var earlier = order(org, null, "PAID");
+        var later = order(org, null, "PAID");
+        var first = order(org, null, "PAID");
+        record(first, PAID.minusDays(20), null);
+        record(earlier, PAID.minusDays(2), null);
+        record(later, PAID, null);
+        LocalDate d1 = LocalDate.of(2026, 12, 1), d3 = LocalDate.of(2026, 12, 3);
+
+        Summary withPrevious = reports.summary(org, null, null, d1, d3, true, true);
+        assertThat(withPrevious.ticketsSold()).isEqualTo(2);
+        assertThat(withPrevious.previous()).isNotNull();
+        assertThat(withPrevious.previous().from()).isEqualTo(LocalDate.of(2026, 11, 28));
+        assertThat(withPrevious.previous().to()).isEqualTo(LocalDate.of(2026, 11, 30));
+        assertThat(withPrevious.previous().ticketsSold()).isEqualTo(2);
+        assertThat(withPrevious.previous().netSales()).isEqualTo(200000);
+        assertThat(withPrevious.previous().orders()).isEqualTo(1);
+        assertThat(withPrevious.previous().previous()).isNull();
+        assertThat(reports.summary(org, null, null, d1, d3, true, false).previous()).isNull();
+        // The previous period starts before the first ledger row, so there is nothing to compare with.
+        assertThat(reports.summary(org, null, null, LocalDate.of(2026, 11, 19), d1, true, true).previous()).isNull();
+        assertThat(reports.summary(org, null, null, d1, d3, false, true).previous().netSales()).isNull();
+    }
+
+    @Test
+    void sellThroughReportsSoldHeldAndRecentVelocity() {
+        var org = UUID.randomUUID();
+        var fixture = order(org, UUID.randomUUID(), "PAID");
+        jdbc.update("UPDATE performance_groups SET available=7, held=1 WHERE performance_id=?", fixture.concert);
+        record(fixture, OffsetDateTime.now().minusDays(2), null);
+        var old = order(org, UUID.randomUUID(), "PAID");
+        record(old, OffsetDateTime.now().minusDays(20), null);
+
+        var rows = insights.sellThrough(List.of(fixture.concert, old.concert, fixture.concert, UUID.randomUUID()),
+                OffsetDateTime.now());
+        assertThat(rows).hasSize(2);
+        var row = rows.get(0);
+        assertThat(row.performanceId()).isEqualTo(fixture.concert);
+        assertThat(row.capacity()).isEqualTo(10);
+        assertThat(row.sold()).isEqualTo(2);
+        assertThat(row.held()).isEqualTo(1);
+        assertThat(row.sellThrough()).isEqualByComparingTo("20.0");
+        assertThat(row.soldLast7Days()).isEqualTo(2);
+        assertThat(rows.get(1).sold()).isEqualTo(2);
+        assertThat(rows.get(1).soldLast7Days()).isZero();
+        assertThat(insights.sellThrough(List.of(), OffsetDateTime.now())).isEmpty();
+        var tooMany = java.util.stream.Stream.generate(UUID::randomUUID).limit(101).toList();
+        assertThatThrownBy(() -> insights.sellThrough(tooMany, OffsetDateTime.now()))
+                .isInstanceOfSatisfying(AppException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_REQUEST));
+    }
+
+    @Test
+    void paymentHealthCountsOutcomesPerProviderIncludingAbandonedCheckouts() {
+        OffsetDateTime attempt = OffsetDateTime.parse("2025-03-10T03:00:00Z");
+        var org = UUID.randomUUID();
+        intent(order(org, null, "PAID"), "VNPAY", "READY", attempt);
+        intent(order(org, null, "PAYMENT_FAILED"), "VNPAY", "READY", attempt);
+        intent(order(org, null, "EXPIRED"), "VNPAY", "READY", attempt);
+        intent(order(org, null, "EXPIRED"), "VNPAY", "READY", attempt);
+        intent(order(org, null, "AWAITING_PAYMENT"), "VNPAY", "UNKNOWN", attempt);
+        intent(order(org, null, "PAID"), "MOMO", "READY", attempt);
+        intent(order(org, null, "PAID"), "MOMO", "READY", attempt.minusDays(3));
+
+        var health = insights.paymentHealth(LocalDate.of(2025, 3, 10), LocalDate.of(2025, 3, 10));
+        assertThat(health.providers()).extracting(p -> p.provider()).containsExactly("MOMO", "VNPAY");
+        var vnpay = health.providers().get(1);
+        assertThat(vnpay.initiated().count()).isEqualTo(5);
+        assertThat(vnpay.initiated().amount()).isEqualTo(1000000);
+        assertThat(vnpay.succeeded().count()).isEqualTo(1);
+        assertThat(vnpay.failed().count()).isEqualTo(1);
+        assertThat(vnpay.abandoned().count()).isEqualTo(2);
+        assertThat(vnpay.abandoned().amount()).isEqualTo(400000);
+        assertThat(vnpay.unknown().count()).isEqualTo(1);
+        assertThat(health.providers().get(0).succeeded().count()).isEqualTo(1);
+        assertThatThrownBy(() -> insights.paymentHealth(LocalDate.of(2025, 3, 11), LocalDate.of(2025, 3, 10)))
+                .isInstanceOf(AppException.class);
+    }
+
+    @Test
+    void organizationStatsCoverLiveEventsAndTheLastThirtyDays() {
+        var org = UUID.randomUUID();
+        var recent = order(org, UUID.randomUUID(), "PAID");
+        var old = order(org, UUID.randomUUID(), "PAID");
+        record(recent, OffsetDateTime.now().minusDays(1), null);
+        record(old, OffsetDateTime.now().minusDays(40), null);
+
+        var stats = insights.organizationStats(OffsetDateTime.now()).stream()
+                .filter(s -> org.equals(s.organizationId())).findFirst().orElseThrow();
+        assertThat(stats.liveEvents()).isEqualTo(2);
+        assertThat(stats.orders()).isEqualTo(1);
+        assertThat(stats.netSales()).isEqualTo(200000);
+    }
+
+    @Test
+    void adminOrdersFilterAndShowPaymentFactsAndTheTimelineRecordsTicketChanges() {
+        var org = UUID.randomUUID();
+        var paid = order(org, null, "AWAITING_PAYMENT");
+        var other = order(org, null, "AWAITING_PAYMENT");
+        orders.handlePaymentSuccess(paid.order, "MOCK", "pay-" + paid.order);
+
+        var byBuyer = orders.listAdminOrders(null, null, buyer, null, null, null, null);
+        assertThat(byBuyer).hasSize(2);
+        var firstPage = orders.listAdminOrdersPage(null, null, buyer, null, null, null, null, 0, 1);
+        assertThat(firstPage.content()).hasSize(1);
+        assertThat(firstPage.totalElements()).isEqualTo(2);
+        assertThat(firstPage.totalPages()).isEqualTo(2);
+        assertThat(orders.listAdminOrdersPage(null, null, buyer, null, null, null, null, 1, 1).content())
+                .extracting(o -> o.id()).doesNotContainAnyElementsOf(firstPage.content().stream().map(o -> o.id()).toList());
+        assertThat(orders.listAdminOrdersPage(null, "PAID", buyer, "mock", null, null, null, 0, 20).totalElements())
+                .isEqualTo(1);
+        assertThat(orders.listAdminOrders(null, "PAID", buyer, "mock", null, null, null)).singleElement().satisfies(o -> {
+            assertThat(o.id()).isEqualTo(paid.order);
+            assertThat(o.provider()).isEqualTo("MOCK");
+            assertThat(o.buyerId()).isEqualTo(buyer);
+            assertThat(o.paidAt()).isNotNull();
+        });
+        assertThat(orders.listAdminOrders(null, null, buyer, "VNPAY", null, null, null)).isEmpty();
+        assertThatThrownBy(() -> orders.listAdminOrders(null, "NOPE", null, null, null, null, null))
+                .isInstanceOfSatisfying(AppException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_REQUEST));
+        assertThatThrownBy(() -> orders.listAdminOrdersPage(null, null, null, "PAYPAL", null, null, null, 0, 20))
+                .isInstanceOfSatisfying(AppException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_REQUEST));
+        assertThat(orders.listAdminOrders(null, null, UUID.randomUUID(), null, null, null, null)).isEmpty();
+        assertThat(orders.listAdminOrders(null, null, buyer, null, OffsetDateTime.now().plusDays(1), null, null)).isEmpty();
+        String reference = jdbc.queryForObject("SELECT reference_code FROM orders WHERE id=?", String.class, other.order);
+        assertThat(orders.listAdminOrders(null, null, null, null, null, null, reference.toLowerCase()))
+                .extracting(o -> o.id()).containsExactly(other.order);
+        assertThat(orders.listAdminOrders(null, null, buyer, null, null, null, "dh-%")).isEmpty();
+        assertThat(orders.getAdminOrderDetail(paid.order).buyerId()).isEqualTo(buyer);
+        assertThat(orders.getAdminOrderDetail(paid.order).paidAt()).isNotNull();
+        assertThat(orders.getAdminOrderDetail(other.order).provider()).isNull();
+
+        UUID ticket = jdbc.queryForObject("SELECT t.id FROM tickets t JOIN order_items i ON i.id=t.order_item_id WHERE i.order_id=? LIMIT 1",
+                UUID.class, paid.order);
+        UUID admin = UUID.randomUUID();
+        assertThatThrownBy(() -> tickets.updateTicketStatus(ticket, "CANCELLED", " ", admin))
+                .isInstanceOfSatisfying(AppException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_REQUEST));
+        tickets.updateTicketStatus(ticket, "CANCELLED", "Duplicate purchase", admin);
+        assertThat(jdbc.queryForMap("SELECT from_status,to_status,reason,actor_id,actor_role,order_id FROM ticket_status_changes WHERE ticket_id=?", ticket))
+                .containsEntry("from_status", "VALID").containsEntry("to_status", "CANCELLED")
+                .containsEntry("reason", "Duplicate purchase").containsEntry("actor_id", admin)
+                .containsEntry("actor_role", "ADMIN").containsEntry("order_id", paid.order);
+
+        var timeline = timelines.timeline(paid.order);
+        assertThat(timeline).extracting(e -> e.kind()).contains("ORDER_IMPORTED", "PAID", "TICKETS_ISSUED", "TICKET_STATUS_CHANGED");
+        assertThat(timeline).isSortedAccordingTo(java.util.Comparator.comparing(e -> e.at()));
+        var change = timeline.stream().filter(e -> e.kind().equals("TICKET_STATUS_CHANGED")).findFirst().orElseThrow();
+        assertThat(change.actor()).isEqualTo(admin.toString());
+        assertThat(change.detail()).contains("VALID -> CANCELLED", "Duplicate purchase");
+        assertThatThrownBy(() -> timelines.timeline(UUID.randomUUID()))
+                .isInstanceOfSatisfying(AppException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.ORDER_NOT_FOUND));
+    }
+
+    private void intent(Fixture fixture, String provider, String state, OffsetDateTime createdAt) {
+        jdbc.update("INSERT INTO ticketing_payment_intents(order_id,intent_id,user_id,provider,amount,currency,request_id,expires_at,state,created_at)"
+                + " VALUES (?,?,?,?,200000,'VND',?,?,?,?)", fixture.order, UUID.randomUUID(), buyer, provider,
+                UUID.randomUUID().toString(), createdAt.plusMinutes(15), state, createdAt);
     }
 
     private static String body(MockMvc web, MockHttpServletRequestBuilder request) throws Exception {

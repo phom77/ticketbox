@@ -5,7 +5,7 @@ import { AlertTriangle, ImageOff, Mail, Phone } from 'lucide-react';
 import { api } from '../../api/client';
 import type { PaymentProvider } from '../../api/orders';
 import { useAuth } from '../../features/auth/AuthContext';
-import { termsUrl } from '../../features/ticket/buyerInformation';
+import { useBuyerLinks } from '../../features/ticket/buyerInformation';
 import { CheckoutEventTime } from './CheckoutDetails';
 
 const providerNames: Record<PaymentProvider, string> = {
@@ -152,6 +152,7 @@ export function TermsConsent({
   onChange: (accepted: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const { termsUrl } = useBuyerLinks();
   if (!termsUrl) return null;
   return (
     <div className="purchase-terms">

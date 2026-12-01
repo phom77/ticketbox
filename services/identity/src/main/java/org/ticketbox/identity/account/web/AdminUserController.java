@@ -13,6 +13,7 @@ import org.ticketbox.identity.account.application.AdminUserService;
 import org.ticketbox.identity.account.application.dto.UpdateUserRoleRequest;
 import org.ticketbox.identity.account.application.dto.UpdateUserStatusRequest;
 import org.ticketbox.identity.account.application.dto.UserResponse;
+import org.ticketbox.identity.account.domain.User;
 import org.ticketbox.identity.web.ApiResponse;
 import org.ticketbox.identity.web.security.SessionAccess;
 
@@ -28,9 +29,11 @@ public class AdminUserController {
 
     @GetMapping
     public ResponseEntity<ApiResponse<Page<UserResponse>>> listUsers(
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization, Pageable pageable) {
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
+            @RequestParam(required = false) String q, @RequestParam(required = false) User.Role role,
+            @RequestParam(required = false) Boolean active, Pageable pageable) {
         sessions.requirePlatformAdmin(authorization);
-        Page<UserResponse> users = adminUserService.listUsers(pageable);
+        Page<UserResponse> users = adminUserService.listUsers(q, role, active, pageable);
         return ResponseEntity.ok(ApiResponse.success(users));
     }
 

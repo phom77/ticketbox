@@ -1,4 +1,6 @@
 import { Download, RefreshCw } from 'lucide-react';
+import { paymentProviderLabel } from '../format/adminLabels';
+import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -16,18 +18,11 @@ import {
   type SalesTrend,
 } from '../../api/sales';
 import { useToast } from '../../components/feedback/toast-context';
-import { WorkspaceSelect } from '../../components/WorkspaceSelect';
 import { BreakdownTabs } from './BreakdownTabs';
 import { SalesHeadline } from './SalesReport';
 import { allowedGroupings } from './salesFormat';
-import { SalesPeriodControls } from './SalesPeriodControls';
-import {
-  defaultGrouping,
-  periodDays,
-  periodError,
-  presetRange,
-  reportingToday,
-} from './salesPeriod';
+import type { AdminReportFilterValues } from './useAdminReportFilters';
+import { defaultGrouping, periodDays } from './salesPeriod';
 import { vndDisplay as vnd } from './useDisplayMoney';
 import './reporting.css';
 
@@ -41,17 +36,16 @@ type Loaded = {
 };
 type State = { key: string; error: 'load' | 'denied' | 'period' | 'notFound' } | Loaded | undefined;
 
-/** Reports › Sales for platform admins: all organizations, or one chosen organization. */
-export function AdminSalesReport() {
+/** Reports › Sales for platform admins. The period, organization and event come from the shared filter bar. */
+export function AdminSalesReport({
+  filters,
+}: {
+  filters: Pick<AdminReportFilterValues, 'from' | 'to' | 'organizationId' | 'eventId' | 'error'>;
+}) {
   const { t } = useTranslation();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
-  const today = useMemo(() => reportingToday(), []);
-  const organizationId = params.get('organizationId') ?? '';
-  const defaults = presetRange('last30', today);
-  const from = params.get('from') ?? defaults.from;
-  const to = params.get('to') ?? defaults.to;
-  const error = periodError(from, to);
+  const { from, to, organizationId, eventId, error } = filters;
   const days = error ? 1 : periodDays(from, to);
   const requestedGroupBy = params.get('groupBy');
   const groupBy =
@@ -59,15 +53,22 @@ export function AdminSalesReport() {
   const [state, setState] = useState<State>();
   const [attempt, setAttempt] = useState(0);
   const [organizations, setOrganizations] = useState<ApprovedOrganization[]>([]);
-  const [organizationsError, setOrganizationsError] = useState(false);
   const [exporting, setExporting] = useState(false);
   const exportRequest = useRef<AbortController>();
+  // The Export button sits in the shared filter bar, which renders just above this tab.
+  const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setActionsSlot(document.getElementById('admin-report-actions')), []);
 
   const scope: AdminSalesQuery = useMemo(
-    () => ({ from, to, organizationId: organizationId || undefined }),
-    [from, to, organizationId],
+    () => ({
+      from,
+      to,
+      organizationId: organizationId || undefined,
+      eventId: eventId || undefined,
+    }),
+    [from, to, organizationId, eventId],
   );
-  const key = `${organizationId}|${from}|${to}|${groupBy}|${attempt}`;
+  const key = `${organizationId}|${eventId}|${from}|${to}|${groupBy}|${attempt}`;
 
   const update = useCallback(
     (changes: Record<string, string | undefined>) => {
@@ -85,9 +86,7 @@ export function AdminSalesReport() {
     const controller = new AbortController();
     getApprovedOrganizations(controller.signal)
       .then(setOrganizations)
-      .catch((failure: unknown) => {
-        if (!isRequestCanceled(failure)) setOrganizationsError(true);
-      });
+      .catch(() => undefined);
     return () => controller.abort();
   }, []);
 
@@ -158,52 +157,20 @@ export function AdminSalesReport() {
 
   return (
     <div className="sales-report">
-      <section className="sales-filters" aria-label={t('operations-reports:salesFilters')}>
-        <div className="sales-filter-row">
-          <div>
-            <label className="admin-field">
-              <span>{t('operations-reports:organization')}</span>
-              <WorkspaceSelect
-                label={t('operations-reports:organization')}
-                value={organizationId}
-                onChange={(id) => update({ organizationId: id || undefined, groupBy: undefined })}
-                options={[
-                  { value: '', label: t('operations-reports:allOrganizations') },
-                  ...organizations.map((organization) => ({
-                    value: organization.id,
-                    label: organization.name,
-                  })),
-                ]}
-                placeholder={t('operations-reports:allOrganizations')}
-              />
-            </label>
-            {organizationsError && (
-              <p className="sales-note" role="status">
-                {t('operations-reports:salesOrganizationsError')}
-              </p>
-            )}
-          </div>
-        </div>
-        <SalesPeriodControls
-          from={from}
-          to={to}
-          today={today}
-          onApply={(range) => update({ ...range, groupBy: undefined })}
-          actions={
-            <div className="sales-actions">
-              <button
-                className="admin-secondary-action"
-                type="button"
-                disabled={exporting || !loaded}
-                onClick={() => void download()}
-              >
-                <Download size={16} aria-hidden />
-                {t('operations-reports:salesExport_csv')}
-              </button>
-            </div>
-          }
-        />
-      </section>
+      {actionsSlot
+        ? createPortal(
+            <button
+              className="admin-secondary-action"
+              type="button"
+              disabled={exporting || !loaded}
+              onClick={() => void download()}
+            >
+              <Download size={16} aria-hidden />
+              {t('operations-reports:salesExport_csv')}
+            </button>,
+            actionsSlot,
+          )
+        : null}
 
       {error ? null : !current ? (
         <p role="status">{t('operations-reports:salesLoading')}</p>
@@ -250,9 +217,7 @@ export function AdminSalesReport() {
                       first: t('operations-reports:salesColOrganization'),
                       rows: loaded.organizations.rows.map((row) => ({
                         ...row,
-                        label:
-                          names.get(row.key ?? '') ??
-                          t('operations-reports:salesUnknownOrganization'),
+                        label: names.get(row.key ?? '') ?? row.label,
                       })),
                     },
                   ]),
@@ -271,7 +236,7 @@ export function AdminSalesReport() {
                   label:
                     row.label === 'UNKNOWN'
                       ? t('operations-reports:salesProviderUnknown')
-                      : row.label,
+                      : paymentProviderLabel(row.label),
                 })),
               },
             ]}

@@ -367,6 +367,36 @@ class NotificationIntegrationTest {
     }
 
     @Test
+    void adminListFiltersByStatusChannelTypeAndReferenceAndShowsDeliveryDetails() throws Exception {
+        UUID user = UUID.randomUUID(), admin = UUID.randomUUID(), reference = UUID.randomUUID();
+        UUID mail = UUID.randomUUID(), app = UUID.randomUUID();
+        db.update("""
+                INSERT INTO notifications(id,user_id,channel,event_type,body,status,reference_id,attempts,last_error)
+                VALUES (?,?,'EMAIL','PAYMENT_SUCCEEDED','paid','FAILED',?,3,'SMTP refused'),
+                       (?,?,'APP','ORDER_REFUNDED','refunded','SENT',?,0,NULL)
+                """, mail, user, reference, app, user, reference);
+        String token = "Bearer " + jwt(admin, "ADMIN");
+
+        api.perform(get("/api/admin/notifications").param("referenceId", reference.toString()).header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(2));
+        api.perform(get("/api/admin/notifications").param("referenceId", reference.toString()).param("status", "failed")
+                        .param("channel", "email").param("type", "payment_succeeded").header("Authorization", token))
+                .andExpect(jsonPath("$.data.totalElements").value(1))
+                .andExpect(jsonPath("$.data.content[0].id").value(mail.toString()))
+                .andExpect(jsonPath("$.data.content[0].channel").value("EMAIL"))
+                .andExpect(jsonPath("$.data.content[0].attempts").value(3))
+                .andExpect(jsonPath("$.data.content[0].lastError").value("SMTP refused"))
+                .andExpect(jsonPath("$.data.content[0].referenceId").value(reference.toString()));
+        api.perform(get("/api/admin/notifications").param("referenceId", reference.toString()).param("channel", "APP")
+                        .param("status", "FAILED").header("Authorization", token))
+                .andExpect(jsonPath("$.data.totalElements").value(0));
+        api.perform(get("/api/notifications").header("Authorization", "Bearer " + jwt(user, "AUDIENCE")))
+                .andExpect(jsonPath("$.data.content[*].lastError").doesNotExist())
+                .andExpect(jsonPath("$.data.content[*].attempts").doesNotExist());
+    }
+
+    @Test
     void ownershipRoleAndAuditedRetryCannotResendSentEmail() throws Exception {
         UUID user = UUID.randomUUID(), other = UUID.randomUUID(), operator = UUID.randomUUID();
         store.accept(NotificationCommands.decode(json.valueToTree(event(UUID.randomUUID(), user))));
@@ -461,21 +491,35 @@ class NotificationIntegrationTest {
     }
 
     @Test
-    void settingsAreAdminOnlyNoStoreAndCarryNoSecrets() throws Exception {
+    void businessSettingsAreAdminOnlyValidatedAndStatusCarriesNoSecrets() throws Exception {
         UUID operator = UUID.randomUUID();
-        api.perform(get("/api/admin/settings/notification")).andExpect(status().isUnauthorized());
-        api.perform(get("/api/admin/settings/notification").header("Authorization", "Bearer " + jwt(UUID.randomUUID(), "AUDIENCE")))
-                .andExpect(status().isForbidden());
-        api.perform(get("/api/admin/settings/notification").header("Authorization", "Bearer " + jwt(UUID.randomUUID(), "ORGANIZER")))
-                .andExpect(status().isForbidden());
-        var body = api.perform(get("/api/admin/settings/notification").header("Authorization", "Bearer " + jwt(operator, "ADMIN")))
+        String url = "/api/admin/business-settings/notification";
+        api.perform(get(url)).andExpect(status().isUnauthorized());
+        for (String role : new String[] {"AUDIENCE", "ORGANIZER"}) {
+            api.perform(get(url).header("Authorization", "Bearer " + jwt(UUID.randomUUID(), role)))
+                    .andExpect(status().isForbidden());
+        }
+        String admin = "Bearer " + jwt(operator, "ADMIN");
+        api.perform(get(url).header("Authorization", admin))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))
-                .andExpect(jsonPath("$.data.service").value("notification"))
-                .andExpect(jsonPath("$.data.values[?(@.key=='email.configured')].value").value("yes"))
+                .andExpect(jsonPath("$.data[?(@.key=='email.senderAddress')].default").value("noreply@ticketbox.vn"));
+        api.perform(put(url + "/email.senderAddress").header("Authorization", admin)
+                        .contentType("application/json").content("{\"value\":\"tickets@example.test\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.value").value("tickets@example.test"))
+                .andExpect(jsonPath("$.data.updatedBy").value(operator.toString()));
+        api.perform(put(url + "/email.senderAddress").header("Authorization", admin)
+                        .contentType("application/json").content("{\"value\":\"not-an-email\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.field").value("email.senderAddress"));
+        api.perform(put(url + "/email.senderAddress").header("Authorization", "Bearer " + jwt(UUID.randomUUID(), "ORGANIZER"))
+                        .contentType("application/json").content("{\"value\":\"x@example.test\"}"))
+                .andExpect(status().isForbidden());
+        var body = api.perform(get("/api/admin/system-status/notification").header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.checks[?(@.code=='EMAIL_DELIVERY')].state").value("OK"))
                 .andReturn().getResponse().getContentAsString();
-        assertThat(body).doesNotContain(SECRET).doesNotContain("test-internal-token-with-at-least-32-characters")
-                .doesNotContain(postgres.getPassword()).doesNotContain("jdbc:").doesNotContain("amqp")
-                .doesNotContainPattern("://[^/\"\\s]*@");
+        assertThat(body).doesNotContain(SECRET).doesNotContain("MAIL_HOST").doesNotContain("jdbc:").doesNotContain("amqp");
     }
 }

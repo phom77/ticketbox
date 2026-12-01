@@ -11,6 +11,10 @@ import java.util.UUID;
 public interface OrganizationStore {
     record Organization(UUID id, String name, UUID initialManagerId) {}
 
+    /** Directory row for admins: member count and status (ACTIVE when at least one member account is active). */
+    record OrganizationSummary(UUID id, String name, UUID initialManagerId, int memberCount, String status,
+                               Instant createdAt) {}
+
     record Membership(UUID id, String name, Set<OrganizationGrant> grants, boolean support) {
         public Membership(UUID id, String name, Set<OrganizationGrant> grants) {
             this(id, name, grants, false);
@@ -29,6 +33,8 @@ public interface OrganizationStore {
     Optional<String> displayName(UUID id);
 
     List<Organization> organizations();
+
+    List<OrganizationSummary> summaries();
 
     boolean lock(UUID organizationId);
 

@@ -24,14 +24,12 @@ import {
 import { ConcertPicker, type ConcertPickerItem } from '../../components/admin/ConcertPicker';
 import { ModalPortal } from '../../components/feedback/ModalPortal';
 import { useToast } from '../../components/feedback/toast-context';
-import { dateFormatter } from '../../data/formatters';
+import { formatAdminDateTime } from '../format/adminDateTime';
 import { useOrganization } from '../organizations/OrganizationProvider';
 import { CurrencyNote } from './CurrencyNote';
 import { integer, money } from './salesFormat';
 import { useDisplayMoney, type DisplayMoney } from './useDisplayMoney';
 import './StatementsView.css';
-
-const dateTime = dateFormatter({ dateStyle: 'medium', timeStyle: 'short' });
 
 type Target = { scope: EligibleScope } | { statement: Statement };
 
@@ -323,7 +321,7 @@ export function StatementsView() {
                           : t('statements:performanceScope')}
                       </small>
                     </th>
-                    <td>{row.endsAt ? dateTime.format(new Date(row.endsAt)) : '–'}</td>
+                    <td>{row.endsAt ? formatAdminDateTime(row.endsAt) : '–'}</td>
                     <td>
                       <StatementMoney display={display} vnd={row.netSales} />
                     </td>
@@ -435,7 +433,7 @@ export function StatementsView() {
                       <small>{t('statements:revision', { revision: statement.revision })}</small>
                     </th>
                     <td>{statement.scope.title}</td>
-                    <td>{dateTime.format(new Date(statement.issuedAt))}</td>
+                    <td>{formatAdminDateTime(statement.issuedAt)}</td>
                     <td>
                       <StatementMoney display={display} vnd={statement.totals.netSales} />
                     </td>

@@ -22,7 +22,9 @@ class PerformanceMigrationTest {
     @BeforeAll
     static void migrate() {
         var source = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
-        Flyway.configure().dataSource(source).load().migrate();
+        // Both tests check how earlier migrations backfilled the legacy demo concerts, which V28 removes
+        // (see LegacyDemoRemovalMigrationTest).
+        Flyway.configure().dataSource(source).target("27").load().migrate();
         jdbc = new JdbcTemplate(source);
     }
 

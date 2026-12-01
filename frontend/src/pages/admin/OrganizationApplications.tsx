@@ -6,9 +6,11 @@ import {
   type OrganizerApplication,
 } from '../../api/organizations';
 import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
+import { DataTable, type DataTableColumn } from '../../components/admin/DataTable';
+import { StatusBadge } from '../../components/admin/StatusBadge';
 import { useToast } from '../../components/feedback/toast-context';
 
-/** The queue of organizer applications waiting for approval, with its count. */
+/** Organizer applications: approve the ones waiting, resend invitations that were not yet used. */
 export function OrganizationApplications({
   applications,
   loading,
@@ -22,12 +24,7 @@ export function OrganizationApplications({
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [approving, setApproving] = useState<OrganizerApplication | null>(null);
-  const [showHandled, setShowHandled] = useState(false);
-  const waiting = applications.filter((item) => !item.organizationId).length;
-  const needsFollowUp = (item: OrganizerApplication) =>
-    !item.organizationId || item.activationPending;
-  const handled = applications.length - applications.filter(needsFollowUp).length;
-  const visible = (showHandled ? applications : applications.filter(needsFollowUp))
+  const rows = applications
     .slice()
     .sort((a, b) => Number(!!a.organizationId) - Number(!!b.organizationId));
 
@@ -40,9 +37,7 @@ export function OrganizationApplications({
       onChanged();
     } catch (failure) {
       toast.error(
-        failure instanceof Error
-          ? failure.message
-          : t('admin:adminOrganizationsPage_khongTheLuuThayDoi'),
+        failure instanceof Error ? failure.message : t('admin-platform:orgs_actionError'),
       );
     } finally {
       setBusy(false);
@@ -50,122 +45,103 @@ export function OrganizationApplications({
     }
   }
 
+  const columns: DataTableColumn<OrganizerApplication>[] = [
+    {
+      key: 'organization',
+      header: t('admin-platform:app_colOrganization'),
+      cell: (row) => <strong>{row.organizationName}</strong>,
+    },
+    {
+      key: 'manager',
+      header: t('admin-platform:app_colManager'),
+      cell: (row) => (
+        <>
+          {row.managerName}
+          <span className="platform-secondary">{row.email}</span>
+        </>
+      ),
+    },
+    {
+      key: 'firstEvent',
+      header: t('admin-platform:app_colFirstEvent'),
+      cell: (row) => row.firstEvent,
+    },
+    {
+      key: 'status',
+      header: t('admin-platform:app_colStatus'),
+      cell: (row) =>
+        !row.organizationId ? (
+          <StatusBadge tone="warning">{t('admin-platform:app_waiting')}</StatusBadge>
+        ) : row.activationPending ? (
+          <StatusBadge tone="info">{t('admin-platform:app_invited')}</StatusBadge>
+        ) : (
+          <StatusBadge tone="success">{t('admin-platform:app_approved')}</StatusBadge>
+        ),
+    },
+    {
+      key: 'actions',
+      header: t('admin-platform:app_colActions'),
+      hideHeader: true,
+      interactive: true,
+      align: 'end',
+      cell: (row) =>
+        !row.organizationId ? (
+          <button
+            type="button"
+            className="admin-primary-action ops-compact"
+            disabled={busy}
+            onClick={() => setApproving(row)}
+          >
+            {t('admin-platform:app_approve')}
+          </button>
+        ) : row.activationPending ? (
+          <button
+            type="button"
+            className="admin-secondary-action ops-compact"
+            disabled={busy}
+            onClick={() =>
+              void run(
+                () => resendOrganizerActivation(row.id).then(() => undefined),
+                t('admin-platform:app_inviteQueued'),
+              )
+            }
+          >
+            {t('admin-platform:app_resend')}
+          </button>
+        ) : null,
+    },
+  ];
+
   return (
-    <section className="admin-org-card" aria-labelledby="partner-applications">
-      <header className="admin-org-card-header">
-        <h2 id="partner-applications">
-          {t('shared:partnerApplications')}
-          {!loading ? (
-            <span
-              className="ops-count"
-              aria-label={t('admin:org_waitingCount', { count: waiting })}
-            >
-              {waiting}
-            </span>
-          ) : null}
-        </h2>
-        {handled > 0 ? (
-          <label className="admin-org-toggle">
-            <input
-              type="checkbox"
-              checked={showHandled}
-              onChange={(event) => setShowHandled(event.target.checked)}
-            />
-            {t('admin:org_showHandled', { count: handled })}
-          </label>
-        ) : null}
-      </header>
-      {loading ? <p role="status">{t('admin:adminOrganizationsPage_dangTaiToChuc')}</p> : null}
-      {!loading && !visible.length ? (
-        <p className="admin-org-empty">
-          {t(applications.length ? 'admin:org_noWaiting' : 'shared:partnerNoApplications')}
-        </p>
-      ) : null}
-      {visible.length ? (
-        <div className="admin-table-wrap">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th scope="col">{t('shared:partnerOrganization')}</th>
-                <th scope="col">{t('shared:partnerManager')}</th>
-                <th scope="col">{t('shared:partnerFirstEvent')}</th>
-                <th scope="col">{t('shared:releaseState')}</th>
-                <th scope="col" className="admin-org-actions">
-                  <span className="sr-only">{t('shared:partnerActions')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((item) => (
-                <tr key={item.id}>
-                  <td className="admin-table-primary">{item.organizationName}</td>
-                  <td>
-                    {item.managerName}
-                    <span className="admin-table-secondary">{item.email}</span>
-                  </td>
-                  <td>{item.firstEvent}</td>
-                  <td>
-                    <span
-                      className={`status-badge ${item.organizationId ? 'badge-success' : 'badge-warning'}`}
-                    >
-                      {t(
-                        item.organizationId ? 'shared:partnerApproved' : 'shared:release_SUBMITTED',
-                      )}
-                    </span>
-                  </td>
-                  <td className="admin-org-actions">
-                    {item.organizationId ? (
-                      item.activationPending ? (
-                        <button
-                          type="button"
-                          className="admin-secondary-action ops-compact"
-                          disabled={busy}
-                          onClick={() =>
-                            void run(
-                              () => resendOrganizerActivation(item.id).then(() => undefined),
-                              t('shared:partnerInviteQueued'),
-                            )
-                          }
-                        >
-                          {t('shared:partnerResend')}
-                        </button>
-                      ) : null
-                    ) : (
-                      <button
-                        type="button"
-                        className="admin-primary-action ops-compact"
-                        disabled={busy}
-                        onClick={() => setApproving(item)}
-                      >
-                        {t('admin:adminOrganizationsPage_duyetToChuc')}
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
+    <>
+      <DataTable
+        caption={t('admin-platform:orgs_tabApplications')}
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        loading={loading}
+        empty={<p>{t('admin-platform:app_empty')}</p>}
+      />
       {approving ? (
         <AdminConfirmDialog
-          title={t('admin:ops_approveOrgTitle')}
-          description={t('admin:ops_approveOrgBody', {
+          title={t('admin-platform:app_approveTitle')}
+          description={t('admin-platform:app_approveBody', {
             name: approving.organizationName,
             email: approving.email,
           })}
-          confirmLabel={t('admin:adminOrganizationsPage_duyetToChuc')}
+          confirmLabel={t('admin-platform:app_approve')}
+          cancelLabel={t('admin-platform:cancel')}
           destructive={false}
           loading={busy}
           onConfirm={() =>
             void run(
               () => approveOrganizerApplication(approving.id).then(() => undefined),
-              t('shared:partnerInviteQueued'),
+              t('admin-platform:app_inviteQueued'),
             )
           }
           onClose={() => setApproving(null)}
         />
       ) : null}
-    </section>
+    </>
   );
 }

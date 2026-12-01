@@ -44,10 +44,14 @@
   --ops-space-4: 1rem;
   --ops-space-5: 1.5rem;
   --ops-space-6: 2rem;
+  /* One workspace stack: the dong sign first, then Manrope, then real system sans faces (never a bare Arial/serif fallback). */
+  --ops-font:
+    'TicketBox Dong', Manrope, Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', sans-serif;
   grid-template-columns: var(--ops-primary-sidebar-width) minmax(0, 1fr);
   background: var(--ink);
   color: var(--cream);
-  font-family: Manrope, sans-serif;
+  font-family: var(--ops-font);
 }
 
 .operations-shell[data-theme='dark'] {
@@ -1064,6 +1068,20 @@
   text-transform: uppercase;
 }
 
+/* Waiting count beside a sidebar item. */
+.operations-shell .operations-nav .operations-nav-count {
+  margin-inline-start: auto;
+  min-width: 1.4rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--ops-sidebar-active);
+  color: var(--ops-sidebar-text);
+  font-size: 0.8125rem;
+  font-weight: 750;
+  line-height: 1.4;
+  text-align: center;
+}
+
 /* Support mode: stays visible under the top bar while an admin acts for an organization. */
 .operations-support-banner {
   position: sticky;
@@ -1130,4 +1148,32 @@
   .organization-context .workspace-select-search {
     inline-size: auto;
   }
+}
+
+/* Headings, form controls and tables use the workspace stack instead of the global heading and control defaults. */
+.operations-shell
+  :is(
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    button,
+    input,
+    select,
+    textarea,
+    optgroup,
+    table,
+    th,
+    td,
+    caption,
+    dialog
+  ) {
+  font-family: inherit;
+}
+.operations-shell .admin-table th {
+  height: auto;
+  padding-block: 0.65rem;
+  vertical-align: middle;
 }

@@ -7,7 +7,7 @@ import type { TicketType } from '../../api/concerts';
 import type { ManagedPerformance } from '../../api/performanceManagement';
 import { currency, dateFormatter } from '../../data/formatters';
 import { useOrganization } from '../../features/organizations/OrganizationProvider';
-import { supportUrl } from '../../features/ticket/buyerInformation';
+import { useBuyerLinks } from '../../features/ticket/buyerInformation';
 import { performanceStatusKey } from './performanceSetup';
 import { PerformanceGuests } from './PerformanceGuests';
 
@@ -25,6 +25,7 @@ export function LegacyConcertSummary({
   title: string;
 }) {
   const { t } = useTranslation();
+  const { supportUrl } = useBuyerLinks();
   const canViewOrders = !!useOrganization()?.selected?.grants.includes('FINANCE');
   // Times are shown where the performance takes place, whatever zone the organizer's device is in.
   const dateTime = useMemo(
