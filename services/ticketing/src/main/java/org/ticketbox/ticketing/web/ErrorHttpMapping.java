@@ -42,7 +42,8 @@ public final class ErrorHttpMapping {
             case TRANSFER_NOT_FOUND, TRANSFER_RECIPIENT_NOT_FOUND -> HttpStatus.NOT_FOUND;
             case REFUND_REQUEST_NOT_ALLOWED, REFUND_REQUEST_NOT_OPEN -> HttpStatus.CONFLICT;
             case REFUND_REQUEST_NOT_FOUND -> HttpStatus.NOT_FOUND;
-            case TICKETS_NOT_RESENDABLE, NOTIFICATIONS_UNAVAILABLE -> HttpStatus.CONFLICT;
+            case TICKETS_NOT_RESENDABLE -> HttpStatus.CONFLICT;
+            case NOTIFICATIONS_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
             case RESEND_TOO_SOON -> HttpStatus.TOO_MANY_REQUESTS;
             case STATEMENT_NOT_FINAL -> HttpStatus.CONFLICT;
             case STATEMENT_PROFILE_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;

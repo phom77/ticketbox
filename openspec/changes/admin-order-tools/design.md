@@ -17,7 +17,7 @@ checks the last resend time, records the resend, and publishes through the exist
 `PaymentNotificationPublisher` builds (extract the payload building so both share it), with a fresh UUID as
 event id and idempotency key. The resend is stored in a new `order_ticket_email_resends` table (order id,
 actor id, reason, requested at; new migration), and `OrderTimelineService` adds an entry of kind
-`TICKET_EMAIL_RESENT`. Embedded notification mode returns 409 `NOTIFICATIONS_UNAVAILABLE`.
+`TICKET_EMAIL_RESENT`. Embedded notification mode returns 503 `NOTIFICATIONS_UNAVAILABLE`.
 
 Request: `{ "reason": "Buyer did not receive the email" }` (required, at most 500 characters).
 Response: 202 with `{ "requestedAt": "…" }`.
