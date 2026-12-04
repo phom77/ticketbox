@@ -43,10 +43,6 @@ export type Order = {
   paidAt?: string | null;
   provider?: PaymentProvider | null;
   buyerId?: string | null;
-  /** ISO 4217 code of the order's amounts; absent until Ticketing reports order currency (VND then). */
-  currency?: string | null;
-  /** The order total when the API reports it separately from totalAmount. */
-  total?: number | null;
 };
 
 export type PaymentProvider = 'MOCK' | 'VNPAY' | 'MOMO';

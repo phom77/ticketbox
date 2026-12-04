@@ -21,7 +21,7 @@ spam. Admin order responses also carry no currency, so the web has to assume VND
 ## Decisions
 
 - Resend never re-runs payment completion or ticket issuance: it publishes the notification command only.
-  In embedded notification mode (no Notification service) it returns 409 `NOTIFICATIONS_UNAVAILABLE`.
+  In embedded notification mode (no Notification service) it returns 503 `NOTIFICATIONS_UNAVAILABLE`.
 - No contract change: the notification command uses `notification-command-v1` as published today.
 - Multi-currency pricing (orders priced in other currencies, provider support) is **not** in this change;
   the `currency` field lets the web stop hardcoding VND first.

@@ -395,7 +395,7 @@ function EventOrders({ event }: { event: EventDetail }) {
                 key: 'total',
                 header: t('admin-events:orders_total'),
                 numeric: true,
-                cell: (row) => formatMoney(row.total ?? row.totalAmount, row.currency ?? 'VND'),
+                cell: (row) => formatMoney(row.totalAmount, row.currency ?? 'VND'),
               },
             ]}
           />

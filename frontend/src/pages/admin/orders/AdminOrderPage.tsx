@@ -74,16 +74,12 @@ function SectionState({
   return <>{children}</>;
 }
 
-/** Which of the documented resend failures the response is: 429 too soon, 409 unavailable or not resendable. */
+/** Which documented resend failure the response is: 429 too soon, 503 email unavailable, 409 not resendable. */
 function resendFailureKey(failure: unknown) {
   if (!(failure instanceof ApiClientError)) return 'resendFailed';
   if (failure.status === 429) return 'resendTooSoon';
-  if (failure.status === 409) {
-    const text = `${failure.message} ${JSON.stringify(failure.details ?? '')}`
-      .toUpperCase()
-      .replace(/[^A-Z]/g, '');
-    return text.includes('NOTIFICATIONSUNAVAILABLE') ? 'resendUnavailable' : 'resendNotResendable';
-  }
+  if (failure.status === 503) return 'resendUnavailable';
+  if (failure.status === 409) return 'resendNotResendable';
   return 'resendFailed';
 }
 
