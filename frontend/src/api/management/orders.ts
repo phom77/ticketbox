@@ -1,4 +1,4 @@
-import { apiCommand, apiGet } from '../client';
+import { api, apiCommand, apiGet } from '../client';
 import type { Page } from '../concerts';
 import type { Order, OrderStatus, PaymentProvider } from '../orders';
 import type { Ticket } from '../tickets';
@@ -35,6 +35,28 @@ export function getAdminOrders(
 ) {
   const qs = orderQuery(params).toString();
   return apiGet<Order[]>(`${managementBase(scope)}/orders${qs ? `?${qs}` : ''}`, signal);
+}
+
+/** Admin order export: a CSV download of the filtered list, capped at 10,000 rows. */
+export type OrderExport = { blob: Blob; filename: string; truncated: boolean };
+
+export async function exportAdminOrders(
+  params: AdminOrderFilters,
+  signal?: AbortSignal,
+): Promise<OrderExport> {
+  const query = orderQuery(params).toString();
+  const response = await api.get<unknown, { data: Blob; headers: Record<string, unknown> }>(
+    `/api/admin/orders/export${query ? `?${query}` : ''}`,
+    { signal, responseType: 'blob', includeHeaders: true },
+  );
+  const headers = response.headers ?? {};
+  const disposition = String(headers['content-disposition'] ?? '');
+  const named = /filename="?([^";]+)"?/i.exec(disposition)?.[1];
+  return {
+    blob: response.data,
+    filename: named ?? `orders-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}.csv`,
+    truncated: String(headers['x-export-truncated'] ?? '').toLowerCase() === 'true',
+  };
 }
 
 export type AdminOrderPage = {
@@ -171,6 +193,15 @@ export function updateAdminTicketStatus(
     'patch',
     `${managementBase(scope)}/tickets/${encodeURIComponent(ticketId)}/status`,
     reason ? { status, reason } : { status },
+  );
+}
+
+/** Sends the order's tickets email again. The reason (required, at most 500 characters) is audited. */
+export function resendOrderTickets(orderId: string, reason: string) {
+  return apiCommand<{ requestedAt: string }>(
+    'post',
+    `/api/admin/orders/${encodeURIComponent(orderId)}/ticket-email`,
+    { reason },
   );
 }
 

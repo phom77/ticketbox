@@ -24,6 +24,9 @@ export function Card({
   padding?: 'md' | 'none';
   headingLevel?: 2 | 3;
   as?: ElementType;
+  id?: string;
+  /** -1 lets a link or script move focus to the card, for in-page "jump to" actions. */
+  tabIndex?: number;
   className?: string;
   children?: ReactNode;
   'aria-label'?: string;

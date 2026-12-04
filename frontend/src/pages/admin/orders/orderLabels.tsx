@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { StatusBadge } from '../../../components/admin/StatusBadge';
-import type { BadgeTone } from '../../../components/admin/statusTones';
 import type { OrderStatus } from '../../../api/orders';
+import { Badge, type BadgeTone } from '../../../components/ui';
 
 const orderTones: Record<OrderStatus, BadgeTone> = {
   AWAITING_PAYMENT: 'warning',
@@ -15,9 +14,9 @@ const orderTones: Record<OrderStatus, BadgeTone> = {
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   const { t } = useTranslation();
   return (
-    <StatusBadge tone={orderTones[status] ?? 'neutral'}>
+    <Badge tone={orderTones[status] ?? 'neutral'}>
       {t(`admin-orders:status_${status}`, { defaultValue: status })}
-    </StatusBadge>
+    </Badge>
   );
 }
 
@@ -31,9 +30,9 @@ const ticketTones: Record<string, BadgeTone> = {
 export function TicketStatusBadge({ status }: { status: string }) {
   const { t } = useTranslation();
   return (
-    <StatusBadge tone={ticketTones[status] ?? 'neutral'}>
+    <Badge tone={ticketTones[status] ?? 'neutral'}>
       {t(`admin-orders:ticket_${status}`, { defaultValue: status })}
-    </StatusBadge>
+    </Badge>
   );
 }
 
@@ -54,9 +53,9 @@ const paymentTones: Record<string, BadgeTone> = {
 export function PaymentStateBadge({ state }: { state: string }) {
   const { t } = useTranslation();
   return (
-    <StatusBadge tone={paymentTones[state] ?? 'neutral'}>
+    <Badge tone={paymentTones[state] ?? 'neutral'}>
       {t(`admin-orders:payState_${state}`, { defaultValue: state })}
-    </StatusBadge>
+    </Badge>
   );
 }
 
@@ -71,8 +70,6 @@ export function DeliveryBadge({ status }: { status: string }) {
           ? 'warning'
           : 'neutral';
   return (
-    <StatusBadge tone={tone}>
-      {t(`admin-orders:delivery_${status}`, { defaultValue: status })}
-    </StatusBadge>
+    <Badge tone={tone}>{t(`admin-orders:delivery_${status}`, { defaultValue: status })}</Badge>
   );
 }

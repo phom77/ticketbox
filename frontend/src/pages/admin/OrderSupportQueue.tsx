@@ -8,14 +8,21 @@ import {
   type SupportQueueKind,
   type SupportQueuePage,
 } from '../../api/supportQueue';
-import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
-import { DataTable, type DataTableColumn } from '../../components/admin/DataTable';
-import { StatusBadge } from '../../components/admin/StatusBadge';
-import type { BadgeTone } from '../../components/admin/statusTones';
 import { useToast } from '../../components/feedback/toast-context';
+import {
+  Badge,
+  Button,
+  ButtonLink,
+  Callout,
+  DataTable,
+  Mono,
+  Page,
+  PageHeader,
+  SegmentedControl,
+  type BadgeTone,
+  type DataTableColumn,
+} from '../../components/ui';
 import { formatAdminDateTime } from '../../features/format/adminDateTime';
-import { Link } from 'react-router-dom';
-import { numberFormatter } from '../../data/formatters';
 
 const kinds: SupportQueueKind[] = [
   'UNKNOWN_PAYMENT',
@@ -32,7 +39,6 @@ const stateTones: Record<string, BadgeTone> = {
   FAILED: 'danger',
   SKIPPED: 'neutral',
 };
-const integer = numberFormatter();
 
 /** Support cases: one queue, a kind filter with counts, and rows that open the order page. */
 export function OrderSupportQueue({
@@ -133,20 +139,21 @@ export function OrderSupportQueue({
     {
       key: 'order',
       header: t('admin-orders:colReference'),
-      cell: (item) => <strong>{item.referenceCode ?? t('admin-orders:openOrder')}</strong>,
+      cell: (item) => <Mono>{item.referenceCode ?? t('admin-orders:openOrder')}</Mono>,
     },
     {
       key: 'state',
       header: t('admin-orders:colProblem'),
       cell: (item) => (
-        <StatusBadge tone={stateTones[item.state] ?? 'neutral'}>
+        <Badge tone={stateTones[item.state] ?? 'neutral'}>
           {t(`admin-orders:queueState_${item.state}`, { defaultValue: item.state })}
-        </StatusBadge>
+        </Badge>
       ),
     },
     {
       key: 'updated',
       header: t('admin-orders:colUpdated'),
+      mono: true,
       cell: (item) => <time dateTime={item.updatedAt}>{formatAdminDateTime(item.updatedAt)}</time>,
     },
     {
@@ -155,59 +162,60 @@ export function OrderSupportQueue({
       hideHeader: true,
       interactive: true,
       align: 'end',
-      cell: (item) =>
-        retryLabel && item.retryable ? (
-          <button
-            type="button"
-            className="admin-secondary-action ops-compact"
-            disabled={pending !== null}
-            onClick={() => void retry(item)}
-          >
-            {pending === `${kind}:${item.sourceId}` ? t('admin-orders:queueSending') : retryLabel}
-          </button>
-        ) : null,
+      cell: (item) => (
+        <span className="admin-orders-row-actions">
+          {retryLabel && item.retryable ? (
+            <Button
+              size="sm"
+              disabled={pending !== null && pending !== `${kind}:${item.sourceId}`}
+              loading={pending === `${kind}:${item.sourceId}`}
+              onClick={() => void retry(item)}
+            >
+              {pending === `${kind}:${item.sourceId}` ? t('admin-orders:queueSending') : retryLabel}
+            </Button>
+          ) : null}
+          <ButtonLink size="sm" to={`/admin/orders/${item.orderId}`}>
+            {t('admin-orders:inspectOrder')}
+          </ButtonLink>
+        </span>
+      ),
     },
   ];
 
   const allClear = kinds.every((value) => counts[value] === 0);
 
   return (
-    <>
-      <AdminPageHeader
+    <Page>
+      <PageHeader
         title={t('admin-orders:queueTitle')}
         description={t('admin-orders:queueDescription')}
-        actions={
-          <Link className="admin-secondary-action" to="/admin/orders">
-            {t('admin-orders:backToOrders')}
-          </Link>
-        }
+        actions={<ButtonLink to="/admin/orders">{t('admin-orders:backToOrders')}</ButtonLink>}
       />
-      <div className="ops-segmented" role="group" aria-label={t('admin-orders:queueKind')}>
-        {kinds.map((value) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={kind === value}
-            onClick={() => choose(value)}
-          >
-            {t(`admin-orders:queueKind_${value}`)}
-            {counts[value] !== undefined ? ` (${integer.format(counts[value]!)})` : ''}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl<SupportQueueKind>
+        appearance="chips"
+        label={t('admin-orders:queueKind')}
+        value={kind}
+        onChange={choose}
+        options={kinds.map((value) => ({
+          value,
+          label: t(`admin-orders:queueKind_${value}`),
+          count: counts[value],
+          countTone: value === 'PENDING_REFUND' ? 'warning' : 'danger',
+        }))}
+      />
       {error ? (
-        <div className="admin-notice error" role="alert">
-          {error === 'denied' ? t('admin-orders:queueDenied') : t('admin-orders:queueFailed')}{' '}
-          {error === 'failed' ? (
-            <button
-              type="button"
-              className="admin-secondary-action ops-compact"
-              onClick={() => setRevision((value) => value + 1)}
-            >
-              {t('admin-orders:retry')}
-            </button>
-          ) : null}
-        </div>
+        <Callout
+          tone="danger"
+          role="alert"
+          title={error === 'denied' ? t('admin-orders:queueDenied') : t('admin-orders:queueFailed')}
+          actions={
+            error === 'failed' ? (
+              <Button size="sm" onClick={() => setRevision((value) => value + 1)}>
+                {t('admin-orders:retry')}
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         <DataTable<SupportQueueItem>
           caption={t('admin-orders:queueTitle')}
@@ -229,6 +237,6 @@ export function OrderSupportQueue({
           }
         />
       )}
-    </>
+    </Page>
   );
 }

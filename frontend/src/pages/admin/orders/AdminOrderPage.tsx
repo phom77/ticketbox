@@ -1,31 +1,43 @@
+import { Mail } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft } from 'lucide-react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import {
   getAdminOrderDetail,
   getAdminOrderTimeline,
   getAdminUser,
   getOrderSupportSection,
+  resendOrderTickets,
   retryAdminNotification,
   type OrderSupportDetails,
 } from '../../../api/admin';
 import { ApiClientError } from '../../../api/client';
-import { AdminPageHeader } from '../../../components/admin/AdminPageHeader';
-import { AdminSection } from '../../../components/admin/AdminSection';
-import { DataTable, type DataTableColumn } from '../../../components/admin/DataTable';
-import { DescriptionList } from '../../../components/admin/DescriptionList';
-import { Timeline } from '../../../components/admin/Timeline';
 import { useToast } from '../../../components/feedback/toast-context';
-import { currency } from '../../../data/formatters';
+import {
+  Button,
+  Callout,
+  Card,
+  CopyableId,
+  DataTable,
+  DescriptionList,
+  Dialog,
+  Field,
+  KeyValueList,
+  Page,
+  PageHeader,
+  TextArea,
+  Timeline,
+  type DataTableColumn,
+} from '../../../components/ui';
+import { formatMoney } from '../../../data/formatters';
 import { formatAdminDateTime } from '../../../features/format/adminDateTime';
 import { paymentProviderLabel } from '../../../features/format/adminLabels';
 import { OrderRefundActions } from '../OrderRefundActions';
 import { AdminTicketsTable } from './AdminTicketsTable';
-import { CopyableId } from './CopyableId';
 import { DeliveryBadge, OrderStatusBadge, PaymentStateBadge } from './orderLabels';
 import { auditEntries, timelineItems } from './orderTimeline';
 import { useAsync } from './useAsync';
-import './AdminOrders.css';
+import './adminOrdersLayout.css';
 
 type Delivery = OrderSupportDetails['delivery'][number];
 type RefundCase = OrderSupportDetails['payment']['cases'][number];
@@ -40,29 +52,123 @@ function SectionState({
   children: React.ReactNode;
 }) {
   const { t } = useTranslation();
-  if (state.status === 'loading') return <p role="status">{t('admin-orders:sectionLoading')}</p>;
+  if (state.status === 'loading')
+    return (
+      <p className="admin-order-note" role="status">
+        {t('admin-orders:sectionLoading')}
+      </p>
+    );
   if (state.status === 'error')
     return (
-      <div className="admin-order-stack">
-        <p role="alert">{t('admin-orders:sectionFailed')}</p>
-        <div>
-          <button type="button" className="admin-secondary-action" onClick={onRetry}>
+      <Callout
+        tone="danger"
+        role="alert"
+        title={t('admin-orders:sectionFailed')}
+        actions={
+          <Button size="sm" onClick={onRetry}>
             {t('admin-orders:retry')}
-          </button>
-        </div>
-      </div>
+          </Button>
+        }
+      />
     );
   return <>{children}</>;
 }
 
-/** One order: summary, timeline, items, tickets, payment, email delivery and the audit log. */
+/** Which of the documented resend failures the response is: 429 too soon, 409 unavailable or not resendable. */
+function resendFailureKey(failure: unknown) {
+  if (!(failure instanceof ApiClientError)) return 'resendFailed';
+  if (failure.status === 429) return 'resendTooSoon';
+  if (failure.status === 409) {
+    const text = `${failure.message} ${JSON.stringify(failure.details ?? '')}`
+      .toUpperCase()
+      .replace(/[^A-Z]/g, '');
+    return text.includes('NOTIFICATIONSUNAVAILABLE') ? 'resendUnavailable' : 'resendNotResendable';
+  }
+  return 'resendFailed';
+}
+
+function ResendTicketsDialog({
+  orderId,
+  onClose,
+  onSent,
+}: {
+  orderId: string;
+  onClose: () => void;
+  onSent: () => void;
+}) {
+  const { t } = useTranslation();
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function send() {
+    if (busy || !reason.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await resendOrderTickets(orderId, reason.trim());
+      onSent();
+    } catch (failure) {
+      setError(t(`admin-orders:${resendFailureKey(failure)}`));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog
+      title={t('admin-orders:resendTitle')}
+      description={t('admin-orders:resendBody')}
+      onClose={onClose}
+      busy={busy}
+      footer={
+        <>
+          <Button onClick={onClose} disabled={busy}>
+            {t('admin-orders:resendCancel')}
+          </Button>
+          <Button
+            variant="primary"
+            loading={busy}
+            disabled={!reason.trim()}
+            onClick={() => void send()}
+          >
+            {t('admin-orders:resendConfirm')}
+          </Button>
+        </>
+      }
+    >
+      <div className="admin-order-stack">
+        <Field
+          label={t('admin-orders:resendReason')}
+          hint={t('admin-orders:resendReasonHint')}
+          required
+        >
+          <TextArea
+            data-autofocus=""
+            value={reason}
+            maxLength={500}
+            rows={3}
+            placeholder={t('admin-orders:resendReasonPlaceholder')}
+            onChange={(event) => setReason(event.target.value)}
+          />
+        </Field>
+        {error ? <Callout tone="danger" role="alert" title={error} /> : null}
+      </div>
+    </Dialog>
+  );
+}
+
+/** One order: summary, items, tickets, payment and refunds, email delivery, timeline and audit log. */
 export function AdminOrderPage() {
   const { t } = useTranslation();
   const toast = useToast();
   const { id = '' } = useParams();
   const [params] = useSearchParams();
   const list = params.get('list');
-  const backTo = `/admin/orders${list ? `?${list}` : ''}`;
+  const [resending, setResending] = useState(false);
+  const back = {
+    to: `/admin/orders${list ? `?${list}` : ''}`,
+    label: t('admin-orders:backToOrders'),
+  };
 
   const order = useAsync((signal) => getAdminOrderDetail(id, 'admin', signal), [id]);
   const buyerId = order.state.status === 'ready' ? order.state.data.buyerId : null;
@@ -84,19 +190,14 @@ export function AdminOrderPage() {
   );
   const timeline = useAsync((signal) => getAdminOrderTimeline(id, signal), [id]);
 
-  const back = (
-    <Link className="admin-secondary-action admin-back-link" to={backTo}>
-      <ArrowLeft size={16} aria-hidden="true" />
-      {t('admin-orders:backToOrders')}
-    </Link>
-  );
-
   if (order.state.status === 'loading') {
     return (
-      <>
-        <AdminPageHeader title={t('admin-orders:pageTitleLoading')} actions={back} />
-        <p role="status">{t('admin-orders:sectionLoading')}</p>
-      </>
+      <Page>
+        <PageHeader title={t('admin-orders:pageTitleLoading')} back={back} />
+        <p className="admin-order-note" role="status">
+          {t('admin-orders:sectionLoading')}
+        </p>
+      </Page>
     );
   }
   if (order.state.status === 'error') {
@@ -104,36 +205,43 @@ export function AdminOrderPage() {
       order.state.error instanceof ApiClientError &&
       (order.state.error.status === 404 || order.state.error.status === 400);
     return (
-      <>
-        <AdminPageHeader title={t('admin-orders:pageTitleLoading')} actions={back} />
-        <div className="admin-notice error" role="alert">
-          {missing ? t('admin-orders:notFound') : t('admin-orders:orderFailed')}{' '}
-          {missing ? null : (
-            <button
-              type="button"
-              className="admin-secondary-action ops-compact"
-              onClick={order.reload}
-            >
-              {t('admin-orders:retry')}
-            </button>
-          )}
-        </div>
-      </>
+      <Page>
+        <PageHeader title={t('admin-orders:pageTitleLoading')} back={back} />
+        <Callout
+          tone="danger"
+          role="alert"
+          title={missing ? t('admin-orders:notFound') : t('admin-orders:orderFailed')}
+          actions={
+            missing ? undefined : (
+              <Button size="sm" onClick={order.reload}>
+                {t('admin-orders:retry')}
+              </Button>
+            )
+          }
+        />
+      </Page>
     );
   }
 
   const data = order.state.data;
+  const currency = data.currency ?? 'VND';
+  const money = (amount: number) => formatMoney(amount, currency);
   const reference = data.referenceCode ?? id;
   const openRefund =
     payment.state.status === 'ready' &&
     payment.state.data.cases.some((item) =>
       ['REQUESTED', 'HOLD_PENDING', 'APPROVED'].includes(item.state),
     );
+  const canResend =
+    data.status === 'PAID' &&
+    tickets.state.status === 'ready' &&
+    tickets.state.data.some((ticket) => ticket.status === 'VALID');
   const attempts =
     timeline.state.status === 'ready'
       ? timeline.state.data.filter((entry) => entry.kind === 'PAYMENT_INITIATED').length
       : null;
   const buyerData = buyer.state.status === 'ready' ? buyer.state.data : null;
+  const attempt = payment.state.status === 'ready' ? payment.state.data.attempt : null;
 
   async function retryEmail(item: Delivery) {
     try {
@@ -146,25 +254,31 @@ export function AdminOrderPage() {
     }
   }
 
+  function reviewRefund() {
+    const target = document.getElementById('order-payment');
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    target?.focus({ preventScroll: true });
+  }
+
   const itemColumns: DataTableColumn<(typeof data.items)[number]>[] = [
     { key: 'type', header: t('admin-orders:colTicketType'), cell: (item) => item.ticketTypeName },
     {
       key: 'qty',
       header: t('admin-orders:colQuantity'),
-      align: 'end',
+      numeric: true,
       cell: (item) => item.quantity,
     },
     {
       key: 'price',
       header: t('admin-orders:colUnitPrice'),
-      align: 'end',
-      cell: (item) => currency.format(item.unitPrice),
+      numeric: true,
+      cell: (item) => money(item.unitPrice),
     },
     {
       key: 'subtotal',
       header: t('admin-orders:colSubtotal'),
-      align: 'end',
-      cell: (item) => currency.format(item.subtotal),
+      numeric: true,
+      cell: (item) => money(item.subtotal),
     },
   ];
   const caseColumns: DataTableColumn<RefundCase>[] = [
@@ -176,8 +290,8 @@ export function AdminOrderPage() {
     {
       key: 'amount',
       header: t('admin-orders:colAmount'),
-      align: 'end',
-      cell: (item) => currency.format(item.amount),
+      numeric: true,
+      cell: (item) => money(item.amount),
     },
     {
       key: 'ref',
@@ -192,6 +306,7 @@ export function AdminOrderPage() {
     {
       key: 'at',
       header: t('admin-orders:colRecorded'),
+      mono: true,
       cell: (item) => formatAdminDateTime(item.recordedAt),
     },
   ];
@@ -204,6 +319,7 @@ export function AdminOrderPage() {
     {
       key: 'updated',
       header: t('admin-orders:colUpdated'),
+      mono: true,
       cell: (item) => formatAdminDateTime(item.updatedAt),
     },
     {
@@ -214,39 +330,61 @@ export function AdminOrderPage() {
       align: 'end',
       cell: (item) =>
         item.status === 'FAILED' ? (
-          <button
-            type="button"
-            className="admin-secondary-action ops-compact"
-            onClick={() => void retryEmail(item)}
-          >
+          <Button size="sm" onClick={() => void retryEmail(item)}>
             {t('admin-orders:retryEmail')}
-          </button>
+          </Button>
         ) : null,
     },
   ];
+  const audit = timeline.state.status === 'ready' ? auditEntries(timeline.state.data) : [];
 
   return (
-    <>
-      <AdminPageHeader
-        title={reference}
+    <Page>
+      <PageHeader
+        variant="entity"
+        back={back}
+        title={
+          <span className="admin-order-title">
+            <CopyableId value={reference} label={t('admin-orders:orderReference')} />
+          </span>
+        }
         description={data.concertTitle}
+        meta={
+          data.performanceStartsAt
+            ? `${formatAdminDateTime(data.performanceStartsAt)}${
+                data.performanceVenueName ? ` · ${data.performanceVenueName}` : ''
+              }`
+            : undefined
+        }
+        badges={
+          <>
+            <OrderStatusBadge status={data.status} />
+            {attempt ? <PaymentStateBadge state={attempt.state} /> : null}
+          </>
+        }
         actions={
           <>
-            {back}
+            {canResend ? (
+              <Button
+                icon={<Mail size={16} aria-hidden="true" />}
+                onClick={() => setResending(true)}
+              >
+                {t('admin-orders:resendTickets')}
+              </Button>
+            ) : null}
             {openRefund ? (
-              <a className="admin-primary-action" href="#order-payment">
+              <Button variant="primary" onClick={reviewRefund}>
                 {t('admin-orders:reviewRefund')}
-              </a>
+              </Button>
             ) : null}
           </>
         }
       />
       <div className="admin-order-layout">
         <div className="admin-order-main">
-          <AdminSection title={t('admin-orders:sectionSummary')}>
+          <Card title={t('admin-orders:sectionSummary')}>
             <div className="admin-order-summary">
-              <OrderStatusBadge status={data.status} />
-              <span className="admin-order-total">{currency.format(data.totalAmount)}</span>
+              <span className="admin-order-total">{money(data.totalAmount)}</span>
             </div>
             <DescriptionList
               items={[
@@ -256,10 +394,10 @@ export function AdminOrderPage() {
                     <>
                       {data.concertTitle}
                       {data.performanceStartsAt ? (
-                        <span className="admin-table-secondary">
+                        <small className="admin-order-secondary">
                           {formatAdminDateTime(data.performanceStartsAt)}
                           {data.performanceVenueName ? ` · ${data.performanceVenueName}` : ''}
-                        </span>
+                        </small>
                       ) : null}
                     </>
                   ),
@@ -269,9 +407,9 @@ export function AdminOrderPage() {
                   value: !buyerId ? null : buyerData ? (
                     <>
                       {buyerData.fullName}
-                      <span className="admin-table-secondary">{buyerData.email}</span>
+                      <small className="admin-order-secondary">{buyerData.email}</small>
                       {buyerData.phone ? (
-                        <span className="admin-table-secondary">{buyerData.phone}</span>
+                        <small className="admin-order-secondary">{buyerData.phone}</small>
                       ) : null}
                     </>
                   ) : buyer.state.status === 'loading' ? (
@@ -299,18 +437,18 @@ export function AdminOrderPage() {
                 },
               ]}
             />
-          </AdminSection>
+          </Card>
 
-          <AdminSection title={t('admin-orders:sectionItems')}>
+          <Card title={t('admin-orders:sectionItems')} padding="none">
             <DataTable
               caption={t('admin-orders:sectionItems')}
               columns={itemColumns}
               rows={data.items}
               rowKey={(item) => item.id}
             />
-          </AdminSection>
+          </Card>
 
-          <AdminSection title={t('admin-orders:sectionTickets')}>
+          <Card title={t('admin-orders:sectionTickets')} padding="none">
             <SectionState state={tickets.state} onRetry={tickets.reload}>
               {tickets.state.status === 'ready' ? (
                 <AdminTicketsTable
@@ -326,49 +464,53 @@ export function AdminOrderPage() {
                 />
               ) : null}
             </SectionState>
-          </AdminSection>
+          </Card>
 
-          <div id="order-payment">
-            <AdminSection title={t('admin-orders:sectionPayment')}>
-              <SectionState state={payment.state} onRetry={payment.reload}>
-                {payment.state.status === 'ready' ? (
-                  <div className="admin-order-stack">
-                    {payment.state.data.attempt ? (
-                      <DescriptionList
-                        items={[
-                          {
-                            label: t('admin-orders:fieldProvider'),
-                            value: paymentProviderLabel(payment.state.data.attempt.provider),
-                          },
-                          {
-                            label: t('admin-orders:fieldPaymentState'),
-                            value: <PaymentStateBadge state={payment.state.data.attempt.state} />,
-                          },
-                          {
-                            label: t('admin-orders:fieldTransaction'),
-                            value: payment.state.data.attempt.transactionId ? (
-                              <CopyableId
-                                value={payment.state.data.attempt.transactionId}
-                                label={t('admin-orders:transactionId')}
-                              />
-                            ) : null,
-                          },
-                          {
-                            label: t('admin-orders:fieldVerified'),
-                            value: payment.state.data.attempt.verifiedAt
-                              ? formatAdminDateTime(payment.state.data.attempt.verifiedAt)
-                              : null,
-                          },
-                          {
-                            label: t('admin-orders:fieldAttempts'),
-                            value: attempts === null ? null : String(attempts),
-                          },
-                        ]}
-                      />
-                    ) : (
-                      <p>{t('admin-orders:noPayment')}</p>
-                    )}
-                    <h3 className="admin-order-subhead">{t('admin-orders:refundCases')}</h3>
+          <Card
+            title={t('admin-orders:sectionPayment')}
+            id="order-payment"
+            tabIndex={-1}
+            className="admin-order-anchor"
+          >
+            <SectionState state={payment.state} onRetry={payment.reload}>
+              {payment.state.status === 'ready' ? (
+                <div className="admin-order-stack">
+                  {payment.state.data.attempt ? (
+                    <KeyValueList
+                      items={[
+                        {
+                          label: t('admin-orders:fieldProvider'),
+                          value: paymentProviderLabel(payment.state.data.attempt.provider),
+                        },
+                        {
+                          label: t('admin-orders:fieldPaymentState'),
+                          value: <PaymentStateBadge state={payment.state.data.attempt.state} />,
+                        },
+                        {
+                          label: t('admin-orders:fieldTransaction'),
+                          value: payment.state.data.attempt.transactionId ? (
+                            <CopyableId
+                              value={payment.state.data.attempt.transactionId}
+                              label={t('admin-orders:transactionId')}
+                            />
+                          ) : null,
+                        },
+                        {
+                          label: t('admin-orders:fieldVerified'),
+                          value: payment.state.data.attempt.verifiedAt
+                            ? formatAdminDateTime(payment.state.data.attempt.verifiedAt)
+                            : null,
+                        },
+                        {
+                          label: t('admin-orders:fieldAttempts'),
+                          value: attempts === null ? null : String(attempts),
+                        },
+                      ]}
+                    />
+                  ) : (
+                    <p className="admin-order-note">{t('admin-orders:noPayment')}</p>
+                  )}
+                  <Card inset title={t('admin-orders:refundCases')} headingLevel={3}>
                     <DataTable<RefundCase>
                       caption={t('admin-orders:refundCases')}
                       columns={caseColumns}
@@ -376,36 +518,37 @@ export function AdminOrderPage() {
                       rowKey={(item) => item.id}
                       empty={<p>{t('admin-orders:noRefundCases')}</p>}
                     />
-                    <OrderRefundActions
-                      orderId={id}
-                      attempt={payment.state.data.attempt}
-                      cases={payment.state.data.cases}
-                      onReload={() => {
-                        payment.reload();
-                        timeline.reload();
-                      }}
-                      onUpdate={(result) =>
-                        payment.update((current) => ({
-                          ...current,
-                          cases: [
-                            {
-                              ...result,
-                              recordedAt:
-                                current.cases.find((item) => item.id === result.id)?.recordedAt ??
-                                null,
-                            },
-                            ...current.cases.filter((item) => item.id !== result.id),
-                          ],
-                        }))
-                      }
-                    />
-                  </div>
-                ) : null}
-              </SectionState>
-            </AdminSection>
-          </div>
+                  </Card>
+                  <OrderRefundActions
+                    orderId={id}
+                    currency={currency}
+                    attempt={payment.state.data.attempt}
+                    cases={payment.state.data.cases}
+                    onReload={() => {
+                      payment.reload();
+                      timeline.reload();
+                    }}
+                    onUpdate={(result) =>
+                      payment.update((current) => ({
+                        ...current,
+                        cases: [
+                          {
+                            ...result,
+                            recordedAt:
+                              current.cases.find((item) => item.id === result.id)?.recordedAt ??
+                              null,
+                          },
+                          ...current.cases.filter((item) => item.id !== result.id),
+                        ],
+                      }))
+                    }
+                  />
+                </div>
+              ) : null}
+            </SectionState>
+          </Card>
 
-          <AdminSection title={t('admin-orders:sectionEmail')}>
+          <Card title={t('admin-orders:sectionEmail')} padding="none">
             <SectionState state={delivery.state} onRetry={delivery.reload}>
               {delivery.state.status === 'ready' ? (
                 <DataTable<Delivery>
@@ -417,44 +560,56 @@ export function AdminOrderPage() {
                 />
               ) : null}
             </SectionState>
-          </AdminSection>
+          </Card>
 
-          <AdminSection
+          <Card
             title={t('admin-orders:sectionAudit')}
             description={t('admin-orders:auditDescription')}
           >
             <SectionState state={timeline.state} onRetry={timeline.reload}>
               {timeline.state.status === 'ready' ? (
-                auditEntries(timeline.state.data).length ? (
+                audit.length ? (
                   <Timeline
                     label={t('admin-orders:sectionAudit')}
-                    items={timelineItems(auditEntries(timeline.state.data))}
+                    items={timelineItems(audit, currency)}
                   />
                 ) : (
-                  <p>{t('admin-orders:noAudit')}</p>
+                  <p className="admin-order-note">{t('admin-orders:noAudit')}</p>
                 )
               ) : null}
             </SectionState>
-          </AdminSection>
+          </Card>
         </div>
 
         <aside className="admin-order-aside" aria-label={t('admin-orders:sectionTimeline')}>
-          <AdminSection title={t('admin-orders:sectionTimeline')}>
+          <Card title={t('admin-orders:sectionTimeline')}>
             <SectionState state={timeline.state} onRetry={timeline.reload}>
               {timeline.state.status === 'ready' ? (
                 timeline.state.data.length ? (
                   <Timeline
                     label={t('admin-orders:sectionTimeline')}
-                    items={timelineItems(timeline.state.data)}
+                    items={timelineItems(timeline.state.data, currency)}
                   />
                 ) : (
-                  <p>{t('admin-orders:noTimeline')}</p>
+                  <p className="admin-order-note">{t('admin-orders:noTimeline')}</p>
                 )
               ) : null}
             </SectionState>
-          </AdminSection>
+          </Card>
         </aside>
       </div>
-    </>
+      {resending ? (
+        <ResendTicketsDialog
+          orderId={id}
+          onClose={() => setResending(false)}
+          onSent={() => {
+            setResending(false);
+            toast.success(t('admin-orders:resendSent'));
+            timeline.reload();
+            delivery.reload();
+          }}
+        />
+      ) : null}
+    </Page>
   );
 }
