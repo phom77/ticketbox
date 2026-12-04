@@ -172,7 +172,7 @@ describe('AdminOrderPage', () => {
 
   it.each([
     [429, 'RESEND_TOO_SOON', /resent a moment ago/],
-    [409, 'NOTIFICATIONS_UNAVAILABLE', /not available right now/],
+    [503, 'NOTIFICATIONS_UNAVAILABLE', /not available right now/],
     [409, 'TICKETS_NOT_RESENDABLE', /only be resent for a paid order/],
   ])('explains resend error %i %s in the dialog', async (status, code, message) => {
     const { ApiClientError } = await import('../../../api/client');
