@@ -1,0 +1,342 @@
+/*
+ * TicketBox design tokens: the one source of colour, type, radius, elevation, spacing and motion
+ * for the redesigned workspace. Values come from docs/design/stitch/ticketbox_admin_design_system.md
+ * and the Stitch mockups; see DESIGN.md for how to use them.
+ *
+ * - Components read the --tb-* variables (or the Tailwind utilities generated from @theme below).
+ *   Never write a hex, rgb or hsl colour in a component.
+ * - Light values live on :root and any [data-theme='light'] subtree; [data-theme='dark'] swaps them,
+ *   so the persistent theme preference (useThemePreference) works wherever the attribute is set.
+ * - Translucent fills, focus rings and shadows are derived here, not in components.
+ */
+
+:root,
+[data-theme='light'] {
+  /* Brand and roles */
+  --tb-primary: #48496b;
+  --tb-on-primary: #ffffff;
+  --tb-primary-container: #e8e8f4;
+  --tb-on-primary-container: #2c2d4e;
+  --tb-secondary: #4e660f;
+  --tb-on-secondary: #ffffff;
+  --tb-secondary-container: #eaf3d6;
+  --tb-on-secondary-container: #263500;
+  --tb-tertiary: #b83b14;
+  --tb-on-tertiary: #ffffff;
+  --tb-tertiary-container: #ffede8;
+  --tb-on-tertiary-container: #5d1800;
+  --tb-error: #ba1a1a;
+  --tb-on-error: #ffffff;
+  --tb-error-container: #ffdad6;
+  --tb-on-error-container: #690005;
+  --tb-success: #4e660f;
+  --tb-on-success: #ffffff;
+  --tb-success-container: #eaf3d6;
+  --tb-on-success-container: #263500;
+  --tb-warning: #9a5b00;
+  --tb-on-warning: #ffffff;
+  --tb-warning-container: #fef3c7;
+  --tb-on-warning-container: #5c3400;
+
+  /* Surfaces: canvas, then cards (lowest) and inset sub-cards (low) */
+  --tb-background: #f3f4f6;
+  --tb-on-background: #111827;
+  --tb-surface: #f3f4f6;
+  --tb-surface-container-lowest: #ffffff;
+  --tb-surface-container-low: #f1f3f6;
+  --tb-surface-container: #eaecef;
+  --tb-surface-container-high: #e2e5ea;
+  --tb-on-surface: #111827;
+  --tb-on-surface-variant: #475569;
+  --tb-outline: #94a3b8;
+  --tb-outline-variant: #ebedf2;
+  --tb-inverse-surface: #1e293b;
+  --tb-inverse-on-surface: #f8fafc;
+
+  /* Data visualisation */
+  --tb-chart-primary: #48496b;
+  --tb-chart-olive: #94b053;
+  --tb-chart-olive-soft: #cdeb87;
+  --tb-chart-coral: #e95d2c;
+  --tb-chart-coral-soft: #ffdbd0;
+  --tb-chart-amber: #f2b84b;
+  --tb-chart-track: #e2e5ea;
+
+  /* Elevation: tonal contrast plus hairlines first; shadows stay ultra-diffused */
+  --tb-shadow-card: 0 2px 8px rgb(15 23 42 / 0.03);
+  --tb-shadow-panel: 0 6px 24px rgb(15 23 42 / 0.035);
+  --tb-shadow-popover: 0 12px 32px rgb(15 23 42 / 0.09);
+  --tb-shadow-primary: 0 4px 14px rgb(72 73 107 / 0.28);
+  --tb-shadow-primary-sm: 0 4px 12px rgb(72 73 107 / 0.25);
+}
+
+[data-theme='dark'] {
+  --tb-primary: #c3c3ec;
+  --tb-on-primary: #2c2d4e;
+  --tb-primary-container: #48496b;
+  --tb-on-primary-container: #e8e8f4;
+  --tb-secondary: #b4d170;
+  --tb-on-secondary: #263500;
+  --tb-secondary-container: #394d00;
+  --tb-on-secondary-container: #d0ee89;
+  --tb-tertiary: #ffb59e;
+  --tb-on-tertiary: #5d1800;
+  --tb-tertiary-container: #842500;
+  --tb-on-tertiary-container: #ffdbd0;
+  --tb-error: #ffb4ab;
+  --tb-on-error: #690005;
+  --tb-error-container: #93000a;
+  --tb-on-error-container: #ffdad6;
+  /* The spec gives success/warning for light only; dark values follow the secondary and amber roles. */
+  --tb-success: #b4d170;
+  --tb-on-success: #263500;
+  --tb-success-container: #394d00;
+  --tb-on-success-container: #d0ee89;
+  --tb-warning: #f2b84b;
+  --tb-on-warning: #3d2500;
+  --tb-warning-container: #4d3300;
+  --tb-on-warning-container: #fde3a7;
+
+  --tb-background: #0f172a;
+  --tb-on-background: #f1f5f9;
+  --tb-surface: #0f172a;
+  --tb-surface-container-lowest: #1e293b;
+  --tb-surface-container-low: #1e293b;
+  --tb-surface-container: #283548;
+  --tb-surface-container-high: #334155;
+  --tb-on-surface: #f1f5f9;
+  --tb-on-surface-variant: #94a3b8;
+  --tb-outline: #64748b;
+  --tb-outline-variant: #334155;
+  --tb-inverse-surface: #f1f5f9;
+  --tb-inverse-on-surface: #0f172a;
+
+  --tb-chart-primary: #c3c3ec;
+  --tb-chart-track: #334155;
+
+  --tb-shadow-card: 0 2px 8px rgb(0 0 0 / 0.25);
+  --tb-shadow-panel: 0 6px 24px rgb(0 0 0 / 0.3);
+  --tb-shadow-popover: 0 12px 32px rgb(0 0 0 / 0.45);
+  --tb-shadow-primary: 0 4px 14px rgb(0 0 0 / 0.35);
+  --tb-shadow-primary-sm: 0 4px 12px rgb(0 0 0 / 0.3);
+}
+
+:root {
+  /* Translucent fills over the canvas (the mockups' surface-container-low/45..95) */
+  --tb-fill-faint: color-mix(in srgb, var(--tb-surface-container-low) 45%, transparent);
+  --tb-fill-subtle: color-mix(in srgb, var(--tb-surface-container-low) 55%, transparent);
+  --tb-fill-muted: color-mix(in srgb, var(--tb-surface-container-low) 75%, transparent);
+  --tb-fill-strong: color-mix(in srgb, var(--tb-surface-container-low) 95%, transparent);
+  --tb-header-bg: color-mix(in srgb, var(--tb-surface-container-lowest) 90%, transparent);
+  --tb-selected-bg: color-mix(in srgb, var(--tb-primary-container) 55%, transparent);
+  --tb-gradient-primary: linear-gradient(
+    to bottom right,
+    var(--tb-primary),
+    color-mix(in srgb, var(--tb-primary) 85%, transparent)
+  );
+
+  /* Interaction states */
+  --tb-hover-bg: var(--tb-fill-strong);
+  --tb-hover-text: var(--tb-on-surface);
+  --tb-pressed-opacity: 0.95;
+  --tb-focus-ring: 0 0 0 2px var(--tb-surface-container-lowest), 0 0 0 4px var(--tb-primary);
+  --tb-disabled-opacity: 0.5;
+
+  /* Status tones used by badges, callouts and timeline dots */
+  --tb-tone-success-bg: var(--tb-success-container);
+  --tb-tone-success-fg: var(--tb-on-success-container);
+  --tb-tone-warning-bg: var(--tb-warning-container);
+  --tb-tone-warning-fg: var(--tb-on-warning-container);
+  --tb-tone-danger-bg: var(--tb-error-container);
+  --tb-tone-danger-fg: var(--tb-on-error-container);
+  --tb-tone-info-bg: var(--tb-primary-container);
+  --tb-tone-info-fg: var(--tb-on-primary-container);
+  --tb-tone-neutral-bg: var(--tb-surface-container);
+  --tb-tone-neutral-fg: var(--tb-on-surface-variant);
+
+  /* Typography. Radio Canada (not "Big") because it covers Vietnamese; the dong face stays first. */
+  --tb-font-display:
+    var(--font-dong, 'TicketBox Dong'), 'Mulish', ui-sans-serif, system-ui, sans-serif;
+  --tb-font-body:
+    var(--font-dong, 'TicketBox Dong'), 'Radio Canada', ui-sans-serif, system-ui, sans-serif;
+  --tb-font-mono: 'Spline Sans Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  /* Radius */
+  --tb-radius-sm: 6px;
+  --tb-radius: 8px;
+  --tb-radius-md: 12px;
+  --tb-radius-lg: 16px;
+  --tb-radius-xl: 20px;
+  --tb-radius-full: 9999px;
+
+  /* Spacing and layout */
+  --tb-gutter-xs: 4px;
+  --tb-gutter-sm: 8px;
+  --tb-gutter-md: 16px;
+  --tb-gutter-lg: 20px;
+  --tb-gutter-xl: 24px;
+  --tb-section: 32px;
+  --tb-page-margin: 24px;
+  --tb-page-max: 1440px;
+  --tb-page-narrow: 1100px;
+  --tb-header-height: 62px;
+  --tb-control-height: 36px;
+  --tb-control-height-lg: 44px;
+
+  /* Motion */
+  --tb-duration-state: 120ms;
+  --tb-ease-state: ease-out;
+  --tb-duration-enter: 200ms;
+  --tb-ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --tb-duration-exit: 140ms;
+  --tb-ease-exit: cubic-bezier(0.3, 0, 1, 1);
+}
+
+/* Tailwind utilities generated from the tokens (bg-surface-container-lowest, text-headline-lg, rounded-lg, shadow-card, p-gutter-lg ...). */
+@theme inline {
+  --color-primary: var(--tb-primary);
+  --color-on-primary: var(--tb-on-primary);
+  --color-primary-container: var(--tb-primary-container);
+  --color-on-primary-container: var(--tb-on-primary-container);
+  --color-secondary: var(--tb-secondary);
+  --color-on-secondary: var(--tb-on-secondary);
+  --color-secondary-container: var(--tb-secondary-container);
+  --color-on-secondary-container: var(--tb-on-secondary-container);
+  --color-tertiary: var(--tb-tertiary);
+  --color-on-tertiary: var(--tb-on-tertiary);
+  --color-tertiary-container: var(--tb-tertiary-container);
+  --color-on-tertiary-container: var(--tb-on-tertiary-container);
+  --color-error: var(--tb-error);
+  --color-on-error: var(--tb-on-error);
+  --color-error-container: var(--tb-error-container);
+  --color-on-error-container: var(--tb-on-error-container);
+  --color-success: var(--tb-success);
+  --color-on-success: var(--tb-on-success);
+  --color-success-container: var(--tb-success-container);
+  --color-on-success-container: var(--tb-on-success-container);
+  --color-warning: var(--tb-warning);
+  --color-on-warning: var(--tb-on-warning);
+  --color-warning-container: var(--tb-warning-container);
+  --color-on-warning-container: var(--tb-on-warning-container);
+  --color-background: var(--tb-background);
+  --color-on-background: var(--tb-on-background);
+  --color-surface: var(--tb-surface);
+  --color-surface-container-lowest: var(--tb-surface-container-lowest);
+  --color-surface-container-low: var(--tb-surface-container-low);
+  --color-surface-container: var(--tb-surface-container);
+  --color-surface-container-high: var(--tb-surface-container-high);
+  --color-on-surface: var(--tb-on-surface);
+  --color-on-surface-variant: var(--tb-on-surface-variant);
+  --color-outline: var(--tb-outline);
+  --color-outline-variant: var(--tb-outline-variant);
+  --color-inverse-surface: var(--tb-inverse-surface);
+  --color-inverse-on-surface: var(--tb-inverse-on-surface);
+  --color-chart-primary: var(--tb-chart-primary);
+  --color-chart-olive: var(--tb-chart-olive);
+  --color-chart-olive-soft: var(--tb-chart-olive-soft);
+  --color-chart-coral: var(--tb-chart-coral);
+  --color-chart-coral-soft: var(--tb-chart-coral-soft);
+  --color-chart-amber: var(--tb-chart-amber);
+  --color-chart-track: var(--tb-chart-track);
+
+  --font-display: var(--tb-font-display);
+  --font-body: var(--tb-font-body);
+  --font-mono: var(--tb-font-mono);
+
+  --text-display-lg: 36px;
+  --text-display-lg--line-height: 44px;
+  --text-display-lg--letter-spacing: -0.5px;
+  --text-display-lg--font-weight: 700;
+  --text-display-lg-mobile: 28px;
+  --text-display-lg-mobile--line-height: 34px;
+  --text-display-lg-mobile--letter-spacing: -0.25px;
+  --text-display-lg-mobile--font-weight: 700;
+  --text-headline-lg: 24px;
+  --text-headline-lg--line-height: 32px;
+  --text-headline-lg--letter-spacing: -0.25px;
+  --text-headline-lg--font-weight: 700;
+  --text-headline-md: 18px;
+  --text-headline-md--line-height: 24px;
+  --text-headline-md--letter-spacing: -0.15px;
+  --text-headline-md--font-weight: 700;
+  --text-title-md: 15px;
+  --text-title-md--line-height: 20px;
+  --text-title-md--font-weight: 600;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 18px;
+  --text-label-lg: 13px;
+  --text-label-lg--line-height: 18px;
+  --text-label-lg--font-weight: 600;
+  --text-label-md: 12px;
+  --text-label-md--line-height: 16px;
+  --text-label-md--letter-spacing: 0.1px;
+  --text-label-md--font-weight: 500;
+  --text-label-sm: 11px;
+  --text-label-sm--line-height: 14px;
+  --text-label-sm--letter-spacing: 0.2px;
+  --text-label-sm--font-weight: 500;
+  --text-mono-sm: 12px;
+  --text-mono-sm--line-height: 16px;
+  --text-mono-sm--font-weight: 500;
+
+  --radius-sm: var(--tb-radius-sm);
+  --radius: var(--tb-radius);
+  --radius-md: var(--tb-radius-md);
+  --radius-lg: var(--tb-radius-lg);
+  --radius-xl: var(--tb-radius-xl);
+
+  --shadow-card: var(--tb-shadow-card);
+  --shadow-panel: var(--tb-shadow-panel);
+  --shadow-popover: var(--tb-shadow-popover);
+  --shadow-primary: var(--tb-shadow-primary);
+
+  --spacing-gutter-xs: var(--tb-gutter-xs);
+  --spacing-gutter-sm: var(--tb-gutter-sm);
+  --spacing-gutter-md: var(--tb-gutter-md);
+  --spacing-gutter-lg: var(--tb-gutter-lg);
+  --spacing-gutter-xl: var(--tb-gutter-xl);
+  --spacing-section: var(--tb-section);
+  --spacing-page-margin: var(--tb-page-margin);
+
+  --ease-state: var(--tb-ease-state);
+  --ease-enter: var(--tb-ease-enter);
+  --ease-exit: var(--tb-ease-exit);
+}
+
+/*
+ * Legacy bridge: pages written against the old workspace palette (--ink, --surface, --cream, --coral,
+ * --ops-*) pick up the new tokens when they render inside the new shell (.tb-shell). Remove each
+ * mapping once no migrated page reads it.
+ */
+.tb-shell {
+  --ink: var(--tb-surface);
+  --surface: var(--tb-surface-container-lowest);
+  --surface-2: var(--tb-surface-container-low);
+  --cream: var(--tb-on-surface);
+  --muted: var(--tb-on-surface-variant);
+  --line: var(--tb-outline-variant);
+  --coral: var(--tb-primary);
+  --coral-light: var(--tb-primary);
+  --violet: var(--tb-primary);
+  --ops-input-line: var(--tb-outline);
+  --ops-focus-ring: var(--tb-primary);
+  --ops-placeholder: var(--tb-on-surface-variant);
+  --ops-primary-text: var(--tb-on-primary);
+  --ops-primary-hover: color-mix(in srgb, var(--tb-primary) 88%, var(--tb-on-surface));
+  --ops-selection-bg: var(--tb-selected-bg);
+  --ops-danger-bg: var(--tb-error-container);
+  --ops-danger-text: var(--tb-on-error-container);
+  --ops-warning-bg: var(--tb-warning-container);
+  --ops-warning-text: var(--tb-on-warning-container);
+  --ops-success-bg: var(--tb-success-container);
+  --ops-success-text: var(--tb-on-success-container);
+  --ops-surface-shadow: var(--tb-shadow-popover);
+  --ops-control-height: var(--tb-control-height-lg);
+  --ops-control-radius: var(--tb-radius);
+  --ops-font: var(--tb-font-body);
+  background: var(--tb-surface);
+  color: var(--tb-on-surface);
+  font-family: var(--tb-font-body);
+}
