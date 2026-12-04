@@ -10,6 +10,7 @@ import { lazyNamed } from './lazyNamed';
 import { OrganizerEventRedirect } from './OrganizerEventRedirect';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { OperationsLayout } from '../components/layout/OperationsLayout';
+import { AdminShell } from '../components/layout/AdminShell';
 import { PublicLayout } from '../components/layout/PublicLayout';
 import { ToastProvider } from '../components/feedback/ToastProvider';
 import { AuthProvider } from '../features/auth/AuthContext';
@@ -148,6 +149,10 @@ const AdminPublicationQueuePage = lazyNamed(
   'AdminPublicationQueuePage',
 );
 const AdminUsersPage = lazyNamed(() => import('../pages/admin/AdminUsersPage'), 'AdminUsersPage');
+const DesignSystemPage = lazyNamed(
+  () => import('../pages/admin/DesignSystemPage'),
+  'DesignSystemPage',
+);
 const OrganizerOverviewPage = lazyNamed(
   () => import('../pages/organizer/OrganizerOverviewPage'),
   'OrganizerOverviewPage',
@@ -257,6 +262,17 @@ export function App() {
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/partner/apply" element={<OrganizerApplicationPage />} />
             <Route path="/partner/activate" element={<OrganizerActivationPage />} />
+            {/* The redesigned shell; pages move under it one by one (docs/design/README.md). */}
+            <Route
+              path="/admin/design-system"
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN']}>
+                  <AdminShell />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<DesignSystemPage />} />
+            </Route>
             <Route
               path="/admin"
               element={
