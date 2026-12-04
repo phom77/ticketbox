@@ -49,6 +49,10 @@ public enum ErrorCode {
     REFUND_REQUEST_NOT_OPEN("error.refund-request.not-open"),
     REFUND_REQUEST_NOT_FOUND("error.refund-request.not-found"),
 
+    TICKETS_NOT_RESENDABLE("error.order.tickets-not-resendable"),
+    RESEND_TOO_SOON("error.order.resend-too-soon"),
+    NOTIFICATIONS_UNAVAILABLE("error.order.notifications-unavailable"),
+
     STATEMENT_NOT_FINAL("error.statement.not-ended"),
     STATEMENT_PROFILE_UNAVAILABLE("error.statement.profile-unavailable");
 

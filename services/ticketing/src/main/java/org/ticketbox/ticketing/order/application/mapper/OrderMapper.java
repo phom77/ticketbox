@@ -20,6 +20,7 @@ public interface OrderMapper {
     @Mapping(target = "paidAt", ignore = true)
     @Mapping(target = "provider", ignore = true)
     @Mapping(target = "buyerId", ignore = true)
+    @Mapping(target = "currency", ignore = true)
     OrderResponse toResponse(Order order, List<OrderItemResponse> items, String concertTitle);
 
     @Mapping(target = "id", source = "item.id")
