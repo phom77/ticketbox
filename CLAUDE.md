@@ -50,6 +50,11 @@ Browser fixtures in `scripts/e2e/*.mjs` use Playwright (`npm ci --prefix scripts
 - **The retired Core monolith** (`backend/`, `legacy/core/`) was deleted on 2026-11-24. It is in Git history at commit `73fcd66` (local tag `archive/core-legacy`). Don't recreate it; put work in the owning service.
 - **Design records:** ADRs in `docs/adr/`, durable specs in `openspec/specs/`, in-flight changes in `openspec/changes/`, older plans in `docs/superpowers/`. `docs/architecture.md` and `docs/api.md` describe consistency guarantees and HTTP APIs.
 
+## UI work
+
+- Before UI work, read `DESIGN.md` and compare against the matching reference in `docs/design/screens/` (mapping in `docs/design/README.md`). For a screen without a mockup, use the closest one and compose only from existing `components/ui` components; add a missing pattern to the library first.
+- After building, screenshot the screen (`scripts/design/screenshot.mjs`, light and dark) and compare it with the reference before asking for review.
+
 ## Commits
 
 - Keep commit messages short and professional: a concise conventional subject (`type(scope): summary`) and, only when needed, a brief body explaining why.
