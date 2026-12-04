@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "eslint . && prettier --check . && node scripts/check-translations.mjs",
+    "lint": "eslint . && prettier --check . && node scripts/check-translations.mjs && node scripts/check-colors.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "format": "prettier --write .",
