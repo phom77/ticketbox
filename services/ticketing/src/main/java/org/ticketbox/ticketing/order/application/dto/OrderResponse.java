@@ -26,11 +26,15 @@ public record OrderResponse(
         /** Admin responses only: payment time, provider and buyer account. */
         @JsonInclude(JsonInclude.Include.NON_NULL) OffsetDateTime paidAt,
         @JsonInclude(JsonInclude.Include.NON_NULL) String provider,
-        @JsonInclude(JsonInclude.Include.NON_NULL) UUID buyerId) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) UUID buyerId,
+        /** Admin responses only: ISO 4217 code; every order is priced in VND today. */
+        @JsonInclude(JsonInclude.Include.NON_NULL) String currency) {
+
+    public static final String CURRENCY = "VND";
 
     public OrderResponse withAdminFacts(OffsetDateTime paidAt, String provider, UUID buyerId) {
         return new OrderResponse(id, concertId, concertTitle, status, totalAmount, paymentUrl, expiresAt, createdAt,
                 items, performanceId, eventId, performanceTitle, performanceVenueName, performanceStartsAt,
-                referenceCode, paidAt, provider, buyerId);
+                referenceCode, paidAt, provider, buyerId, CURRENCY);
     }
 }
