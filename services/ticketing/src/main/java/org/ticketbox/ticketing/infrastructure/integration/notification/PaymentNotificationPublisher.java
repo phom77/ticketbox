@@ -18,23 +18,8 @@ public class PaymentNotificationPublisher {
     public void publish(PaymentCompletedEvent event) {
         if ("remote".equals(mode)) {
             var order = orders.findNotificationViewByOrderId(event.orderId()).orElseThrow();
-            var payload = new java.util.HashMap<String, Object>();
-            payload.put("orderId", event.orderId());
-            if (order.referenceCode() != null) payload.put("orderReference", order.referenceCode());
-            payload.put("amount", event.amount());
-            payload.put("concertTitle", order.concertTitle());
-            payload.put("eventDate", order.eventDate());
-            payload.put("items", order.items());
-            var envelope =
-                    new com.ticketbox.shared.event.RemoteNotificationRequested(
-                            1,
-                            "ticketing.order-confirmed",
-                            event.eventId(),
-                            event.orderId(),
-                            event.userId(),
-                            event.occurredAt(),
-                            event.eventId().toString(),
-                            payload);
+            var envelope = OrderConfirmedCommand.of(order, event.eventId(), event.amount(), event.userId(),
+                    event.occurredAt());
             publisher.publish("notification.commands.v1", envelope, event.eventId().toString());
         } else {
             publisher.publish(

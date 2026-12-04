@@ -19,7 +19,7 @@ class JdbcOrderTimelineStore implements OrderTimelineStore {
         this.jdbc = jdbc;
     }
 
-    /** One snapshot across the three reads. */
+    /** One snapshot across the reads. */
     @Override
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public List<Row> rows(UUID orderId) {
@@ -55,6 +55,12 @@ class JdbcOrderTimelineStore implements OrderTimelineStore {
                             r.getString("ticket") + " " + r.getString("from_status") + " -> " + r.getString("to_status")
                                     + (reason == null ? "" : ": " + reason),
                             actor == null ? r.getString("actor_role") : actor));
+                }, orderId);
+        jdbc.query("""
+                SELECT requested_at, actor_id, reason FROM order_ticket_email_resends WHERE order_id = ?
+                """, (r) -> {
+                    rows.add(new Row(r.getObject("requested_at", OffsetDateTime.class), "TICKET_EMAIL_RESENT",
+                            r.getString("reason"), r.getString("actor_id")));
                 }, orderId);
         return rows;
     }
