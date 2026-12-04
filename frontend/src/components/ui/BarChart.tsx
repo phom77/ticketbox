@@ -11,12 +11,15 @@ export type BarSeries = { key: string; label: string; tone: ChartTone; values: n
 export function BarChart({
   label,
   categories,
+  axisLabels,
   series,
   formatValue = (value) => String(value),
   height = 200,
 }: {
   label: string;
   categories: string[];
+  /** Short labels under the bars, one per category (defaults to the categories). */
+  axisLabels?: string[];
   series: BarSeries[];
   formatValue?: (value: number) => string;
   height?: number;
@@ -26,6 +29,8 @@ export function BarChart({
   const width = 600;
   const plotHeight = height - 24;
   const groupWidth = width / Math.max(1, categories.length);
+  // Long ranges (a month of days) print every nth label so they stay readable.
+  const labelStep = Math.max(1, Math.ceil(categories.length / 8));
   const barWidth = Math.min(28, (groupWidth * 0.6) / Math.max(1, series.length));
   return (
     <figure className="tb-chart" aria-labelledby={titleId}>
@@ -64,7 +69,7 @@ export function BarChart({
             index * groupWidth +
             (groupWidth - barWidth * series.length - 6 * (series.length - 1)) / 2;
           return (
-            <g key={category}>
+            <g key={index}>
               {series.map((entry, seriesIndex) => {
                 const value = entry.values[index] ?? 0;
                 const barHeight = (value / max) * (plotHeight - 8);
@@ -81,13 +86,15 @@ export function BarChart({
                   />
                 );
               })}
-              <text
-                className="tb-chart-label"
-                x={index * groupWidth + groupWidth / 2}
-                y={height - 4}
-              >
-                {category}
-              </text>
+              {index % labelStep === 0 ? (
+                <text
+                  className="tb-chart-label"
+                  x={index * groupWidth + groupWidth / 2}
+                  y={height - 4}
+                >
+                  {axisLabels?.[index] ?? category}
+                </text>
+              ) : null}
             </g>
           );
         })}
@@ -105,7 +112,7 @@ export function BarChart({
         </thead>
         <tbody>
           {categories.map((category, index) => (
-            <tr key={category}>
+            <tr key={index}>
               <th scope="row">{category}</th>
               {series.map((entry) => (
                 <td key={entry.key}>{formatValue(entry.values[index] ?? 0)}</td>

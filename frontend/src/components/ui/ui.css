@@ -537,6 +537,16 @@
   align-items: center;
 }
 
+@media (max-width: 639px) {
+  .tb-filter-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tb-filter-row > .tb-filter-search {
+    grid-column: 1 / -1;
+  }
+}
+
 .tb-filter-search {
   display: flex;
   align-items: center;
@@ -1027,6 +1037,10 @@ a.tb-list-link:hover {
   width: 100%;
   height: auto;
   overflow: visible;
+}
+
+.tb-chart svg {
+  max-height: 20rem;
 }
 
 .tb-chart-grid {
