@@ -61,9 +61,10 @@ public class OrderExportService {
             writer.write("reference,created_at,paid_at,buyer_email,event,performance,provider,status,tickets,total,"
                     + "currency\r\n");
             Map<UUID, String> emails = new HashMap<>();
+            boolean[] identityDown = {false};
             for (OrderResponse order : rows) {
-                String email = order.buyerId() == null ? "" : emails.computeIfAbsent(order.buyerId(),
-                        OrderExportService.this::email);
+                String email = order.buyerId() == null || identityDown[0] ? ""
+                        : emails.computeIfAbsent(order.buyerId(), buyer -> email(buyer, identityDown));
                 writer.write(Stream.of(order.referenceCode(), order.createdAt(), order.paidAt(), email,
                                 order.concertTitle(), order.performanceTitle(), order.provider(), order.status(),
                                 order.items().stream().mapToInt(OrderItemResponse::quantity).sum(),
@@ -75,11 +76,15 @@ public class OrderExportService {
         }
     }
 
-    /** A buyer whose contact cannot be resolved (Identity down, account removed) leaves the cell empty. */
-    private String email(UUID buyerId) {
+    /**
+     * A buyer whose contact cannot be resolved (Identity down, account removed) leaves the cell empty. After the
+     * first failure Identity is not called again for this export, so an outage cannot stall it once per buyer.
+     */
+    private String email(UUID buyerId, boolean[] identityDown) {
         try {
             return identity.findById(buyerId).map(UserContactView::email).orElse("");
         } catch (RuntimeException unavailable) {
+            identityDown[0] = true;
             return "";
         }
     }
