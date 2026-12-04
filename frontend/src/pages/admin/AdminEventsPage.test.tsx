@@ -84,6 +84,7 @@ describe('AdminEventsPage', () => {
     expect(row).toHaveAttribute('href', '/admin/events/e1');
     expect(within(table).getAllByText('Saigon Live')).toHaveLength(2);
     expect(await within(table).findByText('40 of 100')).toBeVisible();
+    expect(within(table).getByRole('meter')).toHaveAttribute('aria-valuenow', '40');
     expect(within(table).getByText('Draft')).toBeVisible();
     expect(screen.getByRole('link', { name: /Create event/ })).toHaveAttribute(
       'href',
