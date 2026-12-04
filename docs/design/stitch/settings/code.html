@@ -1,0 +1,337 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — TicketBox Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'chart-olive': '#94B053',
+        'chart-olive-soft': '#CDEB87',
+        'chart-coral': '#E95D2C',
+        'chart-coral-soft': '#FFDBD0',
+        'chart-amber': '#F2B84B',
+        'success': '#4E660F',
+        'on-success': '#FFFFFF',
+        'success-container': '#EAF3D6',
+        'on-success-container': '#263500',
+        'warning': '#9A5B00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#5C3400',
+        'light-primary': '#48496B',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E8E8F4',
+        'light-on-primary-container': '#2C2D4E',
+        'light-secondary': '#4E660F',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#EAF3D6',
+        'light-on-secondary-container': '#263500',
+        'light-tertiary': '#B83B14',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEDE8',
+        'light-on-tertiary-container': '#5D1800',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#690005',
+        'light-background': '#F3F4F6',
+        'light-on-background': '#111827',
+        'light-surface': '#F3F4F6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F3F6',
+        'light-surface-container': '#EAECEF',
+        'light-surface-container-high': '#E2E5EA',
+        'light-on-surface': '#111827',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#94A3B8',
+        'light-outline-variant': '#EBEDF2',
+        'light-inverse-surface': '#1E293B',
+        'light-inverse-on-surface': '#F8FAFC',
+        'dark-primary': '#C3C3EC',
+        'dark-on-primary': '#2C2D4E',
+        'dark-primary-container': '#48496B',
+        'dark-on-primary-container': '#E8E8F4',
+        'dark-secondary': '#B4D170',
+        'dark-on-secondary': '#263500',
+        'dark-secondary-container': '#394D00',
+        'dark-on-secondary-container': '#D0EE89',
+        'dark-tertiary': '#FFB59E',
+        'dark-on-tertiary': '#5D1800',
+        'dark-tertiary-container': '#842500',
+        'dark-on-tertiary-container': '#FFDBD0',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0F172A',
+        'dark-on-background': '#F1F5F9',
+        'dark-surface': '#0F172A',
+        'dark-surface-container-lowest': '#1E293B',
+        'dark-surface-container-low': '#1E293B',
+        'dark-surface-container': '#283548',
+        'dark-surface-container-high': '#334155',
+        'dark-on-surface': '#F1F5F9',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#334155',
+        'dark-inverse-surface': '#F1F5F9',
+        'dark-inverse-on-surface': '#0F172A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Mulish"', 'sans-serif'],
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Mulish"', 'sans-serif'],
+        'body': ['"Radio Canada Big"', 'sans-serif'],
+        'label': ['"Radio Canada Big"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@500;600;700&amp;family=Radio+Canada+Big:wght@400;500;600&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Navigation Bar (Shared Pill Nav Shell) -->
+    <header class="sticky top-0 z-30 bg-light-surface-container-lowest/90 border-b border-light-outline-variant px-gutter-lg lg:px-page-margin py-3">
+      <div class="max-w-[1440px] mx-auto flex items-center justify-between gap-4">
+        <a href="#dashboard" class="flex items-center gap-2.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-md">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-gradient-to-br from-light-primary to-light-primary/85 text-light-on-primary shadow-[0_4px_12px_rgba(72,73,107,0.25)]">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">confirmation_number</span>
+          </span>
+          <span class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">TicketBox</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant bg-light-surface-container-low/75 px-2 py-0.5 rounded-full hidden sm:inline-block" data-design-text-token="label-sm">Admin</span>
+        </a>
+
+        <nav aria-label="Primary admin navigation" class="hidden lg:flex items-center gap-1.5">
+          <a href="#dashboard" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-light-surface-container-low/55 border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low/95 transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">space_dashboard</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Dashboard</span>
+          </a>
+          <a href="#events" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-light-surface-container-low/55 border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low/95 transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">festival</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Events</span>
+          </a>
+          <a href="#review-queue" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-light-surface-container-low/55 border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low/95 transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">fact_check</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Reviews</span>
+            <span class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-warning-container/85 text-on-warning-container tabular-nums">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">14</span>
+            </span>
+          </a>
+          <a href="#live-operations" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-light-surface-container-low/55 border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low/95 transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">sensors</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Live ops</span>
+          </a>
+          <a href="#orders" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-light-surface-container-low/55 border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low/95 transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">receipt_long</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Orders</span>
+          </a>
+          <a href="#support-cases" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-light-surface-container-low/55 border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low/95 transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">support_agent</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Support</span>
+            <span class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-light-error-container/85 text-light-on-error-container tabular-nums">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">6</span>
+            </span>
+          </a>
+          <div class="relative">
+            <button id="more-nav-btn" type="button" aria-expanded="false" aria-haspopup="true" aria-current="page" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-gradient-to-br from-light-primary to-light-primary/85 text-light-on-primary shadow-[0_4px_14px_rgba(72,73,107,0.28)] transition-all duration-state-change">
+              <span class="font-label text-label-md" data-design-text-token="label-md">More</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="more-nav-menu" class="hidden absolute right-0 mt-2.5 w-64 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-[0_12px_32px_rgba(15,23,42,0.09)] p-2 z-40">
+              <a href="#refund-requests" class="flex items-center justify-between px-2.5 py-2 rounded-md text-light-on-surface hover:bg-light-surface-container-low/75">
+                <span class="flex items-center gap-2.5">
+                  <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant" aria-hidden="true">currency_exchange</span>
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">Refund requests</span>
+                </span>
+                <span class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm tabular-nums">9</span>
+              </a>
+              <a href="#reports" class="flex items-center gap-2.5 px-2.5 py-2 rounded-md text-light-on-surface hover:bg-light-surface-container-low/75">
+                <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant" aria-hidden="true">analytics</span>
+                <span class="font-body text-body-sm" data-design-text-token="body-sm">Reports</span>
+              </a>
+              <a href="#organizations" class="flex items-center gap-2.5 px-2.5 py-2 rounded-md text-light-on-surface hover:bg-light-surface-container-low/75">
+                <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant" aria-hidden="true">corporate_fare</span>
+                <span class="font-body text-body-sm" data-design-text-token="body-sm">Organizations</span>
+              </a>
+              <a href="#users" class="flex items-center gap-2.5 px-2.5 py-2 rounded-md text-light-on-surface hover:bg-light-surface-container-low/75">
+                <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant" aria-hidden="true">group</span>
+                <span class="font-body text-body-sm" data-design-text-token="body-sm">Users</span>
+              </a>
+              <a href="#notifications" class="flex items-center gap-2.5 px-2.5 py-2 rounded-md text-light-on-surface hover:bg-light-surface-container-low/75">
+                <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant" aria-hidden="true">notifications</span>
+                <span class="font-body text-body-sm" data-design-text-token="body-sm">Notifications</span>
+              </a>
+              <a href="#settings" class="flex items-center gap-2.5 px-2.5 py-2 rounded-md bg-light-primary-container/55 text-light-on-primary-container">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">settings</span>
+                <span class="font-label text-label-md" data-design-text-token="label-md">Settings</span>
+              </a>
+            </div>
+          </div>
+        </nav>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <button type="button" aria-label="Search workspace" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
+          </button>
+          <button type="button" aria-label="Platform settings" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+          </button>
+          <div class="flex items-center gap-2.5 pl-1 shrink-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCEfi-_c_uR3r74j1I45wRvg6mRK8bPtl8TyF-u7jRJUxOQ8uAeD5XFXYcjKw8DgYaMQZtKh7eG7G_CNo1Slu98R1nZ4Uc893TpahW55MVmAk42R_sx6eciHPD6a4yfvnKagjn8UleQWLohMgdhetdAA_CFn-RjUA1cx54_f-H63qSLb_HHNjXzRlYti59niV-Dpz6xQcV0XH0fXcyy21qmG7WxV776swGYlouziwQsrn1khraS" alt="Minh Tran" class="w-9 h-9 rounded-full object-cover border border-light-outline-variant">
+            <div class="hidden sm:flex flex-col min-w-0">
+              <span class="font-label text-label-lg text-light-on-surface leading-tight" data-design-text-token="label-lg">Minh Tran</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant leading-tight" data-design-text-token="label-sm">Platform Admin</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-gutter-lg lg:px-page-margin py-gutter-xl">
+      <div class="max-w-[1100px] mx-auto flex flex-col gap-gutter-lg">
+
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Platform settings</h1>
+            <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5" data-design-text-token="body-sm">Configure platform commission defaults, waiting room thresholds, and payment gateway toggles</p>
+          </div>
+          <button type="button" class="px-5 py-2.5 rounded-full bg-gradient-to-br from-light-primary to-light-primary/85 text-light-on-primary shadow-[0_4px_14px_rgba(72,73,107,0.28)] font-label text-label-lg hover:opacity-95">Save changes</button>
+        </div>
+
+        <!-- Card 1: Commission & Checkout -->
+        <section aria-label="Commission and checkout settings" class="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-[0_2px_8px_rgba(15,23,42,0.03)] p-5 flex flex-col gap-4">
+          <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Commission &amp; checkout</h2>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="flex flex-col gap-1.5">
+              <label for="fee-rate" class="font-label text-label-md text-light-on-surface">Default platform fee (%)</label>
+              <input id="fee-rate" type="text" value="8.0%" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-body-sm text-light-on-surface tabular-nums focus:border-light-primary focus:ring-light-primary">
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="checkout-ttl" class="font-label text-label-md text-light-on-surface">Unpaid checkout TTL (minutes)</label>
+              <input id="checkout-ttl" type="text" value="15" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-body-sm text-light-on-surface tabular-nums focus:border-light-primary focus:ring-light-primary">
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="wr-cap" class="font-label text-label-md text-light-on-surface">Default waiting room cap</label>
+              <input id="wr-cap" type="text" value="2,000 concurrent" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-body-sm text-light-on-surface tabular-nums focus:border-light-primary focus:ring-light-primary">
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 2: Payment Providers -->
+        <section aria-label="Payment provider toggles" class="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-[0_2px_8px_rgba(15,23,42,0.03)] p-5 flex flex-col gap-3">
+          <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Payment gateways</h2>
+          <div class="divide-y divide-light-outline-variant">
+            <div class="py-3 flex items-center justify-between gap-4">
+              <div>
+                <span class="font-title text-title-md text-light-on-surface block" data-design-text-token="title-md">MoMo Wallet</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Idempotent webhook &amp; instant QR checkout</span>
+              </div>
+              <span class="inline-flex items-center rounded-full bg-success-container text-on-success-container px-3 py-1 font-label text-label-sm">Enabled</span>
+            </div>
+            <div class="py-3 flex items-center justify-between gap-4">
+              <div>
+                <span class="font-title text-title-md text-light-on-surface block" data-design-text-token="title-md">VNPAY QR &amp; Domestic Cards</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">NAPAS bank transfer and VNPAY QR</span>
+              </div>
+              <span class="inline-flex items-center rounded-full bg-success-container text-on-success-container px-3 py-1 font-label text-label-sm">Enabled</span>
+            </div>
+            <div class="py-3 flex items-center justify-between gap-4">
+              <div>
+                <span class="font-title text-title-md text-light-on-surface block" data-design-text-token="title-md">Mock / Sandbox Provider</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Internal QA &amp; load testing gateway</span>
+              </div>
+              <span class="inline-flex items-center rounded-full bg-light-surface-container-low text-light-on-surface-variant px-3 py-1 font-label text-label-sm">Staging only</span>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const moreBtn = document.getElementById('more-nav-btn');
+      const moreMenu = document.getElementById('more-nav-menu');
+      if (moreBtn && moreMenu) {
+        moreBtn.addEventListener('click', function () {
+          const open = !moreMenu.classList.contains('hidden');
+          moreMenu.classList.toggle('hidden', open);
+          moreBtn.setAttribute('aria-expanded', String(!open));
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
