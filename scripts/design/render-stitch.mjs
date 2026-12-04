@@ -25,15 +25,21 @@ const problems = {};
 for (const screen of screens) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const failed = [];
-  page.on('requestfailed', (request) => failed.push(request.url() + ' (' + request.failure()?.errorText + ')'));
+  page.on('requestfailed', (request) =>
+    failed.push(request.url() + ' (' + request.failure()?.errorText + ')'),
+  );
   page.on('response', (response) => {
     if (response.status() >= 400) failed.push(response.url() + ' (HTTP ' + response.status() + ')');
   });
-  await page.goto(pathToFileURL(join(source, screen, 'code.html')).href, { waitUntil: 'networkidle', timeout: 60000 });
+  await page.goto(pathToFileURL(join(source, screen, 'code.html')).href, {
+    waitUntil: 'networkidle',
+    timeout: 60000,
+  });
   await page.evaluate(() => document.fonts.ready);
   const fonts = await page.evaluate(() =>
     ['Mulish', 'Radio Canada Big', 'Spline Sans Mono', 'Material Symbols Outlined'].map(
-      (family) => family + ': ' + (document.fonts.check('16px "' + family + '"') ? 'loaded' : 'missing'),
+      (family) =>
+        family + ': ' + (document.fonts.check('16px "' + family + '"') ? 'loaded' : 'missing'),
     ),
   );
   await page.screenshot({ path: join(target, screen + '.png'), fullPage: true });
