@@ -1,9 +1,9 @@
 import { translate } from '../../../i18n';
 import type { OrderTimelineEntry } from '../../../api/admin';
-import type { TimelineItem } from '../../../components/admin/Timeline';
+import type { TimelineItem } from '../../../components/ui';
 import { formatAdminDateTime } from '../../../features/format/adminDateTime';
 import { paymentProviderLabel } from '../../../features/format/adminLabels';
-import { currency } from '../../../data/formatters';
+import { formatMoney } from '../../../data/formatters';
 import { shortId } from './shortId';
 
 const label = (key: string, options?: Record<string, unknown>) =>
@@ -22,7 +22,7 @@ function actorLabel(actor?: string) {
   return label('timelineBy', { actor: who });
 }
 
-function describe(entry: OrderTimelineEntry) {
+function describe(entry: OrderTimelineEntry, currencyCode: string) {
   const { kind, detail } = entry;
   let text = '';
   if (kind === 'PAYMENT_INITIATED' || kind === 'PAID') {
@@ -45,8 +45,10 @@ function describe(entry: OrderTimelineEntry) {
     if (match)
       text = label('timelineRefund', {
         state: label(`payState_${match[1]}`, { defaultValue: match[1] }),
-        amount: currency.format(Number(match[2])),
+        amount: formatMoney(Number(match[2]), currencyCode),
       });
+  } else if (kind === 'TICKET_EMAIL_RESENT') {
+    text = detail ? label('timelineReason', { reason: detail }) : '';
   } else if (kind === 'EMAIL') {
     text = detail ? label(`delivery_${detail}`, { defaultValue: detail }) : '';
   }
@@ -62,6 +64,8 @@ function tone(entry: OrderTimelineEntry): TimelineItem['tone'] {
       return 'info';
     case 'TICKET_STATUS_CHANGED':
       return 'warning';
+    case 'TICKET_EMAIL_RESENT':
+      return 'info';
     case 'EMAIL':
       return entry.detail === 'FAILED' ? 'danger' : 'neutral';
     default:
@@ -69,11 +73,11 @@ function tone(entry: OrderTimelineEntry): TimelineItem['tone'] {
   }
 }
 
-export function timelineItems(entries: OrderTimelineEntry[]): TimelineItem[] {
+export function timelineItems(entries: OrderTimelineEntry[], currencyCode = 'VND'): TimelineItem[] {
   return entries.map((entry, index) => ({
     id: `${index}-${entry.kind}`,
     title: label(`timeline_${entry.kind}`, { defaultValue: humanize(entry.kind) }),
-    description: describe(entry) || undefined,
+    description: describe(entry, currencyCode) || undefined,
     time: formatAdminDateTime(entry.at),
     dateTime: entry.at,
     tone: tone(entry),

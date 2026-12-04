@@ -1,0 +1,88 @@
+/* Layout for the admin orders screens: filters, order page grid, small text helpers. */
+.admin-orders-filter {
+  min-width: 0;
+}
+
+.admin-orders-event {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.admin-orders-event small,
+.admin-order-secondary {
+  display: block;
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-label-md);
+  font-weight: 400;
+}
+
+.admin-orders-row-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--tb-gutter-sm);
+}
+
+.admin-order-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  gap: var(--tb-gutter-lg);
+  align-items: start;
+}
+
+.admin-order-main,
+.admin-order-aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-lg);
+  min-width: 0;
+}
+
+.admin-order-aside {
+  position: sticky;
+  top: var(--tb-gutter-lg);
+}
+
+@media (max-width: 1100px) {
+  .admin-order-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-order-aside {
+    position: static;
+  }
+}
+
+.admin-order-summary {
+  display: flex;
+  align-items: baseline;
+  gap: var(--tb-gutter-md);
+}
+
+.admin-order-total {
+  font: 700 var(--tb-text-headline-lg) / var(--tb-text-headline-lg--line-height)
+    var(--tb-font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-order-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-md);
+}
+
+.admin-order-note {
+  margin: 0;
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-sm);
+}
+
+.admin-order-anchor:focus {
+  outline: none;
+}
+
+.admin-order-anchor:focus-visible {
+  outline: 2px solid var(--tb-primary);
+  outline-offset: 2px;
+}

@@ -5,8 +5,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminOrderList } from './AdminOrderList';
 import { classifySearch } from './searchKind';
 
-const api = vi.hoisted(() => ({ getAdminOrderPage: vi.fn(), getAdminUsers: vi.fn() }));
+const api = vi.hoisted(() => ({
+  getAdminOrderPage: vi.fn(),
+  getAdminUsers: vi.fn(),
+  exportAdminOrders: vi.fn(),
+}));
 vi.mock('../../../api/admin', () => api);
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('../../../components/feedback/toast-context', () => ({ useToast: () => toast }));
 vi.mock('../../../components/admin/EventPerformancePicker', () => ({
   EventPerformancePicker: () => null,
 }));
@@ -22,6 +28,7 @@ const order = {
   expiresAt: '2026-11-20T03:00:00Z',
   createdAt: '2026-11-20T02:00:00Z',
   provider: 'MOMO',
+  currency: 'USD',
   items: [],
 };
 
@@ -67,6 +74,41 @@ describe('AdminOrderList', () => {
         expect.anything(),
       ),
     );
+  });
+
+  it('formats each total in the order currency', async () => {
+    renderList();
+    expect(await screen.findByText('$500,000.00')).toBeInTheDocument();
+  });
+
+  it('exports the filtered list as CSV and says when it was capped', async () => {
+    const createUrl = vi.fn(() => 'blob:orders');
+    Object.assign(URL, { createObjectURL: createUrl, revokeObjectURL: vi.fn() });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    api.exportAdminOrders.mockResolvedValue({
+      blob: new Blob(['a']),
+      filename: 'orders-20261204.csv',
+      truncated: true,
+    });
+    renderList('/admin/orders?status=PAID&q=DH-1');
+    await screen.findByText('Live show');
+    await userEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+    await waitFor(() =>
+      expect(api.exportAdminOrders).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'PAID', q: 'DH-1' }),
+      ),
+    );
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('first 10000'));
+    click.mockRestore();
+  });
+
+  it('tells the user when the export fails', async () => {
+    api.exportAdminOrders.mockRejectedValue(new Error('down'));
+    renderList();
+    await screen.findByText('Live show');
+    await userEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
   });
 
   it('searches an order reference as a prefix', async () => {
