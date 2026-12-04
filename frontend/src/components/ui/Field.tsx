@@ -1,4 +1,5 @@
 import {
+  forwardRef,
   cloneElement,
   isValidElement,
   useId,
@@ -57,15 +58,23 @@ export function Field({
   );
 }
 
-export function TextInput({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={['tb-input', className].filter(Boolean).join(' ')} />;
-}
+export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
+  function TextInput({ className, ...props }, ref) {
+    return (
+      <input {...props} ref={ref} className={['tb-input', className].filter(Boolean).join(' ')} />
+    );
+  },
+);
 
-export function TextArea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export const TextArea = forwardRef<
+  HTMLTextAreaElement,
+  TextareaHTMLAttributes<HTMLTextAreaElement>
+>(function TextArea({ className, ...props }, ref) {
   return (
     <textarea
       {...props}
+      ref={ref}
       className={['tb-input', 'tb-textarea', className].filter(Boolean).join(' ')}
     />
   );
-}
+});
