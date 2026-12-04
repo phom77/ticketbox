@@ -1,3 +1,4 @@
+import { Banknote, ReceiptText, Ticket, Undo2 } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -5,56 +6,47 @@ import {
   getAdminSalesSummary,
   getAdminSalesTrend,
   type SalesSummary,
-  type SalesTrend,
 } from '../../../api/sales';
-import { AdminSection } from '../../../components/admin/AdminSection';
-import { DataTable } from '../../../components/admin/DataTable';
-import { KpiTile } from '../../../components/admin/KpiTile';
+import { BarChart, Card, KpiCard, List, ListItem, Thumbnail } from '../../../components/ui';
 import { bucketPoints, integer } from '../../../features/reporting/salesFormat';
 import { presetRange } from '../../../features/reporting/salesPeriod';
-import { TrendChart } from '../../../features/reporting/TrendChart';
 import { vndDisplay } from '../../../features/reporting/useDisplayMoney';
-import { AdminResourceState } from '../AdminResourceState';
+import { ResourceView } from '../ResourceView';
 import { useAdminResource } from '../useAdminResource';
 import type { DashboardPeriod } from './dashboardPeriod';
 import { relativeChange } from './relativeChange';
 
 const REFRESH_MS = 60_000;
 
-function Kpis({ summary, trend }: { summary: SalesSummary; trend?: SalesTrend }) {
+function Kpis({ summary }: { summary: SalesSummary }) {
   const { t } = useTranslation('admin-events');
   const previous = summary.previous;
-  const buckets = trend?.buckets ?? [];
-  const spark = (pick: (bucket: (typeof buckets)[number]) => number | undefined) => {
-    const values = buckets.map((bucket) => pick(bucket) ?? 0);
-    return values.length > 1 ? values : undefined;
-  };
   return (
-    <div className="admin-dash-kpis">
-      <KpiTile
+    <div className="adm-kpis">
+      <KpiCard
+        icon={<Banknote size={18} />}
         label={t('admin-events:dashboard_netSales')}
         value={vndDisplay.format(summary.netSales ?? 0)}
         change={relativeChange(summary.netSales, previous?.netSales)}
-        sparkline={spark((bucket) => bucket.netSales)}
       />
-      <KpiTile
+      <KpiCard
+        icon={<Ticket size={18} />}
         label={t('admin-events:dashboard_tickets')}
         value={integer.format(summary.netTickets)}
         change={relativeChange(summary.netTickets, previous?.netTickets)}
-        sparkline={spark((bucket) => bucket.netTickets)}
       />
-      <KpiTile
+      <KpiCard
+        icon={<ReceiptText size={18} />}
         label={t('admin-events:dashboard_orders')}
         value={integer.format(summary.orders)}
         change={relativeChange(summary.orders, previous?.orders)}
-        sparkline={spark((bucket) => bucket.orders)}
       />
-      <KpiTile
+      <KpiCard
+        icon={<Undo2 size={18} />}
         label={t('admin-events:dashboard_refunds')}
         value={vndDisplay.format(summary.refunds ?? 0)}
         change={relativeChange(summary.refunds, previous?.refunds)}
         lowerIsBetter
-        sparkline={spark((bucket) => bucket.refunds)}
       />
     </div>
   );
@@ -83,70 +75,67 @@ export function AdminSalesOverview({ period }: { period: DashboardPeriod }) {
 
   return (
     <>
-      <AdminResourceState resource={summary} retry={retrySummary}>
-        {(data) => (
-          <Kpis summary={data} trend={trend.status === 'ready' ? trend.data : undefined} />
-        )}
-      </AdminResourceState>
-      <div className="admin-dash-split">
-        <AdminSection title={t('admin-events:dashboard_trendTitle')}>
-          <AdminResourceState resource={trend} retry={retryTrend}>
-            {(data) =>
-              data.buckets.length === 0 ? (
-                <p className="adm-muted">{t('admin-events:dashboard_trendEmpty')}</p>
-              ) : (
-                <TrendChart
-                  points={bucketPoints(data.buckets, data.groupBy)}
-                  money={{
-                    convert: vndDisplay.convert,
-                    format: vndDisplay.formatConverted,
-                    unit: vndDisplay.currency,
-                  }}
+      <ResourceView resource={summary} retry={retrySummary}>
+        {(data) => <Kpis summary={data} />}
+      </ResourceView>
+      <div className="adm-split">
+        <Card title={t('admin-events:dashboard_trendTitle')}>
+          <ResourceView resource={trend} retry={retryTrend}>
+            {(data) => {
+              if (data.buckets.length === 0)
+                return <p className="adm-muted">{t('admin-events:dashboard_trendEmpty')}</p>;
+              const points = bucketPoints(data.buckets, data.groupBy);
+              return (
+                <BarChart
+                  label={t('admin-events:dashboard_trendTitle')}
+                  categories={points.map((point) => point.label)}
+                  axisLabels={points.map((point) => point.axis)}
+                  series={[
+                    {
+                      key: 'sales',
+                      label: t('admin-events:dashboard_netSales'),
+                      tone: 'primary',
+                      values: points.map((point) => vndDisplay.convert(point.revenue ?? 0)),
+                    },
+                  ]}
+                  formatValue={vndDisplay.formatConverted}
+                  height={240}
                 />
-              )
-            }
-          </AdminResourceState>
-        </AdminSection>
-        <AdminSection title={t('admin-events:dashboard_topEvents')}>
-          <AdminResourceState resource={events} retry={retryEvents}>
+              );
+            }}
+          </ResourceView>
+        </Card>
+        <Card title={t('admin-events:dashboard_topEvents')}>
+          <ResourceView resource={events} retry={retryEvents}>
             {(data) => {
               const rows = data.rows
                 .filter((row) => row.netTickets > 0 || (row.netSales ?? 0) > 0)
                 .sort((a, b) => (b.netSales ?? 0) - (a.netSales ?? 0))
                 .slice(0, 5);
+              if (rows.length === 0)
+                return <p className="adm-muted">{t('admin-events:dashboard_topEventsEmpty')}</p>;
               return (
-                <DataTable
-                  caption={t('admin-events:dashboard_topEvents')}
-                  rows={rows}
-                  rowKey={(row) => row.eventId ?? row.key ?? row.label ?? ''}
-                  getRowHref={(row) =>
-                    row.eventId ? `/admin/events/${encodeURIComponent(row.eventId)}` : ''
-                  }
-                  empty={<p>{t('admin-events:dashboard_topEventsEmpty')}</p>}
-                  columns={[
-                    {
-                      key: 'event',
-                      header: t('admin-events:col_event'),
-                      cell: (row) => row.label ?? '—',
-                    },
-                    {
-                      key: 'tickets',
-                      header: t('admin-events:dashboard_tickets'),
-                      align: 'end',
-                      cell: (row) => integer.format(row.netTickets),
-                    },
-                    {
-                      key: 'sales',
-                      header: t('admin-events:dashboard_netSales'),
-                      align: 'end',
-                      cell: (row) => vndDisplay.format(row.netSales ?? 0),
-                    },
-                  ]}
-                />
+                <List label={t('admin-events:dashboard_topEvents')}>
+                  {rows.map((row) => (
+                    <ListItem
+                      key={row.eventId ?? row.key ?? row.label}
+                      media={<Thumbnail alt="" fallback={row.label ?? '?'} />}
+                      title={row.label ?? '—'}
+                      meta={t('admin-events:dashboard_ticketCount', {
+                        count: row.netTickets,
+                        value: integer.format(row.netTickets),
+                      })}
+                      trailing={vndDisplay.format(row.netSales ?? 0)}
+                      to={
+                        row.eventId ? `/admin/events/${encodeURIComponent(row.eventId)}` : undefined
+                      }
+                    />
+                  ))}
+                </List>
               );
             }}
-          </AdminResourceState>
-        </AdminSection>
+          </ResourceView>
+        </Card>
       </div>
     </>
   );

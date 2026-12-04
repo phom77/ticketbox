@@ -1,0 +1,192 @@
+/* Layout for the admin dashboard, events directory and event workspace. Tokens only. */
+.adm-muted {
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-sm);
+}
+
+.adm-block {
+  display: block;
+}
+
+.adm-loading .tb-skeleton {
+  height: 72px;
+}
+
+.adm-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--tb-gutter-md);
+}
+
+.adm-split {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--tb-gutter-lg);
+  align-items: start;
+}
+
+.adm-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--tb-gutter-lg);
+  align-items: start;
+}
+
+.adm-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-lg);
+}
+
+.adm-toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Tabs hug their content and scroll sideways on narrow screens instead of wrapping. */
+.adm-tabs {
+  align-self: flex-start;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.adm-tabs .tb-tabs {
+  flex-wrap: nowrap;
+  width: max-content;
+}
+
+.adm-tabpanel {
+  min-width: 0;
+}
+
+.adm-tabpanel:focus-visible {
+  outline: 2px solid var(--tb-focus-ring);
+  outline-offset: 4px;
+  border-radius: var(--tb-radius-lg);
+}
+
+@media (max-width: 1099px) {
+  .adm-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .adm-split,
+  .adm-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 559px) {
+  .adm-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Needs action: queue rows flow into as many columns as fit. */
+.adm-needs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-md);
+}
+
+.adm-needs-list .tb-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+}
+
+/* Sold of capacity */
+.adm-sold {
+  display: grid;
+  gap: 6px;
+  min-width: 7.5rem;
+}
+
+.adm-sold-text {
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-sold-share {
+  color: var(--tb-on-surface-variant);
+}
+
+.adm-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--tb-gutter-xs) var(--tb-gutter-sm);
+}
+
+/* Events directory */
+.adm-event-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Payment health */
+.adm-providers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-providers .tb-card {
+  gap: var(--tb-gutter-sm);
+}
+
+.adm-rate {
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-label-md);
+  white-space: nowrap;
+}
+
+.adm-rate strong {
+  color: var(--tb-on-surface);
+}
+
+.adm-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tb-gutter-xs) var(--tb-gutter-md);
+  margin: var(--tb-gutter-sm) 0 0;
+  font-size: var(--tb-text-label-md);
+}
+
+.adm-legend > div {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.adm-legend dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tb-on-surface-variant);
+}
+
+.adm-legend dd {
+  margin: 0;
+  color: var(--tb-on-surface);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--tb-radius-full);
+  background: var(--tb-outline);
+}
+
+.adm-swatch[data-tone='success'] {
+  background: var(--tb-chart-olive);
+}
+.adm-swatch[data-tone='danger'] {
+  background: var(--tb-error);
+}
+.adm-swatch[data-tone='warning'] {
+  background: var(--tb-chart-amber);
+}
