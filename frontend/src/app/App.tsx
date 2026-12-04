@@ -262,16 +262,21 @@ export function App() {
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/partner/apply" element={<OrganizerApplicationPage />} />
             <Route path="/partner/activate" element={<OrganizerActivationPage />} />
-            {/* The redesigned shell; pages move under it one by one (docs/design/README.md). */}
+            {/* Admin pages migrated to the redesigned shell (docs/design/README.md). The rest stay on
+                OperationsLayout below until their migration wave. */}
             <Route
-              path="/admin/design-system"
               element={
                 <ProtectedRoute allowedRoles={['ADMIN']}>
                   <AdminShell />
                 </ProtectedRoute>
               }
             >
-              <Route index element={<DesignSystemPage />} />
+              <Route path="/admin" element={<AdminOverviewPage />} />
+              <Route path="/admin/events" element={<AdminEventsPage />} />
+              <Route path="/admin/events/:eventId" element={<AdminEventWorkspacePage />} />
+              <Route path="/admin/orders" element={<AdminOrdersPage />} />
+              <Route path="/admin/orders/:id" element={<AdminOrderPage />} />
+              <Route path="/admin/design-system" element={<DesignSystemPage />} />
             </Route>
             <Route
               path="/admin"
@@ -281,14 +286,9 @@ export function App() {
                 </ProtectedRoute>
               }
             >
-              <Route index element={<AdminOverviewPage />} />
-              <Route path="events" element={<AdminEventsPage />} />
               <Route path="events/new" element={<AdminCreateEventPage />} />
-              <Route path="events/:eventId" element={<AdminEventWorkspacePage />} />
               <Route path="performance-operations" element={<PerformanceOperationsPage />} />
               <Route path="event-review" element={<AdminPublicationQueuePage />} />
-              <Route path="orders" element={<AdminOrdersPage />} />
-              <Route path="orders/:id" element={<AdminOrderPage />} />
               <Route
                 path="support"
                 element={<Navigate to="/admin/orders?support=UNKNOWN_PAYMENT" replace />}
