@@ -77,6 +77,7 @@
   "event_report": "View report",
   "event_tabs": "Event sections",
   "event_tab_overview": "Overview",
+  "event_tab_performances": "Performances",
   "event_tab_sales": "Sales",
   "event_tab_orders": "Orders",
   "event_tab_reviews": "Reviews",
@@ -223,5 +224,12 @@
   "live_resume_confirm": "Resume sales",
   "live_resume_done": "Sales are being resumed.",
   "live_cancel_dialog": "Keep as is",
-  "live_action_failed": "The change could not be saved. Try again."
+  "live_action_failed": "The change could not be saved. Try again.",
+  "sold_percent": "{{percent}} sold",
+  "dashboard_ticketCount_one": "{{value}} ticket",
+  "dashboard_ticketCount_other": "{{value}} tickets",
+  "event_title": "Event",
+  "event_back": "Back to events",
+  "event_category": "Category",
+  "event_viewAllPerformances": "View all performances"
 }

@@ -116,24 +116,33 @@ describe('AdminOverviewPage', () => {
     expect(
       (await screen.findAllByText('Up 100% compared with the previous period')).length,
     ).toBeGreaterThan(0);
-    const top = await screen.findByRole('table', { name: 'Top events' });
+    const top = await screen.findByRole('list', { name: 'Top events' });
     expect(within(top).getByText('Night of jazz')).toBeVisible();
-    const health = await screen.findByRole('table', { name: 'Payment health' });
+    expect(within(top).getByRole('link', { name: /Night of jazz/ })).toHaveAttribute(
+      'href',
+      '/admin/events/e1',
+    );
+    const health = await screen.findByRole('list', { name: 'Payment health' });
     expect(within(health).getByText('MoMo')).toBeVisible();
     expect(within(health).getByText('80%')).toBeVisible();
+    expect(within(health).getByRole('img', { name: /MoMo: Succeeded 8/ })).toBeVisible();
     const sell = await screen.findByRole('table', { name: 'Sell-through' });
     expect(await within(sell).findByText('60 of 100')).toBeVisible();
+    expect(within(sell).getByRole('meter', { name: 'Share of capacity sold' })).toHaveAttribute(
+      'aria-valuenow',
+      '60',
+    );
     expect(screen.queryByText(/Updated/)).toBeNull();
   });
 
   it('shows only the queues that wait, and reloads the sales when the period changes', async () => {
     renderPage();
-    expect(await screen.findByRole('link', { name: 'Open Releases to review' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: /Releases to review/ })).toHaveAttribute(
       'href',
       '/admin/event-review',
     );
     expect(screen.queryByRole('link', { name: /Open Content changes/ })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Today' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Today' }));
     await screen.findAllByText('Net sales');
     expect(vi.mocked(sales.getAdminSalesTrend).mock.calls.slice(-1)[0]?.[1]).toBe('hour');
   });

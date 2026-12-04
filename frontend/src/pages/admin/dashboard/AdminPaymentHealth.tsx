@@ -1,11 +1,10 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getPaymentHealth, type ProviderHealth } from '../../../api/management/insights';
-import { AdminSection } from '../../../components/admin/AdminSection';
-import { DataTable } from '../../../components/admin/DataTable';
+import { Card, StackedBar } from '../../../components/ui';
 import { formatPercent, integer } from '../../../features/reporting/salesFormat';
 import { presetRange } from '../../../features/reporting/salesPeriod';
-import { AdminResourceState } from '../AdminResourceState';
+import { ResourceView } from '../ResourceView';
 import { useAdminResource } from '../useAdminResource';
 import type { DashboardPeriod } from './dashboardPeriod';
 
@@ -27,57 +26,66 @@ export function AdminPaymentHealth({ period }: { period: DashboardPeriod }) {
       ? formatPercent((row.succeeded.count / row.initiated.count) * 100)
       : '—';
   return (
-    <AdminSection
+    <Card
       title={t('admin-events:dashboard_paymentHealth')}
       description={t('admin-events:dashboard_paymentHint')}
     >
-      <AdminResourceState resource={resource} retry={retry}>
-        {(data) => (
-          <DataTable
-            caption={t('admin-events:dashboard_paymentHealth')}
-            rows={data.providers}
-            rowKey={(row) => row.provider}
-            empty={<p>{t('admin-events:dashboard_paymentEmpty')}</p>}
-            columns={[
-              {
-                key: 'provider',
-                header: t('admin-events:col_provider'),
-                cell: (row) => providerName(row.provider),
-              },
-              {
-                key: 'succeeded',
-                header: t('admin-events:payment_succeeded'),
-                align: 'end',
-                cell: (row) => integer.format(row.succeeded.count),
-              },
-              {
-                key: 'failed',
-                header: t('admin-events:payment_failed'),
-                align: 'end',
-                cell: (row) => integer.format(row.failed.count),
-              },
-              {
-                key: 'unknown',
-                header: t('admin-events:payment_unknown'),
-                align: 'end',
-                cell: (row) => integer.format(row.unknown.count),
-              },
-              {
-                key: 'abandoned',
-                header: t('admin-events:payment_abandoned'),
-                align: 'end',
-                cell: (row) => integer.format(row.abandoned.count),
-              },
-              {
-                key: 'rate',
-                header: t('admin-events:payment_rate'),
-                align: 'end',
-                cell: rate,
-              },
-            ]}
-          />
-        )}
-      </AdminResourceState>
-    </AdminSection>
+      <ResourceView resource={resource} retry={retry}>
+        {(data) =>
+          data.providers.length === 0 ? (
+            <p className="adm-muted">{t('admin-events:dashboard_paymentEmpty')}</p>
+          ) : (
+            <ul className="adm-providers" aria-label={t('admin-events:dashboard_paymentHealth')}>
+              {data.providers.map((row) => {
+                const parts = [
+                  { key: 'succeeded', tone: 'success', count: row.succeeded.count },
+                  { key: 'failed', tone: 'danger', count: row.failed.count },
+                  { key: 'unknown', tone: 'warning', count: row.unknown.count },
+                  { key: 'abandoned', tone: 'neutral', count: row.abandoned.count },
+                ] as const;
+                const name = providerName(row.provider);
+                return (
+                  <Card
+                    key={row.provider}
+                    as="li"
+                    inset
+                    headingLevel={3}
+                    title={name}
+                    action={
+                      <span className="adm-rate">
+                        {t('admin-events:payment_rate')}: <strong>{rate(row)}</strong>
+                      </span>
+                    }
+                  >
+                    <StackedBar
+                      summary={`${name}: ${parts
+                        .map((part) => `${t(`payment_${part.key}`)} ${integer.format(part.count)}`)
+                        .join(', ')}`}
+                      segments={parts.map((part) => ({
+                        key: part.key,
+                        tone: part.tone,
+                        value: part.count,
+                        label: t(`payment_${part.key}`),
+                      }))}
+                    />
+                    <dl className="adm-legend">
+                      {parts.map((part) => (
+                        <div key={part.key}>
+                          <dt>
+                            <span className="adm-swatch" data-tone={part.tone} aria-hidden="true" />
+                            {t(`payment_${part.key}`)}
+                          </dt>
+                          <dd>{integer.format(part.count)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </Card>
+                );
+              })}
+            </ul>
+          )
+        }
+      </ResourceView>
+    </Card>
   );
 }

@@ -77,6 +77,7 @@
   "event_report": "Xem báo cáo",
   "event_tabs": "Các mục của sự kiện",
   "event_tab_overview": "Tổng quan",
+  "event_tab_performances": "Suất diễn",
   "event_tab_sales": "Bán vé",
   "event_tab_orders": "Đơn hàng",
   "event_tab_reviews": "Duyệt",
@@ -223,5 +224,11 @@
   "live_resume_confirm": "Mở bán lại",
   "live_resume_done": "Đang mở bán lại.",
   "live_cancel_dialog": "Giữ nguyên",
-  "live_action_failed": "Không thể lưu thay đổi. Hãy thử lại."
+  "live_action_failed": "Không thể lưu thay đổi. Hãy thử lại.",
+  "sold_percent": "Đã bán {{percent}}",
+  "dashboard_ticketCount_other": "{{value}} vé",
+  "event_title": "Sự kiện",
+  "event_back": "Quay lại danh sách sự kiện",
+  "event_category": "Danh mục",
+  "event_viewAllPerformances": "Xem tất cả suất diễn"
 }

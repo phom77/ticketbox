@@ -1,9 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, CheckCircle2 } from 'lucide-react';
+import {
+  CalendarClock,
+  CheckCircle2,
+  ClipboardCheck,
+  FilePenLine,
+  LifeBuoy,
+  Undo2,
+  type LucideIcon,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import { numberFormatter } from '../../data/formatters';
-import { AdminSection } from '../../components/admin/AdminSection';
+import { Button, Callout, Card, EmptyState, IconTile, List, ListItem } from '../../components/ui';
 import { supportQueueLabels } from './orderSupportKind';
 import { formatAge } from './queueAge';
 import {
@@ -15,7 +22,7 @@ import {
   supportLoader,
   type QueueSummary,
 } from './queueSummaries';
-import './adminEvents.css';
+import './adminDashboardEvents.css';
 
 const count = numberFormatter();
 const REFRESH_MS = 60_000;
@@ -23,6 +30,7 @@ type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; da
 
 type Queue = {
   id: string;
+  icon: LucideIcon;
   title: (summary?: QueueSummary) => string;
   to: (summary?: QueueSummary) => string;
   load: (signal: AbortSignal) => Promise<QueueSummary>;
@@ -67,37 +75,42 @@ function useQueues(queues: Queue[]) {
   return [states, retry] as const;
 }
 
-/** Only queues that wait for a platform decision show up, each as a card with its count and oldest age. */
+/** Only queues that wait for a platform decision show up, each with its count and oldest age. */
 export function NeedsActionBoard() {
   const { t } = useTranslation('admin-events');
   const queues = useMemo<Queue[]>(
     () => [
       {
         id: 'releases',
+        icon: ClipboardCheck,
         title: () => t('admin-events:needs_releases'),
         to: () => '/admin/event-review',
         load: loadReleases,
       },
       {
         id: 'content',
+        icon: FilePenLine,
         title: () => t('admin-events:needs_content'),
         to: () => '/admin/event-review?tab=content',
         load: loadContent,
       },
       {
         id: 'schedule',
+        icon: CalendarClock,
         title: () => t('admin-events:needs_schedule'),
         to: () => '/admin/event-review?tab=schedule',
         load: loadSchedule,
       },
       {
         id: 'refunds',
+        icon: Undo2,
         title: (summary) => t('admin-events:needs_refunds', { count: summary?.days ?? 0 }),
         to: (summary) => `/admin/refund-requests?olderThanDays=${summary?.days ?? 0}`,
         load: loadRefunds,
       },
       ...supportKinds.map((kind) => ({
         id: `support-${kind}`,
+        icon: LifeBuoy,
         title: () => supportQueueLabels[kind],
         to: () => `/admin/orders?support=${kind}`,
         load: supportLoader(kind),
@@ -119,52 +132,50 @@ export function NeedsActionBoard() {
   const loading = rows.some(({ state }) => state.status === 'loading');
 
   return (
-    <AdminSection title={t('admin-events:needs_title')}>
-      {waiting.length > 0 && (
-        <ul className="admin-needs-list">
-          {waiting.map(({ queue, summary }) => (
-            <li key={queue.id}>
-              <Link
-                className="admin-needs-card"
-                to={queue.to(summary)}
-                aria-label={t('admin-events:needs_open', { title: queue.title(summary) })}
-              >
-                <strong className="admin-needs-count">{count.format(summary.count)}</strong>
-                <span className="admin-needs-title">{queue.title(summary)}</span>
-                <span className="admin-needs-age">
-                  {summary.oldest
-                    ? t('admin-events:needs_oldest', { age: formatAge(summary.oldest) })
-                    : t('admin-events:needs_waiting')}
-                </span>
-                <ArrowUpRight aria-hidden size={16} className="admin-needs-arrow" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-      {failed.map(({ queue }) => (
-        <div key={queue.id} className="adm-inline-error">
-          <p role="alert">{t('admin-events:needs_error', { title: queue.title() })}</p>
-          <button
-            type="button"
-            className="admin-secondary-action ops-compact"
-            onClick={() => retry(queue.id)}
-          >
-            {t('admin-events:state_retry')}
-          </button>
-        </div>
-      ))}
-      {loading && waiting.length === 0 && failed.length === 0 && (
-        <p className="adm-muted" role="status">
-          {t('admin-events:state_loading')}
-        </p>
-      )}
-      {!loading && waiting.length === 0 && failed.length === 0 && (
-        <p className="admin-needs-clear">
-          <CheckCircle2 aria-hidden size={18} />
-          {t('admin-events:needs_clear')}
-        </p>
-      )}
-    </AdminSection>
+    <Card title={t('admin-events:needs_title')}>
+      <div className="adm-needs">
+        {waiting.length > 0 && (
+          <div className="adm-needs-list">
+            <List label={t('admin-events:needs_title')}>
+              {waiting.map(({ queue, summary }) => (
+                <ListItem
+                  key={queue.id}
+                  media={<IconTile icon={<queue.icon size={18} />} tone="warning" />}
+                  title={queue.title(summary)}
+                  meta={
+                    summary.oldest
+                      ? t('admin-events:needs_oldest', { age: formatAge(summary.oldest) })
+                      : t('admin-events:needs_waiting')
+                  }
+                  trailing={count.format(summary.count)}
+                  to={queue.to(summary)}
+                />
+              ))}
+            </List>
+          </div>
+        )}
+        {failed.map(({ queue }) => (
+          <Callout
+            key={queue.id}
+            tone="warning"
+            role="alert"
+            title={t('admin-events:needs_error', { title: queue.title() })}
+            actions={
+              <Button size="sm" onClick={() => retry(queue.id)}>
+                {t('admin-events:state_retry')}
+              </Button>
+            }
+          />
+        ))}
+        {loading && waiting.length === 0 && failed.length === 0 && (
+          <p className="adm-muted" role="status">
+            {t('admin-events:state_loading')}
+          </p>
+        )}
+        {!loading && waiting.length === 0 && failed.length === 0 && (
+          <EmptyState icon={<CheckCircle2 size={22} />} title={t('admin-events:needs_clear')} />
+        )}
+      </div>
+    </Card>
   );
 }
