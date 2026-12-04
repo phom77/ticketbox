@@ -272,13 +272,11 @@ export function AdminOrderList() {
         chips={chips}
         onClearAll={() => setParams(new URLSearchParams(), { replace: true })}
       >
-        <div className="admin-orders-filter">
-          <EventPerformancePicker
-            scope="admin"
-            value={concertId}
-            onChange={(value) => update({ concertId: value || undefined })}
-          />
-        </div>
+        <EventPerformancePicker
+          scope="admin"
+          value={concertId}
+          onChange={(value) => update({ concertId: value || undefined })}
+        />
         <div className="admin-orders-filter">
           <WorkspaceSelect
             label={t('admin-orders:filterStatus')}
@@ -304,7 +302,7 @@ export function AdminOrderList() {
             ]}
           />
         </div>
-        <div className="admin-orders-filter">
+        <div className="admin-orders-filter-date">
           <DateTimePicker
             label={t('admin-orders:filterFrom')}
             name="orders-from"
@@ -314,7 +312,7 @@ export function AdminOrderList() {
             onChange={(value) => update({ from: value.slice(0, 10) || undefined })}
           />
         </div>
-        <div className="admin-orders-filter">
+        <div className="admin-orders-filter-date">
           <DateTimePicker
             label={t('admin-orders:filterTo')}
             name="orders-to"

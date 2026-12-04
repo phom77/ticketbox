@@ -343,7 +343,11 @@ export function AdminOrderPage() {
       <PageHeader
         variant="entity"
         back={back}
-        title={<CopyableId value={reference} label={t('admin-orders:orderReference')} />}
+        title={
+          <span className="admin-order-title">
+            <CopyableId value={reference} label={t('admin-orders:orderReference')} />
+          </span>
+        }
         description={data.concertTitle}
         meta={
           data.performanceStartsAt
@@ -435,7 +439,7 @@ export function AdminOrderPage() {
             />
           </Card>
 
-          <Card title={t('admin-orders:sectionItems')}>
+          <Card title={t('admin-orders:sectionItems')} padding="none">
             <DataTable
               caption={t('admin-orders:sectionItems')}
               columns={itemColumns}
@@ -444,7 +448,7 @@ export function AdminOrderPage() {
             />
           </Card>
 
-          <Card title={t('admin-orders:sectionTickets')}>
+          <Card title={t('admin-orders:sectionTickets')} padding="none">
             <SectionState state={tickets.state} onRetry={tickets.reload}>
               {tickets.state.status === 'ready' ? (
                 <AdminTicketsTable
@@ -544,7 +548,7 @@ export function AdminOrderPage() {
             </SectionState>
           </Card>
 
-          <Card title={t('admin-orders:sectionEmail')}>
+          <Card title={t('admin-orders:sectionEmail')} padding="none">
             <SectionState state={delivery.state} onRetry={delivery.reload}>
               {delivery.state.status === 'ready' ? (
                 <DataTable<Delivery>

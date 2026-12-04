@@ -3,6 +3,30 @@
   min-width: 0;
 }
 
+/* The date pickers carry a visible label, so the row aligns its controls on the bottom edge. */
+.tb-filter-row:has(.admin-orders-filter-date) {
+  align-items: end;
+}
+
+.admin-orders-filter-date {
+  min-width: 0;
+}
+
+.admin-orders-filter-date .date-time-picker {
+  gap: var(--tb-gutter-xs);
+  min-width: 0;
+}
+
+.admin-orders-filter-date .date-time-label {
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-label-md);
+  font-weight: 600;
+}
+
+.admin-orders-filter-date .date-time-controls {
+  min-width: 0;
+}
+
 .admin-orders-event {
   display: flex;
   flex-direction: column;
@@ -85,4 +109,49 @@
 .admin-order-anchor:focus-visible {
   outline: 2px solid var(--tb-primary);
   outline-offset: 2px;
+}
+
+/* Search takes a full row above the filters when date pickers are present. */
+.tb-filter-row:has(.admin-orders-filter-date) > .tb-filter-search {
+  grid-column: 1 / -1;
+}
+
+.admin-orders-filter-date .date-time-date {
+  inline-size: 100%;
+}
+
+.admin-orders-filter-date .date-time-date input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--tb-control-height);
+  padding-block: 0;
+  padding-inline-start: var(--tb-gutter-md);
+  border: 1px solid var(--tb-outline-variant);
+  border-radius: var(--tb-radius-full);
+  background: var(--tb-fill-subtle);
+  color: var(--tb-on-surface);
+  font: inherit;
+  font-size: var(--tb-text-body-sm);
+}
+
+.admin-orders-filter-date .date-time-open {
+  color: var(--tb-on-surface-variant);
+  inset-inline-end: var(--tb-gutter-xs);
+  inline-size: var(--tb-control-height);
+  block-size: var(--tb-control-height);
+}
+
+/* The order reference is the page title: keep the mono face but at heading size. */
+.admin-order-title .tb-mono {
+  font: inherit;
+  letter-spacing: 0;
+}
+
+/* Cards whose tables run edge to edge still need padding around loading and error states. */
+.tb-card[data-padding='none'] > :is(.admin-order-note, .tb-callout) {
+  margin: 0 var(--tb-gutter-lg) var(--tb-gutter-lg);
+}
+
+.tb-filter-row:has(.admin-orders-filter-date) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
 }

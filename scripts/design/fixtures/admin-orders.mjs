@@ -92,7 +92,7 @@ const timeline = [
   { at: "2026-12-01T00:20:00Z", kind: "TICKETS_ISSUED", detail: "3 tickets" },
   { at: "2026-12-01T00:21:00Z", kind: "EMAIL", detail: "FAILED" },
   { at: "2026-12-02T08:00:00Z", kind: "TICKET_STATUS_CHANGED", detail: "TK-9F2A-0003 VALID -> CANCELLED: duplicate scan", actor: "ADMIN" },
-  { at: "2026-12-03T09:00:00Z", kind: "REFUND_CASE", detail: "REQUESTED 1050000", actor: "ADMIN" },
+  { at: "2026-12-03T09:00:00Z", kind: "REFUND_CASE", detail: "REQUESTED 450000", actor: "ADMIN" },
 ];
 
 const queue = {
