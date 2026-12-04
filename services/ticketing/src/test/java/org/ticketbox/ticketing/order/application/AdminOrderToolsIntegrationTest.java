@@ -107,6 +107,16 @@ class AdminOrderToolsIntegrationTest {
                 .getContentAsByteArray(), StandardCharsets.UTF_8);
         assertThat(all).contains("\"AWAITING_PAYMENT\"").doesNotContain("HYPERLINK");
         assertThat(send(get("/api/admin/orders/export").param("status", "NOPE")).getStatus()).isEqualTo(400);
+
+        // The date range is inclusive in Asia/Ho_Chi_Minh: today keeps the order, last week does not.
+        java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        String inRange = new String(send(get("/api/admin/orders/export").param("concertId", paid.concert.toString())
+                .param("from", today.toString()).param("to", today.toString())).getContentAsByteArray(), StandardCharsets.UTF_8);
+        String outOfRange = new String(send(get("/api/admin/orders/export").param("concertId", paid.concert.toString())
+                .param("from", today.minusDays(7).toString()).param("to", today.minusDays(6).toString()))
+                .getContentAsByteArray(), StandardCharsets.UTF_8);
+        assertThat(inRange.lines()).hasSize(2);
+        assertThat(outOfRange.lines()).hasSize(1);
     }
 
     @Test
@@ -174,6 +184,34 @@ class AdminOrderToolsIntegrationTest {
         var all = ArgumentCaptor.forClass(Object.class);
         verify(publisher, timeout(15_000).times(2)).publish(eq("notification.commands.v1"), all.capture(), any());
         assertThat(all.getAllValues().stream().map(v -> ((RemoteNotificationRequested) v).eventId()).distinct()).hasSize(2);
+    }
+
+    @Test
+    void concurrentResendsForOneOrderPublishOnce() throws Exception {
+        Fixture fixture = order("PAID", "Concurrent resend", "VALID");
+        String url = "/api/admin/orders/" + fixture.order + "/ticket-email";
+        var start = new java.util.concurrent.CountDownLatch(1);
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(4);
+        try {
+            List<java.util.concurrent.Future<Integer>> calls = new java.util.ArrayList<>();
+            for (int i = 0; i < 4; i++) {
+                calls.add(pool.submit(() -> {
+                    start.await();
+                    return send(post(url).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"race\"}"))
+                            .getStatus();
+                }));
+            }
+            start.countDown();
+            List<Integer> statuses = new java.util.ArrayList<>();
+            for (var call : calls) statuses.add(call.get(30, java.util.concurrent.TimeUnit.SECONDS));
+            assertThat(statuses).containsOnly(202, 429).filteredOn(s -> s == 202).hasSize(1);
+        } finally {
+            pool.shutdownNow();
+        }
+        verify(publisher, timeout(15_000).times(1)).publish(eq("notification.commands.v1"), any(), any());
+        verify(publisher, after(1_000).times(1)).publish(any(), any(), any());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM order_ticket_email_resends WHERE order_id=?", Integer.class,
+                fixture.order)).isEqualTo(1);
     }
 
     @Test

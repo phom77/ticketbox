@@ -180,6 +180,11 @@
           "confirmedRefundKeepsStockUnchangedAfterSaleEndOrWhenTheEventIsDisrupted"
         ]
       },
+      "admin-order-tools": {
+        "org.ticketbox.ticketing.order.application.AdminOrderToolsIntegrationTest": [],
+        "org.ticketbox.ticketing.order.application.OrderExportServiceTest": [],
+        "org.ticketbox.ticketing.order.application.OrderTicketResendServiceTest": []
+      },
       "refund-requests": {
         "org.ticketbox.ticketing.order.application.RefundRequestIntegrationTest": [],
         "org.ticketbox.ticketing.order.domain.RefundRequestTest": [],
