@@ -277,7 +277,11 @@ export const WorkspaceSelect = forwardRef<HTMLButtonElement, WorkspaceSelectProp
                 </li>
               ))}
             </ul>,
-            trigger.current?.closest('dialog, [role="dialog"], .operations-shell') ?? document.body,
+            trigger.current?.closest(
+              'dialog, [role="dialog"], .tb-portal-root, .operations-shell',
+            ) ??
+              trigger.current?.closest('.tb-shell')?.querySelector('.tb-portal-root') ??
+              document.body,
           )}
       </span>
     );

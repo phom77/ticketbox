@@ -218,7 +218,9 @@ export function ActionMenu<T extends string>({
                 </button>
               ))}
             </div>,
-            triggerRef.current?.closest('.operations-shell') ?? document.body,
+            triggerRef.current?.closest('.operations-shell') ??
+              triggerRef.current?.closest('.tb-shell')?.querySelector('.tb-portal-root') ??
+              document.body,
           )
         : null}
     </div>

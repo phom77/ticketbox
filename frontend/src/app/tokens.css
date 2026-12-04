@@ -121,7 +121,10 @@
   --tb-shadow-primary-sm: 0 4px 12px rgb(0 0 0 / 0.3);
 }
 
-:root {
+/* Derived tokens must be declared on every theme scope so var() resolves against that scope's palette. */
+:root,
+[data-theme='light'],
+[data-theme='dark'] {
   /* Translucent fills over the canvas (the mockups' surface-container-low/45..95) */
   --tb-fill-faint: color-mix(in srgb, var(--tb-surface-container-low) 45%, transparent);
   --tb-fill-subtle: color-mix(in srgb, var(--tb-surface-container-low) 55%, transparent);
@@ -153,13 +156,54 @@
   --tb-tone-info-fg: var(--tb-on-primary-container);
   --tb-tone-neutral-bg: var(--tb-surface-container);
   --tb-tone-neutral-fg: var(--tb-on-surface-variant);
+}
 
+:root {
   /* Typography. Radio Canada (not "Big") because it covers Vietnamese; the dong face stays first. */
   --tb-font-display:
     var(--font-dong, 'TicketBox Dong'), 'Mulish', ui-sans-serif, system-ui, sans-serif;
   --tb-font-body:
     var(--font-dong, 'TicketBox Dong'), 'Radio Canada', ui-sans-serif, system-ui, sans-serif;
   --tb-font-mono: 'Spline Sans Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  /* Type scale (size, line height, tracking, weight) */
+  --tb-text-display-lg: 36px;
+  --tb-text-display-lg--line-height: 44px;
+  --tb-text-display-lg--letter-spacing: -0.5px;
+  --tb-text-display-lg--font-weight: 700;
+  --tb-text-display-lg-mobile: 28px;
+  --tb-text-display-lg-mobile--line-height: 34px;
+  --tb-text-display-lg-mobile--letter-spacing: -0.25px;
+  --tb-text-display-lg-mobile--font-weight: 700;
+  --tb-text-headline-lg: 24px;
+  --tb-text-headline-lg--line-height: 32px;
+  --tb-text-headline-lg--letter-spacing: -0.25px;
+  --tb-text-headline-lg--font-weight: 700;
+  --tb-text-headline-md: 18px;
+  --tb-text-headline-md--line-height: 24px;
+  --tb-text-headline-md--letter-spacing: -0.15px;
+  --tb-text-headline-md--font-weight: 700;
+  --tb-text-title-md: 15px;
+  --tb-text-title-md--line-height: 20px;
+  --tb-text-title-md--font-weight: 600;
+  --tb-text-body-md: 14px;
+  --tb-text-body-md--line-height: 20px;
+  --tb-text-body-sm: 13px;
+  --tb-text-body-sm--line-height: 18px;
+  --tb-text-label-lg: 13px;
+  --tb-text-label-lg--line-height: 18px;
+  --tb-text-label-lg--font-weight: 600;
+  --tb-text-label-md: 12px;
+  --tb-text-label-md--line-height: 16px;
+  --tb-text-label-md--letter-spacing: 0.1px;
+  --tb-text-label-md--font-weight: 500;
+  --tb-text-label-sm: 11px;
+  --tb-text-label-sm--line-height: 14px;
+  --tb-text-label-sm--letter-spacing: 0.2px;
+  --tb-text-label-sm--font-weight: 500;
+  --tb-text-mono-sm: 12px;
+  --tb-text-mono-sm--line-height: 16px;
+  --tb-text-mono-sm--font-weight: 500;
 
   /* Radius */
   --tb-radius-sm: 6px;
@@ -243,43 +287,43 @@
   --font-body: var(--tb-font-body);
   --font-mono: var(--tb-font-mono);
 
-  --text-display-lg: 36px;
-  --text-display-lg--line-height: 44px;
-  --text-display-lg--letter-spacing: -0.5px;
-  --text-display-lg--font-weight: 700;
-  --text-display-lg-mobile: 28px;
-  --text-display-lg-mobile--line-height: 34px;
-  --text-display-lg-mobile--letter-spacing: -0.25px;
-  --text-display-lg-mobile--font-weight: 700;
-  --text-headline-lg: 24px;
-  --text-headline-lg--line-height: 32px;
-  --text-headline-lg--letter-spacing: -0.25px;
-  --text-headline-lg--font-weight: 700;
-  --text-headline-md: 18px;
-  --text-headline-md--line-height: 24px;
-  --text-headline-md--letter-spacing: -0.15px;
-  --text-headline-md--font-weight: 700;
-  --text-title-md: 15px;
-  --text-title-md--line-height: 20px;
-  --text-title-md--font-weight: 600;
-  --text-body-md: 14px;
-  --text-body-md--line-height: 20px;
-  --text-body-sm: 13px;
-  --text-body-sm--line-height: 18px;
-  --text-label-lg: 13px;
-  --text-label-lg--line-height: 18px;
-  --text-label-lg--font-weight: 600;
-  --text-label-md: 12px;
-  --text-label-md--line-height: 16px;
-  --text-label-md--letter-spacing: 0.1px;
-  --text-label-md--font-weight: 500;
-  --text-label-sm: 11px;
-  --text-label-sm--line-height: 14px;
-  --text-label-sm--letter-spacing: 0.2px;
-  --text-label-sm--font-weight: 500;
-  --text-mono-sm: 12px;
-  --text-mono-sm--line-height: 16px;
-  --text-mono-sm--font-weight: 500;
+  --text-display-lg: var(--tb-text-display-lg);
+  --text-display-lg--line-height: var(--tb-text-display-lg--line-height);
+  --text-display-lg--letter-spacing: var(--tb-text-display-lg--letter-spacing);
+  --text-display-lg--font-weight: var(--tb-text-display-lg--font-weight);
+  --text-display-lg-mobile: var(--tb-text-display-lg-mobile);
+  --text-display-lg-mobile--line-height: var(--tb-text-display-lg-mobile--line-height);
+  --text-display-lg-mobile--letter-spacing: var(--tb-text-display-lg-mobile--letter-spacing);
+  --text-display-lg-mobile--font-weight: var(--tb-text-display-lg-mobile--font-weight);
+  --text-headline-lg: var(--tb-text-headline-lg);
+  --text-headline-lg--line-height: var(--tb-text-headline-lg--line-height);
+  --text-headline-lg--letter-spacing: var(--tb-text-headline-lg--letter-spacing);
+  --text-headline-lg--font-weight: var(--tb-text-headline-lg--font-weight);
+  --text-headline-md: var(--tb-text-headline-md);
+  --text-headline-md--line-height: var(--tb-text-headline-md--line-height);
+  --text-headline-md--letter-spacing: var(--tb-text-headline-md--letter-spacing);
+  --text-headline-md--font-weight: var(--tb-text-headline-md--font-weight);
+  --text-title-md: var(--tb-text-title-md);
+  --text-title-md--line-height: var(--tb-text-title-md--line-height);
+  --text-title-md--font-weight: var(--tb-text-title-md--font-weight);
+  --text-body-md: var(--tb-text-body-md);
+  --text-body-md--line-height: var(--tb-text-body-md--line-height);
+  --text-body-sm: var(--tb-text-body-sm);
+  --text-body-sm--line-height: var(--tb-text-body-sm--line-height);
+  --text-label-lg: var(--tb-text-label-lg);
+  --text-label-lg--line-height: var(--tb-text-label-lg--line-height);
+  --text-label-lg--font-weight: var(--tb-text-label-lg--font-weight);
+  --text-label-md: var(--tb-text-label-md);
+  --text-label-md--line-height: var(--tb-text-label-md--line-height);
+  --text-label-md--letter-spacing: var(--tb-text-label-md--letter-spacing);
+  --text-label-md--font-weight: var(--tb-text-label-md--font-weight);
+  --text-label-sm: var(--tb-text-label-sm);
+  --text-label-sm--line-height: var(--tb-text-label-sm--line-height);
+  --text-label-sm--letter-spacing: var(--tb-text-label-sm--letter-spacing);
+  --text-label-sm--font-weight: var(--tb-text-label-sm--font-weight);
+  --text-mono-sm: var(--tb-text-mono-sm);
+  --text-mono-sm--line-height: var(--tb-text-mono-sm--line-height);
+  --text-mono-sm--font-weight: var(--tb-text-mono-sm--font-weight);
 
   --radius-sm: var(--tb-radius-sm);
   --radius: var(--tb-radius);
