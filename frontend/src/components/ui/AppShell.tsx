@@ -104,7 +104,13 @@ function countThatFit(widths: number[], menuWidth: number, available: number) {
  * shows more items; the rest move into More in priority order. Until it has measured (first paint, tests)
  * every `navigation` item is shown and the rest sit in More.
  */
-function useFittingCount(total: number, hasMenu: boolean, measureKey: string) {
+function useFittingCount(
+  total: number,
+  hasMenu: boolean,
+  measureKey: string,
+  baseline: number,
+  reserve: number,
+) {
   // State, not refs: the bar mounts and unmounts when the layout or width changes.
   const [barElement, bar] = useState<HTMLElement | null>(null);
   const [rulerElement, ruler] = useState<HTMLDivElement | null>(null);
@@ -131,10 +137,14 @@ function useFittingCount(total: number, hasMenu: boolean, measureKey: string) {
         );
       const full = measure(rows[0]);
       const compact = full < total ? measure(rows[1]) : 0;
+      // Promoted items beyond `baseline` give up `reserve` slots to the More menu, so the bar keeps
+      // breathing room; icons stay (full density) whenever the reduced count fits with them.
+      const fitting = Math.max(full, compact);
+      const count = fitting > baseline ? Math.max(baseline, fitting - reserve) : fitting;
       const next =
-        compact > full
-          ? { count: compact, density: 'compact' as const }
-          : { count: full, density: 'full' as const };
+        full >= count
+          ? { count, density: 'full' as const }
+          : { count, density: 'compact' as const };
       setFit((current) =>
         current && current.count === next.count && current.density === next.density
           ? current
@@ -158,7 +168,7 @@ function useFittingCount(total: number, hasMenu: boolean, measureKey: string) {
       current = false;
       observer.disconnect();
     };
-  }, [barElement, rulerElement, total, hasMenu, measureKey]);
+  }, [barElement, rulerElement, total, hasMenu, measureKey, baseline, reserve]);
 
   return { bar, ruler, fit };
 }
@@ -305,6 +315,7 @@ export function AppShell({
   navigation,
   more = [],
   promote = [],
+  promoteReserve = 0,
   moreLabel,
   utilities,
   user,
@@ -324,6 +335,8 @@ export function AppShell({
    * drawer list them at the head of the second group.
    */
   promote?: ShellNavItem[];
+  /** How many promoted pills that would fit stay in More anyway, to keep the bar uncrowded. */
+  promoteReserve?: number;
   moreLabel: string;
   utilities?: ReactNode;
   user: { name: string; role: string };
@@ -346,7 +359,13 @@ export function AppShell({
     .map((item) => `${item.label}:${item.count ?? ''}`)
     .concat(moreLabel)
     .join('|');
-  const { bar, ruler, fit } = useFittingCount(barItems.length, more.length > 0, measureKey);
+  const { bar, ruler, fit } = useFittingCount(
+    barItems.length,
+    more.length > 0,
+    measureKey,
+    navigation.length,
+    promoteReserve,
+  );
   // Before measuring, the bar shows `navigation` and the menu holds the rest.
   const inlineCount = fit?.count ?? navigation.length;
   const inline = barItems.slice(0, inlineCount);
