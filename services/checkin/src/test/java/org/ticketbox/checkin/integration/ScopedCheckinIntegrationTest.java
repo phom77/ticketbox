@@ -226,6 +226,39 @@ class ScopedCheckinIntegrationTest {
     }
 
     @Test
+    void organizerAddsOneGuestWithImportRulesInsideTheirOrganization() throws Exception {
+        UUID org = UUID.randomUUID();
+        UUID otherOrg = UUID.randomUUID();
+        UUID manager = UUID.randomUUID();
+        UUID performance = UUID.randomUUID();
+        identity.allow(org, manager, "EVENTS", UUID.randomUUID(), "ADMISSION");
+        identity.allow(otherOrg, manager, "EVENTS", UUID.randomUUID(), "ADMISSION");
+        publish(performance, org, UUID.randomUUID());
+        String path = "/api/organizer/manage/concerts/" + performance + "/guest-lists/entries";
+        String body = "{\"phone\":\"090 123-4567\",\"fullName\":\"  Nguyễn Văn An \",\"category\":\"VIP\","
+                + "\"sponsor\":\"Sao Việt\",\"notes\":\"Hàng đầu\"}";
+
+        mvc.perform(actor(post(path).contentType(MediaType.APPLICATION_JSON).content(body), org, manager, "ORGANIZER"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.phone").value("0901234567"))
+                .andExpect(jsonPath("$.data.fullName").value("Nguyễn Văn An"))
+                .andExpect(jsonPath("$.data.sponsorName").value("Sao Việt"))
+                .andExpect(jsonPath("$.data.active").value(true));
+        mvc.perform(actor(post(path).contentType(MediaType.APPLICATION_JSON).content(body), org, manager, "ORGANIZER"))
+                .andExpect(status().isConflict());
+        mvc.perform(actor(post(path).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"phone\":\"abc\",\"fullName\":\"X\"}"), org, manager, "ORGANIZER"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(actor(post(path).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"phone\":\"0911111112\",\"fullName\":\" \"}"), org, manager, "ORGANIZER"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(actor(post(path).contentType(MediaType.APPLICATION_JSON).content(body), otherOrg, manager, "ORGANIZER"))
+                .andExpect(status().isNotFound());
+        mvc.perform(actor(get("/api/organizer/manage/concerts/" + performance + "/guest-lists"), org, manager, "ORGANIZER"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.content.length()").value(1));
+    }
+
+    @Test
     void organizerSeesGateCountsGuestsAndAdmissionsWithoutCredentials() throws Exception {
         UUID org = UUID.randomUUID();
         UUID otherOrg = UUID.randomUUID();

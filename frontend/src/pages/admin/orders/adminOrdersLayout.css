@@ -155,3 +155,10 @@
 .tb-filter-row:has(.admin-orders-filter-date) {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
 }
+
+/* Period figures above the organizer order list. */
+.admin-orders-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--tb-gutter-md);
+}

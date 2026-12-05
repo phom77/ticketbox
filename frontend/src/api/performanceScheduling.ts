@@ -1,5 +1,5 @@
 import { api, apiGet } from './client';
-import type { ManagedPerformance, Venue } from './performanceManagement';
+import type { ManagedEvent, ManagedPerformance, Venue } from './performanceManagement';
 
 const root = '/api/organizer/manage/v2';
 const key = encodeURIComponent;
@@ -24,6 +24,20 @@ export const addPerformanceDates = (eventId: string, body: BulkDatesInput) =>
 
 export const duplicatePerformance = (id: string, startsAt: string) =>
   api.post<unknown, ManagedPerformance>(performance(id) + '/duplicate', { startsAt });
+
+export type DuplicateEventInput = {
+  title: string;
+  /** Required and in the future when includePerformances is true. */
+  firstStartsAt?: string | null;
+  includePerformances: boolean;
+};
+
+/** Creates a new draft event from an event's live content, optionally with copies of its performances. */
+export const duplicateEvent = (eventId: string, body: DuplicateEventInput) =>
+  api.post<DuplicateEventInput, ManagedEvent>(
+    root + '/events/' + key(eventId) + '/duplicate',
+    body,
+  );
 
 export type PricingTarget = { performanceId: string; expectedSaleVersion: number };
 export const applyPricing = (id: string, targets: PricingTarget[]) =>

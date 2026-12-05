@@ -26,6 +26,7 @@ beforeEach(() => {
       accountId: 'a1',
       grants: ['MEMBERS'],
       active: true,
+      membershipActive: true,
       email: 'boss@example.test',
       fullName: 'Lan Tran',
       role: 'ORGANIZER',
