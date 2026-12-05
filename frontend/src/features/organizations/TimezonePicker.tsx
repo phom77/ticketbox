@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Search } from 'lucide-react';
+import { TextInput } from '../../components/ui';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
 import { filterTimezones, timezoneOptions } from './timezones';
 
@@ -23,11 +24,11 @@ export function TimezonePicker({
   const options = useMemo(() => timezoneOptions(value), [value]);
   const visible = filterTimezones(options, term, value);
   return (
-    <div className="timezone-picker">
-      <label className="workspace-records-search">
+    <div className="set-tz">
+      <label className="set-tz-search">
         <Search size={16} aria-hidden />
-        <span className="event-visually-hidden">{t('organization-settings:timezoneSearch')}</span>
-        <input
+        <span className="sr-only">{t('organization-settings:timezoneSearch')}</span>
+        <TextInput
           type="search"
           value={term}
           disabled={disabled}
@@ -45,7 +46,7 @@ export function TimezonePicker({
         describedBy={describedBy}
       />
       {term && visible.length === 1 && (
-        <p className="workspace-records-field-note" role="status">
+        <p className="tb-field-hint" role="status">
           {t('organization-settings:timezoneNoMatch')}
         </p>
       )}

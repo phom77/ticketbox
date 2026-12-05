@@ -1,0 +1,88 @@
+/* Members: grant checkboxes, chips and pending invitations on top of components/ui. */
+.mem-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--tb-gutter-sm);
+}
+
+.mem-muted {
+  display: block;
+  color: var(--tb-on-surface-variant);
+}
+
+.mem-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tb-gutter-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mem-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-md);
+}
+
+.mem-grants {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-sm);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mem-grant {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tb-gutter-sm);
+  padding: var(--tb-gutter-sm) var(--tb-gutter-md);
+  border: 1px solid var(--tb-card-border);
+  border-radius: var(--tb-radius);
+  cursor: pointer;
+}
+
+.mem-grant input {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin-block-start: 2px;
+  accent-color: var(--tb-primary);
+}
+
+.mem-grant small {
+  display: block;
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-md);
+}
+
+.mem-pending,
+.mem-results {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mem-pending li,
+.mem-results li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tb-gutter-sm) var(--tb-gutter-md);
+  padding: var(--tb-gutter-sm) 0;
+  border-block-start: 1px solid var(--tb-divider);
+}
+
+.mem-pending li > span:first-child {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.mem-results {
+  margin-block-start: var(--tb-gutter-md);
+}

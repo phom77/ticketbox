@@ -47,5 +47,7 @@
   "displayCurrency": "Tiền tệ hiển thị",
   "currencyVnd": "VND (₫)",
   "currencyUsd": "USD ($)",
-  "displayCurrencyHelp": "Báo cáo hiển thị số tiền bằng loại tiền này. Số liệu lưu trữ vẫn tính bằng VND."
+  "displayCurrencyHelp": "Báo cáo hiển thị số tiền bằng loại tiền này. Số liệu lưu trữ vẫn tính bằng VND.",
+  "displayPreferences": "Tùy chọn hiển thị",
+  "displayPreferencesHelp": "Giao diện và bố cục điều hướng của riêng bạn. Được lưu trên trình duyệt này và không ảnh hưởng đến thành viên khác."
 }
