@@ -87,7 +87,8 @@ try {
     saleStartAt: date(-1), saleEndAt: date(24), maxPerAccount: 4, publicVisible: true,
   }, manage);
   await page.reload();
-  await page.getByRole('button', { name: 'Reserved seats', exact: true }).click();
+  await page.getByRole('radio', { name: 'Reserved seats', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Add seating map' }).click();
   const canvas = page.getByRole('region', { name: 'Venue layout' });
   await canvas.getByText('Import or reuse a map', { exact: true }).click();

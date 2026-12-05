@@ -457,5 +457,9 @@
   "createConcertDescription": "Start with the basics buyers see. You add dates, venue and tickets in the next steps.",
   "eventWorkspaceTitle": "Event",
   "eventActions": "Event actions",
-  "leaveUnsavedTitle": "Leave without saving?"
+  "leaveUnsavedTitle": "Leave without saving?",
+  "sellingModelContinue": "Continue",
+  "sellingModelHelp": "You can change this later until sales open. Everything stays editable until you publish.",
+  "confirmTitle": "Please confirm",
+  "confirmContinue": "Continue"
 }

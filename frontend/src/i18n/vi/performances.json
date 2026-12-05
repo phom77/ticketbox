@@ -446,5 +446,9 @@
   "createConcertDescription": "Bắt đầu với thông tin cơ bản mà người mua nhìn thấy. Bạn sẽ thêm ngày diễn, địa điểm và vé ở các bước sau.",
   "eventWorkspaceTitle": "Sự kiện",
   "eventActions": "Thao tác với sự kiện",
-  "leaveUnsavedTitle": "Rời đi mà không lưu?"
+  "leaveUnsavedTitle": "Rời đi mà không lưu?",
+  "sellingModelContinue": "Tiếp tục",
+  "sellingModelHelp": "Bạn có thể đổi lựa chọn này cho đến khi mở bán. Mọi thứ vẫn chỉnh sửa được cho đến khi bạn công bố.",
+  "confirmTitle": "Vui lòng xác nhận",
+  "confirmContinue": "Tiếp tục"
 }

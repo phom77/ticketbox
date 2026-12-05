@@ -36,21 +36,21 @@
   width: 100%;
   height: 100%;
   padding: 0.85rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--tb-card-border);
   border-radius: 0.65rem;
   text-align: start;
-  background: var(--surface);
-  color: var(--cream);
+  background: var(--tb-card-bg);
+  color: var(--tb-on-surface);
 }
 
 .performance-setup-choices button > svg {
-  color: var(--violet);
+  color: var(--tb-primary);
 }
 
 .performance-setup-choices button:hover:not(:disabled),
 .performance-ticket-tasks button:hover:not(:disabled) {
-  background: var(--surface-2);
-  border-color: var(--violet);
+  background: var(--tb-inset-bg);
+  border-color: var(--tb-primary);
 }
 
 .performance-setup-choices button > span,
@@ -64,7 +64,7 @@
 .performance-ticket-path-heading p,
 .performance-ticket-pane small,
 .performance-ticket-tasks small {
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
   font-size: 0.9375rem;
 }
 
@@ -95,20 +95,20 @@
   min-width: 0;
   min-height: 3.5rem;
   padding: 0.55rem 0.75rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--tb-card-border);
   border-radius: 0.55rem;
-  color: var(--cream);
-  background: var(--surface);
+  color: var(--tb-on-surface);
+  background: var(--tb-card-bg);
   text-align: start;
 }
 
 .performance-ticket-tasks button[aria-current='step'] {
-  border-color: var(--coral);
-  background: var(--ops-selection-bg, var(--surface-2));
+  border-color: var(--tb-primary);
+  background: var(--tb-selected-bg);
 }
 
 .performance-ticket-tasks button > svg {
-  color: var(--violet);
+  color: var(--tb-primary);
 }
 
 .performance-ticket-tasks button:disabled,
@@ -125,7 +125,7 @@
 .performance-setup-notice {
   border-radius: 0.55rem;
   padding: 0.65rem 0.8rem;
-  background: var(--surface-2);
+  background: var(--tb-inset-bg);
 }
 
 @media (max-width: 630px) {
@@ -136,9 +136,9 @@
 }
 
 .performance-directory {
-  border: 1px solid var(--line);
+  border: 1px solid var(--tb-card-border);
   border-radius: 0.8rem;
-  background: var(--surface);
+  background: var(--tb-card-bg);
 }
 
 .performance-directory .performance-managed-list {
@@ -155,8 +155,8 @@
 
 .performance-directory-head {
   padding: 0.75rem 1.25rem;
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
+  border-bottom: 1px solid var(--tb-card-border);
+  color: var(--tb-on-surface-variant);
   font-size: 0.9375rem;
   font-weight: 700;
 }
@@ -167,7 +167,7 @@
 
 .performance-directory-state small,
 .performance-flow-step small {
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
   font-size: 0.875rem;
 }
 
@@ -246,4 +246,44 @@
 .performance-release-time {
   display: grid;
   gap: 0.5rem;
+}
+
+.layout-starter {
+  container-type: inline-size;
+}
+.layout-starter-group {
+  display: grid;
+  gap: var(--tb-gutter-sm);
+  margin-block-end: var(--tb-gutter-md);
+}
+.layout-starter-heading {
+  margin: 0;
+  font-size: var(--tb-text-title-md);
+  font-weight: 700;
+}
+.layout-starter-note {
+  margin: 0 0 var(--tb-gutter-sm);
+  color: var(--tb-on-surface-variant);
+}
+.layout-starter .tb-option-icon svg {
+  inline-size: 4.5rem;
+  block-size: 3rem;
+}
+
+.layout-starter .tb-option-icon {
+  inline-size: auto;
+  block-size: auto;
+  background: none;
+}
+.layout-starter .tb-option-card[aria-checked='true'] .tb-option-icon {
+  background: none;
+}
+.performance-map-workbench h1,
+.performance-seat-assignments h4 {
+  font-family: var(--tb-font-display);
+  font-weight: 700;
+}
+.performance-seat-assignments h4 {
+  margin: 0;
+  font-size: var(--tb-text-title-md);
 }

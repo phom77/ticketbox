@@ -21,14 +21,14 @@ describe('PerformanceLayoutStarter', () => {
     open();
     expect(screen.getByRole('button', { name: 'Hall template' })).toBeVisible();
     for (const name of [/Standing floor/, /Numbered theatre/, /Arena/])
-      expect(screen.getByRole('button', { name })).toBeVisible();
+      expect(screen.getByRole('radio', { name })).toBeVisible();
     expect(screen.getByRole('button', { name: 'General admission without a map' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Blank canvas' })).toBeVisible();
   });
 
   it('shows the seat total and hands the generated layout to the draft', () => {
     const onStarter = open();
-    fireEvent.click(screen.getByRole('button', { name: /Numbered theatre/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /Numbered theatre/ }));
     expect(screen.getByText('360 seats and 0 standing places')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Use this layout' }));
     expect(onStarter).toHaveBeenCalledTimes(1);
@@ -40,7 +40,7 @@ describe('PerformanceLayoutStarter', () => {
 
   it('refuses sizes above the seat limit and names what to reduce', () => {
     const onStarter = open();
-    fireEvent.click(screen.getByRole('button', { name: /Numbered theatre/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /Numbered theatre/ }));
     fireEvent.change(screen.getByLabelText('Rows per stand'), { target: { value: '500' } });
     fireEvent.change(screen.getByLabelText('Seats per row'), { target: { value: '500' } });
     expect(screen.getByRole('alert')).toHaveTextContent(/up to 100,000 seats/);

@@ -135,13 +135,69 @@ const managedEvent = (id) => ({
   ],
 });
 
+// ORG_TICKETS=1: a saved map (stage, standing floor, one seated stand) with a priced sale draft.
+const withTickets = process.env.ORG_TICKETS === "1";
+const rect = (x, y, w, h) => [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }];
+const seatsOf = (row, count) =>
+  Array.from({ length: count }, (_, index) => ({
+    id: `s-${row}-${index + 1}`,
+    label: String(index + 1),
+    x: 640 + index * 40,
+    y: 520 + (row.charCodeAt(0) - 65) * 44,
+    accessible: false,
+    restrictedView: false,
+    segment: "",
+    position: index,
+    blocked: false,
+  }));
+const savedLayout = {
+  version: 3,
+  layout: {
+    width: 1200,
+    height: 800,
+    backgroundUrl: null,
+    shapes: [{ kind: "STAGE", label: "Stage", points: rect(300, 40, 600, 90) }],
+    sections: [
+      { id: "floor", code: "FLOOR", label: "Standing floor", kind: "GA", points: rect(300, 170, 600, 260), rows: [] },
+      {
+        id: "stand",
+        code: "STAND",
+        label: "Seated stand",
+        kind: "ASSIGNED",
+        points: rect(600, 480, 360, 200),
+        rows: ["A", "B", "C"].map((label) => ({ id: "row-" + label, code: label, label, seats: seatsOf(label, 8) })),
+      },
+    ],
+  },
+};
+const savedSale = {
+  version: 4,
+  groups: [
+    { id: "g-floor", sectionId: "floor", sectionLabel: "Standing floor", kind: "GA", capacity: 900, seats: [] },
+    {
+      id: "g-stand",
+      sectionId: "stand",
+      sectionLabel: "Seated stand",
+      kind: "ASSIGNED",
+      capacity: 24,
+      seats: ["A", "B", "C"].flatMap((row) => seatsOf(row, 8).map((seat) => ({ id: seat.id, rowLabel: row, seatLabel: seat.label, blocked: false }))),
+    },
+  ],
+  offers: [
+    { id: "o1", groupId: "g-floor", name: "Early bird", price: 450000, currency: "VND", saleStartAt: iso(-5 * DAY), saleEndAt: iso(2 * DAY), active: true, description: null, minPerOrder: 1 },
+    { id: "o2", groupId: "g-floor", name: "Standard", price: 650000, currency: "VND", saleStartAt: iso(-5 * DAY), saleEndAt: iso(9 * DAY), active: true, description: "Standing entry", minPerOrder: 2 },
+    { id: "o3", groupId: "g-stand", name: "Seated", price: 1200000, currency: "VND", saleStartAt: iso(-5 * DAY), saleEndAt: iso(9 * DAY), active: true, description: null, minPerOrder: 1 },
+  ],
+};
+
 export function fixture(url) {
   const path = url.pathname;
   const params = url.searchParams;
   if (path === "/api/organizer/manage/v2/venues") return [venue];
+  if (/\/venues\/[^/]+\/templates$/.test(path)) return [];
   const draft = path.match(/^\/api\/organizer\/manage\/v2\/performances\/[^/]+\/(layout|sale|publication)$/);
-  if (draft?.[1] === "layout") return { version: 0, layout: null };
-  if (draft?.[1] === "sale") return { version: 0, groups: [], offers: [] };
+  if (draft?.[1] === "layout") return withTickets ? savedLayout : { version: 0, layout: null };
+  if (draft?.[1] === "sale") return withTickets ? savedSale : { version: 0, groups: [], offers: [] };
   if (draft?.[1] === "publication")
     return { status: "DRAFT", saleVersion: 0, ticketingAcknowledged: false, checkinAcknowledged: false, review: null };
   const content = path.match(/^\/api\/organizer\/manage\/v2\/events\/([^/]+)\/content$/);

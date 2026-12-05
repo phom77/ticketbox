@@ -1,7 +1,7 @@
 import { Map as MapIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { DraftLayout, SaleDraft } from '../../api/performanceManagement';
-import { currency, numberFormatter } from '../../data/formatters';
+import { formatMoney, numberFormatter } from '../../data/formatters';
 import type { SellingModel } from './performanceSetup';
 import { sellingModelLabels } from './performanceSetup';
 import './PerformanceTickets.css';
@@ -34,8 +34,8 @@ export function PerformanceTicketSummary({
       label: t('performances:summaryPrices'),
       value: prices.length
         ? low === high
-          ? currency.format(low)
-          : `${currency.format(low)} – ${currency.format(high)}`
+          ? formatMoney(low, 'VND')
+          : `${formatMoney(low, 'VND')} – ${formatMoney(high, 'VND')}`
         : '–',
     },
   ];

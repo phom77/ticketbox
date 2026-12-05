@@ -27,7 +27,7 @@
 .layout-editor-header p,
 .layout-editor-inspector p {
   margin: 0.25rem 0 0;
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
   font-size: 0.9375rem;
 }
 .layout-editor .button {
@@ -38,18 +38,18 @@
 .layout-editor-toolbar,
 .layout-editor-outline {
   padding: 0.55rem 0.75rem;
-  border-block: 1px solid var(--line);
+  border-block: 1px solid var(--tb-card-border);
 }
 .layout-editor-toolbar {
-  background: var(--surface);
+  background: var(--tb-card-bg);
 }
 .layout-editor-outline {
   border-block-start: 0;
-  background: var(--surface-2);
+  background: var(--tb-inset-bg);
 }
 .layout-editor-tool-group {
   padding-inline-start: 0.5rem;
-  border-inline-start: 1px solid var(--line);
+  border-inline-start: 1px solid var(--tb-card-border);
 }
 .layout-editor-tool {
   position: relative;
@@ -63,7 +63,7 @@
   border: 1px solid transparent;
   border-radius: 0.45rem;
   background: transparent;
-  color: var(--cream);
+  color: var(--tb-on-surface);
   font-size: 0.9375rem;
   font-weight: 700;
 }
@@ -71,19 +71,19 @@
   padding-inline: 0.65rem;
 }
 .layout-editor-tool:hover:not(:disabled) {
-  background: var(--surface-2);
+  background: var(--tb-inset-bg);
 }
 .layout-editor-tool:disabled {
   opacity: 0.45;
 }
 .layout-editor-tool:focus-visible {
-  outline: 2px solid var(--ops-focus-ring, var(--coral));
+  outline: 2px solid var(--tb-focus-ring);
   outline-offset: 1px;
 }
 .layout-editor-tool[aria-pressed='true'] {
-  border-color: var(--coral);
-  background: var(--ops-selection-bg, var(--surface-2));
-  color: var(--violet);
+  border-color: var(--tb-primary);
+  background: var(--tb-selected-bg);
+  color: var(--tb-primary);
 }
 .layout-editor-tool:not([data-labelled])::after {
   content: attr(data-tooltip);
@@ -94,8 +94,8 @@
   transform: translateX(-50%);
   padding: 0.3rem 0.5rem;
   border-radius: 0.35rem;
-  background: var(--cream);
-  color: var(--surface);
+  background: var(--tb-on-surface);
+  color: var(--tb-card-bg);
   font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
@@ -132,7 +132,7 @@
 .layout-editor-main > .performance-map-canvas {
   padding: 0.75rem;
   align-content: start;
-  background: var(--ink);
+  background: var(--tb-inset-bg);
 }
 .layout-editor-main.is-editing > .performance-map-canvas {
   min-height: 0;
@@ -144,15 +144,15 @@
   min-height: 0;
   padding: 1rem;
   overflow-y: auto;
-  border-inline-start: 1px solid var(--line);
+  border-inline-start: 1px solid var(--tb-card-border);
 }
 .layout-editor-block {
   display: grid;
   gap: 0.55rem;
   padding: 0.75rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--tb-card-border);
   border-radius: 0.6rem;
-  background: var(--surface);
+  background: var(--tb-card-bg);
 }
 .layout-editor-block h4,
 .layout-editor-block p,
@@ -165,7 +165,7 @@
   font-weight: 750;
 }
 .layout-editor-block small {
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
   font-size: 0.875rem;
 }
 .layout-editor-facts {
@@ -180,7 +180,7 @@
   gap: 0.75rem;
 }
 .layout-editor-facts dt {
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
 }
 .layout-editor-facts dd {
   margin: 0;
@@ -231,10 +231,10 @@
   width: 5.5rem;
   min-height: 2.5rem;
   padding: 0.35rem 0.5rem;
-  border: 1px solid var(--ops-input-line, var(--line));
+  border: 1px solid var(--tb-outline);
   border-radius: 0.5rem;
-  background: var(--surface);
-  color: var(--cream);
+  background: var(--tb-card-bg);
+  color: var(--tb-on-surface);
 }
 .layout-editor-curve {
   flex-wrap: wrap;
@@ -246,7 +246,7 @@
   display: inline-block;
   min-width: 3ch;
   font-variant-numeric: tabular-nums;
-  color: var(--violet);
+  color: var(--tb-primary);
 }
 .layout-editor.is-fullscreen {
   position: fixed;
@@ -258,7 +258,7 @@
   margin: 0;
   border: 0;
   border-radius: 0;
-  background: var(--surface);
+  background: var(--tb-card-bg);
   overflow: hidden;
 }
 .layout-editor.is-fullscreen > .layout-editor-header {
@@ -301,10 +301,10 @@
   width: 100%;
   min-width: 0;
   padding: 0.45rem 0.6rem;
-  border: 1px solid var(--ops-input-line, var(--line));
+  border: 1px solid var(--tb-outline);
   border-radius: 0.5rem;
-  background: var(--surface);
-  color: var(--cream);
+  background: var(--tb-card-bg);
+  color: var(--tb-on-surface);
 }
 .layout-editor-inspector .layout-editor-rename {
   grid-template-columns: minmax(0, 1fr) auto;
@@ -333,18 +333,18 @@
 .layout-editor-error,
 .layout-editor-status {
   padding: 0.65rem 1rem;
-  border-block-start: 1px solid var(--line);
+  border-block-start: 1px solid var(--tb-card-border);
 }
 .layout-editor-error {
-  background: var(--ops-danger-bg, var(--surface));
-  color: var(--ops-danger-text, #a72622);
+  background: var(--tb-error-container);
+  color: var(--tb-error);
 }
 .layout-editor-status {
-  color: var(--violet);
+  color: var(--tb-primary);
 }
 .layout-editor-sources {
   padding: 0.75rem 1rem;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--tb-card-border);
 }
 .layout-editor-sources > summary {
   display: flex;
@@ -373,7 +373,7 @@
 .layout-editor-source-grid small {
   font-size: 0.9375rem;
   font-weight: 500;
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
 }
 .layout-editor-source-grid input[type='file'] {
   padding: 0.4rem;
@@ -402,7 +402,7 @@
   }
   .layout-editor-inspector {
     border-inline-start: 0;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--tb-card-border);
   }
   .layout-editor-inspector .layout-editor-rename {
     width: min(100%, 30rem);
@@ -446,17 +446,6 @@
   margin: 0.4rem 0 0;
   max-width: 60ch;
 }
-.layout-starter {
-  display: grid;
-  gap: 0.75rem;
-  padding: 1rem;
-  border-block-start: 1px solid var(--line);
-}
-.layout-starter h4,
-.layout-starter h5,
-.layout-starter p {
-  margin: 0;
-}
 .layout-starter-list {
   display: grid;
   gap: 0.6rem;
@@ -465,44 +454,33 @@
   grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
   list-style: none;
 }
-.layout-starter-list .button {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  width: 100%;
-  min-height: 4.5rem;
-  text-align: start;
-}
-.layout-starter-list small {
-  display: block;
-  color: var(--muted);
-}
 .layout-starter-preview {
   flex: none;
   width: 4.5rem;
   height: 3rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--tb-card-border);
   border-radius: 0.35rem;
-  background: var(--surface);
+  background: var(--tb-card-bg);
 }
 .layout-starter-preview .is-stage {
-  fill: var(--muted);
+  fill: var(--tb-on-surface-variant);
 }
 .layout-starter-preview .is-standing {
-  fill: var(--violet);
+  fill: var(--tb-primary);
   opacity: 0.45;
 }
 .layout-starter-preview .is-seated {
-  fill: var(--violet);
+  fill: var(--tb-primary);
 }
 .layout-starter-form {
-  padding: 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  margin-block-start: var(--tb-gutter-sm);
+  padding: var(--tb-gutter-sm);
+  border: 1px solid var(--tb-card-border);
+  border-radius: var(--tb-radius-md);
 }
 .layout-editor-hint {
   margin: 0;
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
   font-size: 0.875rem;
 }
 /* Tooltips at the ends of the toolbar stay inside it instead of being cut off. */
