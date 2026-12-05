@@ -19,6 +19,7 @@ import {
   updateManagedEvent,
   type ManagedEvent,
 } from '../../api/performanceManagement';
+import { Button, Card } from '../../components/ui';
 import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
 import { useToast } from '../../components/feedback/toast-context';
 import { ClassificationPicker } from '../../components/ClassificationPicker';
@@ -96,118 +97,115 @@ function EventContentFields({
     ...ageRatings.map((rating) => ({ value: rating, label: t(ageRatingLabelKey(rating)) })),
   ];
   return (
-    <>
-      <section className="performance-section-card">
-        <h3>{t('event-content:sectionBasics')}</h3>
-        <div className="performance-form">
-          <label className="performance-wide">
-            {t('performances:title')}
-            <input
-              name="title"
-              value={form.title}
-              maxLength={500}
-              disabled={disabled}
-              required
-              onChange={(event) => set({ title: event.target.value })}
-            />
-          </label>
-          <div className="performance-wide" id="event-classification">
-            <ClassificationPicker
-              value={{
-                segment: form.segment,
-                primaryGenre: form.primaryGenre,
-                genres: form.genres,
-              }}
-              disabled={disabled}
-              onChange={(next) => set(next)}
+    <div className="event-details-layout">
+      <div className="event-details-main">
+        <Card title={t('event-content:sectionBasics')}>
+          <div className="performance-form">
+            <label className="performance-wide">
+              {t('performances:title')}
+              <input
+                name="title"
+                value={form.title}
+                maxLength={500}
+                disabled={disabled}
+                required
+                onChange={(event) => set({ title: event.target.value })}
+              />
+            </label>
+            <div className="performance-wide" id="event-classification">
+              <ClassificationPicker
+                value={{
+                  segment: form.segment,
+                  primaryGenre: form.primaryGenre,
+                  genres: form.genres,
+                }}
+                disabled={disabled}
+                onChange={(next) => set(next)}
+              />
+            </div>
+          </div>
+        </Card>
+        <Card title={t('event-content:sectionDescription')}>
+          <div className="performance-form">
+            <label className="performance-wide">
+              {t('performances:descriptionOptional')}
+              <textarea
+                name="description"
+                rows={5}
+                maxLength={60_000}
+                value={form.description}
+                disabled={disabled}
+                onChange={(event) => set({ description: event.target.value })}
+              />
+            </label>
+            <div className="performance-wide">
+              <ConcertTextFields
+                translations={form.translations}
+                onChange={({ translations }) => set({ translations })}
+                disabled={disabled}
+              />
+            </div>
+          </div>
+        </Card>
+        <Card title={t('event-content:artistBio')}>
+          <div className="performance-form">
+            <label className="performance-wide">
+              <span className="performance-visually-hidden">{t('event-content:artistBio')}</span>
+              <textarea
+                name="artistBio"
+                rows={5}
+                maxLength={artistBioLimit}
+                value={form.artistBio}
+                disabled={disabled}
+                onChange={(event) => set({ artistBio: event.target.value })}
+              />
+            </label>
+            <EventBioGenerator
+              eventId={eventId}
+              currentBio={form.artistBio}
+              onGenerated={(artistBio) => set({ artistBio })}
             />
           </div>
-        </div>
-      </section>
-      <section className="performance-section-card">
-        <h3>{t('event-content:sectionDescription')}</h3>
-        <div className="performance-form">
-          <label className="performance-wide">
-            {t('performances:descriptionOptional')}
-            <textarea
-              name="description"
-              rows={5}
-              maxLength={60_000}
-              value={form.description}
-              disabled={disabled}
-              onChange={(event) => set({ description: event.target.value })}
-            />
-          </label>
-          <div className="performance-wide">
-            <ConcertTextFields
-              translations={form.translations}
-              onChange={({ translations }) => set({ translations })}
-              disabled={disabled}
-            />
+        </Card>
+        <Card title={t('event-content:sectionBuyerInfo')}>
+          <div className="performance-form">
+            <label>
+              {t('event-content:ageRating')}
+              <WorkspaceSelect
+                label={t('event-content:ageRating')}
+                value={form.ageRating}
+                options={ratingOptions}
+                disabled={disabled}
+                onChange={(value) =>
+                  set({ ageRating: ageRatings.find((rating) => rating === value) ?? '' })
+                }
+              />
+            </label>
+            <label className="performance-wide">
+              {t('event-content:refundPolicy')}
+              <textarea
+                name="refundPolicy"
+                rows={3}
+                maxLength={refundPolicyLimit}
+                value={form.refundPolicy}
+                disabled={disabled}
+                aria-describedby="event-refund-help"
+                onChange={(event) => set({ refundPolicy: event.target.value })}
+              />
+              <span id="event-refund-help" className="event-counter">
+                {t('event-content:refundPolicyHelp', {
+                  count: form.refundPolicy.length,
+                  max: refundPolicyLimit,
+                })}
+              </span>
+            </label>
           </div>
-        </div>
-      </section>
-      <section className="performance-section-card">
-        <h3>{t('event-content:posterTitle')}</h3>
-        {poster}
-      </section>
-      <section className="performance-section-card">
-        <h3>{t('event-content:artistBio')}</h3>
-        <div className="performance-form">
-          <label className="performance-wide">
-            <span className="performance-visually-hidden">{t('event-content:artistBio')}</span>
-            <textarea
-              name="artistBio"
-              rows={5}
-              maxLength={artistBioLimit}
-              value={form.artistBio}
-              disabled={disabled}
-              onChange={(event) => set({ artistBio: event.target.value })}
-            />
-          </label>
-          <EventBioGenerator
-            eventId={eventId}
-            currentBio={form.artistBio}
-            onGenerated={(artistBio) => set({ artistBio })}
-          />
-        </div>
-      </section>
-      <section className="performance-section-card">
-        <h3>{t('event-content:sectionBuyerInfo')}</h3>
-        <div className="performance-form">
-          <label>
-            {t('event-content:ageRating')}
-            <WorkspaceSelect
-              label={t('event-content:ageRating')}
-              value={form.ageRating}
-              options={ratingOptions}
-              disabled={disabled}
-              onChange={(value) =>
-                set({ ageRating: ageRatings.find((rating) => rating === value) ?? '' })
-              }
-            />
-          </label>
-          <label className="performance-wide">
-            {t('event-content:refundPolicy')}
-            <textarea
-              name="refundPolicy"
-              rows={3}
-              maxLength={refundPolicyLimit}
-              value={form.refundPolicy}
-              disabled={disabled}
-              aria-describedby="event-refund-help"
-              onChange={(event) => set({ refundPolicy: event.target.value })}
-            />
-            <span id="event-refund-help" className="event-counter">
-              {t('event-content:refundPolicyHelp', {
-                count: form.refundPolicy.length,
-                max: refundPolicyLimit,
-              })}
-            </span>
-          </label>
-        </div>
-      </section>
-    </>
+        </Card>
+      </div>
+      <div className="event-details-side">
+        <Card title={t('event-content:posterTitle')}>{poster}</Card>
+      </div>
+    </div>
   );
 }
 
@@ -297,7 +295,7 @@ function DraftContent({
   }
 
   return (
-    <section className="performance-panel performance-flow-panel">
+    <section className="performance-flow-panel event-details-panel">
       <form
         ref={titleRef}
         className="performance-event-form"
@@ -342,14 +340,16 @@ function DraftContent({
         )}
         <div className="performance-flow-actions performance-sticky-actions">
           {conflict && onReload && (
-            <button type="button" className="button button-secondary" onClick={onReload}>
-              {t('performances:reloadDraft')}
-            </button>
+            <Button onClick={onReload}>{t('performances:reloadDraft')}</Button>
           )}
-          <button className="button button-primary" disabled={busy}>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={busy}
+            iconEnd={<ArrowRight size={17} aria-hidden="true" />}
+          >
             {t(busy ? 'performances:savingChanges' : 'performances:saveAndContinue')}
-            <ArrowRight size={17} aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </form>
     </section>

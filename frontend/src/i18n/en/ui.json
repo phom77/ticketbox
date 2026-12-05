@@ -58,5 +58,9 @@
   "checklist_progress": "{{done}} of {{total}}",
   "checklist_done": "(done)",
   "checklist_todo": "(to do)",
-  "access_or": " or "
+  "access_or": " or ",
+  "unsaved_title": "Leave without saving?",
+  "unsaved_description": "You have unsaved changes on this page. If you leave now they will be discarded.",
+  "unsaved_leave": "Discard changes",
+  "unsaved_stay": "Keep editing"
 }

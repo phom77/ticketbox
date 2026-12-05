@@ -253,3 +253,38 @@
   margin: 0;
   font-weight: 600;
 }
+
+/* Event details form: cards in a main column with the poster beside them, following the content width. */
+.event-details-panel {
+  container-type: inline-size;
+}
+
+.performance-flow .performance-flow-panel.event-details-panel {
+  padding: 0;
+}
+
+.event-details-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tb-gutter-md);
+  align-items: start;
+}
+
+.event-details-main,
+.event-details-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-md);
+  min-width: 0;
+}
+
+@container (min-width: 960px) {
+  .event-details-layout {
+    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  }
+
+  .event-details-side {
+    position: sticky;
+    top: var(--tb-gutter-md);
+  }
+}

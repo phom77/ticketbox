@@ -453,5 +453,6 @@
   "saleWindowSynced": "The sale window moved. Check these ticket types, which have their own window: {{names}}.",
   "saleWindowSyncFailed": "The schedule was saved, but ticket type sale windows could not be updated. Review them in the next step.",
   "seatedTypeAdded": "Added {{name}}. Next, choose which seats it covers.",
-  "assignSeatsReady": "Assigning seats to {{name}}. Click seats to add them."
+  "assignSeatsReady": "Assigning seats to {{name}}. Click seats to add them.",
+  "createConcertDescription": "Start with the basics buyers see. You add dates, venue and tickets in the next steps."
 }

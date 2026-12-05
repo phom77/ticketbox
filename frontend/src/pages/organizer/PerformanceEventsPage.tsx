@@ -49,6 +49,8 @@ import {
   RequireOrganizationGrant,
   useOrganization,
 } from '../../features/organizations/OrganizationProvider';
+import { Page, PageHeader, Stepper } from '../../components/ui';
+import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { EventDetailsStep } from './EventDetailsStep';
 import { LegacyConcertSummary } from './LegacyConcertSummary';
 import { PerformanceGuests } from './PerformanceGuests';
@@ -102,37 +104,36 @@ export function NewPerformanceEventPage() {
   const { t } = useTranslation('performances');
   const navigate = useNavigate();
   const [dirty, setDirty] = useState(false);
-  useDraftExit(dirty);
-  const [busy, setBusy] = useState(false);
+  const { dialog, skipGuard } = useUnsavedChangesGuard(dirty, {
+    description: t('performances:leaveUnsavedStep'),
+  });
 
   return (
-    <div className="performance-admin performance-flow">
-      <Link
-        className="performance-flow-back"
-        to={listPath}
-        onClick={(click) => {
-          if (busy || (dirty && !window.confirm(t('performances:leaveUnsavedStep'))))
-            click.preventDefault();
-        }}
-      >
-        <ArrowLeft size={17} aria-hidden />
-        {t('performances:eventList')}
-      </Link>
-      <header className="performance-flow-header">
-        <h1>{t('performances:createConcert')}</h1>
-      </header>
-      <FlowSteps step="event" canOpen={(entry) => entry === 'event'} onOpen={() => {}} />
-      <EventDetailsStep
-        released={false}
-        onDirtyChange={setDirty}
-        onBusyChange={setBusy}
-        onEventChange={() => undefined}
-        onCreated={(created) => {
-          setDirty(false);
-          navigate(manageEventPath(created.id), { replace: true });
-        }}
+    <Page>
+      <PageHeader
+        back={{ to: listPath, label: t('performances:eventList') }}
+        title={t('performances:createConcert')}
+        description={t('performances:createConcertDescription')}
       />
-    </div>
+      <Stepper
+        label={t('performances:creationProgress')}
+        current={0}
+        steps={steps.map((entry) => ({ key: entry, label: t(stepLabels[entry]) }))}
+      />
+      <div className="performance-admin performance-flow">
+        <EventDetailsStep
+          released={false}
+          onDirtyChange={setDirty}
+          onBusyChange={() => undefined}
+          onEventChange={() => undefined}
+          onCreated={(created) => {
+            skipGuard();
+            navigate(manageEventPath(created.id), { replace: true });
+          }}
+        />
+      </div>
+      {dialog}
+    </Page>
   );
 }
 

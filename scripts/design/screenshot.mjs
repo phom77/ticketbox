@@ -29,7 +29,7 @@ const fixtureModule = option("fixtures", "");
 const pageFixtures = fixtureModule
   ? await import(pathToFileURL(resolve(fixtureModule)).href)
   : { fixture: () => undefined };
-// --click=<selector without "=">: click it after load, for open popovers and menus (for example --click=".tb-segmented > button:last-child").
+// --click=<selector without "="> (several separated by |||, clicked in order): click it after load, for open popovers and menus (for example --click=".tb-segmented > button:last-child").
 const clickSelector = option("click", "");
 // --role=ORGANIZER: sign in as a mock organizer instead of the mock platform admin.
 const role = option("role", "ADMIN");
@@ -110,8 +110,10 @@ for (const theme of themes) {
       await page.goto(base + route, { waitUntil: "networkidle" });
       await page.evaluate(() => document.fonts.ready);
       if (clickSelector) {
-        await page.click(clickSelector);
-        await page.waitForTimeout(400);
+        for (const selector of clickSelector.split("|||")) {
+          await page.click(selector.trim());
+          await page.waitForTimeout(400);
+        }
       }
       const name = `${route.replace(/^\//, "").replace(/[/?=&]+/g, "_") || "root"}-${theme}-${nav}-${width}${clickSelector ? "-open" : ""}.png`;
       const path = join(out, name);

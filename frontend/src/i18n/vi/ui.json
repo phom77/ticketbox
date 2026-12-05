@@ -57,5 +57,9 @@
   "checklist_progress": "{{done}} trên {{total}}",
   "checklist_done": "(đã xong)",
   "checklist_todo": "(chưa làm)",
-  "access_or": " hoặc "
+  "access_or": " hoặc ",
+  "unsaved_title": "Rời đi mà chưa lưu?",
+  "unsaved_description": "Trang này có thay đổi chưa lưu. Nếu rời đi bây giờ, các thay đổi sẽ bị bỏ.",
+  "unsaved_leave": "Bỏ thay đổi",
+  "unsaved_stay": "Tiếp tục chỉnh sửa"
 }

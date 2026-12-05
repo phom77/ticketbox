@@ -1,0 +1,20 @@
+.org-duplicate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-md);
+}
+
+.org-duplicate-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tb-gutter-sm);
+}
+
+.org-duplicate-check input {
+  margin-block-start: 4px;
+}
+
+.org-duplicate-help {
+  display: block;
+  color: var(--tb-on-surface-variant);
+}

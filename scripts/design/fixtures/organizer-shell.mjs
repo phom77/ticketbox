@@ -79,7 +79,7 @@ const onSale = [
   startsAt: iso(days * DAY),
   netTickets,
   capacity,
-  sellThrough: netTickets / capacity,
+  sellThrough: (netTickets / capacity) * 100,
 }));
 
 // Shapes of ManagedEvent and Venue (api/performanceManagement.ts): a draft event with one draft performance.
@@ -155,18 +155,63 @@ export function fixture(url) {
         2,
       );
     if (status === "PREPARING") return page([eventRow("e4", "Mekong Folk Revival", "DRAFT")]);
-    return page([eventRow("e1", "Saigon Indie Night 2026", "LIVE")]);
+    const q = (params.get("q") ?? "").toLowerCase();
+    const rows = [
+      eventRow("e1", "Saigon Indie Night 2026", "ON_SALE", { lifecycle: "LIVE", sales: "ON_SALE", performanceCount: 2 }),
+      eventRow("e2", "Acoustic Rooftop Sessions", "ON_SALE", { lifecycle: "LIVE", sales: "ON_SALE", performanceCount: 4, contentChangeInReview: true }),
+      eventRow("e3", "Winter Jazz Evenings", "CHANGES_REQUESTED", { lifecycle: "DRAFT", sales: "NOT_ON_SALE", changeReason: "Update the venue map" }),
+      eventRow("e4", "Mekong Folk Revival", "DRAFT", { lifecycle: "DRAFT", sales: "NOT_ON_SALE", performanceCount: 0, nextStartsAt: null }),
+    ].filter((row) => !q || row.title.toLowerCase().includes(q));
+    if (process.env.ORG_EMPTY === "1") return page([]);
+    return page(rows);
   }
   if (path === "/api/organizer/manage/refund-requests") return page([], 4);
-  if (path === "/api/organizer/sales/summary")
+  if (path === "/api/organizer/sales/summary") {
+    const tickets = params.get("from") && now - Date.parse(params.get("from")) < 2 * DAY ? 38 : 264;
     return {
       scope: { type: "ORGANIZATION", name: "Saigon Sound Collective" },
       from: iso(-7 * DAY),
       to: iso(0),
       timezone: "Asia/Ho_Chi_Minh",
       provisional: false,
-      ...figures(params.get("from") && now - Date.parse(params.get("from")) < 2 * DAY ? 38 : 264, 21),
+      ...figures(tickets, 21),
+      ...(params.get("compare") === "previous" ? { previous: { scope: { type: "ORGANIZATION" }, from: iso(-14 * DAY), to: iso(-7 * DAY), timezone: "Asia/Ho_Chi_Minh", provisional: false, ...figures(Math.round(tickets * 0.8), 18) } } : {}),
     };
+  }
+  if (path === "/api/organizer/sales/trend") {
+    const days = 7;
+    return {
+      groupBy: "day",
+      timezone: "Asia/Ho_Chi_Minh",
+      from: iso(-days * DAY),
+      to: iso(0),
+      provisional: false,
+      buckets: Array.from({ length: days }, (_, index) => ({
+        start: new Date(now - (days - 1 - index) * DAY).toISOString().slice(0, 10),
+        ...figures([22, 31, 18, 44, 52, 38, 59][index], 3 + index),
+      })),
+    };
+  }
+  if (path === "/api/organizer/sales/events/progress")
+    return (params.get("eventIds") ?? "").split(",").filter(Boolean).map((eventId, index) => ({
+      eventId,
+      netTickets: [1180, 240, 0, 60][index % 4],
+      ...(index % 4 === 2 ? {} : { capacity: [1500, 400, 0, 200][index % 4] || undefined, sellThrough: 50 }),
+    }));
+  if (path === "/api/organizer/manage/v2/operations-report") return page([]);
+  if (/^\/api\/organizations\/[^/]+\/profile$/.test(path))
+    return {
+      organizationId: "org-1",
+      displayName: "Saigon Sound Collective",
+      contactEmail: "hello@saigonsound.test",
+      reportingTimezone: "Asia/Ho_Chi_Minh",
+      reportingCurrency: "VND",
+      version: 1,
+      canEditProfile: true,
+      canEditStatementDetails: true,
+    };
+  if (/^\/api\/organizations\/[^/]+\/members$/.test(path))
+    return [{ accountId: "a1", grants: ALL, active: true, email: "owner@test", fullName: "Owner", role: "ORGANIZER" }];
   if (path === "/api/organizer/sales/on-sale") return onSale;
   if (path === "/api/organizer/sales/upcoming") return onSale;
   if (path === "/api/organizer/exchange-rate/usd") return null;

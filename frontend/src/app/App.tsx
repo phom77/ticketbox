@@ -8,7 +8,15 @@ import {
 import { useLayoutEffect } from 'react';
 import { lazyNamed } from './lazyNamed';
 import { OrganizerEventRedirect } from './OrganizerEventRedirect';
-import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import {
+  createBrowserRouter,
+  Navigate,
+  Route,
+  RouterProvider,
+  Routes,
+  useLocation,
+  useParams,
+} from 'react-router-dom';
 import { OperationsLayout } from '../components/layout/OperationsLayout';
 import { AdminShell } from '../components/layout/AdminShell';
 import { OrganizerShell } from '../components/layout/OrganizerShell';
@@ -200,244 +208,238 @@ function SeatsRedirect() {
 
 const cataloguePage = (page: React.ReactNode) => <CatalogueRoute>{page}</CatalogueRoute>;
 
+/** The route tree; it lives in one splat route so the data router (needed for navigation blockers) can host it. */
+function AppRoutes() {
+  return (
+    <>
+      <ScrollToTop />
+      <Routes>
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={cataloguePage(<HomePage />)} />
+          <Route path="/events" element={cataloguePage(<EventCataloguePage />)} />
+          <Route path="/events/:eventId" element={cataloguePage(<EventDetailPage />)} />
+          <Route
+            path="/events/:eventId/performances/:id/waiting-room"
+            element={audiencePage(<WaitingRoomPage />)}
+          />
+          <Route
+            path="/events/:eventId/performances/:id/tickets"
+            element={audiencePage(<TicketSelectionPage />)}
+          />
+          <Route path="/events/:eventId/performances/:id/seats" element={<SeatsRedirect />} />
+          <Route path="/events/:eventId/tickets" element={audiencePage(<TicketSelectionPage />)} />
+          <Route path="/concerts/:id" element={cataloguePage(<ConcertRedirect />)} />
+          <Route path="/concerts/:id/waiting-room" element={audiencePage(<WaitingRoomPage />)} />
+          <Route path="/concerts/:id/seats" element={<SeatsRedirect />} />
+          <Route path="/checkout" element={audiencePage(<CheckoutPage />)} />
+          <Route path="/booking-confirmation" element={audiencePage(<BookingConfirmationPage />)} />
+          <Route
+            path="/orders/:orderId/confirmation"
+            element={audiencePage(<OrderConfirmationPage />)}
+          />
+          <Route path="/payment/result" element={audiencePage(<PaymentResultPage />)} />
+          <Route path="/my-tickets" element={audiencePage(<MyTicketsPage />)} />
+          <Route path="/notifications" element={audiencePage(<NotificationsPage />)} />
+          <Route
+            path="/my-tickets/transfers/:transferId"
+            element={audiencePage(<TransferOfferPage />)}
+          />
+          <Route
+            path="/my-tickets/events/:eventId/options"
+            element={audiencePage(<EventOptionsPage />)}
+          />
+          <Route path="/my-tickets/:ticketId" element={audiencePage(<TicketDetailPage />)} />
+          <Route path="/profile" element={<LegacyProfileRedirect />} />
+          <Route path="/account" element={audiencePage(<ProfilePage />)} />
+          <Route path="/account/orders" element={audiencePage(<ProfilePage section="orders" />)} />
+          <Route path="/account/orders/:orderId" element={audiencePage(<OrderDetailPage />)} />
+          <Route
+            path="/account/security"
+            element={audiencePage(<ProfilePage section="security" />)}
+          />
+          <Route
+            path="/account/preferences"
+            element={audiencePage(<ProfilePage section="preferences" />)}
+          />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<RequestPasswordResetPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/partner/apply" element={<OrganizerApplicationPage />} />
+        <Route path="/partner/activate" element={<OrganizerActivationPage />} />
+        {/* Admin pages migrated to the redesigned shell (docs/design/README.md). The rest stay on
+                OperationsLayout below until their migration wave. */}
+        <Route
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <AdminShell />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="/admin" element={<AdminOverviewPage />} />
+          <Route path="/admin/events" element={<AdminEventsPage />} />
+          <Route path="/admin/events/:eventId" element={<AdminEventWorkspacePage />} />
+          <Route path="/admin/orders" element={<AdminOrdersPage />} />
+          <Route path="/admin/orders/:id" element={<AdminOrderPage />} />
+          <Route path="/admin/refund-requests" element={<AdminRefundRequestsPage />} />
+          <Route path="/admin/users" element={<AdminUsersPage />} />
+          <Route path="/admin/settings" element={<AdminSettingsPage />} />
+          <Route path="/admin/notifications" element={<AdminNotificationsPage />} />
+          <Route path="/admin/organizations" element={<AdminOrganizationsPage />} />
+          <Route
+            path="/admin/organizations/:organizationId"
+            element={<AdminOrganizationDetailPage />}
+          />
+          <Route path="/admin/reports" element={<AdminReportsPage />} />
+          <Route path="/admin/event-review" element={<AdminPublicationQueuePage />} />
+          <Route path="/admin/performance-operations" element={<PerformanceOperationsPage />} />
+          <Route path="/admin/events/new" element={<AdminCreateEventPage />} />
+          <Route
+            path="/admin/support"
+            element={<Navigate to="/admin/orders?support=UNKNOWN_PAYMENT" replace />}
+          />
+          <Route
+            path="/admin/reconciliation"
+            element={<Navigate to="/admin/reports?view=reconciliation" replace />}
+          />
+          <Route path="/admin/concerts" element={<Navigate to="/admin/events" replace />} />
+          <Route path="/admin/concerts/:id" element={<Navigate to="/admin/events" replace />} />
+          <Route path="/admin/ticket-types" element={<Navigate to="/admin/events" replace />} />
+          <Route path="/admin/guests" element={<Navigate to="/admin/events" replace />} />
+          <Route path="/admin/artist-bio" element={<Navigate to="/admin/events" replace />} />
+          <Route path="/admin/batch-logs" element={<Navigate to="/admin/events" replace />} />
+          <Route path="/admin/design-system" element={<DesignSystemPage />} />
+        </Route>
+        <Route
+          path="/organizer"
+          element={
+            <ProtectedRoute allowedRoles={['ORGANIZER', 'ADMIN']} redirectUnauthorized>
+              <OrganizationProvider>
+                <RequireOrganizationMembership>
+                  <OrganizerShell />
+                </RequireOrganizationMembership>
+              </OrganizationProvider>
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<OrganizerOverviewPage />} />
+          <Route
+            path="events"
+            element={
+              <PerformanceEventAccess>
+                <ConcertDirectoryPage />
+              </PerformanceEventAccess>
+            }
+          />
+          <Route
+            path="events/new"
+            element={
+              <PerformanceEventAccess>
+                <NewPerformanceEventPage />
+              </PerformanceEventAccess>
+            }
+          />
+          <Route
+            path="events/:eventId"
+            element={
+              <PerformanceEventAccess>
+                <PerformanceEventPage />
+              </PerformanceEventAccess>
+            }
+          />
+          <Route
+            path="events/:eventId/preview"
+            element={
+              <RequireOrganizationGrant grant="EVENTS">
+                <EventDetailPage preview />
+              </RequireOrganizationGrant>
+            }
+          />
+          {/* The one-date concert screens are retired for organizers; saved links land in the event workspace. */}
+          <Route path="concerts" element={<Navigate to="/organizer/events" replace />} />
+          <Route
+            path="concerts/:id/preview"
+            element={<OrganizerEventRedirect suffix="/preview" />}
+          />
+          <Route path="concerts/:id" element={<OrganizerEventRedirect />} />
+          <Route path="ticket-types" element={<Navigate to="/organizer/events" replace />} />
+          <Route path="guests" element={<Navigate to="/organizer/events" replace />} />
+          <Route path="artist-bio" element={<Navigate to="/organizer/events" replace />} />
+          <Route path="reports" element={<OperationsReportsPage scope="organizer" />} />
+          <Route
+            path="reconciliation"
+            element={
+              <RequireOrganizationGrant grant="FINANCE">
+                <ReconciliationPage />
+              </RequireOrganizationGrant>
+            }
+          />
+          <Route
+            path="refund-requests"
+            element={
+              <RequireOrganizationGrant grant="FINANCE">
+                <RefundRequestsPage />
+              </RequireOrganizationGrant>
+            }
+          />
+          <Route path="revenue" element={<Navigate to="/organizer/reports?view=sales" replace />} />
+          <Route
+            path="orders"
+            element={
+              <RequireOrganizationGrant grant="FINANCE">
+                <OrganizerOrderList />
+              </RequireOrganizationGrant>
+            }
+          />
+          <Route
+            path="orders/:id"
+            element={
+              <RequireOrganizationGrant grant="FINANCE">
+                <OrganizerOrderPage />
+              </RequireOrganizationGrant>
+            }
+          />
+          <Route
+            path="members"
+            element={
+              <RequireOrganizationGrant grant="MEMBERS">
+                <OrganizationMembersPage />
+              </RequireOrganizationGrant>
+            }
+          />
+          <Route path="settings" element={<OrganizationSettingsPage />} />
+        </Route>
+        <Route
+          path="/staff"
+          element={
+            <ProtectedRoute allowedRoles={['STAFF']}>
+              <OrganizationProvider>
+                <OperationsLayout mode="staff" />
+              </OrganizationProvider>
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<StaffOverviewPage />} />
+          <Route path="check-in" element={<StaffCheckInPage />} />
+          <Route path="guests" element={<StaffGuestsPage />} />
+          <Route path="history" element={<StaffHistoryPage />} />
+          <Route path="*" element={<Navigate to="/staff" replace />} />
+        </Route>
+      </Routes>
+    </>
+  );
+}
+
+const router = createBrowserRouter([{ path: '*', element: <AppRoutes /> }]);
+
 export function App() {
   useTranslation();
   return (
     <AuthProvider>
       <ToastProvider>
-        <BrowserRouter>
-          <ScrollToTop />
-          <Routes>
-            <Route element={<PublicLayout />}>
-              <Route path="/" element={cataloguePage(<HomePage />)} />
-              <Route path="/events" element={cataloguePage(<EventCataloguePage />)} />
-              <Route path="/events/:eventId" element={cataloguePage(<EventDetailPage />)} />
-              <Route
-                path="/events/:eventId/performances/:id/waiting-room"
-                element={audiencePage(<WaitingRoomPage />)}
-              />
-              <Route
-                path="/events/:eventId/performances/:id/tickets"
-                element={audiencePage(<TicketSelectionPage />)}
-              />
-              <Route path="/events/:eventId/performances/:id/seats" element={<SeatsRedirect />} />
-              <Route
-                path="/events/:eventId/tickets"
-                element={audiencePage(<TicketSelectionPage />)}
-              />
-              <Route path="/concerts/:id" element={cataloguePage(<ConcertRedirect />)} />
-              <Route
-                path="/concerts/:id/waiting-room"
-                element={audiencePage(<WaitingRoomPage />)}
-              />
-              <Route path="/concerts/:id/seats" element={<SeatsRedirect />} />
-              <Route path="/checkout" element={audiencePage(<CheckoutPage />)} />
-              <Route
-                path="/booking-confirmation"
-                element={audiencePage(<BookingConfirmationPage />)}
-              />
-              <Route
-                path="/orders/:orderId/confirmation"
-                element={audiencePage(<OrderConfirmationPage />)}
-              />
-              <Route path="/payment/result" element={audiencePage(<PaymentResultPage />)} />
-              <Route path="/my-tickets" element={audiencePage(<MyTicketsPage />)} />
-              <Route path="/notifications" element={audiencePage(<NotificationsPage />)} />
-              <Route
-                path="/my-tickets/transfers/:transferId"
-                element={audiencePage(<TransferOfferPage />)}
-              />
-              <Route
-                path="/my-tickets/events/:eventId/options"
-                element={audiencePage(<EventOptionsPage />)}
-              />
-              <Route path="/my-tickets/:ticketId" element={audiencePage(<TicketDetailPage />)} />
-              <Route path="/profile" element={<LegacyProfileRedirect />} />
-              <Route path="/account" element={audiencePage(<ProfilePage />)} />
-              <Route
-                path="/account/orders"
-                element={audiencePage(<ProfilePage section="orders" />)}
-              />
-              <Route path="/account/orders/:orderId" element={audiencePage(<OrderDetailPage />)} />
-              <Route
-                path="/account/security"
-                element={audiencePage(<ProfilePage section="security" />)}
-              />
-              <Route
-                path="/account/preferences"
-                element={audiencePage(<ProfilePage section="preferences" />)}
-              />
-              <Route path="*" element={<NotFoundPage />} />
-            </Route>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/forgot-password" element={<RequestPasswordResetPage />} />
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/partner/apply" element={<OrganizerApplicationPage />} />
-            <Route path="/partner/activate" element={<OrganizerActivationPage />} />
-            {/* Admin pages migrated to the redesigned shell (docs/design/README.md). The rest stay on
-                OperationsLayout below until their migration wave. */}
-            <Route
-              element={
-                <ProtectedRoute allowedRoles={['ADMIN']}>
-                  <AdminShell />
-                </ProtectedRoute>
-              }
-            >
-              <Route path="/admin" element={<AdminOverviewPage />} />
-              <Route path="/admin/events" element={<AdminEventsPage />} />
-              <Route path="/admin/events/:eventId" element={<AdminEventWorkspacePage />} />
-              <Route path="/admin/orders" element={<AdminOrdersPage />} />
-              <Route path="/admin/orders/:id" element={<AdminOrderPage />} />
-              <Route path="/admin/refund-requests" element={<AdminRefundRequestsPage />} />
-              <Route path="/admin/users" element={<AdminUsersPage />} />
-              <Route path="/admin/settings" element={<AdminSettingsPage />} />
-              <Route path="/admin/notifications" element={<AdminNotificationsPage />} />
-              <Route path="/admin/organizations" element={<AdminOrganizationsPage />} />
-              <Route
-                path="/admin/organizations/:organizationId"
-                element={<AdminOrganizationDetailPage />}
-              />
-              <Route path="/admin/reports" element={<AdminReportsPage />} />
-              <Route path="/admin/event-review" element={<AdminPublicationQueuePage />} />
-              <Route path="/admin/performance-operations" element={<PerformanceOperationsPage />} />
-              <Route path="/admin/events/new" element={<AdminCreateEventPage />} />
-              <Route
-                path="/admin/support"
-                element={<Navigate to="/admin/orders?support=UNKNOWN_PAYMENT" replace />}
-              />
-              <Route
-                path="/admin/reconciliation"
-                element={<Navigate to="/admin/reports?view=reconciliation" replace />}
-              />
-              <Route path="/admin/concerts" element={<Navigate to="/admin/events" replace />} />
-              <Route path="/admin/concerts/:id" element={<Navigate to="/admin/events" replace />} />
-              <Route path="/admin/ticket-types" element={<Navigate to="/admin/events" replace />} />
-              <Route path="/admin/guests" element={<Navigate to="/admin/events" replace />} />
-              <Route path="/admin/artist-bio" element={<Navigate to="/admin/events" replace />} />
-              <Route path="/admin/batch-logs" element={<Navigate to="/admin/events" replace />} />
-              <Route path="/admin/design-system" element={<DesignSystemPage />} />
-            </Route>
-            <Route
-              path="/organizer"
-              element={
-                <ProtectedRoute allowedRoles={['ORGANIZER', 'ADMIN']} redirectUnauthorized>
-                  <OrganizationProvider>
-                    <RequireOrganizationMembership>
-                      <OrganizerShell />
-                    </RequireOrganizationMembership>
-                  </OrganizationProvider>
-                </ProtectedRoute>
-              }
-            >
-              <Route index element={<OrganizerOverviewPage />} />
-              <Route
-                path="events"
-                element={
-                  <PerformanceEventAccess>
-                    <ConcertDirectoryPage />
-                  </PerformanceEventAccess>
-                }
-              />
-              <Route
-                path="events/new"
-                element={
-                  <PerformanceEventAccess>
-                    <NewPerformanceEventPage />
-                  </PerformanceEventAccess>
-                }
-              />
-              <Route
-                path="events/:eventId"
-                element={
-                  <PerformanceEventAccess>
-                    <PerformanceEventPage />
-                  </PerformanceEventAccess>
-                }
-              />
-              <Route
-                path="events/:eventId/preview"
-                element={
-                  <RequireOrganizationGrant grant="EVENTS">
-                    <EventDetailPage preview />
-                  </RequireOrganizationGrant>
-                }
-              />
-              {/* The one-date concert screens are retired for organizers; saved links land in the event workspace. */}
-              <Route path="concerts" element={<Navigate to="/organizer/events" replace />} />
-              <Route
-                path="concerts/:id/preview"
-                element={<OrganizerEventRedirect suffix="/preview" />}
-              />
-              <Route path="concerts/:id" element={<OrganizerEventRedirect />} />
-              <Route path="ticket-types" element={<Navigate to="/organizer/events" replace />} />
-              <Route path="guests" element={<Navigate to="/organizer/events" replace />} />
-              <Route path="artist-bio" element={<Navigate to="/organizer/events" replace />} />
-              <Route path="reports" element={<OperationsReportsPage scope="organizer" />} />
-              <Route
-                path="reconciliation"
-                element={
-                  <RequireOrganizationGrant grant="FINANCE">
-                    <ReconciliationPage />
-                  </RequireOrganizationGrant>
-                }
-              />
-              <Route
-                path="refund-requests"
-                element={
-                  <RequireOrganizationGrant grant="FINANCE">
-                    <RefundRequestsPage />
-                  </RequireOrganizationGrant>
-                }
-              />
-              <Route
-                path="revenue"
-                element={<Navigate to="/organizer/reports?view=sales" replace />}
-              />
-              <Route
-                path="orders"
-                element={
-                  <RequireOrganizationGrant grant="FINANCE">
-                    <OrganizerOrderList />
-                  </RequireOrganizationGrant>
-                }
-              />
-              <Route
-                path="orders/:id"
-                element={
-                  <RequireOrganizationGrant grant="FINANCE">
-                    <OrganizerOrderPage />
-                  </RequireOrganizationGrant>
-                }
-              />
-              <Route
-                path="members"
-                element={
-                  <RequireOrganizationGrant grant="MEMBERS">
-                    <OrganizationMembersPage />
-                  </RequireOrganizationGrant>
-                }
-              />
-              <Route path="settings" element={<OrganizationSettingsPage />} />
-            </Route>
-            <Route
-              path="/staff"
-              element={
-                <ProtectedRoute allowedRoles={['STAFF']}>
-                  <OrganizationProvider>
-                    <OperationsLayout mode="staff" />
-                  </OrganizationProvider>
-                </ProtectedRoute>
-              }
-            >
-              <Route index element={<StaffOverviewPage />} />
-              <Route path="check-in" element={<StaffCheckInPage />} />
-              <Route path="guests" element={<StaffGuestsPage />} />
-              <Route path="history" element={<StaffHistoryPage />} />
-              <Route path="*" element={<Navigate to="/staff" replace />} />
-            </Route>
-          </Routes>
-        </BrowserRouter>
+        <RouterProvider router={router} />
       </ToastProvider>
     </AuthProvider>
   );
