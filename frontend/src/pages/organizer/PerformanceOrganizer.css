@@ -161,11 +161,6 @@
   font-weight: 700;
 }
 
-.performance-flow-status[data-active='true'] {
-  border-color: var(--violet);
-  color: var(--violet);
-}
-
 .performance-directory .performance-directory-state {
   justify-items: start;
 }
@@ -174,24 +169,6 @@
 .performance-flow-step small {
   color: var(--muted);
   font-size: 0.875rem;
-}
-
-.performance-show-context-help {
-  flex-basis: 100%;
-}
-
-.performance-flow-step small {
-  display: block;
-}
-
-.performance-reuse-venue {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.65rem 1rem;
-  padding: 0.75rem;
-  border-radius: 0.6rem;
-  background: var(--surface-2);
 }
 
 .performance-schedule-shortcuts {
@@ -232,24 +209,13 @@
 }
 
 .performance-flow:has([data-map-focused='true'])
-  > :is(
-    .performance-flow-back,
-    .performance-flow-header,
-    .performance-flow-context,
-    .performance-flow-progress,
-    .performance-step-heading
-  ),
+  > :is(.event-frame-header, .event-context-bar, .event-stepper, .performance-step-heading),
 .performance-ticket-path[hidden] {
   display: none;
 }
 .performance-map-workbench {
   display: grid;
   gap: 0.75rem;
-}
-.performance-map-workbench > .performance-flow-back {
-  border: 0;
-  background: transparent;
-  padding-inline: 0;
 }
 .performance-map-workbench h1 {
   font-size: 1.85rem;

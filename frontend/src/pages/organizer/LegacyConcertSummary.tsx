@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import { Eye, FileBarChart, ShoppingCart } from 'lucide-react';
 import { getAdminTicketTypes } from '../../api/admin';
 import type { TicketType } from '../../api/concerts';
 import type { ManagedPerformance } from '../../api/performanceManagement';
-import { currency, dateFormatter } from '../../data/formatters';
+import { dateFormatter, formatMoney } from '../../data/formatters';
 import { useOrganization } from '../../features/organizations/OrganizationProvider';
 import { useBuyerLinks } from '../../features/ticket/buyerInformation';
+import { Button, ButtonLink, Callout, Card, DataTable, DescriptionList } from '../../components/ui';
 import { performanceStatusKey } from './performanceSetup';
 import { PerformanceGuests } from './PerformanceGuests';
 
@@ -59,129 +59,143 @@ export function LegacyConcertSummary({
     return () => controller.abort();
   }, [concertId, retry, t]);
 
+  const money = (value: number) => formatMoney(value, 'VND');
   return (
     <div className="performance-admin legacy-concert-summary">
-      <section className="performance-panel performance-flow-panel" aria-labelledby="legacy-title">
-        <h2 id="legacy-title">{t('event-content:legacyTitle')}</h2>
-        <p className="performance-flow-help">{t('event-content:legacyHelp')}</p>
-        <dl className="legacy-facts">
-          <div>
-            <dt>{t('event-content:legacyStatus')}</dt>
-            <dd>{t(performanceStatusKey(performance))}</dd>
-          </div>
-          <div>
-            <dt>{t('event-content:legacyStarts')}</dt>
-            <dd>{dateTime.format(new Date(performance.startsAt))}</dd>
-          </div>
-          <div>
-            <dt>{t('event-content:legacyVenue')}</dt>
-            <dd>
-              {performance.venueName}
-              {performance.venueAddress ? <small> · {performance.venueAddress}</small> : null}
-            </dd>
-          </div>
-          <div>
-            <dt>{t('event-content:legacySales')}</dt>
-            <dd>
-              {performance.saleStartAt ? dateTime.format(new Date(performance.saleStartAt)) : '—'}
-              {performance.saleEndAt
-                ? ' – ' + dateTime.format(new Date(performance.saleEndAt))
-                : ''}
-            </dd>
-          </div>
-        </dl>
-        <div className="performance-flow-actions">
-          <Link
-            className="button button-secondary"
-            to={'/organizer/events/' + encodeURIComponent(eventId) + '/preview'}
-          >
-            <Eye size={17} aria-hidden="true" />
-            {t('event-content:preview')}
-          </Link>
-          <Link
-            className="button button-secondary"
-            to={'/organizer/reports?concertId=' + encodeURIComponent(concertId)}
-          >
-            <FileBarChart size={17} aria-hidden="true" />
-            {t('event-content:legacyReport')}
-          </Link>
-          {canViewOrders && (
-            <Link
-              className="button button-secondary"
-              to={'/organizer/orders?concertId=' + encodeURIComponent(concertId)}
+      <Callout
+        tone="info"
+        title={t('event-content:legacyTitle')}
+        description={t('event-content:legacyHelp')}
+      />
+      <Card
+        action={
+          <div className="performance-flow-actions">
+            <ButtonLink
+              size="sm"
+              to={'/organizer/events/' + encodeURIComponent(eventId) + '/preview'}
+              icon={<Eye size={16} aria-hidden="true" />}
             >
-              <ShoppingCart size={17} aria-hidden="true" />
-              {t('event-content:legacyOrders')}
-            </Link>
-          )}
-        </div>
-      </section>
-
-      <section
-        className="performance-panel performance-flow-panel"
-        aria-labelledby="legacy-tickets"
+              {t('event-content:preview')}
+            </ButtonLink>
+            <ButtonLink
+              size="sm"
+              to={'/organizer/reports?concertId=' + encodeURIComponent(concertId)}
+              icon={<FileBarChart size={16} aria-hidden="true" />}
+            >
+              {t('event-content:legacyReport')}
+            </ButtonLink>
+            {canViewOrders && (
+              <ButtonLink
+                size="sm"
+                to={'/organizer/orders?concertId=' + encodeURIComponent(concertId)}
+                icon={<ShoppingCart size={16} aria-hidden="true" />}
+              >
+                {t('event-content:legacyOrders')}
+              </ButtonLink>
+            )}
+          </div>
+        }
       >
-        <h3 id="legacy-tickets">{t('event-content:legacyTickets')}</h3>
-        {error ? (
-          <>
-            <p role="alert">{error}</p>
-            <button
-              type="button"
-              className="button button-secondary"
-              onClick={() => {
-                setError('');
-                setRetry((value) => value + 1);
-              }}
-            >
-              {t('performances:refresh')}
-            </button>
-          </>
-        ) : !types ? (
-          <p role="status">{t('performances:loading')}</p>
-        ) : !types.length ? (
-          <p className="performance-flow-help">{t('event-content:legacyNoTickets')}</p>
-        ) : (
-          <div
-            className="admin-table-wrap"
-            role="region"
-            aria-label={t('event-content:legacyTickets')}
-            tabIndex={0}
-          >
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th scope="col">{t('event-content:legacyTicketName')}</th>
-                  <th scope="col">{t('event-content:legacyTicketPrice')}</th>
-                  <th scope="col">{t('event-content:legacyTicketAvailable')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {types.map((type) => (
-                  <tr key={type.id}>
-                    <td>{type.name}</td>
-                    <td>{currency.format(type.price)}</td>
-                    <td>
-                      {type.availableQty} / {type.totalQuantity}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+        <DescriptionList
+          items={[
+            {
+              label: t('event-content:legacyStatus'),
+              value: t(performanceStatusKey(performance)),
+            },
+            {
+              label: t('event-content:legacyStarts'),
+              value: dateTime.format(new Date(performance.startsAt)),
+            },
+            {
+              label: t('event-content:legacyVenue'),
+              value: (
+                <>
+                  {performance.venueName}
+                  {performance.venueAddress ? <small> · {performance.venueAddress}</small> : null}
+                </>
+              ),
+            },
+            {
+              label: t('event-content:legacySales'),
+              value:
+                (performance.saleStartAt
+                  ? dateTime.format(new Date(performance.saleStartAt))
+                  : '—') +
+                (performance.saleEndAt
+                  ? ' – ' + dateTime.format(new Date(performance.saleEndAt))
+                  : ''),
+            },
+          ]}
+        />
+      </Card>
 
-      <section className="performance-panel performance-flow-panel" aria-labelledby="legacy-change">
-        <h3 id="legacy-change">{t('event-content:requestChangeTitle')}</h3>
-        <p className="performance-flow-help">{t('event-content:requestChangeBody', { title })}</p>
+      <Card title={t('event-content:legacyTickets')} padding="none">
+        {error ? (
+          <Callout
+            tone="danger"
+            role="alert"
+            title={error}
+            actions={
+              <Button
+                onClick={() => {
+                  setError('');
+                  setRetry((value) => value + 1);
+                }}
+              >
+                {t('performances:refresh')}
+              </Button>
+            }
+          />
+        ) : !types ? (
+          <p role="status" className="performance-flow-help legacy-pad">
+            {t('performances:loading')}
+          </p>
+        ) : (
+          <DataTable
+            caption={t('event-content:legacyTickets')}
+            rows={types}
+            rowKey={(type) => type.id}
+            empty={<p>{t('event-content:legacyNoTickets')}</p>}
+            columns={[
+              {
+                key: 'name',
+                header: t('event-content:legacyTicketName'),
+                cell: (type) => type.name,
+              },
+              {
+                key: 'price',
+                header: t('event-content:legacyTicketPrice'),
+                numeric: true,
+                cell: (type) => money(type.price),
+              },
+              {
+                key: 'available',
+                header: t('event-content:legacyTicketAvailable'),
+                numeric: true,
+                cell: (type) => type.availableQty + ' / ' + type.totalQuantity,
+              },
+            ]}
+          />
+        )}
+      </Card>
+
+      <Card
+        title={t('event-content:requestChangeTitle')}
+        description={t('event-content:requestChangeBody', { title })}
+      >
         {supportUrl ? (
-          <a className="button button-primary" href={supportUrl} target="_blank" rel="noreferrer">
-            {t('event-content:requestChangeAction')}
+          <a
+            className="tb-button tb-button-primary"
+            href={supportUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <span>{t('event-content:requestChangeAction')}</span>
           </a>
         ) : (
           <p className="performance-flow-help">{t('event-content:requestChangeNoContact')}</p>
         )}
-      </section>
+      </Card>
 
       <h3 className="performance-step-heading">{t('event-content:guestsTitle')}</h3>
       <PerformanceGuests performanceId={concertId} label={title} released />
