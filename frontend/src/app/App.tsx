@@ -292,31 +292,22 @@ export function App() {
               <Route path="/admin/reports" element={<AdminReportsPage />} />
               <Route path="/admin/event-review" element={<AdminPublicationQueuePage />} />
               <Route path="/admin/performance-operations" element={<PerformanceOperationsPage />} />
-              <Route path="/admin/design-system" element={<DesignSystemPage />} />
-            </Route>
-            <Route
-              path="/admin"
-              element={
-                <ProtectedRoute allowedRoles={['ADMIN']}>
-                  <OperationsLayout mode="admin" />
-                </ProtectedRoute>
-              }
-            >
-              <Route path="events/new" element={<AdminCreateEventPage />} />
+              <Route path="/admin/events/new" element={<AdminCreateEventPage />} />
               <Route
-                path="support"
+                path="/admin/support"
                 element={<Navigate to="/admin/orders?support=UNKNOWN_PAYMENT" replace />}
               />
               <Route
-                path="reconciliation"
+                path="/admin/reconciliation"
                 element={<Navigate to="/admin/reports?view=reconciliation" replace />}
               />
-              <Route path="concerts" element={<Navigate to="/admin/events" replace />} />
-              <Route path="concerts/:id" element={<Navigate to="/admin/events" replace />} />
-              <Route path="ticket-types" element={<Navigate to="/admin/events" replace />} />
-              <Route path="guests" element={<Navigate to="/admin/events" replace />} />
-              <Route path="artist-bio" element={<Navigate to="/admin/events" replace />} />
-              <Route path="batch-logs" element={<Navigate to="/admin/events" replace />} />
+              <Route path="/admin/concerts" element={<Navigate to="/admin/events" replace />} />
+              <Route path="/admin/concerts/:id" element={<Navigate to="/admin/events" replace />} />
+              <Route path="/admin/ticket-types" element={<Navigate to="/admin/events" replace />} />
+              <Route path="/admin/guests" element={<Navigate to="/admin/events" replace />} />
+              <Route path="/admin/artist-bio" element={<Navigate to="/admin/events" replace />} />
+              <Route path="/admin/batch-logs" element={<Navigate to="/admin/events" replace />} />
+              <Route path="/admin/design-system" element={<DesignSystemPage />} />
             </Route>
             <Route
               path="/organizer"
