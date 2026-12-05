@@ -879,9 +879,12 @@ async function guestLists(ctx, shows) {
   // The admin batch run imports queued files right away instead of waiting for the schedule.
   await api('POST', '/api/admin/batch-jobs/guest-list-import/run', { token: ctx.admin.accessToken, expected: [200, 202, 204] });
   for (const target of targets) {
-    await until('guests of ' + target.key, async () =>
-      (await api('GET', '/api/organizer/manage/concerts/' + target.id + '/guest-lists?size=1', { token: ctx.manager.accessToken, headers: scope })).totalElements >= target.count,
-    { seconds: 120, every: 3000 });
+    await until('guests of ' + target.key, async () => {
+      const done = (await api('GET', '/api/organizer/manage/concerts/' + target.id + '/guest-lists?size=1', { token: ctx.manager.accessToken, headers: scope })).totalElements >= target.count;
+      // A run triggered right after the uploads can miss them; trigger it again while waiting.
+      if (!done) await api('POST', '/api/admin/batch-jobs/guest-list-import/run', { token: ctx.admin.accessToken, expected: [200, 202, 204] });
+      return done;
+    }, { seconds: 120, every: 3000 });
   }
   return targets;
 }
