@@ -2,7 +2,6 @@ package org.ticketbox.identity.auth.infrastructure.persistence;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.ticketbox.identity.auth.application.port.SignInRecorder;
 
@@ -16,10 +15,14 @@ class JdbcSignInRecorder implements SignInRecorder {
         this.jdbc = jdbc;
     }
 
-    /** Own transaction: the login runs read-only, and a failed write must not touch its outcome. */
+    /**
+     * The login holds no transaction, so this takes the only connection it needs. A short lock timeout keeps a
+     * locked account row from delaying the login; the caller treats any failure as non-fatal.
+     */
     @Override
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public void record(UUID accountId) {
+        jdbc.execute("SET LOCAL lock_timeout = '500ms'");
         jdbc.update("UPDATE users SET last_sign_in_at = now() WHERE id = ?", accountId);
     }
 }

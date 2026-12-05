@@ -22,7 +22,6 @@ import java.util.UUID;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class AuthService {
 
     private final UserRepository userRepository;
@@ -52,6 +51,10 @@ public class AuthService {
                 savedUser.getRole());
     }
 
+    /**
+     * Deliberately not transactional: the account is read in the repository's own short transaction, so no connection
+     * is held through the password hash check, and the sign-in write runs after that read has released its connection.
+     */
     public AuthResponse login(LoginRequest request) {
         User user =
                 userRepository
@@ -93,6 +96,7 @@ public class AuthService {
         }
     }
 
+    @Transactional(readOnly = true)
     public CurrentUserResponse getCurrentUser(UUID userId) {
         User user =
                 userRepository
