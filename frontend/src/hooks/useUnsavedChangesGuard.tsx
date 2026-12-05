@@ -11,7 +11,14 @@ import { ConfirmDialog } from '../components/ui';
  */
 export function useUnsavedChangesGuard(
   dirty: boolean,
-  options?: { title?: string; description?: string },
+  options?: {
+    title?: string;
+    description?: string;
+    /** Also guard Back/Forward that only changes the query (a step held in `?step=`); links that do so are not blocked. */
+    guardHistorySearch?: boolean;
+    /** Runs when the user confirms leaving, before the navigation goes ahead. */
+    onLeave?: () => void;
+  },
 ) {
   const { t } = useTranslation('ui');
   const dirtyRef = useRef(dirty);
@@ -19,13 +26,19 @@ export function useUnsavedChangesGuard(
     dirtyRef.current = dirty;
   }, [dirty]);
   const bypass = useRef(false);
+  const guardHistorySearch = Boolean(options?.guardHistorySearch);
+  const onLeave = useRef(options?.onLeave);
+  onLeave.current = options?.onLeave;
   const blocker = useBlocker(
     useCallback(
-      (({ currentLocation, nextLocation }) =>
+      (({ currentLocation, nextLocation, historyAction }) =>
         dirtyRef.current &&
         !bypass.current &&
-        currentLocation.pathname !== nextLocation.pathname) as BlockerFunction,
-      [],
+        (currentLocation.pathname !== nextLocation.pathname ||
+          (guardHistorySearch &&
+            historyAction === 'POP' &&
+            currentLocation.search !== nextLocation.search))) as BlockerFunction,
+      [guardHistorySearch],
     ),
   );
   useBeforeUnload(
@@ -48,7 +61,10 @@ export function useUnsavedChangesGuard(
         description={options?.description ?? t('ui:unsaved_description')}
         confirmLabel={t('ui:unsaved_leave')}
         cancelLabel={t('ui:unsaved_stay')}
-        onConfirm={() => blocker.proceed()}
+        onConfirm={() => {
+          onLeave.current?.();
+          blocker.proceed();
+        }}
         onClose={() => blocker.reset()}
       />
     ) : null;

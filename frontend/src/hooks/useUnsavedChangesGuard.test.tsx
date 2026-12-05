@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, RouterProvider, createMemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { act } from 'react';
+import { describe, expect, it, vi } from 'vitest';
 import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
 
 function Editor({ dirty }: { dirty: boolean }) {
@@ -25,7 +26,34 @@ function renderEditor(dirty: boolean) {
   render(<RouterProvider router={router} />);
 }
 
+function StepEditor({ onLeave }: { onLeave: () => void }) {
+  const { dialog } = useUnsavedChangesGuard(true, { guardHistorySearch: true, onLeave });
+  return (
+    <>
+      <Link to="/?step=b">Next step</Link>
+      {dialog}
+    </>
+  );
+}
+
 describe('useUnsavedChangesGuard', () => {
+  it('guards Back between query steps but not in-page step links', async () => {
+    const onLeave = vi.fn();
+    const router = createMemoryRouter([{ path: '/', element: <StepEditor onLeave={onLeave} /> }], {
+      initialEntries: ['/?step=a'],
+    });
+    render(<RouterProvider router={router} />);
+    await userEvent.click(screen.getByRole('link', { name: 'Next step' }));
+    expect(router.state.location.search).toBe('?step=b');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    await act(() => router.navigate(-1));
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?step=b');
+    await userEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+    expect(onLeave).toHaveBeenCalled();
+    await vi.waitFor(() => expect(router.state.location.search).toBe('?step=a'));
+  });
+
   it('lets a clean screen navigate away', async () => {
     renderEditor(false);
     await userEvent.click(screen.getByRole('link', { name: 'Leave' }));

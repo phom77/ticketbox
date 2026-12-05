@@ -10,6 +10,7 @@ import { OrganizerShell } from './OrganizerShell';
 
 vi.mock('../../api/operations');
 vi.mock('../../api/refundRequests');
+const choose = vi.hoisted(() => vi.fn());
 const state = vi.hoisted(() => ({
   grants: [] as string[],
   support: false,
@@ -24,15 +25,15 @@ vi.mock('../../features/organizations/OrganizationProvider', () => ({
     selected: { id: 'o1', name: 'Saigon Sound', grants: state.grants, support: state.support },
     loading: false,
     error: '',
-    choose: vi.fn(),
+    choose,
     reload: vi.fn(),
   }),
 }));
 
-function renderShell(grants: OrganizationGrant[]) {
+function renderShell(grants: OrganizationGrant[], entry: string | object = '/organizer') {
   state.grants = grants;
   return render(
-    <MemoryRouter initialEntries={['/organizer']}>
+    <MemoryRouter initialEntries={[entry as string]}>
       <Routes>
         <Route path="/organizer" element={<OrganizerShell />}>
           <Route index element={<p>Overview body</p>} />
@@ -98,6 +99,12 @@ describe('OrganizerShell navigation', () => {
     renderShell(['EVENTS']);
     expect(screen.getByRole('link', { name: 'Reports' })).toBeVisible();
     expect(screen.queryByRole('link', { name: 'Orders' })).toBeNull();
+  });
+
+  it('switches organization only once the navigation has landed', async () => {
+    choose.mockClear();
+    renderShell(['EVENTS'], { pathname: '/organizer', state: { switchOrganization: 'o2' } });
+    await waitFor(() => expect(choose).toHaveBeenCalledWith('o2'));
   });
 
   it('shows the support banner and the admin link while acting as support', () => {

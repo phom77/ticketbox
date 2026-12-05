@@ -152,6 +152,12 @@ function EventWorkspace({ id }: { id: string }) {
   const stageHeading = useRef<HTMLHeadingElement>(null);
   const { dialog: leaveDialog, skipGuard } = useUnsavedChangesGuard(dirty, {
     description: t('performances:leaveUnsavedStep'),
+    // Back/Forward between steps discards the edits like a stepper click does.
+    guardHistorySearch: true,
+    onLeave: () => {
+      setDirty(false);
+      setRevision((current) => current + 1);
+    },
   });
   const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
   useEffect(() => {
@@ -340,7 +346,10 @@ function EventWorkspace({ id }: { id: string }) {
       toast.success(t('event-content:draftDeleted'));
       setDeleting(null);
       setDirty(false);
-      setSearchParams(new URLSearchParams({ step: 'tickets' }), { replace: true });
+      const query = new URLSearchParams(searchParams);
+      query.delete('show');
+      query.set('step', 'tickets');
+      setSearchParams(query, { replace: true, state: location.state });
       setEvent(null);
       setRetry((current) => current + 1);
     } catch (failure) {
