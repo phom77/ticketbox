@@ -276,6 +276,8 @@ export function App() {
               <Route path="/admin/events/:eventId" element={<AdminEventWorkspacePage />} />
               <Route path="/admin/orders" element={<AdminOrdersPage />} />
               <Route path="/admin/orders/:id" element={<AdminOrderPage />} />
+              <Route path="/admin/event-review" element={<AdminPublicationQueuePage />} />
+              <Route path="/admin/performance-operations" element={<PerformanceOperationsPage />} />
               <Route path="/admin/design-system" element={<DesignSystemPage />} />
             </Route>
             <Route
@@ -287,8 +289,6 @@ export function App() {
               }
             >
               <Route path="events/new" element={<AdminCreateEventPage />} />
-              <Route path="performance-operations" element={<PerformanceOperationsPage />} />
-              <Route path="event-review" element={<AdminPublicationQueuePage />} />
               <Route
                 path="support"
                 element={<Navigate to="/admin/orders?support=UNKNOWN_PAYMENT" replace />}

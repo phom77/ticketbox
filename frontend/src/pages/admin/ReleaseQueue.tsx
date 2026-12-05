@@ -7,22 +7,14 @@ import {
   type OperationsReviewRow,
 } from '../../api/operations';
 import { decidePerformanceReview, type PerformanceReview } from '../../api/performanceManagement';
-import { DataTable } from '../../components/admin/DataTable';
-import { DescriptionList } from '../../components/admin/DescriptionList';
-import { StatusBadge } from '../../components/admin/StatusBadge';
+import { Badge, DataTable, DescriptionList, FilterBar, Pagination } from '../../components/ui';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
+import { formatMoney } from '../../data/formatters';
 import { useToast } from '../../components/feedback/toast-context';
 import { formatAdminDateTime } from '../../features/format/adminDateTime';
-import { vndDisplay } from '../../features/reporting/useDisplayMoney';
 import { previewPath } from './previewPath';
-import {
-  DecisionBar,
-  QueuePager,
-  ReviewCard,
-  ReviewSection,
-  type DecisionAction,
-} from './review/ReviewCard';
-import { QueueState } from './review/QueueState';
+import { DecisionBar, ReviewCard, ReviewSection, type DecisionAction } from './review/ReviewCard';
+import { DetailState, QueueState } from './review/QueueState';
 import { useAdminResource } from './useAdminResource';
 import type { QueueView } from './review/queueView';
 
@@ -97,7 +89,7 @@ export function ReleaseQueue({
   return (
     <>
       {view === 'history' && (
-        <div className="review-filters">
+        <FilterBar>
           <WorkspaceSelect
             label={t('admin-events:review_stateFilter')}
             value={historyState}
@@ -113,7 +105,7 @@ export function ReleaseQueue({
               ...historyStates.map((value) => ({ value, label: t(`review_${value}`) })),
             ]}
           />
-        </div>
+        </FilterBar>
       )}
       <QueueState
         resource={resource}
@@ -123,7 +115,7 @@ export function ReleaseQueue({
       >
         {(rows) => (
           <>
-            <ul className="review-list">
+            <ul className="rv-list">
               {rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((row) => (
                 <li key={row.id}>
                   <ReleaseCard
@@ -139,7 +131,7 @@ export function ReleaseQueue({
                 </li>
               ))}
             </ul>
-            <QueuePager page={page} size={PAGE_SIZE} total={rows.length} onPage={setPage} />
+            <Pagination page={page} size={PAGE_SIZE} total={rows.length} onPageChange={setPage} />
           </>
         )}
       </QueueState>
@@ -193,7 +185,7 @@ function ReleaseCard({
       organization={organization}
       waitingSince={row.status === 'SUBMITTED' ? row.submittedAt : null}
       previewTo={previewPath(row.eventId, row.organizationId)}
-      badge={<StatusBadge tone={stateTone(state)}>{t(`review_${state}`)}</StatusBadge>}
+      badge={<Badge tone={stateTone(state)}>{t(`review_${state}`)}</Badge>}
       footer={
         review && (review.state === 'SUBMITTED' || review.state === 'SCHEDULED') ? (
           <DecisionBar
@@ -206,59 +198,59 @@ function ReleaseCard({
         ) : undefined
       }
     >
-      {legacy && <p className="adm-muted">{t('admin-events:review_legacy')}</p>}
-      {!legacy && detail.status === 'loading' && (
-        <p className="adm-muted" role="status">
-          {t('admin-events:state_loading')}
-        </p>
-      )}
-      {!legacy && detail.status === 'error' && (
-        <div className="adm-inline-error">
-          <p role="alert">{t('admin-events:review_detailError')}</p>
-          <button type="button" className="admin-secondary-action ops-compact" onClick={retry}>
-            {t('admin-events:state_retry')}
-          </button>
-        </div>
+      {legacy && <p className="rv-muted">{t('admin-events:review_legacy')}</p>}
+      {!legacy && (
+        <DetailState
+          status={detail.status}
+          error={t('admin-events:review_detailError')}
+          retry={retry}
+        />
       )}
       {summary && review && (
         <>
-          <ReviewSection title={t('admin-events:review_schedule')}>
-            <DescriptionList
-              items={[
-                {
-                  label: t('admin-events:review_startsAt'),
-                  value: formatAdminDateTime(summary.startsAt),
-                },
-                {
-                  label: t('admin-events:review_saleStarts'),
-                  value: formatAdminDateTime(summary.saleStartAt),
-                },
-                {
-                  label: t('admin-events:review_saleEnds'),
-                  value: formatAdminDateTime(summary.saleEndAt),
-                },
-                {
-                  label: t('admin-events:review_releaseAt'),
-                  value: review.publishAt
-                    ? formatAdminDateTime(review.publishAt)
-                    : t('admin-events:review_releaseOnApproval'),
-                },
-              ]}
-            />
-          </ReviewSection>
-          <ReviewSection title={t('admin-events:review_venue')}>
-            <DescriptionList
-              items={[
-                { label: t('admin-events:col_venue'), value: summary.venueName },
-                { label: t('admin-events:review_room'), value: summary.spaceName },
-                {
-                  label: t('admin-events:review_visibility'),
-                  value: t(summary.publicVisible ? 'review_public' : 'review_private'),
-                },
-                { label: t('admin-events:event_description'), value: summary.description },
-              ]}
-            />
-          </ReviewSection>
+          <div className="rv-grid">
+            <ReviewSection title={t('admin-events:review_schedule')}>
+              <DescriptionList
+                items={[
+                  {
+                    label: t('admin-events:review_startsAt'),
+                    value: formatAdminDateTime(summary.startsAt),
+                  },
+                  {
+                    label: t('admin-events:review_saleStarts'),
+                    value: formatAdminDateTime(summary.saleStartAt),
+                  },
+                  {
+                    label: t('admin-events:review_saleEnds'),
+                    value: formatAdminDateTime(summary.saleEndAt),
+                  },
+                  {
+                    label: t('admin-events:review_releaseAt'),
+                    value: review.publishAt
+                      ? formatAdminDateTime(review.publishAt)
+                      : t('admin-events:review_releaseOnApproval'),
+                  },
+                ]}
+              />
+            </ReviewSection>
+            <ReviewSection title={t('admin-events:review_venue')}>
+              <DescriptionList
+                items={[
+                  { label: t('admin-events:col_venue'), value: summary.venueName },
+                  { label: t('admin-events:review_room'), value: summary.spaceName },
+                  {
+                    label: t('admin-events:review_visibility'),
+                    value: t(summary.publicVisible ? 'review_public' : 'review_private'),
+                  },
+                  {
+                    label: t('admin-events:event_description'),
+                    value: summary.description,
+                    wide: true,
+                  },
+                ]}
+              />
+            </ReviewSection>
+          </div>
           <ReviewSection title={t('admin-events:review_tickets')}>
             <DataTable
               caption={t('admin-events:review_tickets')}
@@ -274,8 +266,8 @@ function ReleaseCard({
                 {
                   key: 'price',
                   header: t('admin-events:review_price'),
-                  align: 'end',
-                  cell: (offer) => vndDisplay.format(offer.price),
+                  numeric: true,
+                  cell: (offer) => formatMoney(offer.price),
                 },
                 {
                   key: 'window',

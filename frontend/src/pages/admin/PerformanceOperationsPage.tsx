@@ -2,8 +2,6 @@ import { Navigate, useSearchParams } from 'react-router-dom';
 import { OperatingPerformance } from './OperatingPerformance';
 import { PerformanceDirectory } from './PerformanceDirectory';
 import { indexUrl } from './performanceOperationsShared';
-import '../organizer/scheduling/scheduling.css';
-import './PerformanceOperationsPage.css';
 
 const actions = ['postpone', 'cancel', 'resume'] as const;
 
