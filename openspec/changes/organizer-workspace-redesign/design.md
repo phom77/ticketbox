@@ -40,8 +40,8 @@ One `AccessState` pattern (Callout or EmptyState) is used for every locked state
 ### Ticketing APIs
 
 - **`compare=previous`** on `GET /api/organizer/sales/summary`: same window length immediately before, same fields as the Admin response in `previous`, in the organization reporting zone. Without `FINANCE` the money fields of both periods are omitted.
-- **`GET /api/organizer/sales/events/progress?eventIds=a,b,c`:** at most 50 ids, scoped to the organization (foreign ids are ignored). Each item: `eventId`, `netTickets`, `capacity` (null when unknown). Needs `EVENTS` or `FINANCE`. Tickets only, no money.
-- **Organizer orders list:** `page` (0-based), `size` (default 20, max 100), `from` and `to` (dates, inclusive, in the organization reporting zone), `q` (reference, email or transaction id; replaces the current "search by" lookup modes). The response gains `totalElements`. Existing parameters keep working.
+- **`GET /api/organizer/sales/events/progress?eventIds=a,b,c`:** at most 100 ids, scoped to the organization (foreign ids are ignored). Each item: `eventId`, `netTickets`, `capacity` (null when unknown). Needs `EVENTS` or `FINANCE`. Tickets only, no money.
+- **Organizer orders list:** `page` (0-based), `size` (default 20, max 100), `from` and `to` (dates, inclusive, in the organization reporting zone), `q` (order reference prefix). With `page` the response is the same page object as the admin list. The existing "search by" lookup (reference, buyer email, transaction id through `orders/support`) stays. Existing parameters keep working.
 - **`GET /api/organizer/manage/orders/export`:** `FINANCE`, same filters as the list, CSV (UTF-8 BOM, CRLF) with the same columns as `/api/admin/orders/export`, at most 10,000 rows. When truncated the response carries `X-Export-Truncated: true`.
 - Filtering by organization precedes pagination and export. No fee column anywhere.
 
@@ -90,7 +90,7 @@ Organizer notifications inbox, non-VND ticket prices, payouts, bank details, sca
 
 - **Large PRs for one event page:** split by step (PR6 to PR8) behind the same route; each PR keeps the page working.
 - **Two shells during migration:** PR1 switches the shell for all organizer routes at once; pages not yet restyled render inside it through the legacy variable bridge.
-- **Order search semantics change:** `q` replaces the lookup modes; the old parameters stay supported until PR9 migrates the page.
+- **Order search:** `q` filters the directory by reference prefix; the support lookup by buyer email or transaction id is unchanged.
 - **Poster copy on duplicate:** tested for independent deletion.
 - **Verification debt:** map performance, screen-reader pass and Compose walkthroughs from earlier changes stay open and are not claimed here.
 
