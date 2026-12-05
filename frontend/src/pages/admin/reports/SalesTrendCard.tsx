@@ -29,7 +29,7 @@ export function SalesTrendCard({
   return (
     <Card title={title}>
       {trend.buckets.length === 0 ? (
-        <p className="admin-reports-note">{t('operations-reports:salesEmpty')}</p>
+        <p className="reports-note">{t('operations-reports:salesEmpty')}</p>
       ) : (
         <BarChart
           label={title}

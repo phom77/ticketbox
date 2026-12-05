@@ -29,7 +29,7 @@ import { bucketLabels, integer } from '../../../features/reporting/salesFormat';
 import { periodDays } from '../../../features/reporting/salesPeriod';
 import { RankedBars, type RankedItem } from './RankedBars';
 import type { AdminReportFilterValues } from './useAdminReportFilters';
-import './adminReports.css';
+import '../../../features/reporting/reports.css';
 
 const MAX_DAYS = 366;
 const lifecycleOrder: CatalogLifecycle[] = [
@@ -139,8 +139,8 @@ export function AdminEventsReport({
   const activity = t('operations-reports:eventsActivity');
 
   return (
-    <div className="admin-reports-body">
-      <div className="admin-reports-kpis" aria-label={t('operations-reports:events')}>
+    <div className="reports-body">
+      <div className="reports-kpis" aria-label={t('operations-reports:events')}>
         <KpiCard
           icon={<CalendarDays size={18} />}
           accent="blue"
@@ -172,8 +172,8 @@ export function AdminEventsReport({
           value={integer.format(totals.upcomingPerformances.next30Days)}
         />
       </div>
-      <div className="admin-reports-section-head">
-        <h2 className="admin-reports-section-title">{t('operations-reports:salesTrends')}</h2>
+      <div className="reports-section-head">
+        <h2 className="reports-section-title">{t('operations-reports:salesTrends')}</h2>
         <SegmentedControl
           label={t('operations-reports:salesGroupBy')}
           value={groupBy}
@@ -218,7 +218,7 @@ export function AdminEventsReport({
           height={280}
         />
       </Card>
-      <div className="admin-reports-grid">
+      <div className="reports-grid">
         <Card
           title={t('operations-reports:eventsByLifecycle')}
           description={t('operations-reports:eventsSnapshot')}
