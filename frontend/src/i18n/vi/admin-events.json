@@ -243,5 +243,15 @@
   "life_CANCELLED": "Đã hủy",
   "soon_sold": "Đã bán {{sold}} trên {{capacity}} vé",
   "dash_soon_open": "Vận hành",
-  "dash_kpi_paymentHint": "{{succeeded}} trên {{initiated}}"
+  "dash_kpi_paymentHint": "{{succeeded}} trên {{initiated}}",
+  "review_back": "Quay lại danh sách",
+  "review_listCount_one": "{{count}} mục",
+  "review_listCount_other": "{{count}} mục",
+  "review_kind_release": "Phát hành",
+  "review_kind_content": "Thay đổi nội dung",
+  "review_ticketTypeCount_one": "{{count}} loại vé",
+  "review_ticketTypeCount_other": "{{count}} loại vé",
+  "review_changedCount_one": "{{count}} trường thay đổi",
+  "review_changedCount_other": "{{count}} trường thay đổi",
+  "schedule_proposedTo": "Dời sang {{date}}"
 }

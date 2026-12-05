@@ -30,7 +30,7 @@ export type BarSeries = {
 };
 
 const FONT = 14;
-const GAP_BETWEEN_BARS = 4;
+const GAP_BETWEEN_BARS = 3;
 
 /** Ticks for a second axis that line up with the first axis's gridlines (same number of intervals). */
 function alignedScale(max: number, integers: boolean, intervals: number) {
@@ -137,18 +137,19 @@ export function BarChart({
   const formatOf = (entry: BarSeries) => entry.format ?? formatValue;
   const groupWidth = plotWidth / Math.max(1, categories.length);
   const barSeries = series.filter((entry) => entry.type !== 'line');
-  const barWidth = Math.max(
-    3,
-    Math.min(
-      40,
-      (groupWidth * 0.64 - GAP_BETWEEN_BARS * (barSeries.length - 1)) /
-        Math.max(1, barSeries.length),
-    ),
-  );
+  const barCount = Math.max(1, barSeries.length);
+  const gaps = GAP_BETWEEN_BARS * (barCount - 1);
+  // Bars use most of their band; a dense chart keeps a readable minimum while never spilling into the next band.
+  const roomy = (groupWidth * 0.8 - gaps) / barCount;
+  const tight = (groupWidth - 2 - gaps) / barCount;
+  const barWidth = Math.max(2, Math.min(40, Math.max(5, roomy), tight));
   // Value labels print only when every one fits its bar slot, so a chart never labels some bars and not others.
   const labelRoom = barSeries.length === 1 ? groupWidth - 6 : barWidth + GAP_BETWEEN_BARS;
+  // Labels would run into a line series on a dense chart; the tooltip keeps the exact values.
+  const hasLine = series.some((entry) => entry.type === 'line');
   const labelsFit =
     barSeries.length > 0 &&
+    !(hasLine && categories.length > 12) &&
     Math.max(
       ...barSeries.flatMap((entry) => entry.values.map((value) => textWidth(short(value)))),
     ) <= labelRoom;

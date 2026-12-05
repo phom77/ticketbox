@@ -1918,3 +1918,93 @@ a.tb-list-link:hover {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- Date range popover ---------- */
+.tb-range-popover {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-md);
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  padding: var(--tb-gutter-md);
+  overflow: auto;
+  z-index: 80;
+}
+
+.tb-range-calendars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tb-gutter-lg);
+}
+
+.tb-range-calendar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-sm);
+  min-width: 0;
+}
+
+.tb-range-label {
+  color: var(--tb-on-surface);
+  font: 700 var(--tb-text-label-md) / 20px var(--tb-font-body);
+}
+
+.tb-range-popover .calendar-header strong {
+  color: var(--tb-on-surface);
+}
+
+.tb-range-popover .calendar-nav {
+  border-color: var(--tb-outline-variant);
+  background: var(--tb-card-bg);
+  color: var(--tb-on-surface);
+}
+
+.tb-range-popover .calendar-grid th {
+  color: var(--tb-on-surface-variant);
+}
+
+.tb-range-popover .calendar-day:hover:not([aria-disabled='true']) {
+  background: var(--tb-hover-bg);
+}
+
+.tb-range-popover .calendar-day[aria-current='date'] {
+  border-color: var(--tb-outline);
+}
+
+.tb-range-popover .calendar-day[data-selected] {
+  background: var(--tb-primary);
+  color: var(--tb-on-primary);
+}
+
+.tb-range-popover .calendar-day:focus-visible,
+.tb-range-popover .calendar-nav:focus-visible {
+  outline: 2px solid var(--tb-primary);
+  outline-offset: 2px;
+}
+
+.tb-range-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tb-gutter-md);
+  padding-top: var(--tb-gutter-md);
+  border-top: 1px solid var(--tb-divider);
+}
+
+.tb-range-summary {
+  margin: 0;
+  color: var(--tb-on-surface);
+  font-size: var(--tb-text-body-sm);
+  font-weight: 600;
+}
+
+.tb-range-summary[data-invalid] {
+  color: var(--tb-error);
+}
+
+.tb-range-actions {
+  display: flex;
+  gap: var(--tb-gutter-sm);
+  margin-inline-start: auto;
+}

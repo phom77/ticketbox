@@ -13,34 +13,25 @@ import {
   getAdminSalesTrend,
   type AdminSalesQuery,
   type SalesBreakdown,
-  type SalesGrouping,
   type SalesSummary,
   type SalesTrend,
 } from '../../../api/sales';
 import { useToast } from '../../../components/feedback/toast-context';
-import { WorkspaceSelect } from '../../../components/WorkspaceSelect';
 import {
-  BarChart,
+  Badge,
   Button,
   ButtonLink,
-  Callout,
-  Card,
   EmptyState,
   KpiCard,
   SegmentedControl,
 } from '../../../components/ui';
-import {
-  allowedGroupings,
-  bucketPoints,
-  dayLabel,
-  formatPercent,
-  integer,
-} from '../../../features/reporting/salesFormat';
-import { formatCompactMoney } from '../../../data/formatters';
+import { allowedGroupings, formatPercent, integer } from '../../../features/reporting/salesFormat';
 import { defaultGrouping, periodDays } from '../../../features/reporting/salesPeriod';
 import { vndDisplay as vnd } from '../../../features/reporting/useDisplayMoney';
 import { relativeChange } from '../dashboard/relativeChange';
 import { BreakdownTabs } from './BreakdownTabs';
+import { TicketShareCard, TopEventsCard } from './SalesInsightCards';
+import { SalesTrendCard } from './SalesTrendCard';
 import { useReportActionsSlot } from './useReportActionsSlot';
 import type { AdminReportFilterValues } from './useAdminReportFilters';
 import './adminReports.css';
@@ -76,7 +67,6 @@ export function AdminSalesReport({
   const exportRequest = useRef<AbortController>();
   // The Export button sits in the page header's action slot.
   const actionsSlot = useReportActionsSlot();
-  const [metric, setMetric] = useState<'sales' | 'tickets'>('sales');
 
   const scope: AdminSalesQuery = useMemo(
     () => ({
@@ -151,6 +141,18 @@ export function AdminSalesReport({
     [organizations],
   );
 
+  const organizationRows = (loaded?.organizations.rows ?? []).map((row) => ({
+    ...row,
+    label: names.get(row.key ?? '') ?? row.label,
+  }));
+  const providerRows = (loaded?.providers.rows ?? []).map((row) => ({
+    ...row,
+    label:
+      row.label === 'UNKNOWN'
+        ? t('operations-reports:salesProviderUnknown')
+        : paymentProviderLabel(row.label),
+  }));
+
   async function download() {
     const controller = new AbortController();
     exportRequest.current?.abort();
@@ -217,17 +219,6 @@ export function AdminSalesReport({
         </div>
       ) : (
         <>
-          <p className="admin-reports-note admin-reports-caption">
-            {t('operations-reports:salesCaption', {
-              from: dayLabel(loaded.summary.from),
-              to: dayLabel(loaded.summary.to),
-              zone: loaded.summary.timezone,
-            })}
-            <span>{t('operations-reports:salesTimezone', { zone: loaded.summary.timezone })}</span>
-          </p>
-          {loaded.summary.provisional ? (
-            <Callout tone="info" role="status" title={t('operations-reports:salesProvisional')} />
-          ) : null}
           <div className="admin-reports-kpis" aria-label={t('operations-reports:salesSummary')}>
             <KpiCard
               icon={<Banknote size={18} />}
@@ -279,40 +270,32 @@ export function AdminSalesReport({
               />
             ) : null}
           </div>
-          <Card
-            title={t('operations-reports:salesTrend')}
-            action={
-              <div className="admin-reports-trend-controls">
-                <SegmentedControl
-                  label={t('operations-reports:salesTrendMeasure')}
-                  value={metric}
-                  onChange={setMetric}
-                  options={[
-                    { value: 'sales', label: t('operations-reports:salesNet') },
-                    { value: 'tickets', label: t('operations-reports:salesNetTickets') },
-                  ]}
-                />
-                <label className="admin-reports-field admin-reports-group">
-                  <span>{t('operations-reports:salesGroupBy')}</span>
-                  <WorkspaceSelect
-                    label={t('operations-reports:salesGroupBy')}
-                    value={loaded.trend.groupBy}
-                    onChange={(next) => update({ groupBy: next as SalesGrouping })}
-                    options={allowedGroupings(days).map((option) => ({
-                      value: option,
-                      label: t(`operations-reports:salesGroup_${option}`),
-                    }))}
-                  />
-                </label>
-              </div>
-            }
-          >
-            {loaded.trend.buckets.length === 0 ? (
-              <p className="admin-reports-note">{t('operations-reports:salesEmpty')}</p>
-            ) : (
-              <TrendBars trend={loaded.trend} metric={metric} />
-            )}
-          </Card>
+          <div className="admin-reports-section-head">
+            <h2 className="admin-reports-section-title">{t('operations-reports:salesTrends')}</h2>
+            {loaded.summary.provisional ? (
+              <Badge tone="info">{t('operations-reports:salesProvisionalRow')}</Badge>
+            ) : null}
+            <SegmentedControl
+              label={t('operations-reports:salesGroupBy')}
+              value={loaded.trend.groupBy}
+              onChange={(next) => update({ groupBy: next })}
+              options={allowedGroupings(days).map((option) => ({
+                value: option,
+                label: t(`operations-reports:salesGroup_${option}`),
+              }))}
+            />
+          </div>
+          <div className="admin-reports-grid">
+            <SalesTrendCard trend={loaded.trend} kind="revenue" />
+            <SalesTrendCard trend={loaded.trend} kind="tickets" />
+          </div>
+          <div className="admin-reports-grid">
+            <TopEventsCard events={loaded.events.rows} />
+            <TicketShareCard
+              providers={providerRows}
+              organizations={organizationId ? undefined : organizationRows}
+            />
+          </div>
           <BreakdownTabs
             label={t('operations-reports:salesBreakdowns')}
             display={vnd}
@@ -325,10 +308,7 @@ export function AdminSalesReport({
                       id: 'organization',
                       label: t('operations-reports:salesColOrganization'),
                       first: t('operations-reports:salesColOrganization'),
-                      rows: loaded.organizations.rows.map((row) => ({
-                        ...row,
-                        label: names.get(row.key ?? '') ?? row.label,
-                      })),
+                      rows: organizationRows,
                     },
                   ]),
               {
@@ -341,43 +321,12 @@ export function AdminSalesReport({
                 id: 'provider',
                 label: t('operations-reports:salesColProvider'),
                 first: t('operations-reports:salesColProvider'),
-                rows: loaded.providers.rows.map((row) => ({
-                  ...row,
-                  label:
-                    row.label === 'UNKNOWN'
-                      ? t('operations-reports:salesProviderUnknown')
-                      : paymentProviderLabel(row.label),
-                })),
+                rows: providerRows,
               },
             ]}
           />
         </>
       )}
     </div>
-  );
-}
-
-function TrendBars({ trend, metric }: { trend: SalesTrend; metric: 'sales' | 'tickets' }) {
-  const { t } = useTranslation();
-  const points = bucketPoints(trend.buckets, trend.groupBy);
-  const sales = metric === 'sales';
-  const label = sales ? t('operations-reports:salesNet') : t('operations-reports:salesNetTickets');
-  return (
-    <BarChart
-      label={`${t('operations-reports:salesTrend')}: ${label}`}
-      categories={points.map((point) => point.label)}
-      axisLabels={points.map((point) => point.axis)}
-      series={[
-        {
-          key: metric,
-          label,
-          tone: sales ? 'chart-1' : 'chart-2',
-          values: points.map((point) => (sales ? vnd.convert(point.revenue ?? 0) : point.tickets)),
-        },
-      ]}
-      formatValue={sales ? vnd.formatConverted : integer.format}
-      formatAxis={sales ? (value) => formatCompactMoney(value, vnd.currency) : undefined}
-      height={240}
-    />
   );
 }

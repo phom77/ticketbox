@@ -27,13 +27,20 @@ function asWallClock(start: string) {
   return new Date(`${start.slice(0, 19)}Z`);
 }
 
+/** Axis and tooltip labels for a bucket start such as 2026-12-01 or 2026-12-01T00:00:00. */
+export function bucketLabels(start: string, groupBy: SalesGrouping) {
+  const at = asWallClock(start.length === 10 ? `${start}T00:00:00` : start);
+  return {
+    axis: groupBy === 'hour' ? axisHour.format(at) : axisDay.format(at),
+    label: groupBy === 'hour' ? hour.format(at) : day.format(at),
+  };
+}
+
 export function bucketPoints(buckets: SalesTrendBucket[], groupBy: SalesGrouping): TrendPoint[] {
   return buckets.map((bucket) => {
-    const at = asWallClock(bucket.start);
     return {
       key: bucket.start,
-      axis: groupBy === 'hour' ? axisHour.format(at) : axisDay.format(at),
-      label: groupBy === 'hour' ? hour.format(at) : day.format(at),
+      ...bucketLabels(bucket.start, groupBy),
       tickets: bucket.netTickets,
       revenue: bucket.netSales,
     };

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import {
   declineDisruptionRequest,
@@ -12,6 +13,7 @@ import { formatLanguage } from '../../i18n';
 import { formatPerformanceDateTime } from '../organizer/performanceDateTime';
 import { ReviewCard, ReviewSection } from './review/ReviewCard';
 import { QueueState } from './review/QueueState';
+import { ReviewWorkspace, type RowSummary } from './review/ReviewWorkspace';
 import type { QueueView } from './review/queueView';
 import { useAdminResource } from './useAdminResource';
 
@@ -26,8 +28,8 @@ export function DisruptionRequestsPanel({
   onChange?: () => void;
 }) {
   const { t } = useTranslation('admin-events');
-  const [revision, setRevision] = useState(0);
-  const [resource, retry] = useAdminResource(async (signal) => {
+  const locale = formatLanguage();
+  const [resource, retry, refresh] = useAdminResource(async (signal) => {
     if (view === 'waiting') {
       const items = await listDisruptionRequests('REQUESTED', signal);
       return items.sort(
@@ -40,7 +42,7 @@ export function DisruptionRequestsPanel({
     return lists
       .flat()
       .sort((a, b) => Date.parse(b.request.requestedAt) - Date.parse(a.request.requestedAt));
-  }, view + revision);
+  }, view);
   return (
     <>
       <p className="rv-muted">{t('admin-events:schedule_intro')}</p>
@@ -51,26 +53,55 @@ export function DisruptionRequestsPanel({
         empty={t(view === 'waiting' ? 'review_scheduleEmpty' : 'review_historyEmpty')}
       >
         {(items) => (
-          <ul className="rv-list">
-            {items.map((item) => (
-              <li key={item.request.id}>
-                <RequestCard
-                  item={item}
-                  onDecided={() => {
-                    setRevision((value) => value + 1);
-                    onChange?.();
-                  }}
-                />
-              </li>
-            ))}
-          </ul>
+          <ReviewWorkspace
+            rows={items}
+            view={view}
+            listLabel={t('admin-events:review_tab_schedule')}
+            rowKey={(item) => item.request.id}
+            summary={(item) => requestSummary(item, t, locale)}
+            renderDetail={({ row, decided }) => <RequestDetail item={row} onDecided={decided} />}
+            onDecided={() => {
+              refresh();
+              onChange?.();
+            }}
+          />
         )}
       </QueueState>
     </>
   );
 }
 
-function RequestCard({ item, onDecided }: { item: QueuedRequest; onDecided: () => void }) {
+function requestSummary(
+  item: QueuedRequest,
+  t: TFunction<'admin-events'>,
+  locale: string,
+): RowSummary {
+  const { request, title, venueName, startsAt, timezone } = item;
+  const open = request.state === 'REQUESTED';
+  const facts = [
+    formatPerformanceDateTime(startsAt, timezone, locale),
+    venueName,
+    request.kind === 'POSTPONE' && request.proposedStartsAt
+      ? t('admin-events:schedule_proposedTo', {
+          date: formatPerformanceDateTime(request.proposedStartsAt, timezone, locale),
+        })
+      : null,
+  ].filter((fact): fact is string => Boolean(fact));
+  return {
+    title,
+    organization: null,
+    kind: t(`schedule_kind_${request.kind}`),
+    waitingSince: open ? request.requestedAt : null,
+    badge: (
+      <Badge tone={open ? 'warning' : request.state === 'ACCEPTED' ? 'success' : 'neutral'}>
+        {t(`schedule_state_${request.state}`)}
+      </Badge>
+    ),
+    facts,
+  };
+}
+
+function RequestDetail({ item, onDecided }: { item: QueuedRequest; onDecided: () => void }) {
   const { t } = useTranslation('admin-events');
   const toast = useToast();
   const locale = formatLanguage();
@@ -97,6 +128,7 @@ function RequestCard({ item, onDecided }: { item: QueuedRequest; onDecided: () =
   return (
     <ReviewCard
       title={title}
+      organization={null}
       waitingSince={open ? request.requestedAt : null}
       previewTo={`/admin/performance-operations?performance=${request.performanceId}`}
       previewLabel={t('admin-events:schedule_openPerformance')}
