@@ -1,7 +1,9 @@
-import { useEffect, useMemo } from 'react';
+import { Lock } from 'lucide-react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
-import type { ConcertDetail } from '../../api/concerts';
+import { AccessState, ButtonLink } from '../../components/ui';
+import '../../features/guest-lists/guestLists.css';
+import { PerformanceGuestList } from './PerformanceGuestList';
 import { BatchDetailDialog } from '../../features/guest-lists/BatchDetailDialog';
 import { BatchHistory } from '../../features/guest-lists/BatchHistory';
 import { GuestUploadPanel } from '../../features/guest-lists/GuestUploadPanel';
@@ -27,15 +29,16 @@ export function PerformanceGuests({
   const { t } = useTranslation();
   if (!released)
     return (
-      <section className="performance-panel performance-flow-panel" aria-labelledby="guests-locked">
-        <h3 id="guests-locked">{t('event-content:guestsLockedTitle')}</h3>
-        <p className="performance-flow-help">{t('event-content:guestsLockedBody')}</p>
-        {reviewPath && (
-          <Link className="button button-secondary" to={reviewPath}>
-            {t('event-content:guestsLockedAction')}
-          </Link>
-        )}
-      </section>
+      <AccessState
+        icon={<Lock aria-hidden size={22} />}
+        title={t('event-content:guestsLockedTitle')}
+        description={t('event-content:guestsLockedBody')}
+        actions={
+          reviewPath ? (
+            <ButtonLink to={reviewPath}>{t('event-content:guestsLockedAction')}</ButtonLink>
+          ) : undefined
+        }
+      />
     );
   return <GuestImports performanceId={performanceId} label={label} />;
 }
@@ -50,12 +53,6 @@ function GuestImports({ performanceId, label }: { performanceId: string; label: 
     showUploaded: tracking.showUploaded,
     refreshLogs: () => loadLogs(undefined, true),
   });
-  // The import screens list concerts; here the only choice is this performance.
-  const concerts = useMemo(
-    () => [{ id: performanceId, title: label } as ConcertDetail],
-    [performanceId, label],
-  );
-  const names = useMemo(() => new Map([[performanceId, label]]), [performanceId, label]);
   useEffect(() => {
     if (concertFilter !== performanceId) updateFilters({ concertId: performanceId });
   }, [concertFilter, performanceId, updateFilters]);
@@ -68,22 +65,18 @@ function GuestImports({ performanceId, label }: { performanceId: string; label: 
   return (
     <>
       <GuestUploadPanel
-        concerts={concerts}
-        loadingConcerts={false}
-        uploadConcertId={performanceId}
-        setUploadConcertId={() => undefined}
-        uploadMode="scheduled"
+        performanceId={performanceId}
         upload={upload}
         latestBatch={tracking.latestBatch}
-        concertNames={names}
         openDetail={(log) => void tracking.openDetail(log)}
       />
-      <BatchHistory
-        concerts={concerts}
-        concertNames={names}
-        history={scoped}
-        openDetail={(log) => void tracking.openDetail(log)}
+      <PerformanceGuestList
+        performanceId={performanceId}
+        refreshKey={
+          String(tracking.latestBatch?.status ?? '') + String(history.logs?.totalElements ?? '')
+        }
       />
+      <BatchHistory history={scoped} openDetail={(log) => void tracking.openDetail(log)} />
       {selectedLog ? (
         <BatchDetailDialog
           log={selectedLog}

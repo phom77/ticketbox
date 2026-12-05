@@ -199,7 +199,25 @@ export function fixture(url) {
   if (draft?.[1] === "layout") return withTickets ? savedLayout : { version: 0, layout: null };
   if (draft?.[1] === "sale") return withTickets ? savedSale : { version: 0, groups: [], offers: [] };
   if (draft?.[1] === "publication")
-    return { status: "DRAFT", saleVersion: 0, ticketingAcknowledged: false, checkinAcknowledged: false, review: null };
+    return released
+      ? { status: "RELEASED", saleVersion: 4, ticketingAcknowledged: true, checkinAcknowledged: true, review: { id: "r1", performanceId: "e1-p1", publishAt: iso(-5 * DAY), state: "RELEASED", reason: null, summary: {} } }
+      : { status: "DRAFT", saleVersion: 0, ticketingAcknowledged: false, checkinAcknowledged: false, review: null };
+  if (/\/performances\/[^/]+\/sales$/.test(path))
+    return { status: "ON_SALE", salesSuspended: false, ticketingAcknowledged: true, pause: null, request: null, disruption: null };
+  if (/\/performances\/[^/]+\/staff$/.test(path)) return [{ staffId: "s1", grantedAt: iso(-DAY) }];
+  if (/\/admission-staff$/.test(path))
+    return [
+      { accountId: "s1", email: "minh@saigonsound.vn", fullName: "Minh Anh" },
+      { accountId: "s2", email: "linh@saigonsound.vn", fullName: "Linh Tran" },
+    ];
+  if (path.endsWith("/checkins"))
+    return { content: [{ id: "a1", ticketId: "t1abcdef", concertId: "e1-p1", staffId: "s1", checkedAt: iso(-120000), syncAt: null, offline: false, gate: "North", ticketStatus: "USED", referenceCode: "VE-1042", ticketTypeName: "Standard" }], totalElements: 1, totalPages: 1, number: 0, size: 10, first: true, last: true, empty: false };
+  if (path.endsWith("/guest-lists"))
+    return { content: [{ id: "g1", concertId: "e1-p1", phone: "0901234567", fullName: "Nguyen Van An", category: "VIP", sponsorName: "Sao Viet", notes: null, active: true, importedAt: iso(-DAY), batchFile: "guests.csv", checkedInAt: null, checkinGate: null }], totalElements: 1, totalPages: 1, number: 0, size: 20, first: true, last: true, empty: false };
+  if (path.endsWith("/batch-logs"))
+    return { content: [{ id: "b1", jobName: "guest-import", concertId: "e1-p1", source: "UPLOAD", fileName: "guests.csv", checksum: null, status: "SUCCESS", startedAt: iso(-DAY), completedAt: iso(-DAY + 4000), totalRows: 12, successRows: 11, errorRows: 1, errorDetail: null, filePath: null, errorReportPath: null }], totalElements: 1, totalPages: 1, number: 0, size: 20, first: true, last: true, empty: false };
+  const preview = path.match(/\/events\/([^/]+)\/preview$/);
+  if (preview) return managedEvent(preview[1]);
   const content = path.match(/^\/api\/organizer\/manage\/v2\/events\/([^/]+)\/content$/);
   if (content)
     return {
@@ -342,9 +360,9 @@ export function fixture(url) {
       offlineCheckins: 20,
       latestCheckedAt: iso(-3600000),
       datasetUpdatedAt: iso(-60000),
-      gates: [],
-      guestsTotal: 0,
-      guestsCheckedIn: 0,
+      gates: [{ gate: "North", checkedIn: 180 }, { gate: null, checkedIn: 100 }],
+      guestsTotal: 12,
+      guestsCheckedIn: 3,
     };
   return undefined;
 }

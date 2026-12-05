@@ -1,13 +1,19 @@
 import { useTranslation } from 'react-i18next';
 import type { BatchLogStatus } from '../../api/admin';
-import { isActiveBatch, statusLabel } from './batchLabels';
+import { Badge } from '../../components/ui';
+import type { BadgeTone } from '../../components/ui/statusTones';
+import { statusLabel } from './batchLabels';
+
+const tones: Record<BatchLogStatus, BadgeTone> = {
+  PENDING: 'info',
+  RUNNING: 'info',
+  SUCCESS: 'success',
+  PARTIAL: 'warning',
+  FAILED: 'danger',
+  SKIPPED: 'neutral',
+};
 
 export function BatchStatus({ status }: { status: BatchLogStatus }) {
   useTranslation();
-  return (
-    <span className={`batch-status batch-${status.toLowerCase()}`}>
-      {isActiveBatch(status) ? <i aria-hidden="true" /> : null}
-      {statusLabel(status)}
-    </span>
-  );
+  return <Badge tone={tones[status]}>{statusLabel(status)}</Badge>;
 }
