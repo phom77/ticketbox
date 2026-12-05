@@ -435,6 +435,37 @@
   --accent-fg: var(--tb-on-accent-blue-container);
 }
 
+/* Compact KPI: the chip sits beside label, value and hint instead of above them. */
+.tb-kpi[data-compact] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--tb-gutter-md);
+  row-gap: 0;
+  align-content: center;
+  padding: 12px var(--tb-gutter-md);
+}
+
+.tb-kpi[data-compact] > .tb-kpi-icon {
+  grid-row: 1 / span 3;
+  align-self: center;
+  margin-bottom: 0;
+}
+
+.tb-kpi[data-compact] > :not(.tb-kpi-icon) {
+  grid-column: 2;
+}
+
+.tb-kpi[data-compact] .tb-kpi-value-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.tb-kpi[data-compact] .tb-kpi-value {
+  font-size: var(--tb-text-headline-lg);
+  line-height: 32px;
+}
+
 .tb-kpi-label,
 .tb-stat-label {
   color: var(--tb-on-surface-variant);
@@ -1147,6 +1178,10 @@ a.tb-list-link:hover {
 .tb-chart-tick {
   fill: var(--tb-on-surface-variant);
   text-anchor: end;
+}
+
+.tb-chart-tick[data-side='end'] {
+  text-anchor: start;
 }
 
 .tb-chart-xlabel {

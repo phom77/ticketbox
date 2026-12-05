@@ -122,8 +122,200 @@
   min-width: 0;
 }
 
-/* Payment health */
-.adm-providers {
+/* Dashboard: one-screen bento. Columns follow the width of the content area (with or without the sidebar),
+   not the viewport. Wide: needs action as a tall column, the chart beside it, three cards underneath. */
+.adm-dashboard {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-md);
+}
+
+.adm-dashboard .tb-card {
+  padding: var(--tb-gutter-md);
+  gap: var(--tb-gutter-sm);
+}
+
+.adm-dashboard .tb-card-title {
+  font-size: var(--tb-text-title-md);
+  line-height: var(--tb-text-title-md--line-height);
+}
+
+.adm-dash-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tb-gutter-md);
+}
+
+.adm-kpi-skeleton {
+  width: 6rem;
+  height: 28px;
+}
+
+.adm-bento {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tb-gutter-md);
+}
+
+.adm-bento > *,
+.adm-bento-needs > .tb-card,
+.adm-bento-chart > .tb-card {
+  min-width: 0;
+}
+
+.adm-bento-chart > .tb-card {
+  height: 100%;
+}
+
+@container (max-width: 29.99rem) {
+  .adm-dash-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (min-width: 40rem) {
+  .adm-dash-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .adm-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .adm-bento-needs,
+  .adm-bento-chart {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Medium (content beside the sidebar): needs action takes a third, the rest sits on 18 columns. */
+@container (min-width: 62rem) {
+  .adm-dash-kpis {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .adm-bento {
+    grid-template-columns: repeat(18, minmax(0, 1fr));
+  }
+  .adm-bento > * {
+    grid-column: span 4;
+  }
+  /* The queue list scrolls inside its card instead of stretching the rows beside it. */
+  .adm-bento-needs {
+    position: relative;
+    grid-column: span 6;
+    grid-row: 1 / span 2;
+  }
+  .adm-bento-needs > .tb-card {
+    position: absolute;
+    inset: 0;
+  }
+  .adm-bento-chart {
+    grid-column: 7 / -1;
+  }
+}
+
+/* Wide: needs action a quarter, three cards of equal width under the chart. */
+@container (min-width: 84rem) {
+  .adm-bento {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .adm-bento > * {
+    grid-column: span 3;
+  }
+  .adm-bento-needs {
+    grid-column: span 3;
+  }
+  .adm-bento-chart {
+    grid-column: 4 / -1;
+  }
+}
+
+/* Needs action */
+.adm-bento-needs .adm-needs-list .tb-list {
+  display: flex;
+}
+
+.adm-bento-needs .tb-list-link {
+  padding: 10px var(--tb-gutter-md);
+}
+
+/* Events by status */
+.adm-life {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-life li {
+  display: grid;
+  grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) 2.25rem;
+  align-items: center;
+  gap: var(--tb-gutter-sm);
+  min-height: 22px;
+  color: var(--tb-on-surface);
+  font-size: var(--tb-text-label-md);
+}
+
+.adm-life-name {
+  overflow: hidden;
+  color: var(--tb-on-surface-variant);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-life-track {
+  display: block;
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--tb-radius-full);
+  background: var(--tb-chart-track);
+}
+
+.adm-life-track > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--tb-radius-full);
+}
+
+.adm-life li strong {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-life li[data-empty] strong {
+  color: var(--tb-on-surface-variant);
+  font-weight: 500;
+}
+
+.adm-life-track > [data-state='ON_SALE'] {
+  background: var(--tb-chart-2);
+}
+.adm-life-track > [data-state='SCHEDULED'] {
+  background: var(--tb-chart-4);
+}
+.adm-life-track > [data-state='SOLD_OUT'] {
+  background: var(--tb-chart-5);
+}
+.adm-life-track > [data-state='IN_REVIEW'] {
+  background: var(--tb-chart-6);
+}
+.adm-life-track > [data-state='CHANGES_REQUESTED'] {
+  background: var(--tb-chart-3);
+}
+.adm-life-track > [data-state='DRAFT'] {
+  background: var(--tb-outline);
+}
+.adm-life-track > [data-state='PAST'] {
+  background: var(--tb-chart-1);
+}
+.adm-life-track > [data-state='CANCELLED'] {
+  background: var(--tb-error);
+}
+
+/* Payment success by provider */
+.adm-pay {
   display: flex;
   flex-direction: column;
   gap: var(--tb-gutter-md);
@@ -132,137 +324,122 @@
   list-style: none;
 }
 
-.adm-providers .tb-card {
+.adm-pay li {
+  display: grid;
+  gap: 6px;
+}
+
+.adm-pay-head {
+  display: flex;
+  align-items: baseline;
   gap: var(--tb-gutter-sm);
 }
 
-.adm-rate {
+@container (max-width: 83.99rem) {
+  .adm-dashboard .adm-pay-head {
+    flex-wrap: wrap;
+  }
+  .adm-dashboard .adm-pay-head > small {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .adm-dashboard .adm-pay-head > strong {
+    margin-inline-start: auto;
+  }
+  .adm-dashboard .adm-pay {
+    gap: var(--tb-gutter-sm);
+  }
+  .adm-dashboard .adm-pay-totals {
+    display: none;
+  }
+}
+
+.adm-pay-head > span {
+  font-weight: 600;
+}
+
+.adm-pay-head small {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
   color: var(--tb-on-surface-variant);
   font-size: var(--tb-text-label-md);
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.adm-rate strong {
-  color: var(--tb-on-surface);
+.adm-pay-head strong {
+  font-variant-numeric: tabular-nums;
 }
 
-.adm-legend {
-  display: flex;
-  flex-wrap: wrap;
+/* Starting soon: one line per row. */
+.adm-dash-soon .tb-list-link {
+  gap: var(--tb-gutter-sm);
+  padding-inline: 12px;
+}
+
+.adm-dash-soon .tb-list-title,
+.adm-dash-soon .tb-list-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-dash-legend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-pay-totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--tb-gutter-xs) var(--tb-gutter-md);
-  margin: var(--tb-gutter-sm) 0 0;
+  margin: auto 0 0;
+  padding-top: var(--tb-gutter-sm);
+  border-top: 1px solid var(--tb-divider);
   font-size: var(--tb-text-label-md);
 }
 
-.adm-legend > div {
-  display: inline-flex;
+.adm-pay-totals > div {
+  display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: space-between;
+  gap: var(--tb-gutter-sm);
+  min-width: 0;
 }
 
-.adm-legend dt {
+.adm-pay-totals dt {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  overflow: hidden;
   color: var(--tb-on-surface-variant);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.adm-legend dd {
+.adm-pay-totals dd {
   margin: 0;
-  color: var(--tb-on-surface);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.adm-swatch {
-  width: 8px;
-  height: 8px;
+.adm-pay-totals i {
+  flex: none;
+  width: 10px;
+  height: 10px;
   border-radius: var(--tb-radius-full);
   background: var(--tb-outline);
 }
 
-.adm-swatch[data-tone='success'] {
+.adm-pay-totals i[data-tone='succeeded'] {
   background: var(--tb-chart-olive);
 }
-.adm-swatch[data-tone='danger'] {
+.adm-pay-totals i[data-tone='failed'] {
   background: var(--tb-error);
 }
-.adm-swatch[data-tone='warning'] {
+.adm-pay-totals i[data-tone='unknown'] {
   background: var(--tb-chart-amber);
-}
-
-/* Dashboard sections. Columns follow the width of the content area (with or without the sidebar),
-   not the viewport, so the grid stays readable beside the navigation. */
-.adm-dashboard {
-  container-type: inline-size;
-  display: flex;
-  flex-direction: column;
-  gap: var(--tb-gutter-lg);
-}
-
-.adm-dashboard-now,
-.adm-dashboard-split,
-.adm-grid-3 {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--tb-gutter-lg);
-  align-items: start;
-}
-
-/* Stat strips lay out six, three or two across depending on the width of their card. */
-.adm-stats-frame {
-  container-type: inline-size;
-}
-
-.adm-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--tb-gutter-md);
-}
-
-@container (min-width: 30rem) {
-  .adm-stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@container (min-width: 62rem) {
-  .adm-stats {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-}
-
-.adm-soon-meta,
-.adm-mix-meta {
-  display: flex;
-  flex-direction: column;
-  gap: var(--tb-gutter-xs);
-}
-
-/* Medium: starting soon takes a full row, the two sales mixes share the next. */
-@container (min-width: 46rem) {
-  .adm-grid-3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .adm-grid-3 > :first-child {
-    grid-column: 1 / -1;
-  }
-}
-
-@container (min-width: 84rem) {
-  .adm-grid-3 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .adm-grid-3 > :first-child {
-    grid-column: auto;
-  }
-  .adm-dashboard-split {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  }
-}
-
-@container (min-width: 100rem) {
-  .adm-dashboard-now {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  }
 }

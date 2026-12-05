@@ -23,10 +23,20 @@ export type BarSeries = {
   values: number[];
   /** Draw as bars (default) or as a line with points, to combine volume and rate in one chart. */
   type?: 'bar' | 'line';
+  /** 'secondary' plots against a second y-axis on the right, for a measure on another scale (money against tickets). */
+  axis?: 'primary' | 'secondary';
+  /** Exact format for this series in the tooltip and table; defaults to the chart's formatValue. */
+  format?: (value: number) => string;
 };
 
 const FONT = 14;
 const GAP_BETWEEN_BARS = 3;
+
+/** Ticks for a second axis that line up with the first axis's gridlines (same number of intervals). */
+function alignedScale(max: number, integers: boolean, intervals: number) {
+  const step = niceScale(max, integers, intervals)[1];
+  return Array.from({ length: intervals + 1 }, (_, index) => index * step);
+}
 
 /** A tick step that lands on round numbers (1, 2, 2.5, 5 x 10^n). */
 function niceScale(max: number, integers: boolean, intervals = 4) {
@@ -58,7 +68,9 @@ export function BarChart({
   series,
   formatValue = (value) => String(value),
   formatAxis,
+  formatSecondaryAxis,
   height = 220,
+  legend = true,
 }: {
   label: string;
   categories: string[];
@@ -68,7 +80,11 @@ export function BarChart({
   formatValue?: (value: number) => string;
   /** Compact format for the y-axis and on-chart labels. Defaults to compact numbers ("4.6K"). */
   formatAxis?: (value: number) => string;
+  /** Compact format for the right-hand axis of series with axis="secondary". Defaults to formatAxis. */
+  formatSecondaryAxis?: (value: number) => string;
   height?: number;
+  /** Set false when the page prints its own legend (for example in the card header). */
+  legend?: boolean;
 }) {
   const titleId = useId();
   const host = useRef<HTMLDivElement>(null);
@@ -92,18 +108,33 @@ export function BarChart({
   }, []);
 
   const short = formatAxis ?? ((value: number) => compactNumber.format(value));
-  const allValues = series.flatMap((entry) => entry.values);
-  const integers = allValues.every((value) => Number.isInteger(value));
-  const ticks = niceScale(Math.max(0, ...allValues), integers);
+  const isSecondary = (entry: BarSeries) => entry.axis === 'secondary';
+  const primaryValues = series.filter((entry) => !isSecondary(entry)).flatMap((e) => e.values);
+  const secondaryValues = series.filter(isSecondary).flatMap((entry) => entry.values);
+  const integers = primaryValues.every((value) => Number.isInteger(value));
+  const ticks = niceScale(Math.max(0, ...primaryValues), integers);
   const top = ticks[ticks.length - 1];
+  const shortSecondary = formatSecondaryAxis ?? short;
+  const secondaryTicks = secondaryValues.length
+    ? alignedScale(
+        Math.max(0, ...secondaryValues),
+        secondaryValues.every((value) => Number.isInteger(value)),
+        ticks.length - 1,
+      )
+    : [];
+  const secondaryTop = secondaryTicks[secondaryTicks.length - 1] || 1;
   const left = Math.ceil(Math.max(...ticks.map((tick) => textWidth(short(tick))))) + 14;
-  const right = 8;
+  const right = secondaryTicks.length
+    ? Math.ceil(Math.max(...secondaryTicks.map((tick) => textWidth(shortSecondary(tick))))) + 14
+    : 8;
   const topPad = FONT + 10;
   const bottomPad = FONT + 14;
   const plotWidth = Math.max(80, width - left - right);
   const plotHeight = Math.max(80, height - topPad - bottomPad);
   const baseline = topPad + plotHeight;
-  const yFor = (value: number) => baseline - (value / top) * plotHeight;
+  const yFor = (value: number, entry?: BarSeries) =>
+    baseline - (value / (entry && isSecondary(entry) ? secondaryTop : top)) * plotHeight;
+  const formatOf = (entry: BarSeries) => entry.format ?? formatValue;
   const groupWidth = plotWidth / Math.max(1, categories.length);
   const barSeries = series.filter((entry) => entry.type !== 'line');
   const barCount = Math.max(1, barSeries.length);
@@ -138,7 +169,7 @@ export function BarChart({
       <figcaption id={titleId} className="sr-only">
         {label}
       </figcaption>
-      {series.length > 1 ? (
+      {legend && series.length > 1 ? (
         <ul className="tb-chart-legend">
           {series.map((entry) => (
             <li key={entry.key}>
@@ -174,6 +205,18 @@ export function BarChart({
                 {short(tick)}
               </text>
             </g>
+          ))}
+          {secondaryTicks.map((tick, index) => (
+            <text
+              key={tick}
+              className="tb-chart-tick"
+              data-side="end"
+              x={left + plotWidth + 8}
+              y={yFor(ticks[index])}
+              dy="0.34em"
+            >
+              {shortSecondary(tick)}
+            </text>
           ))}
           {active !== null ? (
             <rect
@@ -228,7 +271,7 @@ export function BarChart({
             .filter((entry) => entry.type === 'line')
             .map((entry) => {
               const points = categories.map(
-                (_, index) => [centerOf(index), yFor(entry.values[index] ?? 0)] as const,
+                (_, index) => [centerOf(index), yFor(entry.values[index] ?? 0, entry)] as const,
               );
               return (
                 <g key={entry.key} className="tb-chart-line" data-tone={toneOf(entry)}>
@@ -252,7 +295,7 @@ export function BarChart({
               aria-label={[
                 category,
                 ...series.map(
-                  (entry) => `${entry.label}: ${formatValue(entry.values[index] ?? 0)}`,
+                  (entry) => `${entry.label}: ${formatOf(entry)(entry.values[index] ?? 0)}`,
                 ),
               ].join(', ')}
               onMouseEnter={() => setActive(index)}
@@ -287,7 +330,7 @@ export function BarChart({
               <span key={entry.key}>
                 <i className="tb-chart-swatch" data-tone={toneOf(entry)} />
                 {entry.label}
-                <b>{formatValue(entry.values[active] ?? 0)}</b>
+                <b>{formatOf(entry)(entry.values[active] ?? 0)}</b>
               </span>
             ))}
           </div>
@@ -309,7 +352,7 @@ export function BarChart({
             <tr key={index}>
               <th scope="row">{category}</th>
               {series.map((entry) => (
-                <td key={entry.key}>{formatValue(entry.values[index] ?? 0)}</td>
+                <td key={entry.key}>{formatOf(entry)(entry.values[index] ?? 0)}</td>
               ))}
             </tr>
           ))}

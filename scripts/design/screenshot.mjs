@@ -21,6 +21,7 @@ const out = option("out", ".artifacts/design");
 const themes = option("themes", "light").split(",");
 const navs = option("nav", "top").split(",");
 const width = Number(option("width", "1440"));
+const height = Number(option("height", "900"));
 const fullPage = option("full", "true") !== "false";
 // --fixtures=path.mjs: a module exporting fixture(url) that returns a JSON body for /api requests it knows
 // (undefined falls back to the generic fixtures below). Keep page fixtures in scripts/design/fixtures/.
@@ -76,7 +77,7 @@ const shots = [];
 for (const theme of themes) {
   for (const nav of navs) {
     const context = await browser.newContext({
-      viewport: { width, height: 900 },
+      viewport: { width, height },
     });
     await context.addCookies([
       { name: "ticketbox_auth_token", value: token, url: base },
