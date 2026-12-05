@@ -32,7 +32,7 @@
   "shell_skipToContent": "Skip to content",
   "shell_openNavigation": "Open navigation",
   "shell_closeNavigation": "Close navigation",
-  "shell_primaryNavigation": "Admin navigation",
+  "shell_primaryNavigation": "Workspace navigation",
   "shell_more": "More",
   "shell_adminLabel": "Admin",
   "nav_dashboard": "Dashboard",
@@ -49,5 +49,14 @@
   "bulk_label": "Bulk actions",
   "bulk_selected_one": "{{count}} selected",
   "bulk_selected_other": "{{count}} selected",
-  "bulk_clear": "Clear selection"
+  "bulk_clear": "Clear selection",
+  "shell_organizerLabel": "Organizer",
+  "shell_organization": "Active organization",
+  "nav_refunds": "Refunds",
+  "nav_members": "Members",
+  "access_needs": "Needs: {{grants}}",
+  "checklist_progress": "{{done}} of {{total}}",
+  "checklist_done": "(done)",
+  "checklist_todo": "(to do)",
+  "access_or": " or "
 }

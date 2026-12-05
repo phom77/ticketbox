@@ -32,7 +32,7 @@
   "shell_skipToContent": "Chuyển đến nội dung",
   "shell_openNavigation": "Mở điều hướng",
   "shell_closeNavigation": "Đóng điều hướng",
-  "shell_primaryNavigation": "Điều hướng quản trị",
+  "shell_primaryNavigation": "Điều hướng không gian làm việc",
   "shell_more": "Thêm",
   "shell_adminLabel": "Quản trị",
   "nav_dashboard": "Tổng quan",
@@ -48,5 +48,14 @@
   "dateRange_cancel": "Hủy",
   "bulk_label": "Thao tác hàng loạt",
   "bulk_selected_other": "Đã chọn {{count}}",
-  "bulk_clear": "Bỏ chọn"
+  "bulk_clear": "Bỏ chọn",
+  "shell_organizerLabel": "Nhà tổ chức",
+  "shell_organization": "Tổ chức đang làm việc",
+  "nav_refunds": "Hoàn tiền",
+  "nav_members": "Thành viên",
+  "access_needs": "Cần quyền: {{grants}}",
+  "checklist_progress": "{{done}} trên {{total}}",
+  "checklist_done": "(đã xong)",
+  "checklist_todo": "(chưa làm)",
+  "access_or": " hoặc "
 }

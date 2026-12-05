@@ -132,8 +132,9 @@ export function getOrganizerRefundRequests(
   statuses: RefundRequestStatus[],
   page: number,
   signal?: AbortSignal,
+  size = 20,
 ) {
-  const query = new URLSearchParams({ page: String(page), size: '20' });
+  const query = new URLSearchParams({ page: String(page), size: String(size) });
   statuses.forEach((status) => query.append('status', status));
   return apiGet<ManagedRefundRequestPage>(`/api/organizer/manage/refund-requests?${query}`, signal);
 }

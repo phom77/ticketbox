@@ -11,6 +11,7 @@ import { OrganizerEventRedirect } from './OrganizerEventRedirect';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { OperationsLayout } from '../components/layout/OperationsLayout';
 import { AdminShell } from '../components/layout/AdminShell';
+import { OrganizerShell } from '../components/layout/OrganizerShell';
 import { PublicLayout } from '../components/layout/PublicLayout';
 import { ToastProvider } from '../components/feedback/ToastProvider';
 import { AuthProvider } from '../features/auth/AuthContext';
@@ -315,7 +316,7 @@ export function App() {
                 <ProtectedRoute allowedRoles={['ORGANIZER', 'ADMIN']} redirectUnauthorized>
                   <OrganizationProvider>
                     <RequireOrganizationMembership>
-                      <OperationsLayout mode="organizer" />
+                      <OrganizerShell />
                     </RequireOrganizationMembership>
                   </OrganizationProvider>
                 </ProtectedRoute>

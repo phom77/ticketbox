@@ -31,6 +31,8 @@ const pageFixtures = fixtureModule
   : { fixture: () => undefined };
 // --click=<selector without "=">: click it after load, for open popovers and menus (for example --click=".tb-segmented > button:last-child").
 const clickSelector = option("click", "");
+// --role=ORGANIZER: sign in as a mock organizer instead of the mock platform admin.
+const role = option("role", "ADMIN");
 const routes = args.filter((arg) => !arg.startsWith("--"));
 if (!routes.length) routes.push("/admin/design-system");
 mkdirSync(out, { recursive: true });
@@ -40,8 +42,8 @@ const encode = (value) =>
 const admin = {
   id: "admin-1",
   email: "admin@example.test",
-  fullName: "Minh Tran",
-  role: "ADMIN",
+  fullName: role === "ADMIN" ? "Minh Tran" : "Lan Pham",
+  role,
 };
 const token = [
   encode({ alg: "none", typ: "JWT" }),
