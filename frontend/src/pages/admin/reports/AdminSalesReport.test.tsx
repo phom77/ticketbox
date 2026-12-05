@@ -1,9 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SalesBreakdown, SalesSummary, SalesTrend } from '../../api/sales';
+import type { SalesBreakdown, SalesSummary, SalesTrend } from '../../../api/sales';
 import { AdminSalesReport } from './AdminSalesReport';
 import { AdminReportFilters } from './adminReportFilters';
+import { AdminReportActions } from './reportActions';
 import { useAdminReportFilters } from './useAdminReportFilters';
 
 const api = vi.hoisted(() => ({
@@ -12,15 +13,15 @@ const api = vi.hoisted(() => ({
   getAdminSalesBreakdown: vi.fn(),
   exportAdminSalesReport: vi.fn(),
 }));
-vi.mock('../../api/sales', () => api);
+vi.mock('../../../api/sales', () => api);
 const organizations = vi.hoisted(() => ({ getApprovedOrganizations: vi.fn() }));
-vi.mock('../../api/organizations', () => organizations);
-vi.mock('../../api/operations', () => ({
+vi.mock('../../../api/organizations', () => organizations);
+vi.mock('../../../api/operations', () => ({
   getOperationsEvents: vi
     .fn()
     .mockResolvedValue({ content: [{ id: 'e1', title: 'Opening night' }] }),
 }));
-vi.mock('../../components/feedback/toast-context', () => ({
+vi.mock('../../../components/feedback/toast-context', () => ({
   useToast: () => ({ error: vi.fn(), success: vi.fn() }),
 }));
 
@@ -98,6 +99,7 @@ function Harness() {
   const filters = useAdminReportFilters();
   return (
     <>
+      <AdminReportActions />
       <AdminReportFilters {...filters} values={filters.values} />
       <AdminSalesReport filters={filters.values} />
     </>
@@ -143,7 +145,7 @@ describe('AdminSalesReport', () => {
     renderReport();
     await screen.findByText('Acme Live');
     expect(screen.queryByRole('button', { name: /apply/i })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Today' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Today' }));
     await waitFor(() => {
       const last =
         api.getAdminSalesSummary.mock.calls[api.getAdminSalesSummary.mock.calls.length - 1][0];
@@ -173,7 +175,7 @@ describe('AdminSalesReport', () => {
     expect(screen.getByText('Event 10')).toBeInTheDocument();
     expect(screen.queryByText('Event 11')).not.toBeInTheDocument();
     expect(screen.getByText('Showing 1–10 of 25')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByText('Event 11')).toBeInTheDocument();
     expect(screen.getByText('Showing 11–20 of 25')).toBeInTheDocument();
   });
@@ -187,6 +189,7 @@ describe('AdminSalesReport', () => {
       expect(api.getAdminSalesSummary).toHaveBeenLastCalledWith(
         expect.objectContaining({ organizationId: 'org-2' }),
         expect.anything(),
+        { compare: 'previous' },
       ),
     );
     await waitFor(() =>

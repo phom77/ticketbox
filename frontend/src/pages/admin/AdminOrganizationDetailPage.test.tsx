@@ -94,7 +94,7 @@ describe('admin organization detail', () => {
   it('lists the organization events with their badges', async () => {
     renderPage('?tab=events');
     expect(await screen.findByText('Autumn Concert')).toBeVisible();
-    expect(screen.getByText('Live', { selector: '.adm-badge' })).toBeVisible();
+    expect(screen.getByText('Live', { selector: '.tb-badge' })).toBeVisible();
     expect(operations.getOperationsEvents).toHaveBeenCalledWith(
       'admin',
       expect.objectContaining({ organizationId: 'o1' }),

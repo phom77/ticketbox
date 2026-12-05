@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { ApiClientError } from '../../api/client';
 import {
   decideContentRevision,
@@ -10,7 +10,14 @@ import {
   type ContentState,
   type RevisionState,
 } from '../../api/eventContent';
-import { StatusBadge } from '../../components/admin/StatusBadge';
+import {
+  Badge,
+  ButtonLink,
+  Card,
+  DescriptionList,
+  FilterBar,
+  Pagination,
+} from '../../components/ui';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
 import { useToast } from '../../components/feedback/toast-context';
 import { describeClassification } from '../../features/discovery/classification';
@@ -21,17 +28,10 @@ import {
   type ContentDifference,
 } from '../../features/event/eventContent';
 import { previewPath } from './previewPath';
-import {
-  DecisionBar,
-  QueuePager,
-  ReviewCard,
-  ReviewSection,
-  type DecisionAction,
-} from './review/ReviewCard';
-import { QueueState } from './review/QueueState';
+import { DecisionBar, ReviewCard, ReviewSection, type DecisionAction } from './review/ReviewCard';
+import { DetailState, QueueState } from './review/QueueState';
 import type { QueueView } from './review/queueView';
 import { useAdminResource } from './useAdminResource';
-import './ContentChangesQueue.css';
 
 const historyStates: RevisionState[] = ['CHANGES_REQUESTED', 'REJECTED', 'APPROVED'];
 const PAGE_SIZE = 10;
@@ -114,7 +114,7 @@ export function ContentChangesQueue({
   return (
     <>
       {view === 'history' && (
-        <div className="review-filters">
+        <FilterBar>
           <WorkspaceSelect
             label={t('admin-events:review_stateFilter')}
             value={historyState ?? ''}
@@ -130,7 +130,7 @@ export function ContentChangesQueue({
               ...historyStates.map((value) => ({ value, label: t(revisionLabelKey(value)) })),
             ]}
           />
-        </div>
+        </FilterBar>
       )}
       <QueueState
         resource={resource}
@@ -140,7 +140,7 @@ export function ContentChangesQueue({
       >
         {(rows) => (
           <>
-            <ul className="review-list">
+            <ul className="rv-list">
               {rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((row) => (
                 <li key={row.eventId + row.revision}>
                   <ContentChangeCard
@@ -156,7 +156,7 @@ export function ContentChangesQueue({
                 </li>
               ))}
             </ul>
-            <QueuePager page={page} size={PAGE_SIZE} total={rows.length} onPage={setPage} />
+            <Pagination page={page} size={PAGE_SIZE} total={rows.length} onPageChange={setPage} />
           </>
         )}
       </QueueState>
@@ -221,7 +221,7 @@ function ContentChangeCard({
       : [];
   const display = (entry: ContentDifference, value: string) => {
     if (entry.field === 'poster')
-      return value ? <img className="content-diff-poster" src={value} alt="" /> : '—';
+      return value ? <img className="rv-poster" src={value} alt="" /> : '—';
     if (entry.field === 'ageRating')
       return value ? t(ageRatingLabelKey(value as Parameters<typeof ageRatingLabelKey>[0])) : '—';
     return value || '—';
@@ -233,7 +233,7 @@ function ContentChangeCard({
       organization={organization}
       waitingSince={row.state === 'SUBMITTED' ? row.submittedAt : null}
       previewTo={previewPath(row.eventId, row.organizationId)}
-      badge={<StatusBadge tone={tone(row.state)}>{t(revisionLabelKey(row.state))}</StatusBadge>}
+      badge={<Badge tone={tone(row.state)}>{t(revisionLabelKey(row.state))}</Badge>}
       footer={
         revision?.state === 'SUBMITTED' ? (
           <DecisionBar
@@ -245,63 +245,53 @@ function ContentChangeCard({
         ) : undefined
       }
     >
-      {detail.status === 'loading' && (
-        <p className="adm-muted" role="status">
-          {tt('state_loading')}
+      <DetailState status={detail.status} error={tt('review_detailError')} retry={retry} />
+      {stale && (
+        <p role="alert" className="rv-muted">
+          {t('event-content:decisionStale')}
         </p>
       )}
-      {detail.status === 'error' && (
-        <div className="adm-inline-error">
-          <p role="alert">{tt('review_detailError')}</p>
-          <button type="button" className="admin-secondary-action ops-compact" onClick={retry}>
-            {tt('state_retry')}
-          </button>
-        </div>
-      )}
-      {stale && <p role="alert">{t('event-content:decisionStale')}</p>}
       {state && revision && (
         <>
-          <ReviewSection title={tt('review_changes')}>
-            <div
-              className="admin-table-wrap"
-              role="region"
-              aria-label={t('event-content:diffTitleRegion')}
-              tabIndex={0}
-            >
-              <table className="admin-table content-diff">
-                <thead>
-                  <tr>
-                    <th scope="col">{t('event-content:diffField')}</th>
-                    <th scope="col">{t('event-content:liveVersion')}</th>
-                    <th scope="col">{t('event-content:proposedVersion')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {differences.map((entry) => (
-                    <tr key={entry.field} data-changed={entry.changed || undefined}>
-                      <th scope="row">
-                        {t(fieldLabelKey(entry.field))}
-                        {entry.changed && (
-                          <span className="event-status-badge">
-                            {t('event-content:diffChanged')}
-                          </span>
-                        )}
-                      </th>
-                      <td className="content-diff-text">{display(entry, entry.current)}</td>
-                      <td className="content-diff-text">{display(entry, entry.proposed)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p>
-              <Link
-                className="admin-secondary-action ops-compact"
-                to={'/admin/events/' + encodeURIComponent(state.event.id)}
-              >
+          <ReviewSection plain title={tt('review_changes')}>
+            <ul className="rv-diff-list" aria-label={t('event-content:diffTitleRegion')}>
+              {differences.map((entry) => (
+                <li key={entry.field} data-changed={entry.changed || undefined}>
+                  <Card
+                    inset
+                    headingLevel={3}
+                    title={t(fieldLabelKey(entry.field))}
+                    action={
+                      entry.changed ? (
+                        <Badge tone="info">{t('event-content:diffChanged')}</Badge>
+                      ) : undefined
+                    }
+                  >
+                    <DescriptionList
+                      items={[
+                        {
+                          label: t('event-content:liveVersion'),
+                          value: (
+                            <span className="rv-diff-text">{display(entry, entry.current)}</span>
+                          ),
+                        },
+                        {
+                          label: t('event-content:proposedVersion'),
+                          value: (
+                            <span className="rv-diff-text">{display(entry, entry.proposed)}</span>
+                          ),
+                        },
+                      ]}
+                    />
+                  </Card>
+                </li>
+              ))}
+            </ul>
+            <div>
+              <ButtonLink size="sm" to={'/admin/events/' + encodeURIComponent(state.event.id)}>
                 {t('event-content:openEvent')}
-              </Link>
-            </p>
+              </ButtonLink>
+            </div>
           </ReviewSection>
           {revision.reason && (
             <ReviewSection title={tt('review_decisionReason')}>

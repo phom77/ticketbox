@@ -6,11 +6,13 @@ import type {
   PerformanceSchedule,
 } from '../../api/performanceOperations';
 import type { DisruptionRequest } from '../../api/performanceScheduling';
+import { Button, Field, TextArea } from '../../components/ui';
 import { PerformanceDateTimeField } from '../organizer/PerformanceDateTimeField';
 import {
   resolvePerformanceDateTime,
   toPerformanceLocalDateTime,
 } from '../organizer/performanceDateTime';
+import './adminLiveOps.css';
 
 const scheduleFields = [
   ['startsAt', 'performances:scheduleStart'],
@@ -119,10 +121,10 @@ export function PerformanceOperationForm({
   }
 
   return (
-    <form className="performance-ops-form" onSubmit={submit}>
+    <form className="lo-form" onSubmit={submit} noValidate>
       <h3>{t(`action_${kind}`)}</h3>
       {kind === 'POSTPONE' && (
-        <fieldset className="performance-ops-dates">
+        <fieldset className="lo-dates">
           <legend>
             {t('performance-operations:localSchedule', {
               zone: performance.timezone.replace(/_/g, ' '),
@@ -146,31 +148,24 @@ export function PerformanceOperationForm({
           <p>{t('performance-operations:offerWindowHelp')}</p>
         </fieldset>
       )}
-      <label>
-        {t('performances:reason')}
-        <textarea
+      <Field
+        label={t('performances:reason')}
+        required
+        error={reasonError ? t('performance-operations:reasonRequired') : undefined}
+      >
+        <TextArea
           name="reason"
           rows={3}
-          required
           defaultValue={request?.reason}
           maxLength={1000}
-          aria-invalid={reasonError || undefined}
-          aria-describedby={reasonError ? 'operation-reason-error' : undefined}
           onChange={() => setReasonError(false)}
         />
-        {reasonError && (
-          <small id="operation-reason-error" className="performance-field-error">
-            {t('performance-operations:reasonRequired')}
-          </small>
-        )}
-      </label>
-      <div className="performance-ops-form-actions">
-        <button type="button" className="button button-secondary" onClick={onCancel}>
-          {t('performance-operations:dismissForm')}
-        </button>
-        <button type="submit" className="button button-primary">
+      </Field>
+      <div className="lo-form-actions">
+        <Button onClick={onCancel}>{t('performance-operations:dismissForm')}</Button>
+        <Button type="submit" variant="primary">
           {t('performance-operations:reviewChange')}
-        </button>
+        </Button>
       </div>
     </form>
   );

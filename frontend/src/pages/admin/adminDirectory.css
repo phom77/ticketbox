@@ -1,0 +1,29 @@
+/* Forms and switches on admin directory detail pages. Tokens only. */
+.adm-form {
+  display: grid;
+  gap: var(--tb-gutter-md);
+  max-width: 36rem;
+}
+
+.adm-switch {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tb-gutter-md);
+  cursor: pointer;
+}
+
+.adm-switch input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-block-start: 2px;
+  accent-color: var(--tb-primary);
+}
+
+/* A cell whose values stack (date over age badge) instead of sharing a line. */
+.adm-cell-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--tb-gutter-xs);
+}

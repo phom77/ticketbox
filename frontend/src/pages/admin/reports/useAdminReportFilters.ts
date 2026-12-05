@@ -1,6 +1,11 @@
 import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { periodError, presetRange, reportingToday, shiftDate } from './salesPeriod';
+import {
+  periodError,
+  presetRange,
+  reportingToday,
+  shiftDate,
+} from '../../../features/reporting/salesPeriod';
 
 export type AdminReportFilterValues = {
   from: string;

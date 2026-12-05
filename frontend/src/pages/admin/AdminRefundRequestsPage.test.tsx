@@ -54,6 +54,29 @@ describe('AdminRefundRequestsPage', () => {
     expect(screen.getByText(/^Waiting \d+ days/)).toBeInTheDocument();
   });
 
+  it('shows buyer and provider when the request carries them, in the request currency', async () => {
+    vi.mocked(refunds.getAdminRefundRequests).mockResolvedValue({
+      content: [
+        { ...request, buyerEmail: 'buyer@example.test', provider: 'MOMO', currency: 'USD' },
+      ],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+    });
+    renderPage();
+    expect(await screen.findByText('buyer@example.test')).toBeVisible();
+    expect(screen.getByText('MoMo')).toBeVisible();
+    expect(screen.getByText(/\$500,000/)).toBeVisible();
+  });
+
+  it('omits buyer and provider lines when the fields are absent', async () => {
+    renderPage();
+    await screen.findByText('Live show');
+    expect(screen.queryByText(/@example/)).not.toBeInTheDocument();
+    expect(screen.queryByText('MoMo')).not.toBeInTheDocument();
+  });
+
   it('links each row to the order page', async () => {
     renderPage();
     const link = await screen.findByRole('link', { name: /DH-1/ });

@@ -17,7 +17,6 @@
   "src/features/reporting/TrendChart.css": 1,
   "src/features/reporting/reporting.css": 1,
   "src/features/ticketSelection/TicketSelection.css": 1,
-  "src/pages/admin/PerformanceOperationsPage.css": 13,
   "src/pages/admin/adminEvents.css": 1,
   "src/pages/admin/platform/platform.css": 2,
   "src/pages/customer/BookingConfirmationPage.tsx": 2,

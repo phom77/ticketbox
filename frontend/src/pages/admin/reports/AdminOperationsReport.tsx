@@ -1,17 +1,22 @@
-import { RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
-import { ApiClientError, isRequestCanceled } from '../../api/client';
+import { ApiClientError, isRequestCanceled } from '../../../api/client';
 import {
   getOperationsReport,
   type OperationsPage,
   type OperationsPerformanceRow,
-} from '../../api/operations';
-import { DataTable, type DataTableColumn } from '../../components/admin/DataTable';
-import { LifecycleBadge, SalesBadge } from '../../components/admin/StatusBadge';
-import { formatAdminDateTime } from '../../features/format/adminDateTime';
-import type { AdminReportFilterValues } from '../../features/reporting/useAdminReportFilters';
+} from '../../../api/operations';
+import {
+  Button,
+  ButtonLink,
+  DataTable,
+  EmptyState,
+  LifecycleBadge,
+  SalesBadge,
+  type DataTableColumn,
+} from '../../../components/ui';
+import { formatAdminDateTime } from '../../../features/format/adminDateTime';
+import type { AdminReportFilterValues } from './useAdminReportFilters';
 
 const PAGE_SIZE = 20;
 type State =
@@ -88,12 +93,10 @@ export function AdminOperationsReport({
       key: 'event',
       header: t('operations-reports:concert'),
       cell: (row) => (
-        <>
+        <span className="admin-reports-primary">
           <strong>{row.title}</strong>
-          <span className="platform-secondary">
-            {[row.venueName, row.spaceName].filter(Boolean).join(' · ')}
-          </span>
-        </>
+          <small>{[row.venueName, row.spaceName].filter(Boolean).join(' · ')}</small>
+        </span>
       ),
     },
     {
@@ -120,12 +123,14 @@ export function AdminOperationsReport({
       key: 'sync',
       header: t('admin-platform:ops_sync'),
       cell: (row) => (
-        <>
-          {t('admin-platform:ops_syncTickets', { state: syncText(row.ticketingAcknowledged) })}
-          <span className="platform-secondary">
-            {t('admin-platform:ops_syncCheckin', { state: syncText(row.checkinAcknowledged) })}
+        <span className="admin-reports-primary">
+          <span>
+            {t('admin-platform:ops_syncTickets', { state: syncText(row.ticketingAcknowledged) })}
           </span>
-        </>
+          <small>
+            {t('admin-platform:ops_syncCheckin', { state: syncText(row.checkinAcknowledged) })}
+          </small>
+        </span>
       ),
     },
     {
@@ -135,8 +140,8 @@ export function AdminOperationsReport({
       interactive: true,
       align: 'end',
       cell: (row) => (
-        <Link
-          className="admin-secondary-action ops-compact"
+        <ButtonLink
+          size="sm"
           to={`/admin/events/${encodeURIComponent(row.eventId)}?${new URLSearchParams({ returnTo, show: row.id })}`}
           aria-label={t('admin-platform:ops_openNamed', {
             title: row.title,
@@ -146,27 +151,30 @@ export function AdminOperationsReport({
           })}
         >
           {t('admin-platform:ops_open')}
-        </Link>
+        </ButtonLink>
       ),
     },
   ];
 
   if (current && 'error' in current) {
     return (
-      <div className="state-panel platform-error" role="alert">
-        <p>{t(`admin-platform:ops_error_${current.error}`)}</p>
-        {current.error === 'denied' ? null : (
-          <button
-            type="button"
-            className="admin-secondary-action"
-            onClick={() => {
-              setState(undefined);
-              setRetry((value) => value + 1);
-            }}
-          >
-            <RefreshCw size={16} aria-hidden /> {t('operations-reports:retry')}
-          </button>
-        )}
+      <div role="alert">
+        <EmptyState
+          title={t(`admin-platform:ops_error_${current.error}`)}
+          action={
+            current.error === 'denied' ? undefined : (
+              <Button
+                size="sm"
+                onClick={() => {
+                  setState(undefined);
+                  setRetry((value) => value + 1);
+                }}
+              >
+                {t('operations-reports:retry')}
+              </Button>
+            )
+          }
+        />
       </div>
     );
   }
