@@ -1556,6 +1556,22 @@ a.tb-list-link:hover {
   border-color: var(--tb-error);
 }
 
+.tb-field-control {
+  display: flex;
+  align-items: center;
+  gap: var(--tb-gutter-sm);
+}
+
+.tb-field-control > .tb-input {
+  flex: 0 1 12rem;
+}
+
+.tb-field-suffix {
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-md);
+  white-space: nowrap;
+}
+
 .tb-field-hint {
   color: var(--tb-on-surface-variant);
   font-size: var(--tb-text-label-md);
@@ -2007,4 +2023,34 @@ a.tb-list-link:hover {
   display: flex;
   gap: var(--tb-gutter-sm);
   margin-inline-start: auto;
+}
+
+/* ---------- Bulk action bar ---------- */
+.tb-bulk-bar {
+  position: sticky;
+  bottom: var(--tb-gutter-md);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tb-gutter-sm) var(--tb-gutter-md);
+  padding: var(--tb-gutter-sm) var(--tb-gutter-md);
+  border: 1px solid var(--tb-primary);
+  border-radius: var(--tb-radius-lg);
+  background: var(--tb-surface-container-lowest);
+  box-shadow: var(--tb-shadow-popover);
+}
+
+.tb-bulk-count {
+  color: var(--tb-on-surface);
+  font-size: var(--tb-text-body-md);
+  font-weight: 600;
+}
+
+.tb-bulk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tb-gutter-sm);
 }

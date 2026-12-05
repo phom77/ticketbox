@@ -314,5 +314,11 @@
   "unit_days_one": "day",
   "unit_days_other": "days",
   "unit_people_one": "person",
-  "unit_people_other": "people"
+  "unit_people_other": "people",
+  "settings_jumpTo": "Jump to a group",
+  "settings_unsaved_one": "{{count}} unsaved change",
+  "settings_unsaved_other": "{{count}} unsaved changes",
+  "settings_noChanges": "No unsaved changes",
+  "display_title": "Display",
+  "display_description": "Your own theme and navigation layout. They are saved in this browser and don't affect other administrators."
 }

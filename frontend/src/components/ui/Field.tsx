@@ -18,12 +18,15 @@ export function Field({
   hint,
   error,
   required,
+  suffix,
   children,
 }: {
   label: ReactNode;
   hint?: ReactNode;
   error?: ReactNode;
   required?: boolean;
+  /** A short unit after the control, for example "minutes". */
+  suffix?: ReactNode;
   children: ReactElement<Record<string, unknown>>;
 }) {
   const id = useId();
@@ -43,14 +46,21 @@ export function Field({
       <label className="tb-field-label" htmlFor={(children.props.id as string | undefined) ?? id}>
         {label}
       </label>
-      {control}
+      {suffix ? (
+        <div className="tb-field-control">
+          {control}
+          <span className="tb-field-suffix">{suffix}</span>
+        </div>
+      ) : (
+        control
+      )}
       {hint ? (
         <p className="tb-field-hint" id={hintId}>
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p className="tb-field-error" id={errorId}>
+        <p className="tb-field-error" id={errorId} role="alert">
           {error}
         </p>
       ) : null}

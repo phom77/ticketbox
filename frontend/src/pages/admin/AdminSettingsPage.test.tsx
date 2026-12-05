@@ -66,17 +66,9 @@ describe('business settings', () => {
     expect(expiry).toHaveValue(15);
     expect(screen.getAllByText(/minutes/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Saved by Minh Admin/)).toBeVisible();
-    for (const heading of [
-      'Checkout',
-      'Waiting room',
-      'Refunds',
-      'Email',
-      'Buyer links',
-      'Finance',
-    ]) {
+    for (const heading of ['Checkout', 'Waiting room', 'Refunds', 'Email', 'Buyer links']) {
       expect(screen.getByRole('heading', { name: heading })).toBeVisible();
     }
-    expect(screen.getByText('USD rate editor')).toBeVisible();
     expect(screen.queryByText(/VITE_|TICKETBOX_/)).not.toBeInTheDocument();
   });
 
@@ -120,6 +112,28 @@ describe('business settings', () => {
         5,
       ),
     );
+  });
+});
+
+describe('sections', () => {
+  it('opens the exchange rate and display sections from the index', async () => {
+    renderPage();
+    await screen.findByLabelText('Unpaid order expiry');
+    fireEvent.click(screen.getByRole('button', { name: 'Finance' }));
+    expect(screen.getByText('USD rate editor')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Display' }));
+    expect(screen.getByRole('radio', { name: 'Sidebar' })).toBeVisible();
+    expect(screen.getByRole('radio', { name: 'Dark' })).toBeVisible();
+  });
+
+  it('flags unsaved edits and keeps them when another section is visited', async () => {
+    renderPage();
+    const field = await screen.findByLabelText('Unpaid order expiry');
+    fireEvent.change(field, { target: { value: '20' } });
+    expect(screen.getAllByText('1 unsaved change').length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Display' }));
+    fireEvent.click(screen.getByRole('button', { name: /Business settings/ }));
+    expect(screen.getByLabelText('Unpaid order expiry')).toHaveValue(20);
   });
 });
 

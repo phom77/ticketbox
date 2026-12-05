@@ -282,6 +282,8 @@ export function App() {
               <Route path="/admin/orders/:id" element={<AdminOrderPage />} />
               <Route path="/admin/refund-requests" element={<AdminRefundRequestsPage />} />
               <Route path="/admin/users" element={<AdminUsersPage />} />
+              <Route path="/admin/settings" element={<AdminSettingsPage />} />
+              <Route path="/admin/notifications" element={<AdminNotificationsPage />} />
               <Route path="/admin/organizations" element={<AdminOrganizationsPage />} />
               <Route
                 path="/admin/organizations/:organizationId"
@@ -306,17 +308,6 @@ export function App() {
               <Route path="/admin/artist-bio" element={<Navigate to="/admin/events" replace />} />
               <Route path="/admin/batch-logs" element={<Navigate to="/admin/events" replace />} />
               <Route path="/admin/design-system" element={<DesignSystemPage />} />
-            </Route>
-            <Route
-              path="/admin"
-              element={
-                <ProtectedRoute allowedRoles={['ADMIN']}>
-                  <OperationsLayout mode="admin" />
-                </ProtectedRoute>
-              }
-            >
-              <Route path="settings" element={<AdminSettingsPage />} />
-              <Route path="notifications" element={<AdminNotificationsPage />} />
             </Route>
             <Route
               path="/organizer"
