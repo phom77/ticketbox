@@ -346,8 +346,9 @@ async function setupMembers(ctx) {
   }
   const former = sessions.former?.user.id;
   const current = (await api('GET', '/api/organizations/' + org.id + '/members', { token })).find((member) => member.accountId === former);
-  if (former && current?.active !== false) {
-    await api('PUT', '/api/admin/organizations/' + org.id + '/members/' + former + '/status', { token: admin.accessToken, body: { active: false } });
+  if (former && current?.membershipActive !== false) {
+    // Deactivates the membership in this organization only; the account itself stays active.
+    await api('PUT', '/api/organizations/' + org.id + '/members/' + former + '/status', { token, body: { active: false }, expected: [200, 204] });
   }
   const pending = await api('GET', '/api/organizations/' + org.id + '/invitations/email', { token });
   for (const invite of PENDING_INVITES) {
@@ -879,9 +880,12 @@ async function guestLists(ctx, shows) {
   // The admin batch run imports queued files right away instead of waiting for the schedule.
   await api('POST', '/api/admin/batch-jobs/guest-list-import/run', { token: ctx.admin.accessToken, expected: [200, 202, 204] });
   for (const target of targets) {
-    await until('guests of ' + target.key, async () =>
-      (await api('GET', '/api/organizer/manage/concerts/' + target.id + '/guest-lists?size=1', { token: ctx.manager.accessToken, headers: scope })).totalElements >= target.count,
-    { seconds: 120, every: 3000 });
+    await until('guests of ' + target.key, async () => {
+      const done = (await api('GET', '/api/organizer/manage/concerts/' + target.id + '/guest-lists?size=1', { token: ctx.manager.accessToken, headers: scope })).totalElements >= target.count;
+      // A run triggered right after the uploads can miss them; trigger it again while waiting.
+      if (!done) await api('POST', '/api/admin/batch-jobs/guest-list-import/run', { token: ctx.admin.accessToken, expected: [200, 202, 204] });
+      return done;
+    }, { seconds: 120, every: 3000 });
   }
   return targets;
 }
@@ -1038,7 +1042,7 @@ async function main() {
   console.log('\nOrganizer showcase ready at ' + BASE + ' (password: ' + PASSWORD + ')\n');
   const rows = [
     [memberEmail('manager'), 'Manager of ' + ORGANIZATION_NAME + ' (all grants) and EVENTS member of ' + SECOND_ORGANIZATION_NAME],
-    ...MEMBER_ACCOUNTS.map((spec) => [memberEmail(spec.key), spec.label + (spec.key === 'former' ? ' (account locked)' : '')]),
+    ...MEMBER_ACCOUNTS.map((spec) => [memberEmail(spec.key), spec.label + (spec.key === 'former' ? ' (membership deactivated)' : '')]),
     ['owner@nhahatnho.' + DOMAIN, 'Manager of ' + SECOND_ORGANIZATION_NAME],
     ['noorg@' + DOMAIN, 'Organizer without an organization (no-organization screen)'],
     ['admin2@' + DOMAIN, 'Second platform admin (settles refund cases)'],
