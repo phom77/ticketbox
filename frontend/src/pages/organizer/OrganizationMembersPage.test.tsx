@@ -118,7 +118,10 @@ describe('OrganizationMembersPage', () => {
   it('cannot deactivate yourself', async () => {
     open();
     await openMenu('Minh Anh');
-    expect(screen.getByRole('menuitem', { name: 'Deactivate' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('menuitem', { name: 'Deactivate' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   });
 
   it('explains the last-manager conflict', async () => {
