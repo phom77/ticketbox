@@ -191,7 +191,7 @@ export function ReviewPerformance({
                 <li key={offer.id}>
                   <div className="performance-review-offer-head">
                     <strong>{offer.name}</strong>
-                    <span>{formatMoney(offer.price, 'VND')}</span>
+                    <span>{formatMoney(offer.price, offer.currency)}</span>
                   </div>
                   {sectionLabel && sectionLabel !== offer.name && <div>{sectionLabel}</div>}
                   {!sameWindow(offer) && (
