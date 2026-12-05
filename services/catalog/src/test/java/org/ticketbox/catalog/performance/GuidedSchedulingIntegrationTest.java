@@ -12,6 +12,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
@@ -45,6 +46,8 @@ import org.ticketbox.catalog.performance.application.PerformancePublicationRevie
 import org.ticketbox.catalog.performance.application.PerformancePublicationReview.ReleaseMode;
 import org.ticketbox.catalog.performance.application.PerformanceReviewStore.Versions;
 import org.ticketbox.catalog.performance.application.PerformanceSalesControls;
+import org.ticketbox.catalog.performance.application.EventContentStore;
+import org.ticketbox.catalog.performance.application.EventDuplication;
 import org.ticketbox.catalog.performance.application.PerformanceScheduling;
 import org.ticketbox.catalog.performance.application.PerformanceViews.Performance;
 import org.ticketbox.catalog.performance.application.VenueLibrary;
@@ -81,6 +84,8 @@ class GuidedSchedulingIntegrationTest {
     private static PerformanceCatalog catalog;
     private static PerformancePublicationReview reviews;
     private static PerformanceScheduling scheduling;
+    private static EventDuplication duplication;
+    private static JdbcEventContentStore contentStore;
     private static VenueLibrary venues;
     private static PerformanceSalesControls sales;
     private static PerformanceDisruptionRequests requests;
@@ -106,11 +111,33 @@ class GuidedSchedulingIntegrationTest {
         var controls = new JdbcSalesControlStore(jdbc);
         var disruptionStore = new JdbcPerformanceDisruptions(jdbc, json);
         scheduling = new PerformanceScheduling(store, audit);
+        contentStore = audit;
+        duplication = new EventDuplication(store, audit, scheduling, new org.ticketbox.catalog.concert.application.port.PosterStorage() {
+            private int copies;
+
+            @Override
+            public StoredPoster upload(UUID concertId, org.ticketbox.catalog.application.port.Upload file) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public StoredPoster uploadEventPoster(UUID eventId, org.ticketbox.catalog.application.port.Upload file) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public StoredPoster copyEventPoster(UUID eventId, StoredPoster source) {
+                return new StoredPoster(source.secureUrl() + "?copy=" + ++copies, "copy-" + eventId);
+            }
+
+            @Override
+            public void deleteBestEffort(String publicId) {}
+        });
         venues = new VenueLibrary(store);
         sales = new PerformanceSalesControls(store, controls, disruptionStore, audit);
         requests = new PerformanceDisruptionRequests(controls, sales, audit, store);
         disruptions = new PerformanceDisruptions(store, disruptionStore, null, controls);
-        mvc = MockMvcBuilders.standaloneSetup(new OrganizerSchedulingController(scheduling, venues),
+        mvc = MockMvcBuilders.standaloneSetup(new OrganizerSchedulingController(scheduling, venues, duplication),
                         new OrganizerSalesController(sales, requests), new PerformanceDisruptionRequestController(requests))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setMessageConverters(new MappingJackson2HttpMessageConverter(json)).build();
@@ -295,6 +322,80 @@ class GuidedSchedulingIntegrationTest {
         var copy = tx(() -> scheduling.duplicate(owner, owner, source.id(), source.startsAt().plusHours(5)));
         assertThat(copy.saleStartAt()).isNull();
         assertThat(copy.saleEndAt()).isEqualTo(source.saleEndAt().plusHours(5));
+    }
+
+    @Test
+    void duplicatesAnEventIntoADraftWithItsContentPosterAndShiftedPerformances() {
+        contentStore.write(event, org.ticketbox.catalog.performance.domain.EventContent.authored("Tour", "Dates",
+                Map.of("en", new org.ticketbox.catalog.content.domain.ConcertText("Tour", "Dates en")), "Bio", "16+",
+                "Refunds", VPOP));
+        contentStore.writePoster(event, new EventContentStore.Poster("https://cdn.test/p.png", "poster-1"));
+        var first = released(10);
+        var second = withSale(newPerformance(13));
+        var cancelled = newPerformance(14);
+        jdbc.update("UPDATE performances SET status='CANCELLED' WHERE id=?", cancelled.id());
+        var sourceSale = store.sale(first.id());
+        var firstStart = days(30, 19);
+
+        var copy = tx(() -> duplication.duplicate(owner, owner, event,
+                new EventDuplication.Request("Tour, next season", firstStart, true)));
+
+        assertThat(copy.id()).isNotEqualTo(event);
+        assertThat(copy.title()).isEqualTo("Tour, next season");
+        assertThat(copy.description()).isEqualTo("Dates");
+        assertThat(copy.artistBio()).isEqualTo("Bio");
+        assertThat(copy.ageRating()).isEqualTo("16+");
+        assertThat(copy.refundPolicy()).isEqualTo("Refunds");
+        assertThat(copy.segment()).isEqualTo("concerts");
+        assertThat(copy.primaryGenre()).isEqualTo("vpop");
+        assertThat(copy.translations().get("en").description()).isEqualTo("Dates en");
+        assertThat(copy.posterUrl()).startsWith("https://cdn.test/p.png?copy=");
+        assertThat(jdbc.queryForObject("SELECT poster_public_id FROM events WHERE id=?", String.class, copy.id()))
+                .isEqualTo("copy-" + copy.id());
+        assertThat(jdbc.queryForObject("SELECT poster_public_id FROM events WHERE id=?", String.class, event))
+                .isEqualTo("poster-1");
+        assertThat(copy.performances()).hasSize(2).allSatisfy(item -> assertThat(item.status()).isEqualTo("DRAFT"));
+        var starts = copy.performances().stream().map(item -> item.startsAt().toInstant()).sorted().toList();
+        assertThat(starts.get(0)).isEqualTo(firstStart.toInstant());
+        assertThat(java.time.Duration.between(starts.get(0), starts.get(1)))
+                .isEqualTo(java.time.Duration.between(first.startsAt(), second.startsAt()));
+        var copiedFirst = copy.performances().stream()
+                .filter(item -> item.startsAt().toInstant().equals(firstStart.toInstant())).findFirst().orElseThrow();
+        assertThat(store.sale(copiedFirst.id()).groups()).extracting("id").containsExactlyElementsOf(
+                sourceSale.groups().stream().map(PerformanceSale.Group::id).toList());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM organizer_audit_log WHERE action='EVENT_DUPLICATED'", Integer.class))
+                .isEqualTo(1);
+        assertThat(catalog.event(event, owner).performances()).hasSize(3);
+        assertThat(store.sale(first.id())).isEqualTo(sourceSale);
+
+        var bare = tx(() -> duplication.duplicate(owner, owner, event,
+                new EventDuplication.Request("Content only", null, false)));
+        assertThat(bare.performances()).isEmpty();
+        assertThat(bare.title()).isEqualTo("Content only");
+    }
+
+    @Test
+    void eventDuplicationIsRefusedForPastStartsLegacyEventsAndOtherOrganizations() {
+        newPerformance(10);
+        assertThatThrownBy(() -> tx(() -> duplication.duplicate(owner, owner, event,
+                new EventDuplication.Request("Copy", OffsetDateTime.now(ZoneOffset.UTC).minusDays(1), true))))
+                .hasMessage("error.event.duplicate-first-start");
+        assertThatThrownBy(() -> tx(() -> duplication.duplicate(owner, owner, event,
+                new EventDuplication.Request(" ", null, false)))).isInstanceOf(RuntimeException.class);
+        UUID stranger = UUID.randomUUID();
+        assertThatThrownBy(() -> tx(() -> duplication.duplicate(stranger, stranger, event,
+                new EventDuplication.Request("Copy", null, false))))
+                .extracting(failure -> ((AppException) failure).getErrorCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND);
+        UUID legacy = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO concerts(id,title,venue_name,venue_address,event_date,created_by)
+                VALUES (?, 'Legacy fixture', 'Legacy room', 'Legacy address', now(), ?)
+                """, legacy, UUID.randomUUID());
+        jdbc.update("UPDATE concerts SET organization_id=? WHERE id=?", owner, legacy);
+        UUID legacyEvent = jdbc.queryForObject("SELECT id FROM events WHERE legacy_concert_id=?", UUID.class, legacy);
+        assertThatThrownBy(() -> tx(() -> duplication.duplicate(owner, owner, legacyEvent,
+                new EventDuplication.Request("Copy", null, false)))).hasMessage("error.event.duplicate-legacy");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM events WHERE title LIKE 'Copy%'", Integer.class)).isZero();
     }
 
     @Test

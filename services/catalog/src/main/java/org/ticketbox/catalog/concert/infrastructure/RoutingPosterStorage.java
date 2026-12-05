@@ -29,6 +29,12 @@ class RoutingPosterStorage implements PosterStorage {
     }
 
     @Override
+    public StoredPoster copyEventPoster(UUID eventId, StoredPoster source) {
+        return DatabasePosterStorage.owns(source.publicId())
+                ? database.copy(source) : cloudinary.copyEventPoster(eventId, source);
+    }
+
+    @Override
     public void deleteBestEffort(String publicId) {
         if (DatabasePosterStorage.owns(publicId)) {
             database.deleteBestEffort(publicId);
