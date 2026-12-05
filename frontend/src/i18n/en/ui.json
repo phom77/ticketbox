@@ -40,5 +40,10 @@
   "nav_reviews": "Reviews",
   "nav_live": "Live ops",
   "nav_orders": "Orders",
-  "nav_support": "Support"
+  "nav_support": "Support",
+  "dateRange_title": "Choose a date range",
+  "dateRange_from": "From",
+  "dateRange_to": "To",
+  "dateRange_apply": "Apply",
+  "dateRange_cancel": "Cancel"
 }

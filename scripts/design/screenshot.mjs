@@ -28,6 +28,8 @@ const fixtureModule = option("fixtures", "");
 const pageFixtures = fixtureModule
   ? await import(pathToFileURL(resolve(fixtureModule)).href)
   : { fixture: () => undefined };
+// --click=<selector without "=">: click it after load, for open popovers and menus (for example --click=".tb-segmented > button:last-child").
+const clickSelector = option("click", "");
 const routes = args.filter((arg) => !arg.startsWith("--"));
 if (!routes.length) routes.push("/admin/design-system");
 mkdirSync(out, { recursive: true });
@@ -104,7 +106,11 @@ for (const theme of themes) {
     for (const route of routes) {
       await page.goto(base + route, { waitUntil: "networkidle" });
       await page.evaluate(() => document.fonts.ready);
-      const name = `${route.replace(/^\//, "").replace(/[/?=&]+/g, "_") || "root"}-${theme}-${nav}-${width}.png`;
+      if (clickSelector) {
+        await page.click(clickSelector);
+        await page.waitForTimeout(400);
+      }
+      const name = `${route.replace(/^\//, "").replace(/[/?=&]+/g, "_") || "root"}-${theme}-${nav}-${width}${clickSelector ? "-open" : ""}.png`;
       const path = join(out, name);
       await page.screenshot({ path, fullPage });
       shots.push({ path, errors: [...errors] });

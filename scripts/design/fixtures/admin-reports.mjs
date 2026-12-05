@@ -24,7 +24,31 @@ const rows = Array.from({ length: 6 }, (_, index) => ({
   receivedAt: index === 4 ? null : iso(-index * 5 * HOUR + 600000),
 }));
 
+const DAY = 86400000;
+const catalog = (url) => {
+  const weekly = url.searchParams.get("groupBy") === "week";
+  const size = weekly ? 5 : 30;
+  const end = Date.parse("2026-12-05T00:00:00Z");
+  return {
+    timezone: "Asia/Ho_Chi_Minh",
+    from: url.searchParams.get("from") ?? "2026-11-06",
+    to: url.searchParams.get("to") ?? "2026-12-05",
+    groupBy: weekly ? "WEEK" : "DAY",
+    generatedAt: new Date(end).toISOString(),
+    eventsByLifecycle: { DRAFT: 7, IN_REVIEW: 3, CHANGES_REQUESTED: 2, SCHEDULED: 9, ON_SALE: 14, SOLD_OUT: 3, PAST: 26, CANCELLED: 2 },
+    performancesByStatus: { DRAFT: 11, IN_REVIEW: 4, CHANGES_REQUESTED: 2, SCHEDULED: 18, ON_SALE: 31, SOLD_OUT: 6, PAST: 74, CANCELLED: 3 },
+    totals: { events: 66, performances: 149, organizationsWithPublishedEvent: 8, upcomingPerformances: { next7Days: 6, next30Days: 27 } },
+    series: Array.from({ length: size }, (_, index) => ({
+      bucketStart: new Date(end - (size - 1 - index) * (weekly ? 7 : 1) * DAY).toISOString().slice(0, 10),
+      eventsCreated: (index * 5) % 4 + (weekly ? 3 : 0),
+      eventsPublished: (index * 2) % 3 + (weekly ? 2 : 0),
+      performancesStarting: (index * 7) % 5 + (weekly ? 4 : 1),
+    })),
+  };
+};
+
 export function fixture(url) {
+  if (url.pathname === "/api/admin/insights/catalog") return catalog(url);
   if (url.pathname === "/api/admin/reconciliation")
     return {
       content: rows,
@@ -39,6 +63,23 @@ export function fixture(url) {
       size: 20,
     };
   const body = dashboard(url);
+  if (body && url.pathname === "/api/admin/sales/trend")
+    return {
+      ...body,
+      buckets: body.buckets.map((bucket, index) => {
+        const refunds = index % 6 === 4 ? 6_500_000 : index % 5 === 0 ? 2_600_000 : 0;
+        const refundedTickets = Math.round(refunds / 650_000);
+        const gross = bucket.netSales + bucket.refunds;
+        return {
+          ...bucket,
+          refunds,
+          grossSales: gross,
+          netSales: gross - refunds,
+          ticketsRefunded: refundedTickets,
+          netTickets: bucket.ticketsSold - refundedTickets,
+        };
+      }),
+    };
   // The shared fixtures leave the period empty; the reports caption prints it.
   if (body && url.pathname.startsWith("/api/admin/sales/") && "timezone" in body)
     return { ...body, from: url.searchParams.get("from") ?? "2026-11-06", to: url.searchParams.get("to") ?? "2026-12-05" };
