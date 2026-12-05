@@ -41,4 +41,30 @@ describe('BarChart', () => {
     fireEvent.blur(hits[1]);
     expect(container.querySelector('.tb-chart-tooltip')).toBeNull();
   });
+
+  it('plots a secondary-axis series on its own right-hand scale with its own format', () => {
+    const { container } = render(
+      <BarChart
+        label="Sales"
+        categories={['Mon', 'Tue']}
+        series={[
+          { key: 'a', label: 'Tickets', values: [10, 20] },
+          {
+            key: 'b',
+            label: 'Net sales',
+            type: 'line',
+            axis: 'secondary',
+            values: [1_000_000, 4_000_000],
+            format: (value) => `${value / 1_000_000}M`,
+          },
+        ]}
+        formatSecondaryAxis={(value) => `${value / 1_000_000}M`}
+      />,
+    );
+    const right = container.querySelectorAll('.tb-chart-tick[data-side="end"]');
+    expect(right.length).toBe(container.querySelectorAll('.tb-chart-grid, .tb-chart-axis').length);
+    expect(container.querySelectorAll('.tb-chart-hit')[1].getAttribute('aria-label')).toBe(
+      'Tue, Tickets: 20, Net sales: 4M',
+    );
+  });
 });

@@ -20,10 +20,13 @@ export function KpiCard({
   lowerIsBetter,
   hint,
   accent,
+  compact,
 }: {
   label: string;
   value: ReactNode;
   icon?: ReactNode;
+  /** Icon beside the text and tighter padding, for dashboards that fit one screen. */
+  compact?: boolean;
   /** Tints the icon chip. Pick one per KPI so a row reads at a glance; status colours stay on badges. */
   accent?: CardAccent;
   change?: number | null;
@@ -57,7 +60,7 @@ export function KpiCard({
     }
   }
   return (
-    <div className="tb-kpi" data-accent={accent}>
+    <div className="tb-kpi" data-accent={accent} data-compact={compact ? '' : undefined}>
       {icon ? (
         <span className="tb-kpi-icon" aria-hidden="true">
           {icon}
