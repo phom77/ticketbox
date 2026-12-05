@@ -100,6 +100,11 @@ export function resendOrganizationInvite(id: string, email: string) {
   return api.post(`/api/organizations/${id}/invitations/email/resend`, { email });
 }
 
+/** Locks or unlocks a member of the organization. Needs the Members permission; 409 for yourself or the last manager. */
+export function setOwnOrganizationMemberActivity(id: string, accountId: string, active: boolean) {
+  return api.put(`/api/organizations/${id}/members/${accountId}/status`, { active });
+}
+
 export function updateOrganizationMember(
   id: string,
   accountId: string,

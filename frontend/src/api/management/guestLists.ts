@@ -1,4 +1,4 @@
-import { apiGet, apiMultipartCommand } from '../client';
+import { api, apiGet, apiMultipartCommand } from '../client';
 import type { Page } from '../concerts';
 import { managementBase } from './scope';
 import type { ManagementApiScope } from './scope';
@@ -52,6 +52,22 @@ export type BatchLogFilters = {
   page?: number;
   size?: number;
 };
+
+export type GuestListEntryInput = {
+  phone: string;
+  fullName: string;
+  category?: string | null;
+  sponsor?: string | null;
+  notes?: string | null;
+};
+
+/** Adds one guest to a performance's guest list. 409 when the phone is already on the list. */
+export function addGuestListEntry(concertId: string, input: GuestListEntryInput) {
+  return api.post<GuestListEntryInput, GuestListEntry>(
+    `/api/organizer/manage/concerts/${encodeURIComponent(concertId)}/guest-lists/entries`,
+    input,
+  );
+}
 
 export function importGuestList(
   concertId: string,
