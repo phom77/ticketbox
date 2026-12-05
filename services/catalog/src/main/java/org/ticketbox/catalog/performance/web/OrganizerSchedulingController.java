@@ -11,7 +11,9 @@ import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.ticketbox.catalog.performance.application.EventDuplication;
 import org.ticketbox.catalog.performance.application.PerformanceScheduling;
+import org.ticketbox.catalog.performance.application.PerformanceViews.Event;
 import org.ticketbox.catalog.performance.application.PerformanceViews.Performance;
 import org.ticketbox.catalog.performance.application.PerformanceViews.Venue;
 import org.ticketbox.catalog.performance.application.VenueLibrary;
@@ -27,9 +29,22 @@ public class OrganizerSchedulingController {
     private final PerformanceScheduling scheduling;
     private final VenueLibrary venues;
 
-    public OrganizerSchedulingController(PerformanceScheduling scheduling, VenueLibrary venues) {
+    private final EventDuplication eventDuplication;
+
+    public OrganizerSchedulingController(
+            PerformanceScheduling scheduling, VenueLibrary venues, EventDuplication eventDuplication) {
         this.scheduling = scheduling;
         this.venues = venues;
+        this.eventDuplication = eventDuplication;
+    }
+
+    @PostMapping("/events/{id}/duplicate")
+    public ApiResponse<Event> duplicateEvent(
+            @PathVariable UUID id, @RequestAttribute(OrganizationAccess.ORGANIZATION) UUID owner, Principal actor,
+            @RequestBody EventDuplicateRequest request) {
+        return ApiResponse.success(eventDuplication.duplicate(owner, actor(actor), id,
+                new EventDuplication.Request(request.title(), request.firstStartsAt(),
+                        Boolean.TRUE.equals(request.includePerformances()))));
     }
 
     @PostMapping("/events/{id}/performances/bulk")
@@ -84,6 +99,7 @@ public class OrganizerSchedulingController {
     record BulkRequest(List<OffsetDateTime> startsAt, UUID sourcePerformanceId, UUID venueSpaceId,
                        Integer durationMinutes, Integer doorsBeforeMinutes, OffsetDateTime saleStartAt,
                        String timezone) {}
+    record EventDuplicateRequest(String title, OffsetDateTime firstStartsAt, Boolean includePerformances) {}
     record DuplicateRequest(OffsetDateTime startsAt) {}
     record ApplyRequest(List<PerformanceScheduling.Target> targets) {}
     record VenueEdit(Long expectedVersion, String name, String address, String city, String timezone,

@@ -71,6 +71,7 @@ public class OrganizationService {
         }
         requireActiveAccount(manager);
         store.saveGrants(organization, manager, INITIAL_GRANTS);
+        store.setMembershipActive(organization, manager, true);
         store.invalidateInvitations(organization, manager);
         store.audit(organization, actor, manager, "MANAGER_RECOVERED", INITIAL_GRANTS);
     }
@@ -124,7 +125,7 @@ public class OrganizationService {
             throw forbidden();
         }
         return store.members(organization).stream()
-                .filter(member -> member.active() && User.Role.STAFF.name().equals(member.role())
+                .filter(member -> member.active() && member.membershipActive() && User.Role.STAFF.name().equals(member.role())
                         && member.grants().contains(OrganizationGrant.ADMISSION))
                 .map(member -> new AdmissionStaff(member.accountId(), member.email(), member.fullName()))
                 .sorted(Comparator.comparing(AdmissionStaff::fullName, String.CASE_INSENSITIVE_ORDER)
@@ -151,6 +152,32 @@ public class OrganizationService {
         }
     }
 
+    /**
+     * Deactivates or reactivates a membership in this organization only, by a member holding MEMBERS (or a platform
+     * admin acting as support). The account and its other memberships are untouched. Refuses deactivating oneself
+     * and the last active member who can manage members; the organization row lock serializes those checks.
+     */
+    @Transactional
+    public void setMemberActivityByManager(UUID actor, UUID organization, UUID member, boolean active) {
+        lockAndRequireManager(actor, organization);
+        var grants = store.grants(organization, member);
+        if (grants.isEmpty()) throw notFound();
+        accounts.findById(member).filter(user -> user.getRole() != User.Role.ADMIN).orElseThrow(this::notFound);
+        if (!active) {
+            if (actor.equals(member)) {
+                throw new AppException(ErrorCode.SELF_DEACTIVATION, "error.member.self-deactivation");
+            }
+            if (grants.contains(OrganizationGrant.MEMBERS) && store.members(organization).stream()
+                    .noneMatch(other -> !member.equals(other.accountId()) && activeManager(other))) {
+                throw new AppException(ErrorCode.LAST_MANAGER, "error.member.last-manager");
+            }
+        }
+        if (store.setMembershipActive(organization, member, active)) {
+            store.audit(organization, actor, member,
+                    auditAction(actor, organization, active ? "MEMBERSHIP_REACTIVATED" : "MEMBERSHIP_DEACTIVATED"), grants);
+        }
+    }
+
     public List<SupportSession> supportSessions(UUID organization, int page, int size) {
         if (store.displayName(organization).isEmpty()) throw notFound();
         return supportSessions.list(organization, Math.max(page, 0), Math.min(Math.max(size, 1), 100));
@@ -167,7 +194,7 @@ public class OrganizationService {
      * callers may hold the organization row lock, which the session's FK would wait on.
      */
     public Set<OrganizationGrant> effectiveGrants(UUID actor, UUID organization) {
-        Set<OrganizationGrant> grants = store.grants(organization, actor);
+        Set<OrganizationGrant> grants = store.activeGrants(organization, actor);
         if (!grants.isEmpty()) return grants;
         return isSupportActor(actor, organization) ? SUPPORT_GRANTS : Set.of();
     }
@@ -301,7 +328,7 @@ public class OrganizationService {
     }
 
     private boolean activeManager(Member member) {
-        return member.active() && "ORGANIZER".equals(member.role())
+        return member.active() && member.membershipActive() && "ORGANIZER".equals(member.role())
                 && member.grants().contains(OrganizationGrant.MEMBERS);
     }
 

@@ -184,12 +184,41 @@ public class PerformanceScheduling {
         return source;
     }
 
+    /**
+     * Copies every non-cancelled performance of an event into another draft event of the owner, each as a draft
+     * with the same routine as a duplicate. The earliest source performance starts at {@code firstStartsAt} and the
+     * others keep their offset from it. Runs inside the caller's transaction under the source event lock.
+     */
+    public List<Performance> copyPerformances(UUID owner, UUID sourceEvent, UUID targetEvent,
+                                              OffsetDateTime firstStartsAt, List<UUID> sourceIds) {
+        var now = OffsetDateTime.now();
+        if (firstStartsAt == null || !firstStartsAt.isAfter(now)) throw invalid("error.performance.invalid-duration");
+        var sources = new ArrayList<Performance>();
+        for (UUID id : sourceIds) {
+            var source = sourceOf(owner, sourceEvent, id);
+            if (!"CANCELLED".equals(source.status())) sources.add(source);
+        }
+        if (sources.isEmpty()) return List.of();
+        var earliest = sources.stream().map(Performance::startsAt).min(OffsetDateTime::compareTo).orElseThrow();
+        var created = new ArrayList<Performance>();
+        for (var source : sources) {
+            var start = firstStartsAt.plus(Duration.between(earliest, source.startsAt()));
+            created.add(copy(owner, source, Content.of(store, source), start, now, targetEvent));
+        }
+        return created;
+    }
+
     private Performance copy(UUID owner, Performance source, Content content, OffsetDateTime start, OffsetDateTime now) {
+        return copy(owner, source, content, start, now, source.eventId());
+    }
+
+    private Performance copy(UUID owner, Performance source, Content content, OffsetDateTime start,
+                             OffsetDateTime now, UUID event) {
         var delta = Duration.between(source.startsAt(), start);
         OffsetDateTime saleStart = source.saleStartAt() == null ? null : source.saleStartAt().plus(delta);
         if (saleStart != null && !saleStart.isAfter(now)) saleStart = null;
         UUID id = UUID.randomUUID();
-        var created = store.createPerformance(id, source.eventId(), source.venueSpaceId(), start,
+        var created = store.createPerformance(id, event, source.venueSpaceId(), start,
                 source.endsAt().plus(delta), source.doorsOpenAt() == null ? null : source.doorsOpenAt().plus(delta),
                 source.timezone(), saleStart, source.saleEndAt().plus(delta), source.maxPerAccount(),
                 source.publicVisible());

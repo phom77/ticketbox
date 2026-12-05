@@ -901,6 +901,13 @@ class EventContentIntegrationTest {
         }
 
         @Override
+        public StoredPoster copyEventPoster(UUID eventId, StoredPoster source) {
+            String id = "event-" + eventId + "-copy-" + (uploaded.size() + 1);
+            uploaded.add(id);
+            return new StoredPoster("https://cdn.test/copy-" + uploaded.size(), id);
+        }
+
+        @Override
         public void deleteBestEffort(String publicId) {
             deleted.add(publicId);
         }
