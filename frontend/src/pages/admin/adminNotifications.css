@@ -1,0 +1,22 @@
+.adm-channel-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tb-gutter-xs) var(--tb-gutter-md);
+}
+
+.adm-channel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tb-gutter-xs);
+}
+
+.adm-notif-message {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.adm-notif-meta {
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-sm);
+}

@@ -282,6 +282,8 @@ export function App() {
               <Route path="/admin/orders/:id" element={<AdminOrderPage />} />
               <Route path="/admin/refund-requests" element={<AdminRefundRequestsPage />} />
               <Route path="/admin/users" element={<AdminUsersPage />} />
+              <Route path="/admin/settings" element={<AdminSettingsPage />} />
+              <Route path="/admin/notifications" element={<AdminNotificationsPage />} />
               <Route path="/admin/organizations" element={<AdminOrganizationsPage />} />
               <Route
                 path="/admin/organizations/:organizationId"
@@ -305,12 +307,10 @@ export function App() {
                 path="support"
                 element={<Navigate to="/admin/orders?support=UNKNOWN_PAYMENT" replace />}
               />
-              <Route path="settings" element={<AdminSettingsPage />} />
               <Route
                 path="reconciliation"
                 element={<Navigate to="/admin/reports?view=reconciliation" replace />}
               />
-              <Route path="notifications" element={<AdminNotificationsPage />} />
               <Route path="concerts" element={<Navigate to="/admin/events" replace />} />
               <Route path="concerts/:id" element={<Navigate to="/admin/events" replace />} />
               <Route path="ticket-types" element={<Navigate to="/admin/events" replace />} />

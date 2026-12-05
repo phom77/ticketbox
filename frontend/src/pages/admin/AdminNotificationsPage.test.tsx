@@ -70,14 +70,26 @@ describe('AdminNotificationsPage', () => {
     await waitFor(() => expect(api.retryAdminNotification).toHaveBeenCalledWith('n1'));
   });
 
-  it('retries the selected messages', async () => {
+  it('retries the selected messages from the bulk bar', async () => {
     api.retryAdminNotification.mockResolvedValue({ data: {} });
     render(<AdminNotificationsPage />);
-    const retrySelected = await screen.findByRole('button', { name: 'Retry selected (0)' });
-    expect(retrySelected).toBeDisabled();
-    await userEvent.click(screen.getByRole('checkbox', { name: /Select/ }));
+    await screen.findAllByText('Payment confirmation');
+    expect(screen.queryByRole('region', { name: 'Bulk actions' })).not.toBeInTheDocument();
+    // Only the message with a failed email can be selected.
+    expect(screen.getAllByRole('checkbox', { name: /^Select Your tickets/ })).toHaveLength(1);
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Your tickets' }));
+    expect(screen.getByText('1 selected')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Retry selected (1)' }));
     await waitFor(() => expect(api.retryAdminNotification).toHaveBeenCalledWith('n1'));
+  });
+
+  it('selects every retryable message with select all and clears it', async () => {
+    render(<AdminNotificationsPage />);
+    await screen.findAllByText('Payment confirmation');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select all rows on this page' }));
+    expect(screen.getByText('1 selected')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+    expect(screen.queryByText('1 selected')).not.toBeInTheDocument();
   });
 
   it('sends a reminder from a dialog', async () => {

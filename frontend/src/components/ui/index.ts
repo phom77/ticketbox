@@ -5,6 +5,7 @@ import './AppShell.css';
 export * from './AppShell';
 export * from './Badge';
 export * from './BarChart';
+export * from './BulkActionBar';
 export * from './Button';
 export * from './Callout';
 export * from './Card';

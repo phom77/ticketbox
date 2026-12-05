@@ -7,87 +7,14 @@ import {
   type BusinessSetting,
   type BusinessSettingsService,
 } from '../../../api/businessSettings';
-import { AdminSection } from '../../../components/admin/AdminSection';
+import { Button, Callout, Card, Field, TextInput } from '../../../components/ui';
 import { useToast } from '../../../components/feedback/toast-context';
 import { numberFormatter } from '../../../data/formatters';
 import { formatAdminDateTime } from '../../../features/format/adminDateTime';
-import { ExchangeRatePanel } from '../../../features/reporting/ExchangeRatePanel';
-import '../platform/platform.css';
+import { settingsGroups, type FieldSpec, type GroupSpec, type Unit } from './settingsGroups';
+import './adminSettings.css';
 
 const integer = numberFormatter();
-type Unit = 'minutes' | 'hours' | 'days' | 'people';
-type FieldSpec = {
-  service: BusinessSettingsService;
-  key: string;
-  field: string;
-  unit?: Unit;
-  kind?: 'text' | 'email' | 'url';
-};
-type GroupSpec = { id: string; fields: FieldSpec[] };
-
-const groups: GroupSpec[] = [
-  {
-    id: 'checkout',
-    fields: [
-      { service: 'ticketing', key: 'order.unpaidExpiry', field: 'unpaidExpiry', unit: 'minutes' },
-      {
-        service: 'ticketing',
-        key: 'queue.shoppingSession',
-        field: 'shoppingSession',
-        unit: 'minutes',
-      },
-    ],
-  },
-  {
-    id: 'queue',
-    fields: [
-      { service: 'ticketing', key: 'queue.openBefore', field: 'openBefore', unit: 'hours' },
-      {
-        service: 'ticketing',
-        key: 'queue.admissionCapacity',
-        field: 'admissionCapacity',
-        unit: 'people',
-      },
-      {
-        service: 'ticketing',
-        key: 'queue.globalAdmissionCapacity',
-        field: 'globalAdmissionCapacity',
-        unit: 'people',
-      },
-    ],
-  },
-  {
-    id: 'refunds',
-    fields: [
-      {
-        service: 'ticketing',
-        key: 'refunds.escalationDays',
-        field: 'escalationDays',
-        unit: 'days',
-      },
-    ],
-  },
-  {
-    id: 'email',
-    fields: [
-      { service: 'notification', key: 'email.senderName', field: 'senderName', kind: 'text' },
-      {
-        service: 'notification',
-        key: 'email.senderAddress',
-        field: 'senderAddress',
-        kind: 'email',
-      },
-    ],
-  },
-  {
-    id: 'links',
-    fields: [
-      { service: 'catalog', key: 'site.supportUrl', field: 'supportUrl', kind: 'url' },
-      { service: 'catalog', key: 'site.termsUrl', field: 'termsUrl', kind: 'url' },
-    ],
-  },
-];
-
 type Loaded = Map<string, BusinessSetting>;
 const cacheKey = (service: string, key: string) => `${service}:${key}`;
 
@@ -97,9 +24,8 @@ function problemDetails(failure: unknown) {
   return details && typeof details === 'object' ? (details as Record<string, unknown>) : {};
 }
 
-/** Business settings, grouped by what they change. Each group saves on its own and shows the server's validation. */
-export function BusinessSettingsTab() {
-  const { t } = useTranslation();
+/** Loads the business settings of the three services that own them. */
+function useBusinessSettings() {
   const [settings, setSettings] = useState<Loaded>(new Map());
   const [failed, setFailed] = useState<BusinessSettingsService[]>([]);
   const [loading, setLoading] = useState(true);
@@ -138,37 +64,54 @@ export function BusinessSettingsTab() {
   const update = useCallback((service: BusinessSettingsService, saved: BusinessSetting) => {
     setSettings((current) => new Map(current).set(cacheKey(service, saved.key), saved));
   }, []);
+  const retry = useCallback(() => setAttempt((value) => value + 1), []);
+  return { settings, failed, loading, update, retry };
+}
 
-  if (loading) return <p role="status">{t('admin-platform:loading')}</p>;
+/** Business settings, grouped by what they change. Each group saves on its own and shows the server's validation. */
+export function BusinessSettings({
+  onDirtyChange,
+}: {
+  onDirtyChange: (group: string, dirty: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  const { settings, failed, loading, update, retry } = useBusinessSettings();
+
+  if (loading)
+    return (
+      <div className="tb-table-state" role="status">
+        <span className="sr-only">{t('admin-platform:loading')}</span>
+        <div aria-hidden="true" className="tb-skeleton-rows">
+          {Array.from({ length: 5 }, (_, index) => (
+            <span key={index} className="tb-skeleton" />
+          ))}
+        </div>
+      </div>
+    );
   return (
     <>
       {failed.length ? (
-        <p role="alert" className="admin-notice error platform-error">
-          {t('admin-platform:settings_loadError')}
-          <button
-            type="button"
-            className="admin-secondary-action ops-compact"
-            onClick={() => setAttempt((value) => value + 1)}
-          >
-            {t('admin-platform:retry')}
-          </button>
-        </p>
+        <Callout
+          tone="danger"
+          role="alert"
+          title={t('admin-platform:settings_loadError')}
+          actions={
+            <Button size="sm" onClick={retry}>
+              {t('admin-platform:retry')}
+            </Button>
+          }
+        />
       ) : null}
-      {groups.map((group) => (
+      {settingsGroups.map((group) => (
         <SettingsGroup
           key={group.id}
           group={group}
           settings={settings}
           unavailable={group.fields.some((field) => failed.includes(field.service))}
           onSaved={update}
+          onDirtyChange={onDirtyChange}
         />
       ))}
-      <AdminSection
-        title={t('admin-platform:group_finance')}
-        description={t('admin-platform:group_finance_description')}
-      >
-        <ExchangeRatePanel />
-      </AdminSection>
     </>
   );
 }
@@ -178,11 +121,13 @@ function SettingsGroup({
   settings,
   unavailable,
   onSaved,
+  onDirtyChange,
 }: {
   group: GroupSpec;
   settings: Loaded;
   unavailable: boolean;
   onSaved: (service: BusinessSettingsService, saved: BusinessSetting) => void;
+  onDirtyChange: (group: string, dirty: boolean) => void;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -202,6 +147,11 @@ function SettingsGroup({
   useEffect(() => setDraft(current), [current]);
 
   const dirty = group.fields.filter((field) => draft[field.key] !== current[field.key]);
+  const dirtyCount = dirty.length;
+  useEffect(() => {
+    onDirtyChange(group.id, dirtyCount > 0);
+    return () => onDirtyChange(group.id, false);
+  }, [group.id, dirtyCount, onDirtyChange]);
 
   /** "1 hour", "24 hours": the unit follows the number. */
   function amount(unit: Unit, count: number) {
@@ -267,33 +217,64 @@ function SettingsGroup({
   }
 
   return (
-    <AdminSection
+    <Card
+      id={`settings-group-${group.id}`}
+      tabIndex={-1}
+      className="set-card"
       title={t(`admin-platform:group_${group.id}`)}
       description={t(`admin-platform:group_${group.id}_description`)}
     >
       <form
-        className="platform-form"
+        className="set-form"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
           void save();
         }}
       >
-        {group.fields.map((field) => {
-          const setting = settings.get(cacheKey(field.service, field.key));
-          const id = `setting-${field.field}`;
-          const error = errors[field.key];
-          const shown = Number(draft[field.key]);
-          const unit = field.unit
-            ? t(`admin-platform:unit_${field.unit}`, { count: Number.isFinite(shown) ? shown : 0 })
-            : undefined;
-          const defaultValue = setting?.default;
-          return (
-            <div className="platform-field" key={field.key}>
-              <label htmlFor={id}>{t(`admin-platform:field_${field.field}`)}</label>
-              <div className="platform-field-input">
-                <input
-                  id={id}
+        <div className="set-fields">
+          {group.fields.map((field) => {
+            const setting = settings.get(cacheKey(field.service, field.key));
+            const error = errors[field.key];
+            const shown = Number(draft[field.key]);
+            const unit = field.unit
+              ? t(`admin-platform:unit_${field.unit}`, {
+                  count: Number.isFinite(shown) ? shown : 0,
+                })
+              : undefined;
+            const defaultValue = setting?.default;
+            const rangeHint = setting
+              ? field.unit
+                ? t('admin-platform:hint_range', {
+                    default: amount(field.unit, Number(defaultValue)),
+                    min: setting.min !== undefined ? integer.format(setting.min) : '',
+                    max: setting.max !== undefined ? amount(field.unit, setting.max) : '',
+                  })
+                : defaultValue
+                  ? t('admin-platform:hint_default', { value: String(defaultValue) })
+                  : t('admin-platform:hint_noDefault')
+              : null;
+            return (
+              <Field
+                key={field.key}
+                label={t(`admin-platform:field_${field.field}`)}
+                error={error}
+                suffix={unit}
+                hint={
+                  <>
+                    {t(`admin-platform:hint_${field.field}`)} {rangeHint}
+                    {setting?.updatedAt ? (
+                      <span className="set-saved-by">
+                        {t('admin-platform:hint_savedBy', {
+                          name: setting.updatedBy ?? t('admin-platform:unknownPerson'),
+                          date: formatAdminDateTime(setting.updatedAt),
+                        })}
+                      </span>
+                    ) : null}
+                  </>
+                }
+              >
+                <TextInput
                   type={field.unit ? 'number' : field.kind === 'email' ? 'email' : 'text'}
                   inputMode={field.unit ? 'numeric' : undefined}
                   min={setting?.min}
@@ -301,66 +282,44 @@ function SettingsGroup({
                   maxLength={setting?.maxLength}
                   value={draft[field.key] ?? ''}
                   disabled={unavailable || saving}
-                  aria-invalid={error ? true : undefined}
-                  aria-describedby={`${id}-hint${error ? ` ${id}-error` : ''}`}
                   onChange={(event) => {
                     setDraft({ ...draft, [field.key]: event.target.value });
                     if (error) setErrors({ ...errors, [field.key]: '' });
                   }}
                 />
-                {unit ? <span className="platform-field-unit">{unit}</span> : null}
-              </div>
-              {error ? (
-                <p id={`${id}-error`} className="platform-field-error" role="alert">
-                  {error}
-                </p>
-              ) : null}
-              <p id={`${id}-hint`} className="platform-field-hint">
-                {t(`admin-platform:hint_${field.field}`)}{' '}
-                {setting
-                  ? field.unit
-                    ? t('admin-platform:hint_range', {
-                        default: amount(field.unit, Number(defaultValue)),
-                        min: setting.min !== undefined ? integer.format(setting.min) : '',
-                        max: setting.max !== undefined ? amount(field.unit, setting.max) : '',
-                      })
-                    : defaultValue
-                      ? t('admin-platform:hint_default', { value: String(defaultValue) })
-                      : t('admin-platform:hint_noDefault')
-                  : null}
-                {setting?.updatedAt
-                  ? ` ${t('admin-platform:hint_savedBy', {
-                      name: setting.updatedBy ?? t('admin-platform:unknownPerson'),
-                      date: formatAdminDateTime(setting.updatedAt),
-                    })}`
-                  : null}
-              </p>
-            </div>
-          );
-        })}
-        <div className="platform-form-footer">
-          <button
-            type="submit"
-            className="admin-primary-action"
-            disabled={!dirty.length || saving || unavailable}
-          >
-            {t(saving ? 'admin-platform:settings_saving' : 'admin-platform:settings_save')}
-          </button>
-          {dirty.length ? (
-            <button
-              type="button"
-              className="admin-secondary-action"
-              disabled={saving}
-              onClick={() => {
-                setDraft(current);
-                setErrors({});
-              }}
+              </Field>
+            );
+          })}
+        </div>
+        <div className="set-savebar">
+          <p className="set-dirty" role="status" data-dirty={dirtyCount ? '' : undefined}>
+            {dirtyCount
+              ? t('admin-platform:settings_unsaved', { count: dirtyCount })
+              : t('admin-platform:settings_noChanges')}
+          </p>
+          <div className="set-savebar-actions">
+            {dirtyCount ? (
+              <Button
+                disabled={saving}
+                onClick={() => {
+                  setDraft(current);
+                  setErrors({});
+                }}
+              >
+                {t('admin-platform:settings_discard')}
+              </Button>
+            ) : null}
+            <Button
+              type="submit"
+              variant="primary"
+              loading={saving}
+              disabled={!dirtyCount || unavailable}
             >
-              {t('admin-platform:settings_discard')}
-            </button>
-          ) : null}
+              {t(saving ? 'admin-platform:settings_saving' : 'admin-platform:settings_save')}
+            </Button>
+          </div>
         </div>
       </form>
-    </AdminSection>
+    </Card>
   );
 }

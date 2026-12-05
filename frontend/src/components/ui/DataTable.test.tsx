@@ -32,6 +32,29 @@ describe('DataTable', () => {
     expect(screen.getByRole('checkbox', { name: 'Select TBX-2' })).toBeInTheDocument();
   });
 
+  it('skips rows that cannot be selected', () => {
+    const onChange = vi.fn();
+    render(
+      <MemoryRouter>
+        <DataTable
+          caption="Orders"
+          columns={columns}
+          rows={rows}
+          rowKey={(row) => row.id}
+          selection={{
+            selected: new Set(),
+            onChange,
+            rowLabel: (row) => row.ref,
+            isSelectable: (row) => row.id === 'b',
+          }}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole('checkbox', { name: 'Select TBX-1' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all rows on this page' }));
+    expect([...onChange.mock.calls[0][0]]).toEqual(['b']);
+  });
+
   it('marks the current page and moves between pages', () => {
     const onPageChange = vi.fn();
     render(
