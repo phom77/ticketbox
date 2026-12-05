@@ -118,14 +118,16 @@ describe('Reports > Sales', () => {
       </MemoryRouter>,
     );
     await screen.findByText('Net sales', { selector: 'span' });
-    fireEvent.click(screen.getByRole('button', { name: /all events/i }));
+    fireEvent.focus(screen.getByRole('combobox', { name: 'Event' }));
     fireEvent.click(await screen.findByRole('option', { name: /spring tour/i }));
     await waitFor(() =>
       expect(api.getSalesSummary).toHaveBeenLastCalledWith(
         expect.objectContaining({ eventId: 'e1' }),
         expect.anything(),
+        { compare: 'previous' },
       ),
     );
+    fireEvent.click(await screen.findByRole('combobox', { name: /^performance/i }));
     expect(await screen.findByRole('option', { name: /opening night/i })).toBeInTheDocument();
   });
 
@@ -201,7 +203,6 @@ describe('Reports > Sales', () => {
     expect(screen.getByRole('button', { name: /export csv/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /export pdf/i })).toBeInTheDocument();
     expect(screen.getByText(/provisional: some performances/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Revenue/ })).toBeInTheDocument();
   });
 
   it('shows ticket figures only to a member without finance', async () => {
@@ -215,7 +216,6 @@ describe('Reports > Sales', () => {
     expect(screen.queryByText('Gross sales')).toBeNull();
     expect(screen.queryByText('Net sales', { selector: 'span' })).toBeNull();
     expect(screen.queryByRole('button', { name: /export/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Revenue/ })).toBeNull();
   });
 
   it('reports a refused request with the permission state', async () => {

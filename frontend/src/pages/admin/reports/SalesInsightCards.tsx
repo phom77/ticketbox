@@ -42,7 +42,7 @@ export function TopEventsCard({ events }: { events: SalesBreakdownRow[] }) {
   return (
     <Card title={t('operations-reports:salesTopEvents')}>
       {sorted.length === 0 ? (
-        <p className="admin-reports-note">{t('operations-reports:salesTopEventsEmpty')}</p>
+        <p className="reports-note">{t('operations-reports:salesTopEventsEmpty')}</p>
       ) : (
         <RankedBars
           label={t('operations-reports:salesTopEvents')}
@@ -100,7 +100,7 @@ export function TicketShareCard({
       }
     >
       {rows.length === 0 ? (
-        <p className="admin-reports-note">{t('operations-reports:salesTopEventsEmpty')}</p>
+        <p className="reports-note">{t('operations-reports:salesTopEventsEmpty')}</p>
       ) : (
         <RankedBars
           label={t('operations-reports:salesShareTitle')}
