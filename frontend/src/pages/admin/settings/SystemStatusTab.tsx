@@ -6,9 +6,7 @@ import {
   type SystemCheck,
   type SystemStatusService,
 } from '../../../api/businessSettings';
-import { DataTable, type DataTableColumn } from '../../../components/admin/DataTable';
-import { StatusBadge } from '../../../components/admin/StatusBadge';
-import '../platform/platform.css';
+import { Badge, Button, Card, DataTable, type DataTableColumn } from '../../../components/ui';
 
 const services: SystemStatusService[] = ['identity', 'catalog', 'notification', 'payment'];
 const knownChecks = [
@@ -89,11 +87,11 @@ export function SystemStatusTab() {
       key: 'state',
       header: t('admin-platform:status_colState'),
       cell: (row) => (
-        <StatusBadge tone={tones[row.state] ?? 'neutral'}>
+        <Badge tone={tones[row.state] ?? 'neutral'}>
           {t(`admin-platform:status_state_${row.state}`, {
             defaultValue: t('admin-platform:status_state_unknown'),
           })}
-        </StatusBadge>
+        </Badge>
       ),
     },
     {
@@ -121,20 +119,21 @@ export function SystemStatusTab() {
   ];
 
   return (
-    <>
-      <div className="platform-facts-head">
-        <p className="platform-note">{t('admin-platform:status_intro')}</p>
-        <button
-          type="button"
-          className="admin-secondary-action"
+    <Card
+      padding="none"
+      title={t('admin-platform:tab_status')}
+      description={t('admin-platform:status_intro')}
+      action={
+        <Button
           onClick={() => {
             setRows(undefined);
             setAttempt((value) => value + 1);
           }}
         >
           {t('admin-platform:status_recheck')}
-        </button>
-      </div>
+        </Button>
+      }
+    >
       <DataTable
         caption={t('admin-platform:tab_status')}
         columns={columns}
@@ -142,6 +141,6 @@ export function SystemStatusTab() {
         rowKey={(row) => row.id}
         loading={!rows}
       />
-    </>
+    </Card>
   );
 }

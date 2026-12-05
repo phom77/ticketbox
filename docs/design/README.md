@@ -15,8 +15,8 @@ existing screens onto them.
 | Framework | React 18 + TypeScript 5, Vite 8, React Router 7 (`frontend/src/app/App.tsx`) |
 | Styling | Tailwind 4 is installed but almost unused. Components use colocated CSS files with class prefixes (`adm-`, `ops-`) on CSS variables (`--ink`, `--surface`, `--cream`, `--coral`, `--ops-*`) scoped to `.operations-shell`. |
 | Theme | Light/dark via `useThemePreference` (persistent, `data-theme` on the workspace shell). Fonts: Manrope/DM Sans plus a local "TicketBox Dong" face for ₫. |
-| Components | `components/admin/` (AdminPageHeader, AdminSection, KpiTile, StatusBadge, DataTable, FilterBar, ActionMenu, AdminConfirmDialog, DescriptionList, Timeline, MoneyInput, pickers), `components/feedback/` (toasts, skeletons, modal portal), `WorkspaceSelect`/`SearchableWorkspaceSelect`/`WorkspaceCombobox`. Icons: lucide-react. |
-| Layout | One `OperationsLayout` serves `/admin`, `/organizer` and `/staff`: dark collapsible sidebar, top bar with language, theme toggle and account menu, modal drawer below 1150px. |
+| Components | `components/ui/` (the library every admin page now uses) and the remaining `components/admin/` pieces (AdminPageHeader, KpiTile, ActionMenu, AdminConfirmDialog, MoneyInput, pickers; the old AdminSection, StatusBadge, DataTable, FilterBar, DescriptionList and Timeline were deleted), `components/feedback/` (toasts, skeletons, modal portal), `WorkspaceSelect`/`SearchableWorkspaceSelect`/`WorkspaceCombobox`. Icons: lucide-react. |
+| Layout | `AdminShell` serves `/admin`. `OperationsLayout` now serves only `/organizer` and `/staff` (its admin mode and navigation were removed): dark collapsible sidebar, top bar with language, theme toggle and account menu, modal drawer below 1150px. |
 | Data | Axios clients in `src/api/` (admin client re-exported from `api/admin`), page hooks such as `useAdminResource`, `useAdminQueueCounts`. No global store. |
 | i18n | i18next catalogs `src/i18n/{en,vi}`; lint fails on missing keys. Vietnamese is a first-class locale. |
 | Package manager | npm (Node 24) |
@@ -56,7 +56,7 @@ existing screens onto them.
 | settings | `/admin/settings` AdminSettingsPage (Business / System status) | [png](screens/settings.png) | PageHeader, Card, Field, Badge | **Conflict**: "Default platform fee". **No backing**: payment gateway toggles (provider enablement is deployment config; the System status tab shows it read-only). Existing business setting groups, exchange-rate panel, "last changed by" and status tab must stay. |
 | (no mockup) | `/admin/organizations/:id` AdminOrganizationDetailPage | closest: event_workspace | PageHeader (entity), KpiCard, Tabs, Card, DataTable, DescriptionList | Compose from the event workspace pattern. |
 | (no mockup) | `/admin/notifications` AdminNotificationsPage | closest: orders_directory | PageHeader, FilterBar, DataTable (selectable), ConfirmDialog | Needs a selectable-row table and a bulk action bar. |
-| (no mockup) | `/organizer/*`, `/staff/*` | closest by page type | all | Out of scope for this step; they keep `OperationsLayout`. |
+| (no mockup) | `/organizer/*`, `/staff/*` | closest by page type | all | Out of scope for the admin redesign; they keep `OperationsLayout`. |
 
 ## Conflicts and open questions
 
@@ -163,3 +163,15 @@ Alternative: restyle `components/admin/*` in place. Fewer files, but organizer a
 3. `/admin/design-system` (admin-only) rendering every token (colour swatches in both themes, type scale, radius,
    shadows, spacing) and every component state, inside `AppShell`.
 4. No page migrations; `OperationsLayout` keeps serving all existing routes.
+
+## Admin migration status
+
+Complete: every `/admin` route renders under `AdminShell`, and `OperationsLayout` no longer has an admin mode.
+The retired legacy pieces are `adm-*` rules in `admin-ui.css`, admin-only rules in `operations.css`, the old
+`components/admin/` section, table, filter, badge, description-list and timeline components, and their
+orphaned strings and colour baseline entries.
+
+Still pending: some admin sub-views (event workspace tabs, organization detail, live operations, review
+queue cards) are mounted in the new shell but still use legacy `pages/admin` CSS (`adminDashboardEvents.css`,
+`adminLiveOps.css`, `adminReview.css`, `adminDirectory.css`) and `KpiTile`/`admin-ui.css`. Rebuild them on
+`components/ui` to retire those files. Organizer and staff pages are not redesigned.

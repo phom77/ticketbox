@@ -1556,6 +1556,22 @@ a.tb-list-link:hover {
   border-color: var(--tb-error);
 }
 
+.tb-field-control {
+  display: flex;
+  align-items: center;
+  gap: var(--tb-gutter-sm);
+}
+
+.tb-field-control > .tb-input {
+  flex: 0 1 12rem;
+}
+
+.tb-field-suffix {
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-md);
+  white-space: nowrap;
+}
+
 .tb-field-hint {
   color: var(--tb-on-surface-variant);
   font-size: var(--tb-text-label-md);
@@ -2007,4 +2023,92 @@ a.tb-list-link:hover {
   display: flex;
   gap: var(--tb-gutter-sm);
   margin-inline-start: auto;
+}
+
+/* ---------- Bulk action bar ---------- */
+.tb-bulk-bar {
+  position: sticky;
+  bottom: var(--tb-gutter-md);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tb-gutter-sm) var(--tb-gutter-md);
+  padding: var(--tb-gutter-sm) var(--tb-gutter-md);
+  border: 1px solid var(--tb-primary);
+  border-radius: var(--tb-radius-lg);
+  background: var(--tb-surface-container-lowest);
+  box-shadow: var(--tb-shadow-popover);
+}
+
+.tb-bulk-count {
+  color: var(--tb-on-surface);
+  font-size: var(--tb-text-body-md);
+  font-weight: 600;
+}
+
+.tb-bulk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tb-gutter-sm);
+}
+
+/* Toasts on workspace pages: a card in the design system, below the sticky top bar. */
+.toast-viewport[data-surface='workspace'] {
+  top: calc(var(--tb-header-height) + var(--tb-gutter-sm));
+  right: var(--tb-page-margin);
+  width: min(400px, calc(100vw - 2 * var(--tb-page-margin)));
+  font-family: var(--tb-font-body);
+}
+
+.toast-viewport[data-surface='workspace'] .toast-item {
+  min-height: 56px;
+  grid-template-columns: 22px minmax(0, 1fr) 32px;
+  gap: var(--tb-gutter-sm);
+  padding: var(--tb-gutter-sm) var(--tb-gutter-xs) var(--tb-gutter-sm) var(--tb-gutter-md);
+  border: 1px solid var(--tb-card-border);
+  border-inline-start: 4px solid var(--tb-success);
+  border-radius: var(--tb-radius-lg);
+  background: var(--tb-surface-container-lowest);
+  box-shadow: var(--tb-shadow-popover);
+}
+
+.toast-viewport[data-surface='workspace'] .toast-item > svg {
+  color: var(--tb-success);
+}
+
+.toast-viewport[data-surface='workspace'] .toast-item.toast-error {
+  border-color: var(--tb-card-border);
+  border-inline-start-color: var(--tb-error);
+}
+
+.toast-viewport[data-surface='workspace'] .toast-item.toast-error > svg {
+  color: var(--tb-error);
+}
+
+.toast-viewport[data-surface='workspace'] .toast-item p {
+  color: var(--tb-on-surface);
+  font-size: var(--tb-text-body-md);
+  font-weight: 500;
+  line-height: var(--tb-text-body-md--line-height);
+}
+
+.toast-viewport[data-surface='workspace'] .toast-item button {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--tb-radius-full);
+  color: var(--tb-on-surface-variant);
+  cursor: pointer;
+}
+
+.toast-viewport[data-surface='workspace'] .toast-item button:hover {
+  background: var(--tb-hover-bg);
+  color: var(--tb-on-surface);
+}
+
+.toast-viewport[data-surface='workspace'] .toast-item button:focus-visible {
+  outline: none;
+  box-shadow: var(--tb-focus-ring);
 }

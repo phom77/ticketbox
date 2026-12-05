@@ -37,7 +37,6 @@
   "colUser": "User",
   "copied": "Copied to clipboard",
   "copyFailed": "Could not copy. Select the text and copy it manually.",
-  "copyLabel": "Copy {{label}}",
   "declineBody": "Decline the {{amount}} refund request for order {{order}}? The buyer receives your note.",
   "declineTitle": "Decline this refund request?",
   "delivery_PENDING": "Waiting to send",

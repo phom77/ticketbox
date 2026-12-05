@@ -18,13 +18,6 @@
   gap: var(--tb-gutter-md);
 }
 
-.adm-split {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: var(--tb-gutter-lg);
-  align-items: start;
-}
-
 .adm-overview {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
@@ -69,7 +62,6 @@
   .adm-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .adm-split,
   .adm-overview {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -2,7 +2,7 @@ import { translate } from '../../i18n';
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CheckCircle2, CircleAlert, X } from 'lucide-react';
-import { ToastContext } from './toast-context';
+import { ToastContext, useToastWorkspaceTheme } from './toast-context';
 
 type ToastType = 'success' | 'error';
 
@@ -16,6 +16,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   useTranslation();
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextId = useRef(0);
+  const workspaceTheme = useToastWorkspaceTheme();
 
   const dismiss = useCallback((id: number) => {
     setToasts((current) => current.filter((toast) => toast.id !== id));
@@ -37,7 +38,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="toast-viewport" aria-live="polite" aria-atomic="false">
+      <div
+        className="toast-viewport"
+        aria-live="polite"
+        aria-atomic="false"
+        data-surface={workspaceTheme ? 'workspace' : undefined}
+        data-theme={workspaceTheme ?? undefined}
+      >
         {toasts.map((toast) => (
           <ToastItem key={toast.id} toast={toast} onDismiss={dismiss} />
         ))}

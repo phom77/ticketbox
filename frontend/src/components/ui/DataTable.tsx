@@ -27,6 +27,8 @@ export type DataTableSelection<T> = {
   onChange: (next: Set<string>) => void;
   /** Accessible name of a row's checkbox, for example the order reference. */
   rowLabel: (row: T) => string;
+  /** Rows that cannot take part (nothing to act on) show no checkbox and are skipped by select all. */
+  isSelectable?: (row: T) => boolean;
 };
 
 /**
@@ -111,8 +113,12 @@ export function DataTable<T>({
   }
 
   const keys = rows.map(rowKey);
-  const allSelected = !!selection && keys.every((key) => selection.selected.has(key));
-  const someSelected = !!selection && keys.some((key) => selection.selected.has(key));
+  const selectableKeys = rows.filter((row) => selection?.isSelectable?.(row) ?? true).map(rowKey);
+  const allSelected =
+    !!selection &&
+    selectableKeys.length > 0 &&
+    selectableKeys.every((key) => selection.selected.has(key));
+  const someSelected = !!selection && selectableKeys.some((key) => selection.selected.has(key));
 
   function toggle(key: string) {
     if (!selection) return;
@@ -134,12 +140,15 @@ export function DataTable<T>({
                     type="checkbox"
                     aria-label={t('ui:table_selectAll')}
                     checked={allSelected}
+                    disabled={selectableKeys.length === 0}
                     ref={(input) => {
                       if (input) input.indeterminate = someSelected && !allSelected;
                     }}
                     onChange={() => {
                       const next = new Set(selection.selected);
-                      keys.forEach((key) => (allSelected ? next.delete(key) : next.add(key)));
+                      selectableKeys.forEach((key) =>
+                        allSelected ? next.delete(key) : next.add(key),
+                      );
                       selection.onChange(next);
                     }}
                   />
@@ -169,12 +178,14 @@ export function DataTable<T>({
                 >
                   {selection ? (
                     <td className="tb-table-select" data-interactive="">
-                      <input
-                        type="checkbox"
-                        aria-label={t('ui:table_selectRow', { label: selection.rowLabel(row) })}
-                        checked={selection.selected.has(key)}
-                        onChange={() => toggle(key)}
-                      />
+                      {selection.isSelectable?.(row) === false ? null : (
+                        <input
+                          type="checkbox"
+                          aria-label={t('ui:table_selectRow', { label: selection.rowLabel(row) })}
+                          checked={selection.selected.has(key)}
+                          onChange={() => toggle(key)}
+                        />
+                      )}
                     </td>
                   ) : null}
                   {columns.map((column, index) => {

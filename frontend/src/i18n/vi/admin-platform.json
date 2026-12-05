@@ -314,5 +314,10 @@
   "unit_days_one": "ngày",
   "unit_days_other": "ngày",
   "unit_people_one": "người",
-  "unit_people_other": "người"
+  "unit_people_other": "người",
+  "settings_jumpTo": "Chuyển đến nhóm",
+  "settings_unsaved_other": "{{count}} thay đổi chưa lưu",
+  "settings_noChanges": "Không có thay đổi chưa lưu",
+  "display_title": "Hiển thị",
+  "display_description": "Giao diện và kiểu điều hướng của riêng bạn. Lựa chọn được lưu trên trình duyệt này và không ảnh hưởng đến quản trị viên khác."
 }

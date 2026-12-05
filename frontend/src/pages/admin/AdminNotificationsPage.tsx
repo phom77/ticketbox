@@ -7,19 +7,27 @@ import {
   sendAdminConcertReminder,
 } from '../../api/admin';
 import { isRequestCanceled } from '../../api/client';
-import type { Page } from '../../api/concerts';
+import type { Page as ResultPage } from '../../api/concerts';
 import type { NotificationItem, NotificationStatus } from '../../api/notifications';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
-import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
-import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
-import { DataTable, type DataTableColumn } from '../../components/admin/DataTable';
 import { EventPerformancePicker } from '../../components/admin/EventPerformancePicker';
-import { FilterBar, type FilterChip } from '../../components/admin/FilterBar';
-import { StatusBadge } from '../../components/admin/StatusBadge';
-import type { BadgeTone } from '../../components/admin/statusTones';
+import {
+  Badge,
+  BulkActionBar,
+  Button,
+  ConfirmDialog,
+  DataTable,
+  EmptyState,
+  FilterBar,
+  Page,
+  PageHeader,
+  type BadgeTone,
+  type DataTableColumn,
+  type FilterChip,
+} from '../../components/ui';
 import { useToast } from '../../components/feedback/toast-context';
 import { formatAdminDateTime } from '../../features/format/adminDateTime';
-import './orders/AdminOrders.css';
+import './adminNotifications.css';
 import { notificationChannelLabel, notificationTypeLabel } from '../../features/format/adminLabels';
 
 const PAGE_SIZE = 50;
@@ -87,7 +95,7 @@ export function AdminNotificationsPage() {
   const [type, setType] = useState('');
   const [referenceId, setReferenceId] = useState('');
   const [page, setPage] = useState(0);
-  const [result, setResult] = useState<Page<NotificationItem> | null>(null);
+  const [result, setResult] = useState<ResultPage<NotificationItem> | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -100,6 +108,7 @@ export function AdminNotificationsPage() {
     const controller = new AbortController();
     setResult(null);
     setFailed(false);
+    setSelected(new Set());
     getAdminNotifications(page, PAGE_SIZE, controller.signal, {
       status: (status || undefined) as NotificationStatus | undefined,
       type: type || undefined,
@@ -164,7 +173,6 @@ export function AdminNotificationsPage() {
   const selectedItems = groups
     .filter((group) => selected.has(group.key))
     .flatMap((group) => group.items.filter(retryable));
-  const allFailed = groups.filter((group) => group.items.some(retryable));
 
   const chips: FilterChip[] = [
     status && {
@@ -182,34 +190,14 @@ export function AdminNotificationsPage() {
 
   const columns: DataTableColumn<MessageGroup>[] = [
     {
-      key: 'select',
-      header: t('admin-orders:colSelect'),
-      hideHeader: true,
-      interactive: true,
-      cell: (group) =>
-        group.items.some(retryable) ? (
-          <input
-            type="checkbox"
-            checked={selected.has(group.key)}
-            aria-label={t('admin-orders:selectMessage', { subject: group.subject })}
-            onChange={(event) =>
-              setSelected((current) => {
-                const next = new Set(current);
-                if (event.target.checked) next.add(group.key);
-                else next.delete(group.key);
-                return next;
-              })
-            }
-          />
-        ) : null,
-    },
-    {
       key: 'message',
       header: t('admin-orders:colMessage'),
       cell: (group) => (
         <>
-          <strong className="admin-table-primary">{group.subject}</strong>
-          <span className="admin-table-secondary">{notificationTypeLabel(group.eventType)}</span>
+          <span className="adm-notif-message">
+            <strong>{group.subject}</strong>
+            <span className="adm-notif-meta">{notificationTypeLabel(group.eventType)}</span>
+          </span>
         </>
       ),
     },
@@ -217,18 +205,18 @@ export function AdminNotificationsPage() {
       key: 'channels',
       header: t('admin-orders:colChannels'),
       cell: (group) => (
-        <span className="admin-channel-list">
+        <span className="adm-channel-list">
           {group.items.map((item) => (
-            <span key={item.id} className="admin-channel">
+            <span key={item.id} className="adm-channel">
               {item.channel === 'EMAIL' ? (
                 <Mail size={15} aria-hidden="true" />
               ) : (
                 <Bell size={15} aria-hidden="true" />
               )}
               <span>{notificationChannelLabel(item.channel)}</span>
-              <StatusBadge tone={statusTone(item.status)}>
+              <Badge tone={statusTone(item.status)}>
                 {t(`admin-orders:notifStatus_${item.status}`)}
-              </StatusBadge>
+              </Badge>
             </span>
           ))}
         </span>
@@ -250,17 +238,16 @@ export function AdminNotificationsPage() {
         const error = failedItems.find((item) => item.lastError)?.lastError;
         return (
           <>
-            {error ? <span className="admin-table-secondary">{error}</span> : null}
+            {error ? <span className="adm-notif-meta">{error}</span> : null}
             {failedItems.length ? (
-              <button
-                type="button"
-                className="admin-secondary-action ops-compact"
+              <Button
+                size="sm"
                 disabled={retrying}
+                icon={<RotateCw size={14} aria-hidden="true" />}
                 onClick={() => void retryItems(failedItems)}
               >
-                <RotateCw size={14} aria-hidden="true" />
                 {t('admin-orders:retryFailed')}
-              </button>
+              </Button>
             ) : null}
           </>
         );
@@ -268,69 +255,49 @@ export function AdminNotificationsPage() {
     },
   ];
 
-  const pages = result ? Math.max(1, result.totalPages) : 1;
-
   return (
-    <>
-      <AdminPageHeader
+    <Page>
+      <PageHeader
         title={t('admin-orders:notifTitle')}
         description={t('admin-orders:notifDescription')}
         actions={
-          <>
-            {allFailed.length ? (
-              <button
-                type="button"
-                className="admin-secondary-action"
-                disabled={retrying || selectedItems.length === 0}
-                onClick={() => void retryItems(selectedItems)}
-              >
-                <RotateCw size={16} aria-hidden="true" />
-                {t('admin-orders:retrySelected', { count: selectedItems.length })}
-              </button>
-            ) : null}
-            <button
-              type="button"
-              className="admin-primary-action"
-              onClick={() => setReminderOpen(true)}
-            >
-              <Send size={16} aria-hidden="true" />
-              {t('admin-orders:sendReminder')}
-            </button>
-          </>
+          <Button
+            variant="primary"
+            icon={<Send size={16} aria-hidden="true" />}
+            onClick={() => setReminderOpen(true)}
+          >
+            {t('admin-orders:sendReminder')}
+          </Button>
         }
       />
       <FilterBar chips={chips} onClearAll={clearAll}>
-        <div className="ops-field ops-field-select">
-          <WorkspaceSelect
-            label={t('admin-orders:filterStatus')}
-            value={status}
-            onChange={(value) => {
-              setStatus(value);
-              setPage(0);
-            }}
-            options={[
-              { value: '', label: t('admin-orders:allStatuses') },
-              ...statuses.map((value) => ({
-                value,
-                label: t(`admin-orders:notifStatus_${value}`),
-              })),
-            ]}
-          />
-        </div>
-        <div className="ops-field ops-field-select">
-          <WorkspaceSelect
-            label={t('admin-orders:filterType')}
-            value={type}
-            onChange={(value) => {
-              setType(value);
-              setPage(0);
-            }}
-            options={[
-              { value: '', label: t('admin-orders:allTypes') },
-              ...types.map((value) => ({ value, label: notificationTypeLabel(value) })),
-            ]}
-          />
-        </div>
+        <WorkspaceSelect
+          label={t('admin-orders:filterStatus')}
+          value={status}
+          onChange={(value) => {
+            setStatus(value);
+            setPage(0);
+          }}
+          options={[
+            { value: '', label: t('admin-orders:allStatuses') },
+            ...statuses.map((value) => ({
+              value,
+              label: t(`admin-orders:notifStatus_${value}`),
+            })),
+          ]}
+        />
+        <WorkspaceSelect
+          label={t('admin-orders:filterType')}
+          value={type}
+          onChange={(value) => {
+            setType(value);
+            setPage(0);
+          }}
+          options={[
+            { value: '', label: t('admin-orders:allTypes') },
+            ...types.map((value) => ({ value, label: notificationTypeLabel(value) })),
+          ]}
+        />
         <EventPerformancePicker
           scope="admin"
           value={referenceId}
@@ -341,11 +308,15 @@ export function AdminNotificationsPage() {
         />
       </FilterBar>
       {failed ? (
-        <div className="admin-notice error" role="alert">
-          {t('admin-orders:notifLoadFailed')}{' '}
-          <button type="button" className="admin-secondary-action ops-compact" onClick={reload}>
-            {t('admin-orders:retry')}
-          </button>
+        <div role="alert">
+          <EmptyState
+            title={t('admin-orders:notifLoadFailed')}
+            action={
+              <Button size="sm" onClick={reload}>
+                {t('admin-orders:retry')}
+              </Button>
+            }
+          />
         </div>
       ) : (
         <>
@@ -358,34 +329,38 @@ export function AdminNotificationsPage() {
             filtered={filtered}
             empty={<p>{t('admin-orders:notifEmpty')}</p>}
             onClearFilters={clearAll}
+            selection={{
+              selected,
+              onChange: setSelected,
+              rowLabel: (group) => group.subject,
+              isSelectable: (group) => group.items.some(retryable),
+            }}
+            pagination={
+              result
+                ? {
+                    page: result.number ?? page,
+                    size: result.size || PAGE_SIZE,
+                    total: result.totalElements ?? result.content.length,
+                    onPageChange: setPage,
+                  }
+                : undefined
+            }
           />
-          {result && pages > 1 ? (
-            <nav className="adm-pagination" aria-label={t('admin-orders:notifPages')}>
-              <span>{t('admin-orders:notifPage', { page: page + 1, total: pages })}</span>
-              <div>
-                <button
-                  type="button"
-                  className="admin-secondary-action ops-compact"
-                  disabled={page === 0}
-                  onClick={() => setPage(page - 1)}
-                >
-                  {t('admin-orders:previous')}
-                </button>
-                <button
-                  type="button"
-                  className="admin-secondary-action ops-compact"
-                  disabled={page + 1 >= pages}
-                  onClick={() => setPage(page + 1)}
-                >
-                  {t('admin-orders:next')}
-                </button>
-              </div>
-            </nav>
-          ) : null}
+          <BulkActionBar count={selected.size} onClear={() => setSelected(new Set())}>
+            <Button
+              variant="primary"
+              loading={retrying}
+              disabled={selectedItems.length === 0}
+              icon={<RotateCw size={16} aria-hidden="true" />}
+              onClick={() => void retryItems(selectedItems)}
+            >
+              {t('admin-orders:retrySelected', { count: selectedItems.length })}
+            </Button>
+          </BulkActionBar>
         </>
       )}
       {reminderOpen ? (
-        <AdminConfirmDialog
+        <ConfirmDialog
           title={t('admin-orders:reminderTitle')}
           description={t('admin-orders:reminderBody')}
           confirmLabel={t('admin-orders:reminderConfirm')}
@@ -401,8 +376,8 @@ export function AdminNotificationsPage() {
             value={reminderTarget}
             onChange={setReminderTarget}
           />
-        </AdminConfirmDialog>
+        </ConfirmDialog>
       ) : null}
-    </>
+    </Page>
   );
 }

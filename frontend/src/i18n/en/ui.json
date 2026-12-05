@@ -45,5 +45,9 @@
   "dateRange_from": "From",
   "dateRange_to": "To",
   "dateRange_apply": "Apply",
-  "dateRange_cancel": "Cancel"
+  "dateRange_cancel": "Cancel",
+  "bulk_label": "Bulk actions",
+  "bulk_selected_one": "{{count}} selected",
+  "bulk_selected_other": "{{count}} selected",
+  "bulk_clear": "Clear selection"
 }

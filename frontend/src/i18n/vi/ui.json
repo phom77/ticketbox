@@ -45,5 +45,8 @@
   "dateRange_from": "Từ ngày",
   "dateRange_to": "Đến ngày",
   "dateRange_apply": "Áp dụng",
-  "dateRange_cancel": "Hủy"
+  "dateRange_cancel": "Hủy",
+  "bulk_label": "Thao tác hàng loạt",
+  "bulk_selected_other": "Đã chọn {{count}}",
+  "bulk_clear": "Bỏ chọn"
 }
