@@ -6,11 +6,14 @@ import {
   getPerformanceDisruptionImpact,
   type PerformanceDisruption,
 } from '../../api/performanceOperations';
-import { currency, numberFormatter } from '../../data/formatters';
+import { Badge, Button, Card, DataTable, EmptyState } from '../../components/ui';
+import { formatMoney, numberFormatter } from '../../data/formatters';
 import { namespace } from './performanceOperationsShared';
+import './adminLiveOps.css';
 
 const number = numberFormatter();
 
+/** Orders a reschedule or cancellation would touch, from the Ticketing impact preview. */
 export function PerformanceImpact({
   id,
   revision,
@@ -51,46 +54,46 @@ export function PerformanceImpact({
 
   const current = impact?.page === page ? impact : undefined;
   return (
-    <section
-      className="performance-ops-panel performance-ops-impact"
-      aria-labelledby="performance-impact-title"
+    <Card
+      title={t('performances:orderImpact')}
+      description={t('performance-operations:impactHelp')}
+      action={current ? <Badge tone="info">{number.format(current.totalElements)}</Badge> : null}
+      padding="none"
     >
-      <div className="performance-ops-section-title">
-        <h2 id="performance-impact-title">{t('performances:orderImpact')}</h2>
-        {current && (
-          <span className="performance-ops-status">{number.format(current.totalElements)}</span>
-        )}
-      </div>
-      <p className="performance-ops-muted">{t('performance-operations:impactHelp')}</p>
-      {error && (
+      {error ? (
         <div role="alert">
-          {error}{' '}
-          <button
-            className="button button-secondary"
-            type="button"
-            onClick={() => setNext((value) => value + 1)}
-          >
-            {t('performances:refresh')}
-          </button>
+          <EmptyState
+            title={error}
+            action={
+              <Button size="sm" onClick={() => setNext((value) => value + 1)}>
+                {t('performances:refresh')}
+              </Button>
+            }
+          />
         </div>
-      )}
-      {!error && !current && <p role="status">{t('performance-operations:loadingImpact')}</p>}
-      {!error && current && !current.content.length && (
-        <p>{t('performance-operations:noOrders')}</p>
-      )}
-      {!error && current && !!current.content.length && (
-        <table className="performance-ops-table">
-          <thead>
-            <tr>
-              <th scope="col">{t('performance-operations:order')}</th>
-              <th scope="col">{t('performance-operations:payment')}</th>
-              <th scope="col">{t('performance-operations:amount')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {current.content.map((order) => (
-              <tr key={order.orderId}>
-                <th scope="row">
+      ) : (
+        <DataTable
+          caption={t('performances:orderImpact')}
+          loading={!current}
+          rows={current?.content ?? []}
+          rowKey={(order) => order.orderId}
+          empty={<p>{t('performance-operations:noOrders')}</p>}
+          pagination={
+            current && current.totalPages > 1
+              ? {
+                  page,
+                  size: current.size,
+                  total: current.totalElements,
+                  onPageChange: setPage,
+                }
+              : undefined
+          }
+          columns={[
+            {
+              key: 'order',
+              header: t('performance-operations:order'),
+              cell: (order) => (
+                <span className="lo-order">
                   <Link to={`/admin/orders/${encodeURIComponent(order.orderId)}`}>
                     {order.referenceCode ?? t('admin:adminOrdersPage_openOrder')}
                   </Link>
@@ -99,44 +102,30 @@ export function PerformanceImpact({
                       defaultValue: t('performance-operations:unknown'),
                     })}
                   </small>
-                </th>
-                <td data-column={t('performance-operations:payment')}>
+                </span>
+              ),
+            },
+            {
+              key: 'payment',
+              header: t('performance-operations:payment'),
+              cell: (order) => (
+                <span className="lo-order">
                   {t(`payment_${order.paymentState}`, {
                     defaultValue: t('performance-operations:unknown'),
                   })}
                   {order.casePrepared && <small>{t('performance-operations:casePrepared')}</small>}
-                </td>
-                <td data-column={t('performance-operations:amount')}>
-                  {currency.format(order.amount)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                </span>
+              ),
+            },
+            {
+              key: 'amount',
+              header: t('performance-operations:amount'),
+              numeric: true,
+              cell: (order) => formatMoney(order.amount),
+            },
+          ]}
+        />
       )}
-      {!error && current && current.totalPages > 1 && (
-        <nav className="performance-ops-pagination" aria-label={t('performances:orderImpact')}>
-          <button
-            type="button"
-            className="button button-secondary"
-            disabled={page === 0}
-            onClick={() => setPage(page - 1)}
-          >
-            {t('performances:previous')}
-          </button>
-          <p>
-            {t('performance-operations:page', { current: page + 1, total: current.totalPages })}
-          </p>
-          <button
-            type="button"
-            className="button button-secondary"
-            disabled={page + 1 === current.totalPages}
-            onClick={() => setPage(page + 1)}
-          >
-            {t('performances:next')}
-          </button>
-        </nav>
-      )}
-    </section>
+    </Card>
   );
 }

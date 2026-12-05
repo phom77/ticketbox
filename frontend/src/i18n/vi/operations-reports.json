@@ -179,5 +179,8 @@
   "salesPagination": "Phân trang {{title}}",
   "salesPageRange": "{{from}}–{{to}} trên {{total}}",
   "salesPrevious": "Trước",
-  "salesNext": "Sau"
+  "salesNext": "Sau",
+  "salesGrossHint": "Doanh thu gộp {{value}}",
+  "salesTicketsHint": "Đã bán {{sold}} · hoàn {{refunded}}",
+  "salesTrendMeasure": "Chỉ số xu hướng"
 }
