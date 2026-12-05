@@ -39,10 +39,19 @@ public class CloudinaryPosterStorage implements PosterStorage {
         return store("event-" + eventId, file);
     }
 
+    @Override
+    public StoredPoster copyEventPoster(UUID eventId, StoredPoster source) {
+        ensureConfigured();
+        // Cloudinary fetches its own delivery URL, so the copy is a separate asset with its own public id.
+        return upload("event-" + eventId, source.secureUrl());
+    }
+
     private StoredPoster store(String name, Upload file) {
         ensureConfigured();
-        byte[] bytes = validateAndRead(file);
+        return upload(name, validateAndRead(file));
+    }
 
+    private StoredPoster upload(String name, Object bytes) {
         try {
             Map<?, ?> result =
                     cloudinary

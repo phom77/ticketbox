@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -19,6 +20,7 @@ import org.ticketbox.checkin.guestlist.application.GuestListImportService;
 import org.ticketbox.checkin.guestlist.application.GuestListManagementService;
 import org.ticketbox.checkin.guestlist.application.dto.BatchLogResponse;
 import org.ticketbox.checkin.guestlist.application.dto.GuestListEntryResponse;
+import org.ticketbox.checkin.guestlist.application.dto.GuestListEntryRequest;
 import org.ticketbox.checkin.guestlist.application.dto.GuestListImportResponse;
 import org.ticketbox.checkin.guestlist.domain.BatchLog;
 import org.ticketbox.checkin.web.ApiResponse;
@@ -62,6 +64,15 @@ public class OrganizerGuestListController {
                         log.getStatus().name(),
                         "/api/organizer/manage/batch-logs/" + log.getId());
         return ResponseEntity.accepted().body(ApiResponse.accepted(response));
+    }
+
+    @PostMapping("/concerts/{concertId}/guest-lists/entries")
+    public ResponseEntity<ApiResponse<GuestListEntryResponse>> addGuest(
+            @PathVariable UUID concertId,
+            @RequestBody GuestListEntryRequest request,
+            @RequestAttribute(OrganizationAccess.ORGANIZATION) UUID organizationId) {
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
+                .body(ApiResponse.created(managementService.add(concertId, organizationId, request)));
     }
 
     @GetMapping("/concerts/{concertId}/guest-lists")

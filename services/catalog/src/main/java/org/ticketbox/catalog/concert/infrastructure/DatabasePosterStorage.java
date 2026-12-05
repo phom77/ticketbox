@@ -3,6 +3,8 @@ package org.ticketbox.catalog.concert.infrastructure;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.ticketbox.catalog.application.error.AppException;
+import org.ticketbox.catalog.application.error.ErrorCode;
 import org.ticketbox.catalog.application.port.Upload;
 import org.ticketbox.catalog.concert.application.port.PosterImageStore;
 import org.ticketbox.catalog.concert.application.port.PosterStorage;
@@ -27,6 +29,15 @@ class DatabasePosterStorage {
         byte[] bytes = PosterUploads.validateAndRead(file, maxBytes);
         UUID id = UUID.randomUUID();
         images.save(id, file.getContentType(), bytes);
+        return new PosterStorage.StoredPoster(URL_PREFIX + id, ID_PREFIX + id);
+    }
+
+    PosterStorage.StoredPoster copy(PosterStorage.StoredPoster source) {
+        UUID from = UUID.fromString(source.publicId().substring(ID_PREFIX.length()));
+        var image = images.find(from).orElseThrow(() -> new AppException(
+                ErrorCode.IMAGE_STORAGE_UNAVAILABLE, "error.poster.upload-failed"));
+        UUID id = UUID.randomUUID();
+        images.save(id, image.contentType(), image.content());
         return new PosterStorage.StoredPoster(URL_PREFIX + id, ID_PREFIX + id);
     }
 
