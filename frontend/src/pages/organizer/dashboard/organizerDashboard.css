@@ -1,0 +1,128 @@
+/* Organizer dashboard layout. Columns follow the content width (container query), tokens only. */
+.org-dash {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-md);
+}
+
+.org-dash-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: var(--tb-gutter-md);
+}
+
+.org-kpi-skeleton {
+  display: block;
+  width: 6rem;
+  height: 28px;
+}
+
+.org-dash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tb-gutter-md);
+  align-items: start;
+}
+
+@container (min-width: 960px) {
+  .org-dash-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+  }
+}
+
+.org-dash-main,
+.org-dash-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-md);
+  min-width: 0;
+}
+
+.org-dash-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-sm);
+}
+
+.org-dash-loading .tb-skeleton {
+  height: 2.5rem;
+}
+
+.org-dash-muted {
+  margin: 0;
+  color: var(--tb-on-surface-variant);
+}
+
+.org-dash-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tb-gutter-sm);
+}
+
+.org-onsale {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.org-onsale li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 280px);
+  align-items: center;
+  gap: var(--tb-gutter-md);
+  padding: var(--tb-gutter-sm) 0;
+  border-top: 1px solid var(--tb-outline-variant);
+}
+
+.org-onsale li:first-child {
+  border-top: 0;
+}
+
+.org-onsale-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.org-onsale-copy a {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 520px) {
+  .org-onsale li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--tb-gutter-xs);
+  }
+}
+
+.org-needs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-md);
+}
+
+.org-needs-group h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--tb-gutter-sm);
+  margin: 0 0 var(--tb-gutter-sm);
+  font-size: var(--tb-text-title-md);
+  line-height: var(--tb-text-title-md--line-height);
+}
+
+.org-needs-count {
+  color: var(--tb-on-surface-variant);
+  font-weight: 500;
+}
+
+.org-needs-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tb-gutter-sm);
+}

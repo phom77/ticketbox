@@ -2,7 +2,6 @@
   "title": "Tất cả concert",
   "name": "Concert",
   "search": "Tìm concert",
-  "apply": "Áp dụng",
   "status": "Trạng thái",
   "allStatuses": "Tất cả trạng thái",
   "preparing": "Đang chuẩn bị",
@@ -10,9 +9,6 @@
   "allOrganizations": "Tất cả tổ chức",
   "noOrganization": "Chưa có tổ chức",
   "empty": "Không có concert phù hợp",
-  "clearFilters": "Xóa bộ lọc",
-  "pagination": "Các trang kết quả",
-  "results": "{{total}} kết quả",
   "noPerformances": "Concert này chưa có suất diễn.",
   "openOperations": "Mở vận hành",
   "openReport": "Xem báo cáo",
@@ -29,5 +25,8 @@
   "actions": "Thao tác",
   "open": "Mở",
   "preview": "Xem trước",
-  "report": "Báo cáo"
+  "report": "Báo cáo",
+  "description": "Các concert và buổi diễn của bạn, cùng tình hình bán vé.",
+  "searchPlaceholder": "Tìm theo tên concert",
+  "sold": "Đã bán"
 }

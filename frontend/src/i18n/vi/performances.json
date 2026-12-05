@@ -442,5 +442,6 @@
   "saleWindowSynced": "Thời gian bán đã thay đổi. Hãy kiểm tra các loại vé có thời gian bán riêng: {{names}}.",
   "saleWindowSyncFailed": "Đã lưu lịch diễn nhưng chưa cập nhật được thời gian bán của các loại vé. Hãy kiểm tra ở bước tiếp theo.",
   "seatedTypeAdded": "Đã thêm {{name}}. Tiếp theo, hãy chọn các ghế thuộc loại vé này.",
-  "assignSeatsReady": "Đang gán ghế cho {{name}}. Bấm vào ghế để thêm."
+  "assignSeatsReady": "Đang gán ghế cho {{name}}. Bấm vào ghế để thêm.",
+  "createConcertDescription": "Bắt đầu với thông tin cơ bản mà người mua nhìn thấy. Bạn sẽ thêm ngày diễn, địa điểm và vé ở các bước sau."
 }

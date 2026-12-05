@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SalesBreakdown, SalesSummary, SalesTrend } from '../../api/sales';
-import { OverviewSales } from './OverviewSales';
 import { SalesReport } from './SalesReport';
 
 const api = vi.hoisted(() => ({
@@ -240,46 +239,5 @@ describe('Reports > Sales', () => {
     );
     expect(await screen.findByRole('alert')).toHaveTextContent(/on or before/i);
     expect(api.getSalesSummary).not.toHaveBeenCalled();
-  });
-});
-
-describe('Overview sales', () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it('loads each section independently and hides money without finance', async () => {
-    api.getSalesSummary.mockResolvedValue(summary(false));
-    api.getSalesOnSale.mockRejectedValue(new Error('down'));
-    api.getSalesUpcoming.mockResolvedValue([
-      {
-        performanceId: 'p1',
-        eventId: 'e1',
-        title: 'Next show',
-        startsAt: '2026-12-02T12:00:00Z',
-        netTickets: 4,
-      },
-    ]);
-    render(
-      <MemoryRouter>
-        <OverviewSales finance={false} />
-      </MemoryRouter>,
-    );
-    await waitFor(() => expect(screen.getAllByText(/10 tickets/).length).toBe(2));
-    expect(screen.queryByText(/net$/)).toBeNull();
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not load/i);
-    expect(await screen.findByText('Next show')).toBeInTheDocument();
-    expect(await screen.findByText(/3 of 10 checked in/)).toBeInTheDocument();
-  });
-
-  it('shows net and gross sales to a finance member', async () => {
-    api.getSalesSummary.mockResolvedValue(summary(true));
-    api.getSalesOnSale.mockResolvedValue([]);
-    api.getSalesUpcoming.mockResolvedValue([]);
-    render(
-      <MemoryRouter>
-        <OverviewSales finance />
-      </MemoryRouter>,
-    );
-    expect((await screen.findAllByText(/net$/)).length).toBe(2);
-    expect(await screen.findByText(/no performances are on sale/i)).toBeInTheDocument();
   });
 });

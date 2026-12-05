@@ -2,7 +2,6 @@
   "title": "All concerts",
   "name": "Concert",
   "search": "Search concerts",
-  "apply": "Apply",
   "status": "Status",
   "allStatuses": "All statuses",
   "preparing": "In preparation",
@@ -10,9 +9,6 @@
   "allOrganizations": "All organizations",
   "noOrganization": "No organization",
   "empty": "No matching concerts",
-  "clearFilters": "Clear filters",
-  "pagination": "Result pages",
-  "results": "{{total}} results",
   "noPerformances": "This concert has no performances yet.",
   "openOperations": "Open operations",
   "openReport": "View report",
@@ -29,5 +25,8 @@
   "actions": "Actions",
   "open": "Open",
   "preview": "Preview",
-  "report": "Report"
+  "report": "Report",
+  "description": "Concerts and their performances, with how each is selling.",
+  "searchPlaceholder": "Search by concert title",
+  "sold": "Sold"
 }
