@@ -34,6 +34,7 @@
   z-index: 30;
   border-bottom: 1px solid var(--tb-card-border);
   background: var(--tb-header-bg);
+  box-shadow: var(--tb-shadow-header);
 }
 
 .tb-topbar-inner {

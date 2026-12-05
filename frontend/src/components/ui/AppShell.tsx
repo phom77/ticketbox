@@ -16,6 +16,7 @@ import { WorkspaceSelect } from '../WorkspaceSelect';
 import { CountBadge } from './Badge';
 import { Menu } from './Menu';
 import { PortalTargetProvider } from './portal';
+import { useAnnounceWorkspaceTheme } from '../feedback/toast-context';
 import { SegmentedControl } from './SegmentedControl';
 import type { BadgeTone } from './statusTones';
 
@@ -348,6 +349,7 @@ export function AppShell({
   const { t } = useTranslation('ui');
   const location = useLocation();
   const { theme } = useThemePreference();
+  useAnnounceWorkspaceTheme(theme === 'dark' ? 'dark' : 'light');
   const { layout } = useNavLayoutPreference();
   const narrow = useSyncExternalStore(subscribeToWidth, narrowNow, () => false);
   const [portal, setPortal] = useState<HTMLDivElement | null>(null);

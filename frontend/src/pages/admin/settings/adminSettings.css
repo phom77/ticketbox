@@ -8,7 +8,8 @@
 
 .set-index {
   position: sticky;
-  top: calc(var(--tb-sticky-offset, 0px) + var(--tb-gutter-md));
+  /* Clear the sticky top bar. */
+  top: calc(var(--tb-header-height) + var(--tb-gutter-md));
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -21,6 +22,8 @@
 
 .set-index button {
   display: flex;
+  box-sizing: border-box;
+  inline-size: 100%;
   align-items: center;
   gap: var(--tb-gutter-sm);
   min-height: var(--tb-control-height);
