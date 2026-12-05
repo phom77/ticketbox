@@ -10,6 +10,7 @@ import { lazyNamed } from './lazyNamed';
 import { OrganizerEventRedirect } from './OrganizerEventRedirect';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { OperationsLayout } from '../components/layout/OperationsLayout';
+import { AdminShell } from '../components/layout/AdminShell';
 import { PublicLayout } from '../components/layout/PublicLayout';
 import { ToastProvider } from '../components/feedback/ToastProvider';
 import { AuthProvider } from '../features/auth/AuthContext';
@@ -148,6 +149,10 @@ const AdminPublicationQueuePage = lazyNamed(
   'AdminPublicationQueuePage',
 );
 const AdminUsersPage = lazyNamed(() => import('../pages/admin/AdminUsersPage'), 'AdminUsersPage');
+const DesignSystemPage = lazyNamed(
+  () => import('../pages/admin/DesignSystemPage'),
+  'DesignSystemPage',
+);
 const OrganizerOverviewPage = lazyNamed(
   () => import('../pages/organizer/OrganizerOverviewPage'),
   'OrganizerOverviewPage',
@@ -257,6 +262,22 @@ export function App() {
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/partner/apply" element={<OrganizerApplicationPage />} />
             <Route path="/partner/activate" element={<OrganizerActivationPage />} />
+            {/* Admin pages migrated to the redesigned shell (docs/design/README.md). The rest stay on
+                OperationsLayout below until their migration wave. */}
+            <Route
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN']}>
+                  <AdminShell />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/admin" element={<AdminOverviewPage />} />
+              <Route path="/admin/events" element={<AdminEventsPage />} />
+              <Route path="/admin/events/:eventId" element={<AdminEventWorkspacePage />} />
+              <Route path="/admin/orders" element={<AdminOrdersPage />} />
+              <Route path="/admin/orders/:id" element={<AdminOrderPage />} />
+              <Route path="/admin/design-system" element={<DesignSystemPage />} />
+            </Route>
             <Route
               path="/admin"
               element={
@@ -265,14 +286,9 @@ export function App() {
                 </ProtectedRoute>
               }
             >
-              <Route index element={<AdminOverviewPage />} />
-              <Route path="events" element={<AdminEventsPage />} />
               <Route path="events/new" element={<AdminCreateEventPage />} />
-              <Route path="events/:eventId" element={<AdminEventWorkspacePage />} />
               <Route path="performance-operations" element={<PerformanceOperationsPage />} />
               <Route path="event-review" element={<AdminPublicationQueuePage />} />
-              <Route path="orders" element={<AdminOrdersPage />} />
-              <Route path="orders/:id" element={<AdminOrderPage />} />
               <Route
                 path="support"
                 element={<Navigate to="/admin/orders?support=UNKNOWN_PAYMENT" replace />}

@@ -9,8 +9,9 @@ import {
   type RefundDecision,
 } from '../../api/admin';
 import { ApiClientError } from '../../api/client';
-import { currency } from '../../data/formatters';
+import { formatMoney } from '../../data/formatters';
 import { useAuth } from '../../features/auth/AuthContext';
+import { Button, Callout, Field, TextArea, TextInput } from '../../components/ui';
 import './OrderRefundActions.css';
 
 const actions = {
@@ -53,6 +54,8 @@ type Props = Payment & {
   orderId: string;
   onUpdate: (result: RefundCase) => void;
   onReload: () => void;
+  /** ISO 4217 code of the order; defaults to VND for older backends. */
+  currency?: string;
 };
 
 function vietnamTime(value: string) {
@@ -60,7 +63,14 @@ function vietnamTime(value: string) {
   return `${value.length === 16 ? `${value}:00` : value}+07:00`;
 }
 
-export function OrderRefundActions({ orderId, attempt, cases, onUpdate, onReload }: Props) {
+export function OrderRefundActions({
+  orderId,
+  attempt,
+  cases,
+  onUpdate,
+  onReload,
+  currency = 'VND',
+}: Props) {
   useTranslation();
   const { user } = useAuth();
   const current = cases[0];
@@ -172,22 +182,28 @@ export function OrderRefundActions({ orderId, attempt, cases, onUpdate, onReload
 
   return (
     <div className="order-refund-actions">
-      <h4 ref={heading} tabIndex={-1}>
+      <h3 ref={heading} tabIndex={-1}>
         {translate('admin:orderRefundActions_hoanToanDon')}
-      </h4>
-      {notice && <p role="status">{notice}</p>}
+      </h3>
+      {notice && (
+        <p className="order-refund-text" role="status">
+          {notice}
+        </p>
+      )}
       {current?.state === 'REQUESTED' && !canApprove && (
-        <p>{translate('admin:orderRefundActions_choAdminKhacDuyet')}</p>
+        <p className="order-refund-text">
+          {translate('admin:orderRefundActions_choAdminKhacDuyet')}
+        </p>
       )}
       {current?.state === 'HOLD_PENDING' && (
-        <p role="status">
+        <p className="order-refund-text" role="status">
           {canResume
             ? translate('admin:orderRefundActions_dangChoXacNhanGiuVeCo')
             : translate('admin:orderRefundActions_dangChoAdminPhuTrachXacNhan')}
         </p>
       )}
       {approved && (
-        <p>
+        <p className="order-refund-text">
           {translate('admin:orderRefundActions_recordProviderRefund', {
             provider: attempt?.provider ?? '',
           })}
@@ -196,80 +212,69 @@ export function OrderRefundActions({ orderId, attempt, cases, onUpdate, onReload
       {!action ? (
         <div className="order-refund-buttons">
           {(canApprove || canResume) && (
-            <button
-              type="button"
-              className="admin-secondary-action"
-              onClick={() => open('APPROVE')}
-            >
+            <Button variant="primary" onClick={() => open('APPROVE')}>
               {canResume
                 ? translate('admin:orderRefundActions_kiemTraGiuVeVaDuyetLai')
                 : actions.APPROVE.open}
-            </button>
+            </Button>
           )}
           {approved && (
-            <button
-              type="button"
-              className="admin-secondary-action"
-              onClick={() => open('CONFIRM')}
-            >
+            <Button variant="primary" onClick={() => open('CONFIRM')}>
               {actions.CONFIRM.open}
-            </button>
+            </Button>
           )}
           {canAbort && (
-            <button type="button" className="admin-secondary-action" onClick={() => open('ABORT')}>
+            <Button variant="danger" onClick={() => open('ABORT')}>
               {actions.ABORT.open}
-            </button>
+            </Button>
           )}
         </div>
       ) : (
         <form className="order-refund-form" onSubmit={(event) => void submit(event)}>
-          <p>{actions[action].open}</p>
+          <p className="order-refund-text">{actions[action].open}</p>
           {action === 'CONFIRM' && typeof amount === 'number' && (
-            <p>
+            <p className="order-refund-text">
               {translate('admin:orderRefundActions_soTienHoanToanDon')}{' '}
-              <strong>{currency.format(amount)}</strong>
+              <strong>{formatMoney(amount, currency)}</strong>
             </p>
           )}
-          <label className="admin-field">
-            {translate('admin:orderRefundActions_lyDo')}
-            <textarea
+          <Field label={translate('admin:orderRefundActions_lyDo')} required>
+            <TextArea
               ref={reason}
               rows={2}
-              required
               maxLength={1000}
               readOnly={locked}
               value={detail}
               onChange={(event) => setDetail(event.target.value)}
             />
-          </label>
+          </Field>
           {action === 'CONFIRM' && (
-            <div className="admin-form-grid">
-              <label className="admin-field">
-                {translate('admin:orderRefundActions_maThamChieuHoanTien')}
-                <input
+            <div className="order-refund-grid">
+              <Field label={translate('admin:orderRefundActions_maThamChieuHoanTien')} required>
+                <TextInput
                   value={reference}
                   onChange={(event) => setReference(event.target.value)}
                   maxLength={255}
-                  required
                   readOnly={locked}
                 />
-              </label>
-              <label className="admin-field">
-                {translate('admin:orderRefundActions_thoiDiemHoanTienGioVietNam')}
-                <input
+              </Field>
+              <Field
+                label={translate('admin:orderRefundActions_thoiDiemHoanTienGioVietNam')}
+                required
+                error={
+                  time && !validEvidence
+                    ? translate('admin:orderRefundActions_thoiDiemPhaiTuLucXacNhan')
+                    : undefined
+                }
+              >
+                <TextInput
                   type="datetime-local"
                   step={1}
                   value={time}
                   onChange={(event) => setTime(event.target.value)}
-                  required
                   readOnly={locked}
                 />
-              </label>
-              {time && !validEvidence && (
-                <p className="admin-field-wide">
-                  {translate('admin:orderRefundActions_thoiDiemPhaiTuLucXacNhan')}
-                </p>
-              )}
+              </Field>
             </div>
           )}
           {action === 'ABORT' && (
@@ -284,37 +289,26 @@ export function OrderRefundActions({ orderId, attempt, cases, onUpdate, onReload
               {translate('admin:orderRefundActions_toiXacNhanChuaGuiKhoanHoan')}
             </label>
           )}
-          {error && (
-            <p className="admin-notice error" role="alert">
-              {error.message}
-            </p>
-          )}
+          {error && <Callout tone="danger" title={error.message} role="alert" />}
           <div className="order-refund-buttons">
-            <button type="submit" className="admin-primary-action" disabled={saving || !canSubmit}>
+            <Button type="submit" variant="primary" loading={saving} disabled={!canSubmit}>
               {saving
                 ? translate('admin:orderRefundActions_dangGuiYeuCau')
                 : actions[action].submit}
-            </button>
+            </Button>
             {locked || error?.blocked ? (
-              <button
-                type="button"
-                className="admin-secondary-action"
-                disabled={saving}
-                onClick={onReload}
-              >
+              <Button disabled={saving} onClick={onReload}>
                 {translate('admin:orderRefundActions_taiLaiTrangThai')}
-              </button>
+              </Button>
             ) : (
-              <button
-                type="button"
-                className="admin-secondary-action"
+              <Button
                 onClick={() => {
                   setAction(null);
                   heading.current?.focus();
                 }}
               >
                 {translate('admin:orderRefundActions_quayLai')}
-              </button>
+              </Button>
             )}
           </div>
         </form>

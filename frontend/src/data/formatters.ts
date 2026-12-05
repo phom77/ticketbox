@@ -29,6 +29,23 @@ export const currency = numberFormatter({
   maximumFractionDigits: 0,
 });
 
+const moneyFormatters = new Map<string, Intl.NumberFormat>();
+
+/**
+ * Formats an amount in its own currency (ISO 4217 code from the API). Use this for every money value in
+ * workspace UI; never assume VND or USD. Fraction digits follow the currency (VND has none).
+ */
+export function formatMoney(amount: number, currencyCode = 'VND') {
+  const locale = formatLanguage();
+  const key = `${locale}|${currencyCode}`;
+  let formatter = moneyFormatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, { style: 'currency', currency: currencyCode });
+    moneyFormatters.set(key, formatter);
+  }
+  return formatter.format(amount);
+}
+
 export const eventDate = dateFormatter({
   weekday: 'short',
   day: '2-digit',

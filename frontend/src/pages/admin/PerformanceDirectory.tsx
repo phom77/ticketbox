@@ -18,7 +18,7 @@ import { LifecycleBadge, SalesBadge } from '../../components/admin/StatusBadge';
 import { salesStatuses } from '../../components/admin/statusTones';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
 import { formatAdminDateTime } from '../../features/format/adminDateTime';
-import { SoldBar } from './dashboard/AdminSellThrough';
+import { SoldBar } from './dashboard/SoldBar';
 import { indexUrl } from './performanceOperationsShared';
 import { useAdminResource } from './useAdminResource';
 import './adminEvents.css';

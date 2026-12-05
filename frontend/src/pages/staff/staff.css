@@ -1,5 +1,5 @@
 .staff-scan-result.warning {
-  border-color: var(--color-warning, #b45309);
+  border-color: #b45309; /* pinned: --color-warning now belongs to the design tokens */
   border-style: dashed;
 }
 

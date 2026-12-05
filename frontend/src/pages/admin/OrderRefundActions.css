@@ -1,37 +1,42 @@
 .order-refund-actions {
-  display: grid;
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-sm);
   min-width: 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
+  padding-top: var(--tb-gutter-md);
+  border-top: 1px solid var(--tb-outline-variant);
 }
-.order-refund-actions h4 {
+.order-refund-actions h3 {
   margin: 0;
-  color: var(--cream);
-  font: 700 1rem/1.4 var(--ops-font);
+  color: var(--tb-on-surface);
+  font-size: var(--tb-text-title-md);
+}
+.order-refund-text {
+  margin: 0;
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-sm);
 }
 .order-refund-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-sm);
+}
+.order-refund-grid {
   display: grid;
-  gap: 10px;
-}
-.order-refund-form textarea {
-  min-height: 64px;
-}
-.order-refund-form .admin-notice {
-  margin: 0;
-  color: var(--cream);
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--tb-gutter-sm);
 }
 .order-refund-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--tb-gutter-sm);
 }
 .order-refund-check {
   display: flex;
-  gap: 8px;
+  gap: var(--tb-gutter-sm);
   align-items: flex-start;
-  color: var(--cream);
-  font-size: 0.9375rem;
+  color: var(--tb-on-surface);
+  font-size: var(--tb-text-body-sm);
 }
 .order-refund-check input {
   margin-top: 3px;

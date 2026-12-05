@@ -1,0 +1,154 @@
+/* Layout of the design-system reference page only. */
+.ds-section .ds-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-md);
+}
+
+.ds-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+  gap: var(--tb-gutter-lg);
+  align-items: start;
+}
+
+.ds-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--tb-gutter-lg);
+}
+
+.ds-theme-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: var(--tb-gutter-md);
+}
+
+.ds-swatches {
+  padding: var(--tb-gutter-md);
+  border: 1px solid var(--tb-outline-variant);
+  border-radius: var(--tb-radius-md);
+  background: var(--tb-surface);
+  color: var(--tb-on-surface);
+}
+
+.ds-swatches h3 {
+  margin-bottom: var(--tb-gutter-md);
+  font-size: var(--tb-text-title-md);
+}
+
+.ds-swatches ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: var(--tb-gutter-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-swatches li {
+  display: flex;
+  align-items: center;
+  gap: var(--tb-gutter-sm);
+  min-width: 0;
+}
+
+.ds-swatches li > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ds-swatches code,
+.ds-type-row code,
+.ds-shape code,
+.ds-space code {
+  overflow: hidden;
+  font: 500 var(--tb-text-mono-sm) / var(--tb-text-mono-sm--line-height) var(--tb-font-mono);
+  text-overflow: ellipsis;
+}
+
+.ds-swatches small {
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-label-sm);
+}
+
+.ds-swatch {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--tb-outline-variant);
+  border-radius: var(--tb-radius);
+}
+
+.ds-type-row {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  align-items: baseline;
+  gap: var(--tb-gutter-md);
+}
+
+.ds-type-display {
+  font-family: var(--tb-font-display);
+}
+
+.ds-type-body {
+  font-family: var(--tb-font-body);
+}
+
+.ds-type-mono {
+  font-family: var(--tb-font-mono);
+}
+
+.ds-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-sm);
+}
+
+.ds-row-label {
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-label-md);
+  font-weight: 600;
+}
+
+.ds-row-items {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--tb-gutter-sm);
+}
+
+.ds-shape {
+  display: grid;
+  place-items: center;
+  width: 7rem;
+  height: 4rem;
+  border: 1px solid var(--tb-outline-variant);
+  background: var(--tb-surface-container-lowest);
+}
+
+.ds-space {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ds-space > span {
+  display: block;
+  height: 12px;
+  border-radius: var(--tb-radius-sm);
+  background: var(--tb-chart-olive);
+}
+
+.ds-two-line {
+  display: flex;
+  flex-direction: column;
+}
+
+.ds-two-line small,
+.ds-muted,
+.ds-note {
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-label-md);
+}

@@ -1,17 +1,14 @@
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import { getSellThrough } from '../../../api/management/insights';
 import { getOperationsReport, type OperationsPerformanceRow } from '../../../api/operations';
-import { AdminSection } from '../../../components/admin/AdminSection';
-import { DataTable } from '../../../components/admin/DataTable';
-import { LifecycleBadge, SalesBadge } from '../../../components/admin/StatusBadge';
+import { Card, ButtonLink, DataTable, LifecycleBadge, SalesBadge } from '../../../components/ui';
 import { formatAdminDateTime } from '../../../features/format/adminDateTime';
-import { formatPercent, integer } from '../../../features/reporting/salesFormat';
-import { AdminResourceState } from '../AdminResourceState';
+import { ResourceView } from '../ResourceView';
+import { SoldMeter } from '../SoldMeter';
 import { useAdminResource } from '../useAdminResource';
 
 const DAY = 24 * 60 * 60 * 1000;
-const ROWS = 10;
+const ROWS = 8;
 
 type Row = {
   performance: OperationsPerformanceRow;
@@ -69,16 +66,17 @@ export function AdminSellThrough() {
   const [resource, retry] = useAdminResource(load, 'sell-through', 60_000);
   const perDay = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
   return (
-    <AdminSection
+    <Card
       title={t('admin-events:dashboard_sellThrough')}
       description={t('admin-events:dashboard_sellThroughHint')}
-      actions={
-        <Link className="admin-secondary-action ops-compact" to="/admin/performance-operations">
+      padding="none"
+      action={
+        <ButtonLink size="sm" to="/admin/performance-operations">
           {t('admin-events:dashboard_openOperations')}
-        </Link>
+        </ButtonLink>
       }
     >
-      <AdminResourceState resource={resource} retry={retry}>
+      <ResourceView resource={resource} retry={retry}>
         {(rows) => (
           <DataTable
             caption={t('admin-events:dashboard_sellThrough')}
@@ -97,13 +95,14 @@ export function AdminSellThrough() {
               {
                 key: 'start',
                 header: t('admin-events:col_start'),
+                mono: true,
                 cell: ({ performance }) => formatAdminDateTime(performance.startsAt),
               },
               {
                 key: 'status',
                 header: t('admin-events:col_status'),
                 cell: ({ performance }) => (
-                  <span className="admin-badge-row">
+                  <span className="adm-badges">
                     <LifecycleBadge status={performance.lifecycle} />
                     <SalesBadge status={performance.sales} />
                   </span>
@@ -116,45 +115,19 @@ export function AdminSellThrough() {
                   capacity === undefined || sold === undefined ? (
                     '—'
                   ) : (
-                    <SoldBar sold={sold} capacity={capacity} />
+                    <SoldMeter sold={sold} capacity={capacity} />
                   ),
               },
               {
                 key: 'velocity',
                 header: t('admin-events:dashboard_perDay'),
-                align: 'end',
+                numeric: true,
                 cell: ({ perDay: value }) => (value === undefined ? '—' : perDay.format(value)),
               },
             ]}
           />
         )}
-      </AdminResourceState>
-    </AdminSection>
-  );
-}
-
-export function SoldBar({ sold, capacity }: { sold: number; capacity: number }) {
-  const { t } = useTranslation('admin-events');
-  const share = capacity > 0 ? Math.min(100, (sold / capacity) * 100) : 0;
-  return (
-    <span className="admin-sold">
-      <span className="admin-sold-text">
-        {t('admin-events:sold_of', {
-          sold: integer.format(sold),
-          capacity: integer.format(capacity),
-        })}
-        <span className="adm-muted"> · {formatPercent(share)}</span>
-      </span>
-      <span
-        className="admin-sold-bar"
-        role="progressbar"
-        aria-label={t('admin-events:sold_bar')}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(share)}
-      >
-        <span style={{ inlineSize: `${share}%` }} />
-      </span>
-    </span>
+      </ResourceView>
+    </Card>
   );
 }

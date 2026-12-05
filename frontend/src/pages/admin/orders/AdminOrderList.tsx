@@ -1,7 +1,9 @@
+import { Download, LifeBuoy } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
+  exportAdminOrders,
   getAdminOrderPage,
   getAdminUsers,
   type AdminOrderFilters,
@@ -10,18 +12,28 @@ import {
 import { isRequestCanceled } from '../../../api/client';
 import type { Order, OrderStatus, PaymentProvider } from '../../../api/orders';
 import { WorkspaceSelect } from '../../../components/WorkspaceSelect';
-import { AdminPageHeader } from '../../../components/admin/AdminPageHeader';
-import { DataTable, type DataTableColumn } from '../../../components/admin/DataTable';
 import { EventPerformancePicker } from '../../../components/admin/EventPerformancePicker';
-import { FilterBar, type FilterChip } from '../../../components/admin/FilterBar';
 import { DateTimePicker } from '../../../components/date/DateTimePicker';
-import { currency } from '../../../data/formatters';
+import { useToast } from '../../../components/feedback/toast-context';
+import {
+  Button,
+  ButtonLink,
+  Callout,
+  DataTable,
+  FilterBar,
+  Mono,
+  Page,
+  PageHeader,
+  type DataTableColumn,
+  type FilterChip,
+} from '../../../components/ui';
+import { formatMoney } from '../../../data/formatters';
 import { paymentProviderLabel } from '../../../features/format/adminLabels';
 import { formatAdminDateTime } from '../../../features/format/adminDateTime';
 import { OrderStatusBadge } from './orderLabels';
 import { orderStatuses } from './orderStatuses';
 import { classifySearch } from './searchKind';
-import './AdminOrders.css';
+import './adminOrdersLayout.css';
 
 const PAGE_SIZE = 20;
 const providers: PaymentProvider[] = ['MOCK', 'MOMO', 'VNPAY'];
@@ -30,9 +42,22 @@ const digits = (value: string | null | undefined) => (value ?? '').replace(/\D/g
 
 type AccountIssue = 'none' | 'many' | null;
 
-/** Platform orders: search, filters, pages. Rows open the order page and carry the list filters. */
+/** Hands the exported CSV to the browser as a file download. */
+function saveFile(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+/** Platform orders: search, filters, export, pages. Rows open the order page and carry the list filters. */
 export function AdminOrderList() {
   const { t } = useTranslation();
+  const toast = useToast();
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
   const concertId = params.get('concertId') ?? '';
@@ -46,6 +71,7 @@ export function AdminOrderList() {
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
+  const [exporting, setExporting] = useState(false);
 
   function update(patch: Record<string, string | undefined>) {
     const next = new URLSearchParams(params);
@@ -57,6 +83,35 @@ export function AdminOrderList() {
     setParams(next, { replace: true });
   }
 
+  /** The API filters for the current search and filters; an email or phone first resolves to one buyer. */
+  async function resolveFilters(
+    signal?: AbortSignal,
+  ): Promise<{ filters: AdminOrderFilters } | { issue: 'none' | 'many' }> {
+    const text = q.trim();
+    const filters: AdminOrderFilters = {
+      concertId: concertId || undefined,
+      status: (status || undefined) as OrderStatus | undefined,
+      provider: (provider || undefined) as PaymentProvider | undefined,
+      from: from || undefined,
+      to: to || undefined,
+    };
+    const kind = text ? classifySearch(text) : 'reference';
+    if (text && kind !== 'reference') {
+      const users = await getAdminUsers(0, 10, signal, { q: text });
+      const exact = users.content.filter((user) =>
+        kind === 'email'
+          ? user.email.toLowerCase() === text.toLowerCase()
+          : digits(user.phone) === digits(text),
+      );
+      const matches = exact.length ? exact : users.content;
+      if (matches.length !== 1) return { issue: matches.length ? 'many' : 'none' };
+      filters.buyerId = matches[0].id;
+    } else if (text) {
+      filters.q = text;
+    }
+    return { filters };
+  }
+
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
@@ -64,34 +119,14 @@ export function AdminOrderList() {
     setFailed(false);
     setIssue(null);
     async function load() {
-      const text = q.trim();
-      const filters: AdminOrderFilters = {
-        concertId: concertId || undefined,
-        status: (status || undefined) as OrderStatus | undefined,
-        provider: (provider || undefined) as PaymentProvider | undefined,
-        from: from || undefined,
-        to: to || undefined,
-      };
-      const kind = text ? classifySearch(text) : 'reference';
-      if (text && kind !== 'reference') {
-        const users = await getAdminUsers(0, 10, signal, { q: text });
-        const exact = users.content.filter((user) =>
-          kind === 'email'
-            ? user.email.toLowerCase() === text.toLowerCase()
-            : digits(user.phone) === digits(text),
-        );
-        const matches = exact.length ? exact : users.content;
-        if (matches.length !== 1) {
-          if (signal.aborted) return;
-          setResult(null);
-          setIssue(matches.length ? 'many' : 'none');
-          return;
-        }
-        filters.buyerId = matches[0].id;
-      } else if (text) {
-        filters.q = text;
+      const resolved = await resolveFilters(signal);
+      if (signal.aborted) return;
+      if ('issue' in resolved) {
+        setResult(null);
+        setIssue(resolved.issue);
+        return;
       }
-      const loaded = await getAdminOrderPage(filters, page, PAGE_SIZE, signal);
+      const loaded = await getAdminOrderPage(resolved.filters, page, PAGE_SIZE, signal);
       if (!signal.aborted) setResult(loaded);
     }
     load()
@@ -102,7 +137,34 @@ export function AdminOrderList() {
         if (!signal.aborted) setLoading(false);
       });
     return () => controller.abort();
+    // resolveFilters reads the same URL values listed here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, concertId, status, provider, from, to, page, attempt]);
+
+  async function exportCsv() {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const resolved = await resolveFilters();
+      if ('issue' in resolved) {
+        toast.error(
+          resolved.issue === 'none' ? t('admin-orders:noAccount') : t('admin-orders:manyAccounts'),
+        );
+        return;
+      }
+      const file = await exportAdminOrders(resolved.filters);
+      saveFile(file.blob, file.filename);
+      toast.success(
+        file.truncated
+          ? t('admin-orders:exportTruncated', { count: 10000 })
+          : t('admin-orders:exportDone'),
+      );
+    } catch {
+      toast.error(t('admin-orders:exportFailed'));
+    } finally {
+      setExporting(false);
+    }
+  }
 
   const filtered = Boolean(q || concertId || status || provider || from || to);
   const listState = params.toString();
@@ -138,26 +200,19 @@ export function AdminOrderList() {
     {
       key: 'reference',
       header: t('admin-orders:colReference'),
-      cell: (order) => <strong>{order.referenceCode ?? '—'}</strong>,
+      cell: (order) => <Mono>{order.referenceCode ?? '—'}</Mono>,
     },
     {
       key: 'event',
       header: t('admin-orders:colEvent'),
       cell: (order) => (
-        <>
-          <span className="admin-table-primary">{order.concertTitle}</span>
+        <span className="admin-orders-event">
+          <span>{order.concertTitle}</span>
           {order.performanceStartsAt ? (
-            <span className="admin-table-secondary">
-              {formatAdminDateTime(order.performanceStartsAt)}
-            </span>
+            <small>{formatAdminDateTime(order.performanceStartsAt)}</small>
           ) : null}
-        </>
+        </span>
       ),
-    },
-    {
-      key: 'status',
-      header: t('admin-orders:colStatus'),
-      cell: (order) => <OrderStatusBadge status={order.status} />,
     },
     {
       key: 'provider',
@@ -165,27 +220,46 @@ export function AdminOrderList() {
       cell: (order) => paymentProviderLabel(order.provider),
     },
     {
+      key: 'status',
+      header: t('admin-orders:colStatus'),
+      cell: (order) => <OrderStatusBadge status={order.status} />,
+    },
+    {
       key: 'total',
       header: t('admin-orders:colTotal'),
-      align: 'end',
-      cell: (order) => currency.format(order.totalAmount),
+      numeric: true,
+      cell: (order) => formatMoney(order.totalAmount, order.currency ?? 'VND'),
     },
     {
       key: 'created',
       header: t('admin-orders:colCreated'),
+      mono: true,
       cell: (order) => formatAdminDateTime(order.createdAt),
     },
   ];
 
   return (
-    <>
-      <AdminPageHeader
+    <Page>
+      <PageHeader
         title={t('admin-orders:listTitle')}
         description={t('admin-orders:listDescription')}
         actions={
-          <Link className="admin-secondary-action" to="/admin/orders?support=UNKNOWN_PAYMENT">
-            {t('admin-orders:supportLink')}
-          </Link>
+          <>
+            <ButtonLink
+              to="/admin/orders?support=UNKNOWN_PAYMENT"
+              icon={<LifeBuoy size={16} aria-hidden="true" />}
+            >
+              {t('admin-orders:supportLink')}
+            </ButtonLink>
+            <Button
+              variant="primary"
+              icon={<Download size={16} aria-hidden="true" />}
+              loading={exporting}
+              onClick={() => void exportCsv()}
+            >
+              {t('admin-orders:exportCsv')}
+            </Button>
+          </>
         }
       />
       <FilterBar
@@ -203,7 +277,7 @@ export function AdminOrderList() {
           value={concertId}
           onChange={(value) => update({ concertId: value || undefined })}
         />
-        <div className="ops-field ops-field-select">
+        <div className="admin-orders-filter">
           <WorkspaceSelect
             label={t('admin-orders:filterStatus')}
             value={status}
@@ -217,7 +291,7 @@ export function AdminOrderList() {
             ]}
           />
         </div>
-        <div className="ops-field ops-field-select">
+        <div className="admin-orders-filter">
           <WorkspaceSelect
             label={t('admin-orders:filterProvider')}
             value={provider}
@@ -228,7 +302,7 @@ export function AdminOrderList() {
             ]}
           />
         </div>
-        <div className="admin-filter-date">
+        <div className="admin-orders-filter-date">
           <DateTimePicker
             label={t('admin-orders:filterFrom')}
             name="orders-from"
@@ -238,7 +312,7 @@ export function AdminOrderList() {
             onChange={(value) => update({ from: value.slice(0, 10) || undefined })}
           />
         </div>
-        <div className="admin-filter-date">
+        <div className="admin-orders-filter-date">
           <DateTimePicker
             label={t('admin-orders:filterTo')}
             name="orders-to"
@@ -251,16 +325,16 @@ export function AdminOrderList() {
       </FilterBar>
 
       {failed ? (
-        <p className="admin-notice error" role="alert">
-          {t('admin-orders:loadFailed')}{' '}
-          <button
-            type="button"
-            className="admin-secondary-action ops-compact"
-            onClick={() => setAttempt((value) => value + 1)}
-          >
-            {t('admin-orders:retry')}
-          </button>
-        </p>
+        <Callout
+          tone="danger"
+          role="alert"
+          title={t('admin-orders:loadFailed')}
+          actions={
+            <Button size="sm" onClick={() => setAttempt((value) => value + 1)}>
+              {t('admin-orders:retry')}
+            </Button>
+          }
+        />
       ) : (
         <DataTable<Order>
           caption={t('admin-orders:listTitle')}
@@ -295,6 +369,6 @@ export function AdminOrderList() {
           }
         />
       )}
-    </>
+    </Page>
   );
 }

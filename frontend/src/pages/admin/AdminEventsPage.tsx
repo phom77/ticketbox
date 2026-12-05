@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { getSellThrough } from '../../api/management/insights';
 import {
   getOperationsEvents,
@@ -9,17 +9,27 @@ import {
   type OperationsEventRow,
   type OperationsPerformanceRow,
 } from '../../api/operations';
-import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
-import { DataTable } from '../../components/admin/DataTable';
-import { FilterBar, type FilterChip } from '../../components/admin/FilterBar';
-import { LifecycleBadge, SalesBadge } from '../../components/admin/StatusBadge';
-import { lifecycleStatuses, salesStatuses } from '../../components/admin/statusTones';
+import {
+  Button,
+  ButtonLink,
+  DataTable,
+  EmptyState,
+  FilterBar,
+  LifecycleBadge,
+  Page,
+  PageHeader,
+  SalesBadge,
+  Thumbnail,
+  lifecycleStatuses,
+  salesStatuses,
+} from '../../components/ui';
+import type { FilterChip } from '../../components/ui/FilterBar';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
 import { formatAdminDateTime } from '../../features/format/adminDateTime';
-import { SoldBar } from './dashboard/AdminSellThrough';
+import { SoldMeter } from './SoldMeter';
 import { useAdminResource } from './useAdminResource';
 import { useOrganizationNames } from './useOrganizationNames';
-import './adminEvents.css';
+import './adminDashboardEvents.css';
 
 const PAGE_SIZE = 20;
 const FETCH_SIZE = 100;
@@ -121,18 +131,22 @@ export function AdminEventsPage() {
     },
   ].filter((chip): chip is FilterChip => Boolean(chip));
   const isFiltered = chips.length > 0 || Boolean(query);
+  const create = (
+    <ButtonLink
+      variant="primary"
+      to="/admin/events/new"
+      icon={<Plus size={17} aria-hidden="true" />}
+    >
+      {t('admin-events:createEvent')}
+    </ButtonLink>
+  );
 
   return (
-    <>
-      <AdminPageHeader
+    <Page>
+      <PageHeader
         title={t('admin-events:events_title')}
         description={t('admin-events:events_description')}
-        actions={
-          <Link className="admin-primary-action" to="/admin/events/new">
-            {t('admin-events:createEvent')}
-            <ArrowUpRight aria-hidden="true" size={17} />
-          </Link>
-        }
+        actions={create}
       />
       <FilterBar
         search={{
@@ -179,11 +193,15 @@ export function AdminEventsPage() {
         />
       </FilterBar>
       {directory.status === 'error' ? (
-        <div className="adm-inline-error">
-          <p role="alert">{t('admin-events:events_error')}</p>
-          <button type="button" className="admin-secondary-action ops-compact" onClick={retry}>
-            {t('admin-events:state_retry')}
-          </button>
+        <div role="alert">
+          <EmptyState
+            title={t('admin-events:events_error')}
+            action={
+              <Button size="sm" onClick={retry}>
+                {t('admin-events:state_retry')}
+              </Button>
+            }
+          />
         </div>
       ) : (
         <DataTable
@@ -197,9 +215,7 @@ export function AdminEventsPage() {
           empty={
             <>
               <p>{t('admin-events:events_empty')}</p>
-              <Link className="admin-primary-action" to="/admin/events/new">
-                {t('admin-events:createEvent')}
-              </Link>
+              {create}
             </>
           }
           filteredEmpty={<p>{t('admin-events:events_filteredEmpty')}</p>}
@@ -219,13 +235,11 @@ export function AdminEventsPage() {
               key: 'title',
               header: t('admin-events:events_colEvent'),
               cell: (row) => (
-                <span className="event-row-title">
-                  <span className="event-row-poster" aria-hidden="true">
-                    {row.posterUrl ? <img src={row.posterUrl} alt="" /> : null}
-                  </span>
+                <span className="adm-event-cell">
+                  <Thumbnail src={row.posterUrl} alt="" fallback={row.title} />
                   <span>
                     <strong>{row.title}</strong>
-                    <span className="adm-muted admin-block">
+                    <span className="adm-muted adm-block">
                       {t('admin-events:events_performanceCount', { count: row.performanceCount })}
                     </span>
                   </span>
@@ -244,15 +258,14 @@ export function AdminEventsPage() {
             {
               key: 'next',
               header: t('admin-events:events_colNext'),
-              cell: (row) => (
-                <span className="adm-nowrap">{formatAdminDateTime(row.nextStartsAt)}</span>
-              ),
+              mono: true,
+              cell: (row) => formatAdminDateTime(row.nextStartsAt),
             },
             {
               key: 'status',
               header: t('admin-events:col_status'),
               cell: (row) => (
-                <span className="admin-badge-row">
+                <span className="adm-badges">
                   <LifecycleBadge status={row.lifecycle} />
                   <SalesBadge status={row.sales} />
                 </span>
@@ -263,12 +276,12 @@ export function AdminEventsPage() {
               header: t('admin-events:col_sold'),
               cell: (row) => {
                 const value = figures.status === 'ready' ? figures.data.get(row.id) : undefined;
-                return value ? <SoldBar sold={value.sold} capacity={value.capacity} /> : '—';
+                return value ? <SoldMeter sold={value.sold} capacity={value.capacity} /> : '—';
               },
             },
           ]}
         />
       )}
-    </>
+    </Page>
   );
 }

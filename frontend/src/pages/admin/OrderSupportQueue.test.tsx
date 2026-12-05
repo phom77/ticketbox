@@ -47,15 +47,17 @@ describe('OrderSupportQueue', () => {
     renderQueue();
     const link = await screen.findByRole('link', { name: /DH-1/ });
     expect(link).toHaveAttribute('href', '/admin/orders/o1');
-    expect(
-      await screen.findByRole('button', { name: 'Payment result unknown (1)' }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Refund waiting (0)' })).toBeInTheDocument();
+    expect(await screen.findByRole('radio', { name: /Payment result unknown\s*1/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Refund waiting' })).not.toBeChecked();
+    expect(screen.getByRole('link', { name: 'Inspect order' })).toHaveAttribute(
+      'href',
+      '/admin/orders/o1',
+    );
   });
 
   it('has one empty state for a kind with nothing waiting', async () => {
     const changed = renderQueue();
-    await userEvent.click(await screen.findByRole('button', { name: /Refund waiting/ }));
+    await userEvent.click(await screen.findByRole('radio', { name: /Refund waiting/ }));
     expect(changed).toHaveBeenCalledWith('PENDING_REFUND');
     expect(await screen.findByText('No cases of this type are waiting.')).toBeInTheDocument();
   });

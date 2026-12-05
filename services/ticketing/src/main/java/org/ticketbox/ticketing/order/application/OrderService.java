@@ -479,16 +479,42 @@ public class OrderService {
     /** Admin list: newest first, at most {@link #ADMIN_LIST_LIMIT} orders, with payment time, provider and buyer. */
     public List<OrderResponse> listAdminOrders(UUID concertId, String status, UUID buyerId, String provider,
             OffsetDateTime from, OffsetDateTime to, String referencePrefix) {
-        String normalizedStatus = adminFilter(Order.Status.class, status);
-        String normalizedProvider = adminFilter(Order.PaymentProvider.class, provider);
+        return searchAdminOrders(concertId, status, buyerId, provider, from, to, referencePrefix, ADMIN_LIST_LIMIT);
+    }
+
+    /**
+     * The newest {@link #ADMIN_EXPORT_LIMIT} orders matching the admin filters, and whether more matched. Fetches one
+     * extra row to detect truncation.
+     */
+    public AdminOrderExport exportAdminOrders(UUID concertId, String status, UUID buyerId, String provider,
+            OffsetDateTime from, OffsetDateTime to, String referencePrefix) {
+        List<OrderResponse> found = searchAdminOrders(concertId, status, buyerId, provider, from, to, referencePrefix,
+                ADMIN_EXPORT_LIMIT + 1);
+        boolean truncated = found.size() > ADMIN_EXPORT_LIMIT;
+        return new AdminOrderExport(truncated ? found.subList(0, ADMIN_EXPORT_LIMIT) : found, truncated);
+    }
+
+    public record AdminOrderExport(List<OrderResponse> orders, boolean truncated) {}
+
+    static final int ADMIN_EXPORT_LIMIT = 10_000;
+
+    private String adminReferencePrefix(String referencePrefix) {
         String prefix = referencePrefix == null || referencePrefix.isBlank() ? null
                 : referencePrefix.strip().toUpperCase(java.util.Locale.ROOT)
                         .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
         if (prefix != null && prefix.length() > 40) {
             throw new AppException(ErrorCode.INVALID_REQUEST, "error.invalid-request");
         }
+        return prefix;
+    }
+
+    private List<OrderResponse> searchAdminOrders(UUID concertId, String status, UUID buyerId, String provider,
+            OffsetDateTime from, OffsetDateTime to, String referencePrefix, int limit) {
+        String normalizedStatus = adminFilter(Order.Status.class, status);
+        String normalizedProvider = adminFilter(Order.PaymentProvider.class, provider);
+        String prefix = adminReferencePrefix(referencePrefix);
         List<Order> orders = orderRepository.searchAdmin(concertId, normalizedStatus, buyerId, normalizedProvider,
-                from, to, prefix, ADMIN_LIST_LIMIT);
+                from, to, prefix, limit);
         return withAdminFacts(orders, toOrderResponses(orders));
     }
 
@@ -500,12 +526,7 @@ public class OrderService {
         }
         String normalizedStatus = adminFilter(Order.Status.class, status);
         String normalizedProvider = adminFilter(Order.PaymentProvider.class, provider);
-        String prefix = referencePrefix == null || referencePrefix.isBlank() ? null
-                : referencePrefix.strip().toUpperCase(java.util.Locale.ROOT)
-                        .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
-        if (prefix != null && prefix.length() > 40) {
-            throw new AppException(ErrorCode.INVALID_REQUEST, "error.invalid-request");
-        }
+        String prefix = adminReferencePrefix(referencePrefix);
         int pageSize = Math.min(size, ADMIN_PAGE_MAX_SIZE);
         org.springframework.data.domain.Page<Order> found = orderRepository.searchAdminPage(concertId,
                 normalizedStatus, buyerId, normalizedProvider, from, to, prefix,

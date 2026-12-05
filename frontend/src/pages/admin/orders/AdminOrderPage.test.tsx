@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
   getOrderSupportSection: vi.fn(),
   retryAdminNotification: vi.fn(),
   updateAdminTicketStatus: vi.fn(),
+  resendOrderTickets: vi.fn(),
   decideOrderRefund: vi.fn(),
 }));
 vi.mock('../../../api/admin', () => api);
@@ -26,6 +27,7 @@ const order = {
   concertId: 'c1',
   concertTitle: 'Live show',
   status: 'PAID',
+  currency: 'USD',
   totalAmount: 500000,
   paymentUrl: null,
   expiresAt: '2026-11-20T03:00:00Z',
@@ -99,14 +101,15 @@ beforeEach(() => {
 describe('AdminOrderPage', () => {
   it('shows the header, buyer, payment and a back link that keeps the list filters', async () => {
     renderPage();
-    expect(await screen.findByRole('heading', { level: 1, name: 'DH-100' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /DH-100/ })).toBeInTheDocument();
+    expect(screen.getAllByText('$500,000.00').length).toBeGreaterThan(0);
     expect(await screen.findByText('Ann Buyer')).toBeInTheDocument();
     expect(screen.getByText('ann@example.com')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to orders' })).toHaveAttribute(
       'href',
       '/admin/orders?status=PAID',
     );
-    expect(await screen.findByText('Confirmed')).toBeInTheDocument();
+    expect((await screen.findAllByText('Confirmed')).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Copy transaction ID' })).toBeInTheDocument();
   });
 
@@ -145,6 +148,50 @@ describe('AdminOrderPage', () => {
     renderPage();
     await userEvent.click(await screen.findByRole('button', { name: 'Retry email' }));
     await waitFor(() => expect(api.retryAdminNotification).toHaveBeenCalledWith('n1'));
+  });
+
+  it('resends the tickets email with a reason and refreshes the timeline', async () => {
+    api.resendOrderTickets.mockResolvedValue({ data: { requestedAt: '2026-11-20T04:00:00Z' } });
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Resend tickets' }));
+    const dialog = await screen.findByRole('dialog');
+    const send = within(dialog).getByRole('button', { name: 'Resend tickets' });
+    expect(send).toBeDisabled();
+    await userEvent.type(within(dialog).getByRole('textbox'), 'No email received');
+    const before = api.getAdminOrderTimeline.mock.calls.length;
+    await userEvent.click(send);
+    await waitFor(() =>
+      expect(api.resendOrderTickets).toHaveBeenCalledWith(order.id, 'No email received'),
+    );
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(api.getAdminOrderTimeline.mock.calls.length).toBeGreaterThan(before),
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [429, 'RESEND_TOO_SOON', /resent a moment ago/],
+    [503, 'NOTIFICATIONS_UNAVAILABLE', /not available right now/],
+    [409, 'TICKETS_NOT_RESENDABLE', /only be resent for a paid order/],
+  ])('explains resend error %i %s in the dialog', async (status, code, message) => {
+    const { ApiClientError } = await import('../../../api/client');
+    api.resendOrderTickets.mockRejectedValue(new ApiClientError(code, status));
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Resend tickets' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.type(within(dialog).getByRole('textbox'), 'Reason');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Resend tickets' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(message);
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('offers no resend for an order that is not paid or has no valid ticket', async () => {
+    api.getAdminOrderDetail.mockResolvedValue({ ...order, status: 'REFUNDED' });
+    renderPage();
+    await screen.findByRole('heading', { level: 1, name: /DH-100/ });
+    await screen.findByText('TK-1');
+    expect(screen.queryByRole('button', { name: 'Resend tickets' })).not.toBeInTheDocument();
   });
 
   it('says when the order does not exist', async () => {

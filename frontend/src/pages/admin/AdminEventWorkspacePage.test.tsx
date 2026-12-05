@@ -1,11 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as orders from '../../api/management/orders';
 import * as operations from '../../api/operations';
 import * as organizations from '../../api/organizations';
 import { AdminEventWorkspacePage } from './AdminEventWorkspacePage';
 
 vi.mock('../../api/operations');
+vi.mock('../../api/management/insights');
 vi.mock('../../api/organizations');
 vi.mock('../../api/sales');
 vi.mock('../../api/management/orders');
@@ -73,6 +75,46 @@ describe('admin event workspace', () => {
     expect(screen.getAllByText('Scheduled').length).toBeGreaterThan(0);
     expect(screen.getByRole('table', { name: 'Performances' })).toBeVisible();
     expect(screen.getByText('Opera House · Main hall')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Back to events' })).toHaveAttribute(
+      'href',
+      '/admin/events',
+    );
+  });
+
+  it('wires tabs to real tabpanels and keeps the selection in the URL', async () => {
+    renderWorkspace({});
+    const overview = await screen.findByRole('tab', { name: 'Overview' });
+    expect(overview).toHaveAttribute('aria-selected', 'true');
+    const panel = screen.getByRole('tabpanel');
+    expect(panel).toHaveAttribute('id', overview.getAttribute('aria-controls'));
+    expect(panel).toHaveAttribute('aria-labelledby', overview.id);
+    fireEvent.click(screen.getByRole('tab', { name: 'Performances' }));
+    expect(screen.getByRole('tab', { name: 'Performances' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByRole('tabpanel')).toHaveAttribute(
+      'aria-labelledby',
+      screen.getByRole('tab', { name: 'Performances' }).id,
+    );
+  });
+
+  it('links orders to their page and formats totals in the order currency', async () => {
+    vi.mocked(orders.getAdminOrders).mockResolvedValue([
+      {
+        id: 'o-1',
+        referenceCode: 'TB-100',
+        status: 'PAID',
+        totalAmount: 25,
+        currency: 'USD',
+        createdAt: '2030-05-01T10:00:00Z',
+      },
+    ] as Awaited<ReturnType<typeof orders.getAdminOrders>>);
+    renderWorkspace({});
+    fireEvent.click(await screen.findByRole('tab', { name: 'Orders' }));
+    const link = await screen.findByRole('link', { name: 'TB-100' });
+    expect(link).toHaveAttribute('href', '/admin/orders/o-1');
+    expect(screen.getByText('$25.00')).toBeVisible();
   });
 
   it('lists the release history on the Reviews tab', async () => {

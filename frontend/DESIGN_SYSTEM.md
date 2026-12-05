@@ -1,5 +1,8 @@
 # Frontend conventions
 
+> Workspace screens (Admin, Organizer, Staff) follow [DESIGN.md](../DESIGN.md) and the
+> `src/components/ui` library. This file covers the buyer-facing pages.
+
 The implemented appearance is defined in `src/app/app.css`. Reuse existing page/layout components and tokens rather than introducing a new theme.
 
 ## Current tokens
