@@ -21,20 +21,15 @@ import {
   PageHeader,
   SegmentedControl,
   StatTile,
-} from '../../components/ui';
+} from '../../components/ui/index';
 import { formatMoney, numberFormatter } from '../../data/formatters';
-import { formatAdminDateTime } from '../../features/format/adminDateTime';
-import { GrantAccessState } from '../../features/organizations/OrganizationProvider';
-import { ReportEventPicker } from '../../features/reporting/ReportEventPicker';
-import { ReportPeriodPicker } from '../../features/reporting/ReportPeriodPicker';
-import { useReconciliationColumns } from '../../features/reporting/reconciliationColumns';
-import {
-  periodError,
-  presetRange,
-  reportingToday,
-  shiftDate,
-} from '../../features/reporting/salesPeriod';
-import '../../features/reporting/reports.css';
+import { formatAdminDateTime } from '../format/adminDateTime';
+import { GrantAccessState } from '../organizations/OrganizationProvider';
+import { ReportEventPicker } from './ReportEventPicker';
+import { ReportPeriodPicker } from './ReportPeriodPicker';
+import { useReconciliationColumns } from './reconciliationColumns';
+import { periodError, presetRange, reportingToday, shiftDate } from './salesPeriod';
+import './reports.css';
 
 const integer = numberFormatter();
 

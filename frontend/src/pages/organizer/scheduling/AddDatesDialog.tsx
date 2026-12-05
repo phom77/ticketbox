@@ -4,7 +4,7 @@ import { WorkspaceSelect } from '../../../components/WorkspaceSelect';
 import { MultiDatePicker } from '../../../components/date/MultiDatePicker';
 import { addPerformanceDates } from '../../../api/performanceScheduling';
 import type { ManagedPerformance, Venue } from '../../../api/performanceManagement';
-import { resolvePerformanceDateTime } from '../performanceDateTime';
+import { resolvePerformanceDateTime } from '../../../features/performance/performanceDateTime';
 import { formatLanguage } from '../../../i18n';
 import { formatDay } from '../../../components/date/dateMath';
 import { Button, Field, TextInput } from '../../../components/ui';

@@ -49,7 +49,6 @@ import { useOrganization } from '../../features/organizations/OrganizationProvid
 import { resetDisplayMoney } from '../../features/reporting/useDisplayMoney';
 import { supportEmail } from '../../features/organizations/supportEmail';
 import { TimezonePicker } from '../../features/organizations/TimezonePicker';
-import '../admin/settings/adminSettings.css';
 import './OrganizationSettingsPage.css';
 
 type Errors = Record<string, string>;
@@ -184,10 +183,15 @@ export function OrganizationSettingsPage() {
   }
 
   if (!id) return null;
-  const header = <PageHeader title={t('organization-settings:title')} />;
+  const header = (
+    <PageHeader
+      title={t('organization-settings:title')}
+      description={t('organization-settings:description')}
+    />
+  );
   if (failed && !profile) {
     return (
-      <Page width="narrow">
+      <Page>
         {header}
         <div role="alert">
           <EmptyState
@@ -204,7 +208,7 @@ export function OrganizationSettingsPage() {
   }
   if (!profile) {
     return (
-      <Page width="narrow">
+      <Page>
         {header}
         <Card>
           <p role="status">{t('organization-settings:loading')}</p>
@@ -230,7 +234,7 @@ export function OrganizationSettingsPage() {
   );
 
   return (
-    <Page width="narrow">
+    <Page>
       {header}
       <div className="set-layout">
         <nav className="set-index" aria-label={t('organization-settings:sections')}>

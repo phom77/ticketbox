@@ -7,7 +7,6 @@ import { ExchangeRatePanel } from '../../features/reporting/ExchangeRatePanel';
 import { BusinessSettings } from './settings/BusinessSettings';
 import { settingsGroups } from './settings/settingsGroups';
 import { SystemStatusTab } from './settings/SystemStatusTab';
-import './settings/adminSettings.css';
 
 type Section = 'business' | 'finance' | 'display' | 'status';
 const sections: { id: Section; icon: LucideIcon; label: string }[] = [

@@ -6,7 +6,7 @@ import { getSalesOnSale, getSalesUpcoming, type SalesPerformanceStatus } from '.
 import { ButtonLink, Card, DataTable } from '../../../components/ui';
 import { dashboardTime } from '../../../features/operations-dashboard/dashboardContext';
 import { integer } from '../../../features/reporting/salesFormat';
-import { SoldMeter } from '../../admin/SoldMeter';
+import { SoldMeter } from '../../../features/workspace/SoldMeter';
 import { salesLink } from './salesLink';
 import { SectionView } from './SectionView';
 import { useSection } from './useSection';

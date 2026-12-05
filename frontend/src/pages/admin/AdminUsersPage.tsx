@@ -27,7 +27,7 @@ import {
 import { useToast } from '../../components/feedback/toast-context';
 import { useAuth, type UserRole } from '../../features/auth/AuthContext';
 import { formatAdminDateTime } from '../../features/format/adminDateTime';
-import './adminDashboardEvents.css';
+import '../../features/workspace/adminDashboardEvents.css';
 
 const PAGE_SIZE = 20;
 const filterRoles: UserRole[] = ['ADMIN', 'STAFF', 'ORGANIZER', 'AUDIENCE'];

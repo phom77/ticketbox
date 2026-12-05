@@ -66,9 +66,9 @@
 }
 
 /* Inside the workspace the whole report uses the workspace stack, which already leads with the dong face. */
-.operations-shell .sales-report,
-.operations-shell .sales-table,
-.operations-shell .money-figure {
+.tb-shell .sales-report,
+.tb-shell .sales-table,
+.tb-shell .money-figure {
   font-family: var(--ops-font);
 }
 
@@ -143,13 +143,6 @@
   background: var(--surface);
   color: var(--cream);
   font: inherit;
-}
-
-.sales-filters .revenue-date-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 0.75rem;
 }
 
 .sales-caption {
@@ -270,13 +263,6 @@
     inline-size: 2.75rem;
     block-size: 2.75rem;
   }
-}
-
-.money-secondary {
-  display: block;
-  margin-top: 0.2rem;
-  color: var(--muted);
-  font-size: 0.8125rem;
 }
 
 .currency-note {

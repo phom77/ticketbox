@@ -7,7 +7,7 @@ import {
 } from '../../api/organizations';
 import { Badge, Button, ConfirmDialog, DataTable, type DataTableColumn } from '../../components/ui';
 import { useToast } from '../../components/feedback/toast-context';
-import './adminDashboardEvents.css';
+import '../../features/workspace/adminDashboardEvents.css';
 
 /** Organizer applications: approve the ones waiting, resend invitations that were not yet used. */
 export function OrganizationApplications({

@@ -30,11 +30,11 @@ import {
 import { formatMoney } from '../../../data/formatters';
 import { paymentProviderLabel } from '../../../features/format/adminLabels';
 import { formatAdminDateTime } from '../../../features/format/adminDateTime';
-import { OrderStatusBadge } from './orderLabels';
-import { orderStatuses } from './orderStatuses';
-import { saveFile } from './saveFile';
+import { OrderStatusBadge } from '../../../features/orders/orderLabels';
+import { orderStatuses } from '../../../features/orders/orderStatuses';
+import { saveFile } from '../../../features/orders/saveFile';
 import { classifySearch } from './searchKind';
-import './adminOrdersLayout.css';
+import '../../../features/orders/adminOrdersLayout.css';
 
 const PAGE_SIZE = 20;
 const providers: PaymentProvider[] = ['MOCK', 'MOMO', 'VNPAY'];

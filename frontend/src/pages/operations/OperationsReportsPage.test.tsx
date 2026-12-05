@@ -12,7 +12,7 @@ vi.mock('../../features/reporting/SalesReport', () => ({ SalesReport: () => <p>s
 vi.mock('../../features/reporting/StatementsView', () => ({
   StatementsView: () => <p>statements view</p>,
 }));
-vi.mock('../organizer/ReconciliationPage', () => ({
+vi.mock('../../features/reporting/ReconciliationPage', () => ({
   ReconciliationPage: () => <p>reconciliation view</p>,
 }));
 const api = vi.hoisted(() => ({ getOperationsReport: vi.fn(), getOperationsEvents: vi.fn() }));

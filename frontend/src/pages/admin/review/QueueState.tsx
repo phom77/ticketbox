@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Inbox } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, EmptyState } from '../../../components/ui';
-import type { Resource } from '../useAdminResource';
+import type { Resource } from '../../../features/workspace/useAdminResource';
 import '../adminReview.css';
 
 /** The shared loading, error and empty states of a review queue; a ready, non-empty list is the children. */

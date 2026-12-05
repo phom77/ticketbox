@@ -43,7 +43,6 @@
   "daysLimit_other": "The limit is {{count}} days.",
   "daysSkippedByClock": "These days have no valid start at that time because of a clock change: {{days}}.",
   "decisionReason": "Decision: {{reason}}",
-  "declineReason": "Reason for declining",
   "declined": "Request declined.",
   "disruption_CANCELLED": "Cancelled",
   "disruption_PAUSED": "Postponed: sales paused",

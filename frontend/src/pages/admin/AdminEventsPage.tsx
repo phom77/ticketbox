@@ -26,10 +26,10 @@ import {
 import type { FilterChip } from '../../components/ui/FilterBar';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
 import { formatAdminDateTime } from '../../features/format/adminDateTime';
-import { SoldMeter } from './SoldMeter';
-import { useAdminResource } from './useAdminResource';
+import { SoldMeter } from '../../features/workspace/SoldMeter';
+import { useAdminResource } from '../../features/workspace/useAdminResource';
 import { useOrganizationNames } from './useOrganizationNames';
-import './adminDashboardEvents.css';
+import '../../features/workspace/adminDashboardEvents.css';
 
 const PAGE_SIZE = 20;
 const FETCH_SIZE = 100;

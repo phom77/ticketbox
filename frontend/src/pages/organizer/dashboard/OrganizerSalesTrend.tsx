@@ -5,7 +5,7 @@ import { BarChart, Card } from '../../../components/ui';
 import { compactNumber, formatCompactMoney } from '../../../data/formatters';
 import { bucketPoints, integer } from '../../../features/reporting/salesFormat';
 import type { DisplayMoney } from '../../../features/reporting/useDisplayMoney';
-import type { DashboardPeriod } from '../../admin/dashboard/dashboardPeriod';
+import type { DashboardPeriod } from '../../../features/workspace/dashboardPeriod';
 import { SectionView } from './SectionView';
 import { useSection } from './useSection';
 

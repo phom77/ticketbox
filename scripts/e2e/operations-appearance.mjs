@@ -63,7 +63,7 @@ try {
   await page.addInitScript(({ user, org }) => sessionStorage.setItem('ticketbox.organization.' + user, org),
     { user: user.id, org: org.id });
   await page.goto('/organizer/reconciliation');
-  const shell = page.locator('.operations-shell');
+  const shell = page.locator('.tb-shell');
   const light = page.getByRole('button', { name: 'Switch to light mode' });
   await page.getByRole('button', { name: 'Switch to dark mode' }).click();
   assert.equal(await shell.getAttribute('data-theme'), 'dark');
@@ -73,10 +73,12 @@ try {
   await light.waitFor();
   assert.equal(await shell.getAttribute('data-theme'), 'dark');
 
-  const desktop = await shell.evaluate((element) => {
-    const content = element.querySelector('.operations-content');
-    const main = element.querySelector('.operations-main');
-    return { unused: main.clientWidth - content.clientWidth, fontSize: Number.parseFloat(getComputedStyle(content).fontSize) };
+  const desktop = await page.evaluate(() => {
+    const content = document.querySelector('main');
+    const style = getComputedStyle(content);
+    const inner = content.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
+    const child = content.firstElementChild;
+    return { unused: Math.max(0, inner - child.getBoundingClientRect().width), fontSize: Number.parseFloat(style.fontSize) };
   });
   assert.ok(desktop.unused <= 80, 'The workspace should use the available width beside the sidebar');
   assert.ok(desktop.fontSize >= 15, 'Workspace text should have a legible base size');
@@ -100,7 +102,7 @@ try {
   const organization = page.getByRole('combobox', { name: 'Active organization' });
   for (const width of [1151, 1200]) {
     await page.setViewportSize({ width, height: 1000 });
-    await page.getByRole('navigation', { name: 'Concert navigation' }).waitFor();
+    await page.getByRole('navigation', { name: 'Workspace navigation' }).first().waitFor();
     const [organizationBox, languageBox] = await Promise.all([organization.boundingBox(), language.boundingBox()]);
     assert.ok(organizationBox && languageBox && organizationBox.x + organizationBox.width <= languageBox.x,
       `Organization and language controls overlap at ${width}px`);

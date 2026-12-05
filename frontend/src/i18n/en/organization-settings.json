@@ -1,5 +1,6 @@
 {
   "title": "Organization settings",
+  "description": "Your organization's profile, statement details and reporting preferences.",
   "sections": "Settings sections",
   "loading": "Loading settings…",
   "loadError": "The settings could not be loaded.",

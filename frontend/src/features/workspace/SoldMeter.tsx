@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { MeterBar } from '../../components/ui';
-import { formatPercent, integer } from '../../features/reporting/salesFormat';
+import { MeterBar } from '../../components/ui/index';
+import { formatPercent, integer } from '../reporting/salesFormat';
 
 /** Tickets sold of capacity as text and a meter, for directory rows and sell-through tables. */
 export function SoldMeter({ sold, capacity }: { sold: number; capacity: number }) {

@@ -14,8 +14,8 @@ import {
   checkPublishAt,
   formatPerformanceDateTime,
   toPerformanceLocalDateTime,
-} from './performanceDateTime';
-import { PerformanceDateTimeField } from './PerformanceDateTimeField';
+} from '../../features/performance/performanceDateTime';
+import { PerformanceDateTimeField } from '../../features/performance/PerformanceDateTimeField';
 import { sellingModelLabels, type SellingModel } from './performanceSetup';
 import './ReviewPerformance.css';
 

@@ -7,11 +7,11 @@ import type {
 } from '../../api/performanceOperations';
 import type { DisruptionRequest } from '../../api/performanceScheduling';
 import { Button, Field, TextArea } from '../../components/ui';
-import { PerformanceDateTimeField } from '../organizer/PerformanceDateTimeField';
+import { PerformanceDateTimeField } from '../../features/performance/PerformanceDateTimeField';
 import {
   resolvePerformanceDateTime,
   toPerformanceLocalDateTime,
-} from '../organizer/performanceDateTime';
+} from '../../features/performance/performanceDateTime';
 import './adminLiveOps.css';
 
 const scheduleFields = [

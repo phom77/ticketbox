@@ -6,8 +6,8 @@ import { compactNumber, formatCompactMoney } from '../../../data/formatters';
 import { bucketPoints, integer } from '../../../features/reporting/salesFormat';
 import { vndDisplay } from '../../../features/reporting/useDisplayMoney';
 import { ResourceView } from '../ResourceView';
-import { useAdminResource } from '../useAdminResource';
-import type { DashboardPeriod } from './dashboardPeriod';
+import { useAdminResource } from '../../../features/workspace/useAdminResource';
+import type { DashboardPeriod } from '../../../features/workspace/dashboardPeriod';
 import type { useDashboardData } from './useDashboardData';
 
 const MIN_HEIGHT = 204;

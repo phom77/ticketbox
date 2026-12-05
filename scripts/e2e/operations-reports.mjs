@@ -134,7 +134,7 @@ try {
     await page.getByText('21 performances', { exact: true }).waitFor();
 
     await page.getByRole('button', { name: 'Switch to dark mode' }).press('Enter');
-    assert.equal(await page.locator('.operations-shell').getAttribute('data-theme'), 'dark');
+    assert.equal(await page.locator('.tb-shell').getAttribute('data-theme'), 'dark');
     for (const width of [834, 390, 320, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Report overflows at ${width}px`);

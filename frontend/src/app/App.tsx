@@ -118,7 +118,7 @@ const RefundRequestsPage = lazyNamed(
   'RefundRequestsPage',
 );
 const ReconciliationPage = lazyNamed(
-  () => import('../pages/organizer/ReconciliationPage'),
+  () => import('../features/reporting/ReconciliationPage'),
   'ReconciliationPage',
 );
 const AdminOrganizationsPage = lazyNamed(
@@ -416,7 +416,7 @@ function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['STAFF']}>
               <OrganizationProvider>
-                <OperationsLayout mode="staff" />
+                <OperationsLayout />
               </OrganizationProvider>
             </ProtectedRoute>
           }

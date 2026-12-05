@@ -1,5 +1,6 @@
 {
   "title": "Cài đặt tổ chức",
+  "description": "Hồ sơ, thông tin sao kê và tùy chọn báo cáo của tổ chức bạn.",
   "sections": "Các mục cài đặt",
   "loading": "Đang tải cài đặt…",
   "loadError": "Không thể tải cài đặt.",

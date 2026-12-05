@@ -19,7 +19,7 @@ import {
   type DataTableColumn,
 } from '../../components/ui';
 import { formatAdminDate } from '../../features/format/adminDateTime';
-import './adminDashboardEvents.css';
+import '../../features/workspace/adminDashboardEvents.css';
 import './AdminCreateEventPage.css';
 
 const houseOrganizationName = 'ticketbox';

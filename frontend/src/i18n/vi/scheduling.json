@@ -39,7 +39,6 @@
   "daysLimit_other": "Giới hạn là {{count}} ngày.",
   "daysSkippedByClock": "Các ngày sau không có giờ bắt đầu hợp lệ do đổi giờ: {{days}}.",
   "decisionReason": "Quyết định: {{reason}}",
-  "declineReason": "Lý do từ chối",
   "declined": "Đã từ chối yêu cầu.",
   "disruption_CANCELLED": "Đã hủy",
   "disruption_PAUSED": "Đã hoãn: tạm dừng bán",

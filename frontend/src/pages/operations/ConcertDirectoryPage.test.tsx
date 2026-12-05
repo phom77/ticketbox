@@ -80,14 +80,17 @@ describe('organizer event directory', () => {
     expect(within(first).getByText('Live')).toBeInTheDocument();
     expect(within(first).getByText('On sale')).toBeInTheDocument();
     expect(within(first).getByText('Content change in review')).toBeInTheDocument();
-    expect(within(first).getByRole('link', { name: 'Preview' })).toHaveAttribute(
+    await userEvent.click(within(first).getByRole('button', { name: 'Actions for Night of jazz' }));
+    expect(await screen.findByRole('menuitem', { name: 'Preview' })).toHaveAttribute(
       'href',
       '/organizer/events/e1/preview',
     );
-    expect(within(first).getByRole('link', { name: 'Report' })).toHaveAttribute(
+    expect(screen.getByRole('menuitem', { name: 'Report' })).toHaveAttribute(
       'href',
       '/organizer/reports?eventId=e1',
     );
+    expect(screen.getByRole('menuitem', { name: 'Duplicate' })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
     const second = screen.getByText('Quiet draft').closest('tr')!;
     expect(within(second).getByText('Draft')).toBeInTheDocument();
     expect(within(second).getByText('Changes requested')).toBeInTheDocument();
@@ -104,10 +107,12 @@ describe('organizer event directory', () => {
       'href',
       '/organizer/events/c1',
     );
-    expect(within(legacy).getByRole('link', { name: 'Report' })).toHaveAttribute(
+    await userEvent.click(within(legacy).getByRole('button', { name: 'Actions for Old concert' }));
+    expect(await screen.findByRole('menuitem', { name: 'Report' })).toHaveAttribute(
       'href',
       '/organizer/reports?concertId=c1',
     );
+    expect(screen.queryByRole('menuitem', { name: 'Duplicate' })).not.toBeInTheDocument();
   });
 
   it('shows sold of capacity from one batched progress call and a dash when unknown', async () => {
@@ -185,7 +190,10 @@ describe('organizer event directory', () => {
         title: 'Copy of Night of jazz',
       } as management.ManagedEvent);
       renderDirectory([row({})]);
-      await userEvent.click(await screen.findByRole('button', { name: 'Duplicate Night of jazz' }));
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Actions for Night of jazz' }),
+      );
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Duplicate' }));
       const dialog = await screen.findByRole('dialog');
       const title = within(dialog).getByLabelText(/New concert title/);
       expect(title).toHaveValue('Copy of Night of jazz');
@@ -209,7 +217,10 @@ describe('organizer event directory', () => {
     it('shows the API error and stays open', async () => {
       vi.mocked(scheduling.duplicateEvent).mockRejectedValue(new Error('Event is archived'));
       renderDirectory([row({})]);
-      await userEvent.click(await screen.findByRole('button', { name: 'Duplicate Night of jazz' }));
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Actions for Night of jazz' }),
+      );
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Duplicate' }));
       const dialog = await screen.findByRole('dialog');
       await userEvent.click(within(dialog).getByRole('button', { name: 'Create copy' }));
       expect(await within(dialog).findByRole('alert')).toHaveTextContent('Event is archived');

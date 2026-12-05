@@ -11,12 +11,15 @@ import {
 } from '../../api/performanceManagement';
 import { ApiClientError } from '../../api/client';
 import { Button, Callout, Card, Field, TextInput } from '../../components/ui';
-import { PerformanceDateTimeField, PerformanceTimeZoneField } from './PerformanceDateTimeField';
+import {
+  PerformanceDateTimeField,
+  PerformanceTimeZoneField,
+} from '../../features/performance/PerformanceDateTimeField';
 import {
   DEFAULT_PERFORMANCE_TIME_ZONE,
   resolvePerformanceDateTime,
   toPerformanceLocalDateTime,
-} from './performanceDateTime';
+} from '../../features/performance/performanceDateTime';
 
 const dateFields = ['startsAt', 'endsAt', 'doorsOpenAt', 'saleStartAt', 'saleEndAt'] as const;
 type DateField = (typeof dateFields)[number];
