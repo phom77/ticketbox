@@ -92,3 +92,23 @@ export function performanceStatusKey(
   if (now >= Date.parse(performance.saleEndAt)) return 'performances:setupStatusClosed';
   return 'performances:setupStatusSelling';
 }
+
+/** Badge tone for a performance status label from performanceStatusKey. */
+export function performanceStatusTone(
+  performance: Parameters<typeof performanceStatusKey>[0],
+  now = Date.now(),
+): 'success' | 'warning' | 'danger' | 'info' | 'neutral' {
+  switch (performanceStatusKey(performance, now)) {
+    case 'performances:setupStatusSelling':
+      return 'success';
+    case 'performances:setupStatusPaused':
+    case 'performances:setupStatusSoldOut':
+      return 'warning';
+    case 'performances:setupStatusCancelled':
+      return 'danger';
+    case 'performances:setupStatusScheduled':
+      return 'info';
+    default:
+      return 'neutral';
+  }
+}

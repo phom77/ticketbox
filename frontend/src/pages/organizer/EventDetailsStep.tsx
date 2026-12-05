@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import { ArrowRight, Eye, Pencil, Send, Undo2, Trash2 } from 'lucide-react';
 import { ApiClientError } from '../../api/client';
 import {
@@ -19,8 +18,7 @@ import {
   updateManagedEvent,
   type ManagedEvent,
 } from '../../api/performanceManagement';
-import { Button, Card } from '../../components/ui';
-import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
+import { Button, ButtonLink, Callout, Card, ConfirmDialog } from '../../components/ui';
 import { useToast } from '../../components/feedback/toast-context';
 import { ClassificationPicker } from '../../components/ClassificationPicker';
 import { describeClassification } from '../../features/discovery/classification';
@@ -446,19 +444,21 @@ function ReleasedContent({
 
   if (loadError)
     return (
-      <section className="performance-panel performance-flow-panel">
-        <p role="alert">{loadError}</p>
-        <button
-          type="button"
-          className="button button-secondary"
-          onClick={() => {
-            setLoadError('');
-            setRetry((value) => value + 1);
-          }}
-        >
-          {t('performances:refresh')}
-        </button>
-      </section>
+      <Callout
+        tone="danger"
+        role="alert"
+        title={loadError}
+        actions={
+          <Button
+            onClick={() => {
+              setLoadError('');
+              setRetry((value) => value + 1);
+            }}
+          >
+            {t('performances:refresh')}
+          </Button>
+        }
+      />
     );
   if (!state)
     return (
@@ -467,142 +467,143 @@ function ReleasedContent({
       </p>
     );
 
+  const statusTone = !revision
+    ? 'success'
+    : revision.state === 'SUBMITTED'
+      ? 'info'
+      : revision.state === 'DRAFTING'
+        ? 'neutral'
+        : 'warning';
+
   return (
-    <section className="performance-panel performance-flow-panel">
-      <div className="event-content-status" data-state={revision?.state ?? 'LIVE'}>
-        <p role="status">
-          <strong>
-            {revision ? t(revisionLabelKey(revision.state)) : t('event-content:statusLive')}
-          </strong>{' '}
-          {revision ? t(revisionHelpKey(revision.state)) : t('event-content:statusLiveHelp')}
-        </p>
-        <div className="performance-flow-actions">
-          {revision?.state === 'SUBMITTED' ? (
-            <button
-              type="button"
-              className="button button-secondary"
-              disabled={busy}
-              onClick={() =>
-                void run(async () => {
-                  apply(await withdrawContentRevision(event.id));
-                  toast.success(t('event-content:withdrawn'));
-                })
-              }
-            >
-              <Undo2 size={17} aria-hidden="true" />
-              {t('event-content:withdraw')}
-            </button>
-          ) : (
-            !editing && (
-              <button type="button" className="button button-secondary" onClick={startEditing}>
-                <Pencil size={17} aria-hidden="true" />
-                {t(revision ? 'event-content:continueEditing' : 'event-content:editDetails')}
-              </button>
-            )
-          )}
-          {revision && !editing && (
-            <Link
-              className="button button-secondary"
-              to={'/organizer/events/' + encodeURIComponent(event.id) + '/preview?revision=1'}
-            >
-              <Eye size={17} aria-hidden="true" />
-              {t('event-content:previewProposed')}
-            </Link>
-          )}
-          {revision?.state === 'DRAFTING' && !editing && (
-            <button
-              type="button"
-              className="button button-primary"
-              disabled={busy}
-              onClick={() =>
-                void run(async () => {
-                  apply(await submitContentRevision(event.id, revision.revision));
-                  toast.success(t('event-content:submitted'));
-                })
-              }
-            >
-              <Send size={17} aria-hidden="true" />
-              {t('event-content:submitForReview')}
-            </button>
-          )}
-          {revision && revision.state !== 'SUBMITTED' && !editing && (
-            <button
-              type="button"
-              className="button button-secondary"
-              disabled={busy}
-              onClick={() => setConfirmDiscard(true)}
-            >
-              <Trash2 size={17} aria-hidden="true" />
-              {t('event-content:discard')}
-            </button>
-          )}
-        </div>
+    <div className="event-details-released">
+      <Callout
+        tone={statusTone}
+        role="status"
+        title={revision ? t(revisionLabelKey(revision.state)) : t('event-content:statusLive')}
+        description={
+          revision ? t(revisionHelpKey(revision.state)) : t('event-content:statusLiveHelp')
+        }
+        actions={
+          <>
+            {revision?.state === 'SUBMITTED' ? (
+              <Button
+                disabled={busy}
+                icon={<Undo2 size={17} aria-hidden="true" />}
+                onClick={() =>
+                  void run(async () => {
+                    apply(await withdrawContentRevision(event.id));
+                    toast.success(t('event-content:withdrawn'));
+                  })
+                }
+              >
+                {t('event-content:withdraw')}
+              </Button>
+            ) : (
+              !editing && (
+                <Button icon={<Pencil size={17} aria-hidden="true" />} onClick={startEditing}>
+                  {t(revision ? 'event-content:continueEditing' : 'event-content:editDetails')}
+                </Button>
+              )
+            )}
+            {revision && !editing && (
+              <ButtonLink
+                to={'/organizer/events/' + encodeURIComponent(event.id) + '/preview?revision=1'}
+                icon={<Eye size={17} aria-hidden="true" />}
+              >
+                {t('event-content:previewProposed')}
+              </ButtonLink>
+            )}
+            {revision && revision.state !== 'SUBMITTED' && !editing && (
+              <Button
+                disabled={busy}
+                icon={<Trash2 size={17} aria-hidden="true" />}
+                onClick={() => setConfirmDiscard(true)}
+              >
+                {t('event-content:discard')}
+              </Button>
+            )}
+            {revision?.state === 'DRAFTING' && !editing && (
+              <Button
+                variant="primary"
+                disabled={busy}
+                icon={<Send size={17} aria-hidden="true" />}
+                onClick={() =>
+                  void run(async () => {
+                    apply(await submitContentRevision(event.id, revision.revision));
+                    toast.success(t('event-content:submitted'));
+                  })
+                }
+              >
+                {t('event-content:submitForReview')}
+              </Button>
+            )}
+          </>
+        }
+      >
         {revision?.reason && (
           <p className="event-content-reason">
             {t('event-content:reviewerReason', { reason: revision.reason })}
           </p>
         )}
-      </div>
+      </Callout>
 
-      {error && !editing && (
-        <p className="performance-flow-error" role="alert">
-          {error}
-        </p>
-      )}
+      {error && !editing && <Callout tone="danger" role="alert" title={error} />}
 
       {!editing && !(live.segment && live.primaryGenre) && (
-        <div className="performance-feedback" role="note">
-          <p>
-            <strong>{t('performances:classifyPrompt')}</strong>
-          </p>
-          <p>{t('performances:classifyPromptHelp')}</p>
-          <button type="button" className="button button-secondary" onClick={startEditing}>
-            {t('performances:classificationMissing')}
-          </button>
-        </div>
+        <Callout
+          tone="warning"
+          title={t('performances:classifyPrompt')}
+          description={t('performances:classifyPromptHelp')}
+          actions={
+            <Button onClick={startEditing}>{t('performances:classificationMissing')}</Button>
+          }
+        />
       )}
 
       {!editing && (
-        <>
-          <div className="event-content-live">
-            <h3>{t('event-content:liveVersion')}</h3>
-            <p>
-              <strong>{live.title}</strong>
-            </p>
-            {live.segment && (
-              <p className="event-content-excerpt">
-                {describeClassification(classificationOf(live), t)}
-              </p>
-            )}
-            {live.description && <p className="event-content-excerpt">{live.description}</p>}
-            {live.posterUrl && (
-              <div className="event-poster-frame event-poster-card">
-                <img src={live.posterUrl} alt="" />
-              </div>
-            )}
-          </div>
-          {revision && (
+        <div className="event-content-versions" data-compare={revision ? '' : undefined}>
+          <Card title={t('event-content:liveVersion')}>
             <div className="event-content-live">
-              <h3>{t('event-content:proposedVersion')}</h3>
               <p>
-                <strong>{revision.content.title}</strong>
+                <strong>{live.title}</strong>
               </p>
-              {revision.content.classification && (
+              {live.segment && (
                 <p className="event-content-excerpt">
-                  {describeClassification(classificationOf(revision.content, live), t)}
+                  {describeClassification(classificationOf(live), t)}
                 </p>
               )}
-              {revision.content.description && (
-                <p className="event-content-excerpt">{revision.content.description}</p>
-              )}
-              {revision.posterChanged && proposedPoster && (
+              {live.description && <p className="event-content-excerpt">{live.description}</p>}
+              {live.posterUrl && (
                 <div className="event-poster-frame event-poster-card">
-                  <img src={proposedPoster} alt="" />
+                  <img src={live.posterUrl} alt="" />
                 </div>
               )}
             </div>
+          </Card>
+          {revision && (
+            <Card title={t('event-content:proposedVersion')}>
+              <div className="event-content-live">
+                <p>
+                  <strong>{revision.content.title}</strong>
+                </p>
+                {revision.content.classification && (
+                  <p className="event-content-excerpt">
+                    {describeClassification(classificationOf(revision.content, live), t)}
+                  </p>
+                )}
+                {revision.content.description && (
+                  <p className="event-content-excerpt">{revision.content.description}</p>
+                )}
+                {revision.posterChanged && proposedPoster && (
+                  <div className="event-poster-frame event-poster-card">
+                    <img src={proposedPoster} alt="" />
+                  </div>
+                )}
+              </div>
+            </Card>
           )}
-        </>
+        </div>
       )}
 
       {editing && (
@@ -644,20 +645,12 @@ function ReleasedContent({
               />
             }
           />
-          {error && (
-            <p className="performance-wide performance-flow-error" role="alert">
-              {error}
-            </p>
-          )}
+          {error && <Callout tone="danger" role="alert" title={error} />}
           <div className="performance-flow-actions performance-sticky-actions">
             {conflict && onReload && (
-              <button type="button" className="button button-secondary" onClick={onReload}>
-                {t('performances:reloadDraft')}
-              </button>
+              <Button onClick={onReload}>{t('performances:reloadDraft')}</Button>
             )}
-            <button
-              type="button"
-              className="button button-secondary"
+            <Button
               disabled={busy}
               onClick={() => {
                 setEditing(false);
@@ -665,16 +658,16 @@ function ReleasedContent({
               }}
             >
               {t('event-content:cancelEditing')}
-            </button>
-            <button className="button button-primary" disabled={busy}>
+            </Button>
+            <Button type="submit" variant="primary" disabled={busy}>
               {t(busy ? 'performances:savingChanges' : 'event-content:saveRevision')}
-            </button>
+            </Button>
           </div>
         </form>
       )}
 
       {confirmDiscard && (
-        <AdminConfirmDialog
+        <ConfirmDialog
           title={t('event-content:discardTitle')}
           description={t('event-content:discardDescription', { title: live.title })}
           confirmLabel={t('event-content:discard')}
@@ -689,6 +682,6 @@ function ReleasedContent({
           }
         />
       )}
-    </section>
+    </div>
   );
 }

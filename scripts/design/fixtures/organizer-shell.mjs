@@ -93,6 +93,8 @@ const venue = {
   version: 1,
   spaces: [{ id: "sp1", name: "Main hall" }],
 };
+// ORG_EVENT=released: the performance is on sale and the event has a pending content revision.
+const released = process.env.ORG_EVENT === "released";
 const managedEvent = (id) => ({
   id,
   title: "Saigon Indie Night 2026",
@@ -120,9 +122,9 @@ const managedEvent = (id) => ({
       startsAt: iso(9 * DAY),
       endsAt: iso(9 * DAY + 3 * 3600000),
       timezone: "Asia/Ho_Chi_Minh",
-      status: "DRAFT",
+      status: released ? "ON_SALE" : "DRAFT",
       salesSuspended: false,
-      saleStartAt: null,
+      saleStartAt: released ? iso(-5 * DAY) : null,
       saleEndAt: iso(9 * DAY),
       saleVersion: 0,
       layoutVersion: null,
@@ -142,6 +144,32 @@ export function fixture(url) {
   if (draft?.[1] === "sale") return { version: 0, groups: [], offers: [] };
   if (draft?.[1] === "publication")
     return { status: "DRAFT", saleVersion: 0, ticketingAcknowledged: false, checkinAcknowledged: false, review: null };
+  const content = path.match(/^\/api\/organizer\/manage\/v2\/events\/([^/]+)\/content$/);
+  if (content)
+    return {
+      event: managedEvent(content[1]),
+      revision: released
+        ? {
+            eventId: content[1],
+            revision: 2,
+            state: "CHANGES_REQUESTED",
+            content: {
+              title: "Saigon Indie Night 2026: Extended Edition",
+              description: "Two-night showcase of independent bands, now with a late set.",
+              translations: {},
+              artistBio: null,
+              ageRating: "ALL",
+              refundPolicy: null,
+              classification: { segment: "music", primaryGenre: "indie", secondaryGenres: [] },
+            },
+            posterUrl: null,
+            posterChanged: false,
+            reason: "Please shorten the description to two sentences.",
+            submittedAt: iso(-DAY),
+            decidedAt: iso(-3600000),
+          }
+        : null,
+    };
   const managed = path.match(/^\/api\/organizer\/manage\/v2\/events\/([^/]+)$/);
   if (managed) return managedEvent(managed[1]);
   if (path === "/api/organizations") return memberships;

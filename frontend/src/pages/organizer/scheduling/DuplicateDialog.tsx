@@ -4,6 +4,7 @@ import { duplicatePerformance } from '../../../api/performanceScheduling';
 import type { ManagedPerformance } from '../../../api/performanceManagement';
 import { DateTimePicker } from '../../../components/date/DateTimePicker';
 import { resolvePerformanceDateTime, toPerformanceLocalDateTime } from '../performanceDateTime';
+import { Button } from '../../../components/ui';
 import { SchedulingDialog } from './SchedulingDialog';
 
 /** Duplicates a performance into a draft at a new start; every time shifts by the same offset. */
@@ -59,22 +60,17 @@ export function DuplicateDialog({
           disabled={busy}
         />
         {error && (
-          <p className="performance-flow-error" role="alert">
+          <p className="tb-field-error" role="alert">
             {error}
           </p>
         )}
         <div className="performance-flow-actions">
-          <button
-            type="button"
-            className="button button-secondary"
-            onClick={onClose}
-            disabled={busy}
-          >
+          <Button onClick={onClose} disabled={busy}>
             {t('scheduling:cancel')}
-          </button>
-          <button className="button button-primary" disabled={busy}>
+          </Button>
+          <Button type="submit" variant="primary" disabled={busy}>
             {busy ? t('scheduling:duplicating') : t('scheduling:duplicateSubmit')}
-          </button>
+          </Button>
         </div>
       </form>
     </SchedulingDialog>
