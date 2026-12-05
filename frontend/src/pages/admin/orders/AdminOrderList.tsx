@@ -32,6 +32,7 @@ import { paymentProviderLabel } from '../../../features/format/adminLabels';
 import { formatAdminDateTime } from '../../../features/format/adminDateTime';
 import { OrderStatusBadge } from './orderLabels';
 import { orderStatuses } from './orderStatuses';
+import { saveFile } from './saveFile';
 import { classifySearch } from './searchKind';
 import './adminOrdersLayout.css';
 
@@ -41,18 +42,6 @@ const providers: PaymentProvider[] = ['MOCK', 'MOMO', 'VNPAY'];
 const digits = (value: string | null | undefined) => (value ?? '').replace(/\D/g, '');
 
 type AccountIssue = 'none' | 'many' | null;
-
-/** Hands the exported CSV to the browser as a file download. */
-function saveFile(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
 
 /** Platform orders: search, filters, export, pages. Rows open the order page and carry the list filters. */
 export function AdminOrderList() {
