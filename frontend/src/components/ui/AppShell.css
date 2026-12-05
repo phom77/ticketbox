@@ -41,13 +41,7 @@
   align-items: center;
   gap: var(--tb-gutter-md);
   min-height: var(--tb-header-height);
-  max-width: var(--tb-page-max);
-  margin-inline: auto;
   padding: 12px var(--tb-page-margin);
-}
-
-.tb-app[data-nav='sidebar'] .tb-topbar-inner {
-  max-width: none;
 }
 
 .tb-brand {

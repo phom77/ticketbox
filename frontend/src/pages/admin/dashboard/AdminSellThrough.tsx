@@ -8,7 +8,7 @@ import { SoldMeter } from '../SoldMeter';
 import { useAdminResource } from '../useAdminResource';
 
 const DAY = 24 * 60 * 60 * 1000;
-const ROWS = 10;
+const ROWS = 8;
 
 type Row = {
   performance: OperationsPerformanceRow;

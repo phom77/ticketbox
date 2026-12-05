@@ -190,3 +190,79 @@
 .adm-swatch[data-tone='warning'] {
   background: var(--tb-chart-amber);
 }
+
+/* Dashboard sections. Columns follow the width of the content area (with or without the sidebar),
+   not the viewport, so the grid stays readable beside the navigation. */
+.adm-dashboard {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-lg);
+}
+
+.adm-dashboard-now,
+.adm-dashboard-split,
+.adm-grid-3 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tb-gutter-lg);
+  align-items: start;
+}
+
+/* Stat strips lay out six, three or two across depending on the width of their card. */
+.adm-stats-frame {
+  container-type: inline-size;
+}
+
+.adm-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tb-gutter-md);
+}
+
+@container (min-width: 30rem) {
+  .adm-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 62rem) {
+  .adm-stats {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.adm-soon-meta,
+.adm-mix-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-xs);
+}
+
+/* Medium: starting soon takes a full row, the two sales mixes share the next. */
+@container (min-width: 46rem) {
+  .adm-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .adm-grid-3 > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (min-width: 84rem) {
+  .adm-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .adm-grid-3 > :first-child {
+    grid-column: auto;
+  }
+  .adm-dashboard-split {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+@container (min-width: 100rem) {
+  .adm-dashboard-now {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}

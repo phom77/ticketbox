@@ -134,6 +134,33 @@ export function fixture(url) {
       previous: { scope, ...range, ...figures(548_100_000, 4350, 1830, 21_900_000) },
     };
   if (path === "/api/admin/sales/trend") return trend(url);
+  if (path === "/api/admin/sales/breakdown" && url.searchParams.get("by") === "organization")
+    return {
+      by: "organization",
+      ...range,
+      rows: [
+        ["org-1", 3210, 288_000_000],
+        ["org-3", 1475, 168_000_000],
+        ["org-2", 1530, 156_400_000],
+      ].map(([key, tickets, sales]) => ({ key, label: key, provisional: false, ...figures(sales, tickets, Math.round(tickets / 2.4), 0) })),
+    };
+  if (path === "/api/admin/sales/breakdown" && url.searchParams.get("by") === "provider")
+    return {
+      by: "provider",
+      ...range,
+      rows: [
+        ["MOMO", 2580, 331_000_000],
+        ["VNPAY", 1960, 252_400_000],
+        ["MOCK", 272, 29_000_000],
+      ].map(([key, tickets, sales]) => ({ key, label: key, provisional: false, ...figures(sales, tickets, Math.round(tickets / 2.4), 0) })),
+    };
+  if (path === "/api/admin/organizations/stats")
+    return [
+      { organizationId: "org-1", liveEvents: 2, orders: 1340, netSales: 288_000_000 },
+      { organizationId: "org-2", liveEvents: 1, orders: 640, netSales: 156_400_000 },
+      { organizationId: "org-3", liveEvents: 1, orders: 610, netSales: 168_000_000 },
+      { organizationId: "org-4", liveEvents: 0, orders: 0, netSales: 0 },
+    ];
   if (path === "/api/admin/sales/breakdown")
     return {
       by: "event",
@@ -179,7 +206,12 @@ export function fixture(url) {
     };
   if (path === "/api/admin/v2/operations-report") {
     const status = url.searchParams.get("status");
-    return paged(status === "UPCOMING" ? allPerformances.slice(5) : allPerformances.slice(0, 5));
+    const size = Number(url.searchParams.get("size") ?? 100);
+    if (status === "SOLD_OUT") return paged(allPerformances.filter((row) => row.sales === "SOLD_OUT"));
+    const rows = status === "UPCOMING" ? allPerformances.slice(5) : allPerformances.slice(0, 5);
+    const within24h = Date.parse(url.searchParams.get("to") ?? "") - Date.now() <= 25 * 3600000;
+    const picked = within24h ? rows.slice(0, 3) : rows;
+    return { ...paged(picked.slice(0, size)), totalElements: picked.length };
   }
   if (path === "/api/admin/v2/events") {
     const query = (url.searchParams.get("query") ?? "").toLowerCase();

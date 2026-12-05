@@ -147,6 +147,48 @@ describe('AdminOverviewPage', () => {
     expect(vi.mocked(sales.getAdminSalesTrend).mock.calls.slice(-1)[0]?.[1]).toBe('hour');
   });
 
+  it('shows the live platform pulse, conversion figures and where sales came from', async () => {
+    vi.mocked(insights.getOrganizationStats).mockResolvedValue([
+      { organizationId: 'o1', liveEvents: 2, orders: 4, netSales: 2000000 },
+      { organizationId: 'o2', liveEvents: 0, orders: 0, netSales: 0 },
+    ]);
+    vi.mocked(sales.getAdminSalesBreakdown).mockImplementation(async (_range, by) => ({
+      by,
+      timezone: 'Asia/Ho_Chi_Minh',
+      from: '',
+      to: '',
+      provisional: false,
+      rows:
+        by === 'provider'
+          ? [
+              { key: 'MOMO', label: 'MOMO', provisional: false, ...figures(1500000, 6, 3, 0) },
+              { key: 'VNPAY', label: 'VNPAY', provisional: false, ...figures(500000, 4, 1, 0) },
+            ]
+          : [
+              {
+                eventId: 'e1',
+                key: 'o1',
+                label: 'Night of jazz',
+                provisional: false,
+                ...figures(2000000, 10, 4, 0),
+              },
+            ],
+    }));
+    renderPage();
+    const pulse = await screen.findByRole('heading', { name: 'Right now' });
+    const pulseCard = pulse.closest('section, article, div.tb-card') as HTMLElement;
+    expect(await within(pulseCard).findByText('On sale now')).toBeVisible();
+    expect(within(pulseCard).getByText('Organizers selling').parentElement).toHaveTextContent('1');
+    expect(await screen.findByText('Average order')).toBeVisible();
+    // 2,000,000 gross over 4 orders; 8 of 10 payments succeeded; one checkout abandoned.
+    expect(screen.getByText('Payment success').parentElement).toHaveTextContent('80%');
+    expect(screen.getByText('8 of 10 payments')).toBeVisible();
+    expect(screen.getByText('Abandoned checkouts').parentElement).toHaveTextContent('1');
+    const methods = await screen.findByRole('list', { name: 'Payment methods' });
+    expect(within(methods).getByText('75% · 6 tickets')).toBeVisible();
+    expect(await screen.findByRole('list', { name: 'Starting soon' })).toBeVisible();
+  });
+
   it('says so quietly when nothing is waiting', async () => {
     vi.mocked(queues.loadReleases).mockResolvedValue({ count: 0, oldest: null });
     renderPage();

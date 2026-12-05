@@ -41,7 +41,7 @@ are on `:root`; dark values on `[data-theme='dark']`, which the shell sets from 
 | Type | `--tb-font-{display,body,mono}`; `--tb-text-{display-lg,headline-lg,headline-md,title-md,body-md,body-sm,label-lg,label-md,label-sm,mono-sm}` (+ `--line-height`, `--letter-spacing`, `--font-weight`) | Mulish headings, Radio Canada body, Spline Sans Mono for IDs and codes only |
 | Shape | `--tb-radius-{sm,,md,lg,xl,full}` (6/8/12/16/20/pill) | Controls 8, cards 16, pills full |
 | Elevation | `--tb-shadow-{card,panel,popover,primary}` | Cards, menus, dialogs, primary button |
-| Space | `--tb-gutter-{xs,sm,md,lg,xl}` (4/8/16/20/24), `--tb-section`, `--tb-page-margin`, `--tb-page-max`, `--tb-page-narrow`, `--tb-control-height` | Layout rhythm |
+| Space | `--tb-gutter-{xs,sm,md,lg,xl}` (4/8/16/20/24), `--tb-section`, `--tb-page-margin`, `--tb-page-narrow` (full-width pages are not capped), `--tb-control-height` | Layout rhythm |
 | Motion | `--tb-duration-{state,enter,exit}`, `--tb-ease-*` | Transitions; respect `prefers-reduced-motion` |
 
 Legacy pages rendered inside the new shell pick up the palette through a bridge in `tokens.css`
