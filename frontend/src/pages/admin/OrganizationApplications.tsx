@@ -5,10 +5,9 @@ import {
   resendOrganizerActivation,
   type OrganizerApplication,
 } from '../../api/organizations';
-import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
-import { DataTable, type DataTableColumn } from '../../components/admin/DataTable';
-import { StatusBadge } from '../../components/admin/StatusBadge';
+import { Badge, Button, ConfirmDialog, DataTable, type DataTableColumn } from '../../components/ui';
 import { useToast } from '../../components/feedback/toast-context';
+import './adminDashboardEvents.css';
 
 /** Organizer applications: approve the ones waiting, resend invitations that were not yet used. */
 export function OrganizationApplications({
@@ -57,7 +56,7 @@ export function OrganizationApplications({
       cell: (row) => (
         <>
           {row.managerName}
-          <span className="platform-secondary">{row.email}</span>
+          <span className="adm-muted adm-block">{row.email}</span>
         </>
       ),
     },
@@ -71,11 +70,11 @@ export function OrganizationApplications({
       header: t('admin-platform:app_colStatus'),
       cell: (row) =>
         !row.organizationId ? (
-          <StatusBadge tone="warning">{t('admin-platform:app_waiting')}</StatusBadge>
+          <Badge tone="warning">{t('admin-platform:app_waiting')}</Badge>
         ) : row.activationPending ? (
-          <StatusBadge tone="info">{t('admin-platform:app_invited')}</StatusBadge>
+          <Badge tone="info">{t('admin-platform:app_invited')}</Badge>
         ) : (
-          <StatusBadge tone="success">{t('admin-platform:app_approved')}</StatusBadge>
+          <Badge tone="success">{t('admin-platform:app_approved')}</Badge>
         ),
     },
     {
@@ -86,18 +85,12 @@ export function OrganizationApplications({
       align: 'end',
       cell: (row) =>
         !row.organizationId ? (
-          <button
-            type="button"
-            className="admin-primary-action ops-compact"
-            disabled={busy}
-            onClick={() => setApproving(row)}
-          >
+          <Button variant="primary" size="sm" disabled={busy} onClick={() => setApproving(row)}>
             {t('admin-platform:app_approve')}
-          </button>
+          </Button>
         ) : row.activationPending ? (
-          <button
-            type="button"
-            className="admin-secondary-action ops-compact"
+          <Button
+            size="sm"
             disabled={busy}
             onClick={() =>
               void run(
@@ -107,7 +100,7 @@ export function OrganizationApplications({
             }
           >
             {t('admin-platform:app_resend')}
-          </button>
+          </Button>
         ) : null,
     },
   ];
@@ -123,7 +116,7 @@ export function OrganizationApplications({
         empty={<p>{t('admin-platform:app_empty')}</p>}
       />
       {approving ? (
-        <AdminConfirmDialog
+        <ConfirmDialog
           title={t('admin-platform:app_approveTitle')}
           description={t('admin-platform:app_approveBody', {
             name: approving.organizationName,

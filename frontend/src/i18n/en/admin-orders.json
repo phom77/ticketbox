@@ -239,5 +239,13 @@
   "resendTooSoon": "The tickets were resent a moment ago. Wait a few minutes before sending again.",
   "resendUnavailable": "Email sending is not available right now. Try again later.",
   "resendNotResendable": "Tickets can only be resent for a paid order with at least one valid ticket.",
-  "timeline_TICKET_EMAIL_RESENT": "Tickets email resent"
+  "timeline_TICKET_EMAIL_RESENT": "Tickets email resent",
+  "colLastSignIn": "Last sign-in",
+  "colOrganizations": "Organizations",
+  "usersOrgMore": "+{{count}} more",
+  "usersOrgCount_one": "{{count}} organization",
+  "usersOrgCount_other": "{{count}} organizations",
+  "usersOrgRole_OWNER": "Owner",
+  "usersOrgRole_MANAGER": "Manager",
+  "usersOrgRole_MEMBER": "Member"
 }
