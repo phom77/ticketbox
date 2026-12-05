@@ -17,20 +17,17 @@
   justify-self: start;
 }
 
-.performance-setup-choices button:hover:not(:disabled),
 .performance-ticket-tasks button:hover:not(:disabled) {
   background: var(--tb-inset-bg);
   border-color: var(--tb-primary);
 }
 
-.performance-setup-choices button > span,
 .performance-ticket-tasks button > span {
   display: grid;
   gap: 0.2rem;
   min-width: 0;
 }
 
-.performance-setup-choices button > span > span,
 .performance-ticket-path-heading p,
 .performance-ticket-pane small,
 .performance-ticket-tasks small {
@@ -81,8 +78,7 @@
   color: var(--tb-primary);
 }
 
-.performance-ticket-tasks button:disabled,
-.performance-setup-choices button:disabled {
+.performance-ticket-tasks button:disabled {
   cursor: not-allowed;
   opacity: 0.66;
 }
@@ -93,7 +89,6 @@
 }
 
 @media (max-width: 630px) {
-  .performance-setup-choices,
   .performance-ticket-tasks {
     grid-template-columns: 1fr;
   }

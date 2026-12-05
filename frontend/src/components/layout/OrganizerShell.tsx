@@ -10,6 +10,7 @@ import {
   Users,
   ArrowLeft,
 } from 'lucide-react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import type { OrganizationGrant } from '../../api/organizations';
@@ -22,7 +23,7 @@ import { WorkspaceRouteBoundary } from './WorkspaceRouteBoundary';
 import './OrganizerShell.css';
 
 const reportRoutes = ['/organizer/reports', '/organizer/reconciliation', '/organizer/revenue'];
-const reportViews = ['reconciliation', 'sales', 'operations'];
+const reportViews = ['reconciliation', 'sales', 'operations', 'statements'];
 
 /**
  * The Organizer frame: the shared AppShell with the organizer destinations (hidden without the grant),
@@ -101,17 +102,28 @@ export function OrganizerShell() {
     },
   ];
 
+  const pendingSwitch = (location.state as { switchOrganization?: unknown } | null)
+    ?.switchOrganization;
+  useEffect(() => {
+    if (typeof pendingSwitch === 'string' && pendingSwitch !== organization?.selected?.id)
+      organization?.choose(pendingSwitch);
+    // Once per navigation: a later switch made elsewhere must not be undone.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key]);
+
   function chooseOrganization(id: string) {
     const destination = organization?.memberships.find((entry) => entry.id === id);
     if (!organization || !destination || id === selected?.id) return;
-    organization.choose(id);
+    // Navigate first and switch once the navigation lands (effect below): a screen with unsaved changes can
+    // still block the move, and then the organization stays as it was.
+    const state = { switchOrganization: id };
     const pathname = location.pathname.replace(/\/$/, '');
     const reportRoute = reportRoutes.includes(pathname);
     if (
       !reportRoute ||
       !destination.grants.some((grant) => grant === 'EVENTS' || grant === 'FINANCE')
     ) {
-      navigate('/organizer', { replace: true });
+      navigate('/organizer', { replace: true, state });
       return;
     }
     const current =
@@ -123,6 +135,7 @@ export function OrganizerShell() {
     const view = current && reportViews.includes(current) ? current : '';
     navigate('/organizer/reports' + (view ? '?' + new URLSearchParams({ view }) : ''), {
       replace: true,
+      state,
     });
   }
 

@@ -36,9 +36,13 @@ export function Field({
   const control = isValidElement(children)
     ? cloneElement(children, {
         id: (children.props.id as string | undefined) ?? id,
-        'aria-describedby': describedBy,
-        'aria-invalid': error ? true : undefined,
-        required,
+        // Keep what the control sets itself unless Field has something to add.
+        'aria-describedby':
+          [children.props['aria-describedby'] as string | undefined, describedBy]
+            .filter(Boolean)
+            .join(' ') || undefined,
+        'aria-invalid': error ? true : children.props['aria-invalid'],
+        required: required ?? children.props.required,
       })
     : children;
   return (

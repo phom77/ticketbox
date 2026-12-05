@@ -24,6 +24,7 @@ import { WorkspaceSelect } from '../../components/WorkspaceSelect';
 import { formatAdminDateTime } from '../../features/format/adminDateTime';
 import { eventStatusKey } from '../../features/operations/eventStatus';
 import { DuplicateEventDialog } from './DuplicateEventDialog';
+import { integer } from '../../features/reporting/salesFormat';
 import { SoldMeter } from '../../features/workspace/SoldMeter';
 import { useAdminResource } from '../../features/workspace/useAdminResource';
 import '../../features/workspace/adminDashboardEvents.css';
@@ -60,7 +61,7 @@ export function ConcertDirectoryPage() {
   const status = parameters.get('status') ?? '';
   const page = Math.max(0, Math.min(1_000_000, parseInt(parameters.get('page') ?? '', 10) || 0));
   const [directory, retry] = useAdminResource(
-    (signal) => getOperationsEvents('organizer', { query, status, page }, signal),
+    (signal) => getOperationsEvents('organizer', { query: query.trim(), status, page }, signal),
     JSON.stringify([query, status, page]),
   );
   const rows = directory.status === 'ready' ? directory.data.content : [];
@@ -114,7 +115,7 @@ export function ConcertDirectoryPage() {
       <FilterBar
         search={{
           value: query,
-          onChange: (value) => change('q', value.trim().slice(0, 160)),
+          onChange: (value) => change('q', value.slice(0, 160)),
           label: t('concert-directory:search'),
           placeholder: t('concert-directory:searchPlaceholder'),
         }}
@@ -226,10 +227,13 @@ export function ConcertDirectoryPage() {
               header: t('concert-directory:sold'),
               cell: (row) => {
                 const figures = progress.status === 'ready' ? progress.data.get(row.id) : undefined;
-                return figures?.capacity && figures.capacity > 0 ? (
+                if (!figures) return '—';
+                return figures.capacity && figures.capacity > 0 ? (
                   <SoldMeter sold={figures.netTickets} capacity={figures.capacity} />
                 ) : (
-                  '—'
+                  t('operations-dashboard:salesTickets', {
+                    tickets: integer.format(figures.netTickets),
+                  })
                 );
               },
             },

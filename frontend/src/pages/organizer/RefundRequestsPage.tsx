@@ -153,11 +153,12 @@ export function RefundRequestsPage() {
     try {
       await rejectRefundRequest(item.id, note.trim());
       toast.success(t('organizer:refundQueue_rejected'));
-    } catch (error) {
-      toast.error(messageOf(error, t('organizer:refundQueue_actionFailed')));
-    } finally {
       setDeclining(null);
       setNote('');
+    } catch (error) {
+      // The dialog stays open with the typed note so the organizer can retry.
+      toast.error(messageOf(error, t('organizer:refundQueue_actionFailed')));
+    } finally {
       setBusy(false);
       reload();
     }

@@ -22,6 +22,7 @@ import {
   type FilterChip,
 } from '../../components/ui';
 import { formatAdminDateTime } from '../../features/format/adminDateTime';
+import { GrantAccessState } from '../../features/organizations/OrganizationProvider';
 import { ReportEventPicker } from '../../features/reporting/ReportEventPicker';
 import { ReportPeriodPicker } from '../../features/reporting/ReportPeriodPicker';
 import { reportingToday, shiftDate } from '../../features/reporting/salesPeriod';
@@ -307,7 +308,15 @@ export function OperationalReport({ scope }: { scope: ManagementApiScope }) {
     },
   ];
 
-  if (error === 'denied') return null;
+  if (error === 'denied')
+    return (
+      <GrantAccessState
+        grants={['EVENTS']}
+        title={t('shared:accessReportTitle')}
+        description={t('operations-reports:operationsAccess')}
+        switchTo="/organizer/reports?view=operations"
+      />
+    );
 
   return (
     <div className="reports-body">

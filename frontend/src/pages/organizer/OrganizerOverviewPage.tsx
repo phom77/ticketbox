@@ -104,7 +104,7 @@ function OrganizerDashboard({ id, name, grants }: { id: string; name: string; gr
             )}
           </div>
         </div>
-        {sales && <OrganizerNextSevenDays />}
+        {sales && <OrganizerNextSevenDays events={grants.events} />}
         {(grants.finance || grants.members) && (
           <Card title={t('operations-dashboard:organizationTools')}>
             <div className="org-dash-tools">
