@@ -1,9 +1,7 @@
 name: Verify TicketBox
-# Temporarily disabled during the Stitch UI redesign (redesign/stitch-ui).
-# Restore the push and pull_request triggers before merging to main.
 on:
-  # push:
-  # pull_request:
+  push:
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
