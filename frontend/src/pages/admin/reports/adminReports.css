@@ -67,14 +67,12 @@
   gap: var(--tb-gutter-md);
 }
 
-.admin-reports-section-head .admin-reports-field {
-  display: flex;
-  align-items: center;
-  gap: var(--tb-gutter-sm);
+.admin-reports-section-head .tb-segmented {
+  margin-inline-start: auto;
 }
 
 .admin-reports-section-title {
-  margin: 0 auto 0 0;
+  margin: 0;
   color: var(--tb-on-surface);
   font: 700 var(--tb-text-headline-sm, 20px) / 28px var(--tb-font-display, var(--tb-font-body));
 }
@@ -233,4 +231,8 @@
 
 .tb-card-header:has(.tb-segmented) {
   flex-wrap: wrap;
+}
+
+.tb-card-header:has(.tb-segmented) > div:first-child {
+  flex: 0 0 auto;
 }

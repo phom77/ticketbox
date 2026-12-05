@@ -27,10 +27,13 @@ export function AdminReportFilters({
   values,
   update,
   today,
+  showScope = true,
 }: {
   values: AdminReportFilterValues;
   update: (changes: Record<string, string | undefined>) => void;
   today: string;
+  /** False hides the organization and event filters, for tabs that cannot narrow by them. */
+  showScope?: boolean;
 }) {
   const { t } = useTranslation();
   const [organizations, setOrganizations] = useState<ApprovedOrganization[]>([]);
@@ -104,7 +107,7 @@ export function AdminReportFilters({
   return (
     <div className="admin-reports-filters">
       <FilterBar
-        chips={chips}
+        chips={showScope ? chips : []}
         onClearAll={() => update({ organizationId: undefined, eventId: undefined })}
       >
         <div className="admin-reports-period" ref={periodRef}>
@@ -139,37 +142,41 @@ export function AdminReportFilters({
           }}
           onCancel={() => setPicking(false)}
         />
-        <label className="admin-reports-field">
-          <span>{t('admin-platform:filters_organization')}</span>
-          <WorkspaceCombobox
-            label={t('admin-platform:filters_organization')}
-            placeholder={t('admin-platform:filters_searchOrganizations')}
-            noMatchLabel={t('admin-platform:filters_noOrganizations')}
-            value={values.organizationId}
-            onChange={(id) => update({ organizationId: id || undefined, eventId: undefined })}
-            options={[
-              { value: '', label: t('admin-platform:filters_allOrganizations') },
-              ...organizations.map(({ id, name }) => ({ value: id, label: name })),
-            ]}
-          />
-        </label>
-        <label className="admin-reports-field">
-          <span>{t('admin-platform:filters_event')}</span>
-          <WorkspaceCombobox
-            label={t('admin-platform:filters_event')}
-            placeholder={t('admin-platform:filters_searchEvents')}
-            noMatchLabel={t('admin-platform:filters_noEvents')}
-            value={values.eventId}
-            onChange={(id) => update({ eventId: id || undefined })}
-            options={[
-              { value: '', label: t('admin-platform:filters_allEvents') },
-              ...events.map(({ id, title }) => ({ value: id, label: title })),
-              ...(values.eventId && !eventTitle
-                ? [{ value: values.eventId, label: t('admin-platform:filters_selectedEvent') }]
-                : []),
-            ]}
-          />
-        </label>
+        {showScope ? (
+          <>
+            <label className="admin-reports-field">
+              <span>{t('admin-platform:filters_organization')}</span>
+              <WorkspaceCombobox
+                label={t('admin-platform:filters_organization')}
+                placeholder={t('admin-platform:filters_searchOrganizations')}
+                noMatchLabel={t('admin-platform:filters_noOrganizations')}
+                value={values.organizationId}
+                onChange={(id) => update({ organizationId: id || undefined, eventId: undefined })}
+                options={[
+                  { value: '', label: t('admin-platform:filters_allOrganizations') },
+                  ...organizations.map(({ id, name }) => ({ value: id, label: name })),
+                ]}
+              />
+            </label>
+            <label className="admin-reports-field">
+              <span>{t('admin-platform:filters_event')}</span>
+              <WorkspaceCombobox
+                label={t('admin-platform:filters_event')}
+                placeholder={t('admin-platform:filters_searchEvents')}
+                noMatchLabel={t('admin-platform:filters_noEvents')}
+                value={values.eventId}
+                onChange={(id) => update({ eventId: id || undefined })}
+                options={[
+                  { value: '', label: t('admin-platform:filters_allEvents') },
+                  ...events.map(({ id, title }) => ({ value: id, label: title })),
+                  ...(values.eventId && !eventTitle
+                    ? [{ value: values.eventId, label: t('admin-platform:filters_selectedEvent') }]
+                    : []),
+                ]}
+              />
+            </label>
+          </>
+        ) : null}
       </FilterBar>
       {problem ? (
         <Callout

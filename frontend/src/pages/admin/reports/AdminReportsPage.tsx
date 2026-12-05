@@ -52,7 +52,12 @@ export function AdminReportsPage() {
           tabs={views.map((value) => ({ value, label: t(`operations-reports:${value}`) }))}
         />
       </div>
-      <AdminReportFilters values={filters.values} update={filters.update} today={filters.today} />
+      <AdminReportFilters
+        values={filters.values}
+        update={filters.update}
+        today={filters.today}
+        showScope={view !== 'events'}
+      />
       <div
         role="tabpanel"
         id={`${TAB_PREFIX}-${view}`}

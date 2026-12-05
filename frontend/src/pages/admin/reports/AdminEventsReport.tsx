@@ -16,8 +16,14 @@ import {
   type CatalogInsightsGroupBy,
   type CatalogLifecycle,
 } from '../../../api/management/insights';
-import { WorkspaceSelect } from '../../../components/WorkspaceSelect';
-import { BarChart, Button, Card, EmptyState, KpiCard } from '../../../components/ui';
+import {
+  BarChart,
+  Button,
+  Card,
+  EmptyState,
+  KpiCard,
+  SegmentedControl,
+} from '../../../components/ui';
 import type { BadgeTone } from '../../../components/ui/statusTones';
 import { bucketLabels, integer } from '../../../features/reporting/salesFormat';
 import { periodDays } from '../../../features/reporting/salesPeriod';
@@ -134,7 +140,6 @@ export function AdminEventsReport({
 
   return (
     <div className="admin-reports-body">
-      <p className="admin-reports-note">{t('operations-reports:eventsScope')}</p>
       <div className="admin-reports-kpis" aria-label={t('operations-reports:events')}>
         <KpiCard
           icon={<CalendarDays size={18} />}
@@ -169,22 +174,19 @@ export function AdminEventsReport({
       </div>
       <div className="admin-reports-section-head">
         <h2 className="admin-reports-section-title">{t('operations-reports:salesTrends')}</h2>
-        <label className="admin-reports-field admin-reports-group">
-          <span>{t('operations-reports:salesGroupBy')}</span>
-          <WorkspaceSelect
-            label={t('operations-reports:salesGroupBy')}
-            value={groupBy}
-            onChange={(next) => {
-              const query = new URLSearchParams(params);
-              query.set('groupBy', next);
-              setParams(query, { replace: true });
-            }}
-            options={(['day', 'week'] as const).map((option) => ({
-              value: option,
-              label: t(`operations-reports:salesGroup_${option}`),
-            }))}
-          />
-        </label>
+        <SegmentedControl
+          label={t('operations-reports:salesGroupBy')}
+          value={groupBy}
+          onChange={(next) => {
+            const query = new URLSearchParams(params);
+            query.set('groupBy', next);
+            setParams(query, { replace: true });
+          }}
+          options={(['day', 'week'] as const).map((option) => ({
+            value: option,
+            label: t(`operations-reports:salesGroup_${option}`),
+          }))}
+        />
       </div>
       <Card title={activity}>
         <BarChart

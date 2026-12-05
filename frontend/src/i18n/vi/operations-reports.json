@@ -213,7 +213,6 @@
   "eventsError_load": "Không thể tải số liệu sự kiện.",
   "eventsError_denied": "Bạn không có quyền xem số liệu sự kiện.",
   "eventsError_period": "Số liệu sự kiện chỉ bao phủ tối đa 366 ngày. Hãy chọn kỳ ngắn hơn.",
-  "eventsScope": "Số liệu sự kiện bao gồm toàn nền tảng. Bộ lọc tổ chức và sự kiện không áp dụng.",
   "catalog_DRAFT": "Bản nháp",
   "catalog_IN_REVIEW": "Đang duyệt",
   "catalog_CHANGES_REQUESTED": "Cần chỉnh sửa",

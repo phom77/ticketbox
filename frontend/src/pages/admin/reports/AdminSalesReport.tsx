@@ -13,13 +13,18 @@ import {
   getAdminSalesTrend,
   type AdminSalesQuery,
   type SalesBreakdown,
-  type SalesGrouping,
   type SalesSummary,
   type SalesTrend,
 } from '../../../api/sales';
 import { useToast } from '../../../components/feedback/toast-context';
-import { WorkspaceSelect } from '../../../components/WorkspaceSelect';
-import { Badge, Button, ButtonLink, EmptyState, KpiCard } from '../../../components/ui';
+import {
+  Badge,
+  Button,
+  ButtonLink,
+  EmptyState,
+  KpiCard,
+  SegmentedControl,
+} from '../../../components/ui';
 import { allowedGroupings, formatPercent, integer } from '../../../features/reporting/salesFormat';
 import { defaultGrouping, periodDays } from '../../../features/reporting/salesPeriod';
 import { vndDisplay as vnd } from '../../../features/reporting/useDisplayMoney';
@@ -270,18 +275,15 @@ export function AdminSalesReport({
             {loaded.summary.provisional ? (
               <Badge tone="info">{t('operations-reports:salesProvisionalRow')}</Badge>
             ) : null}
-            <label className="admin-reports-field admin-reports-group">
-              <span>{t('operations-reports:salesGroupBy')}</span>
-              <WorkspaceSelect
-                label={t('operations-reports:salesGroupBy')}
-                value={loaded.trend.groupBy}
-                onChange={(next) => update({ groupBy: next as SalesGrouping })}
-                options={allowedGroupings(days).map((option) => ({
-                  value: option,
-                  label: t(`operations-reports:salesGroup_${option}`),
-                }))}
-              />
-            </label>
+            <SegmentedControl
+              label={t('operations-reports:salesGroupBy')}
+              value={loaded.trend.groupBy}
+              onChange={(next) => update({ groupBy: next })}
+              options={allowedGroupings(days).map((option) => ({
+                value: option,
+                label: t(`operations-reports:salesGroup_${option}`),
+              }))}
+            />
           </div>
           <div className="admin-reports-grid">
             <SalesTrendCard trend={loaded.trend} kind="revenue" />
