@@ -158,5 +158,6 @@
   "smoothTooLarge": "Outlines with more than {{max}} points cannot be smoothed. Remove some points first.",
   "rowOptions": "Row {{name}}",
   "objectsAdded_one": "Added {{count}} object.",
-  "objectsAdded_other": "Added {{count}} objects."
+  "objectsAdded_other": "Added {{count}} objects.",
+  "narrowScreen": "The map editor works best on a wider screen. You can still use the list of map objects to select and edit sections."
 }

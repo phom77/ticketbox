@@ -17,6 +17,7 @@ import {
 import { PerformanceDateTimeField } from './PerformanceDateTimeField';
 import { resolvePerformanceDateTime, toPerformanceLocalDateTime } from './performanceDateTime';
 import { offerDateFields, type OfferDateField, type OfferDates } from './performanceSaleReview';
+import { Field, TextArea, TextInput } from '../../components/ui';
 
 export const maxDescription = 500;
 export const maxMinPerOrder = 100;
@@ -146,34 +147,35 @@ export function PerformanceTicketTypeFields({
   return (
     <div className="ticket-editor">
       <div className="ticket-editor-grid">
-        <label className="ticket-field-wide">
-          {t('performances:name')}
-          <input
-            value={offer.name}
-            maxLength={200}
-            onChange={(event) => onChange({ name: event.target.value })}
-          />
-        </label>
-        <label>
-          {t('performances:price')}
+        <div className="ticket-field-wide">
+          <Field label={t('performances:name')}>
+            <TextInput
+              value={offer.name}
+              maxLength={200}
+              onChange={(event) => onChange({ name: event.target.value })}
+            />
+          </Field>
+        </div>
+        <Field label={t('performances:price')} error={priceError || undefined}>
           <MoneyInput
             max={maxPrice}
             value={offer.price}
             aria-invalid={Boolean(priceError) || undefined}
             onValueChange={(price) => onChange({ price })}
           />
-          {priceError && <small role="alert">{priceError}</small>}
-        </label>
-        <label>
-          {t('performances:minPerOrder')}
-          <input
+        </Field>
+        <Field
+          label={t('performances:minPerOrder')}
+          hint={minimumError ? undefined : t('performances:minPerOrderHelp')}
+          error={minimumError || undefined}
+        >
+          <TextInput
             type="number"
             inputMode="numeric"
             min={1}
             max={maxMinPerOrder}
             step={1}
             value={minimumText}
-            aria-invalid={Boolean(minimumError) || undefined}
             onChange={(event) => {
               setMinimumText(event.target.value);
               const next = /^\d{1,4}$/.test(event.target.value.trim())
@@ -183,28 +185,24 @@ export function PerformanceTicketTypeFields({
             }}
             onBlur={() => setMinimumTouched(true)}
           />
-          {minimumError ? (
-            <small role="alert">{minimumError}</small>
-          ) : (
-            <small>{t('performances:minPerOrderHelp')}</small>
-          )}
-        </label>
-        <label className="ticket-field-wide">
-          {t('performances:ticketTypeDescription')}
-          <textarea
-            rows={2}
-            maxLength={maxDescription}
-            value={description}
-            placeholder={t('performances:ticketTypeDescriptionPlaceholder')}
-            onChange={(event) => onChange({ description: event.target.value || null })}
-          />
-          <small>
-            {t('performances:descriptionCounter', {
+        </Field>
+        <div className="ticket-field-wide">
+          <Field
+            label={t('performances:ticketTypeDescription')}
+            hint={t('performances:descriptionCounter', {
               count: description.length,
               max: maxDescription,
             })}
-          </small>
-        </label>
+          >
+            <TextArea
+              rows={2}
+              maxLength={maxDescription}
+              value={description}
+              placeholder={t('performances:ticketTypeDescriptionPlaceholder')}
+              onChange={(event) => onChange({ description: event.target.value || null })}
+            />
+          </Field>
+        </div>
       </div>
       <details
         className="ticket-advanced"

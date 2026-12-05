@@ -49,6 +49,7 @@ import {
   type OfferDateField,
   type OfferDates,
 } from './performanceSaleReview';
+import { Button, Callout } from '../../components/ui';
 
 const number = numberFormatter();
 
@@ -103,7 +104,7 @@ export function PerformanceWorkspace({
   const [editedDates, setEditedDates] = useState<OfferDates>({});
   const [dateErrors, setDateErrors] = useState<OfferDates>({});
   const workInProgress = useRef(false);
-  const errorNotice = useRef<HTMLParagraphElement>(null);
+  const errorNotice = useRef<HTMLDivElement>(null);
   const paneHeading = useRef<HTMLHeadingElement>(null);
   const id = performance.id;
   const legacy = Boolean(performance.legacyConcertId);
@@ -437,30 +438,29 @@ export function PerformanceWorkspace({
   return (
     <div className="performance-admin" data-map-focused={mapFocused}>
       {error && (
-        <p className="performance-feedback" role="alert" tabIndex={-1} ref={errorNotice}>
-          {error}
-        </p>
+        <div tabIndex={-1} ref={errorNotice} className="performance-error-notice">
+          <Callout tone="danger" role="alert" title={error} />
+        </div>
       )}
       {error && conflict && (
         <div className="performance-options">
-          <button type="button" className="button button-secondary" onClick={onReload}>
+          <Button type="button" onClick={onReload}>
             {t('performances:reloadDraft')}
-          </button>
+          </Button>
         </div>
       )}
-      {message && <p role="status">{message}</p>}
+      {message && <Callout tone="success" role="status" title={message} />}
       {!draft || !sale || !setup ? (
         error ? (
-          <button
+          <Button
             type="button"
-            className="button button-secondary"
             onClick={() => {
               setError('');
               setReload((current) => current + 1);
             }}
           >
             {t('performances:refresh')}
-          </button>
+          </Button>
         ) : (
           <p role="status">{t('performances:loading')}</p>
         )
@@ -476,20 +476,23 @@ export function PerformanceWorkspace({
               />
             ) : (
               <div className="performance-admin">
-                <section className="performance-panel performance-ticket-path" hidden={mapFocused}>
+                <section
+                  className="tb-card performance-ticket-path"
+                  data-padding="md"
+                  hidden={mapFocused}
+                >
                   <div className="performance-ticket-path-heading">
                     <div>
                       <h3>{model ? t(sellingModelLabels[model]) : t('performances:saleConfig')}</h3>
                     </div>
                     {!immutable && (
-                      <button
+                      <Button
                         type="button"
-                        className="button button-secondary"
                         disabled={saving || dirty}
                         onClick={() => setChoosingModel(true)}
                       >
                         {t('performances:setupChangeModel')}
-                      </button>
+                      </Button>
                     )}
                   </div>
                   {(mapRequired || hasMap) && (
@@ -564,9 +567,8 @@ export function PerformanceWorkspace({
                         </div>
                         <div className="performance-options">
                           {!immutable && hasMap && !canPrice && !layoutDirty && (
-                            <button
+                            <Button
                               type="button"
-                              className="button button-secondary"
                               disabled={saving || dirty}
                               onClick={() => {
                                 setMapFocus(false);
@@ -574,29 +576,31 @@ export function PerformanceWorkspace({
                               }}
                             >
                               {t('performances:setupChangeModel')}
-                            </button>
+                            </Button>
                           )}
                           {canPrice && !layoutDirty && !immutable && (
-                            <button
+                            <Button
                               type="button"
-                              className="button button-primary"
                               disabled={saving}
                               onClick={() => openPane('pricing')}
+                              variant="primary"
+                              iconEnd={<ArrowRight size={17} aria-hidden />}
                             >
                               {t('performances:setupContinueTickets')}
-                              <ArrowRight size={17} aria-hidden />
-                            </button>
+                            </Button>
                           )}
                         </div>
                       </div>
                       {hasMap && !canPrice && !layoutDirty && (
-                        <p className="performance-setup-notice">
-                          {t('performances:setupMapMismatchHelp')}
-                        </p>
+                        <Callout tone="info" title={t('performances:setupMapMismatchHelp')} />
                       )}
                     </header>
                   )}
-                  <div className="performance-panel performance-ticket-pane" hidden={mapFocused}>
+                  <div
+                    className="tb-card performance-ticket-pane"
+                    data-padding="md"
+                    hidden={mapFocused}
+                  >
                     <div className="performance-ticket-path-heading">
                       <div>
                         <h3
@@ -615,35 +619,34 @@ export function PerformanceWorkspace({
                           )}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        className="button button-secondary"
-                        disabled={saving}
-                        onClick={showMapEditor}
-                      >
+                      <Button type="button" disabled={saving} onClick={showMapEditor}>
                         {t(
                           hasMap || mapOpen
                             ? 'performances:setupOpenMap'
                             : 'performances:addSeatingMap',
                         )}
-                      </button>
+                      </Button>
                       {(canPrice || layoutDirty) && (
-                        <button
+                        <Button
                           type="button"
-                          className="button button-primary"
                           disabled={saving || layoutDirty || !canPrice}
                           onClick={() => openPane('pricing')}
+                          variant="primary"
+                          iconEnd={<ArrowRight size={17} aria-hidden />}
                         >
                           {t('performances:setupContinueTickets')}
-                          <ArrowRight size={17} aria-hidden />
-                        </button>
+                        </Button>
                       )}
                     </div>
-                    {layoutDirty && <small>{t('performances:saveLayoutBeforeSale')}</small>}
+                    {layoutDirty && (
+                      <Callout tone="info" title={t('performances:saveLayoutBeforeSale')} />
+                    )}
                     {!immutable && hasMap && !layoutDirty && !canPrice && (
-                      <p className="performance-setup-notice" role="status">
-                        {t('performances:setupMapMismatchHelp')}
-                      </p>
+                      <Callout
+                        tone="info"
+                        role="status"
+                        title={t('performances:setupMapMismatchHelp')}
+                      />
                     )}
                   </div>
                   {mapOpen && (
@@ -664,7 +667,8 @@ export function PerformanceWorkspace({
                 </section>
                 <section
                   hidden={activePane !== 'pricing'}
-                  className="performance-panel performance-ticket-pane"
+                  className="tb-card performance-ticket-pane"
+                  data-padding="md"
                   aria-label={t('performances:saleConfig')}
                 >
                   <h3
@@ -681,15 +685,24 @@ export function PerformanceWorkspace({
                     disabled={saving}
                     onOpenMap={hasMap || mapRequired ? () => openPane('map') : undefined}
                   />
-                  {immutable && <p>{t('performances:layoutLockedAfterPublication')}</p>}
-                  {layoutDirty && <p role="status">{t('performances:saveLayoutBeforeSale')}</p>}
+                  {immutable && (
+                    <Callout tone="info" title={t('performances:layoutLockedAfterPublication')} />
+                  )}
+                  {layoutDirty && (
+                    <Callout
+                      tone="info"
+                      role="status"
+                      title={t('performances:saveLayoutBeforeSale')}
+                    />
+                  )}
                   {setup.orphanedPools > 0 && (
-                    <p className="performance-feedback">{t('performances:setupRepairTickets')}</p>
+                    <Callout tone="warning" title={t('performances:setupRepairTickets')} />
                   )}
                   {setup.unassignedSeats > 0 && (
-                    <p className="performance-setup-notice">
-                      {t('performances:setupSeatsToPrice', { count: setup.unassignedSeats })}
-                    </p>
+                    <Callout
+                      tone="info"
+                      title={t('performances:setupSeatsToPrice', { count: setup.unassignedSeats })}
+                    />
                   )}
                   {assignedSections.length > 0 && (
                     <TicketTabs
@@ -746,34 +759,33 @@ export function PerformanceWorkspace({
                   <div className="performance-flow-actions">
                     {!immutable ? (
                       <>
-                        <button
+                        <Button
                           type="button"
-                          className="button button-secondary"
                           disabled={saleDisabled || !saleDirty}
                           onClick={() => void saveSale(false)}
                         >
                           {t('performances:saveSale')}
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
-                          className="button button-primary"
                           disabled={saleDisabled}
                           onClick={() => void saveSale(true)}
+                          variant="primary"
+                          iconEnd={<ArrowRight size={17} aria-hidden />}
                         >
                           {t('performances:saveAndReview')}
-                          <ArrowRight size={17} aria-hidden />
-                        </button>
+                        </Button>
                       </>
                     ) : (
                       canRevise && (
-                        <button
+                        <Button
                           type="button"
-                          className="button button-primary"
                           disabled={saleDisabled || !saleDirty}
                           onClick={() => void saveSale(false)}
+                          variant="primary"
                         >
                           {t('performances:publishRevision')}
-                        </button>
+                        </Button>
                       )
                     )}
                   </div>
@@ -782,12 +794,14 @@ export function PerformanceWorkspace({
             )}
           </div>
           {venue?.capacityHint != null && configuredCapacity > venue.capacityHint && (
-            <p role="status" className="performance-feedback">
-              {t('scheduling:capacityWarning', {
+            <Callout
+              tone="warning"
+              role="status"
+              title={t('scheduling:capacityWarning', {
                 configured: number.format(configuredCapacity),
                 hint: number.format(venue.capacityHint),
               })}
-            </p>
+            />
           )}
           {stage === 'review' && review && (
             <ReviewPerformance
@@ -834,14 +848,13 @@ export function PerformanceWorkspace({
                 </div>
               </dl>
               {pendingSync && (
-                <button
+                <Button
                   type="button"
-                  className="button button-secondary"
                   disabled={busy}
                   onClick={() => void run(async () => setPublication(await getPublication(id)))}
                 >
                   {t('performances:refresh')}
-                </button>
+                </Button>
               )}
               <p>{t('performances:disruptionSupport')}</p>
               {publication.ticketingAcknowledged && performance.publicVisible && (
@@ -1127,16 +1140,16 @@ function ReviewPerformance({
             </div>
           )}
           <div className="performance-review-submit">
-            <button
+            <Button
               type="button"
-              className="button button-primary"
               disabled={
                 disabled || !ready || (releaseMode === 'SCHEDULED' && (!publishAt || !release?.ok))
               }
               onClick={onPublish}
+              variant="primary"
             >
               {t('shared:releaseSend')}
-            </button>
+            </Button>
           </div>
         </section>
       )}

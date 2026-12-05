@@ -1,5 +1,7 @@
 import { Armchair, ArrowRight, Layers3, LayoutGrid, Ticket } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button, Card, OptionCardGroup } from '../../components/ui';
 import { sellingModelLabels, sellingModels, type SellingModel } from './performanceSetup';
 
 const modelDetails = {
@@ -21,42 +23,42 @@ export function PerformanceTicketSetup({
   onCancel?: () => void;
 }) {
   const { t } = useTranslation('performances');
+  const [selected, setSelected] = useState<SellingModel | null>(null);
   return (
-    <section
-      className="performance-panel performance-setup-picker"
-      aria-labelledby="performance-setup-picker-title"
+    <Card
+      className="performance-setup-picker"
+      title={t('performances:sellingModelQuestion')}
+      description={t('performances:sellingModelHelp')}
     >
-      <h3 id="performance-setup-picker-title">{t('performances:sellingModelQuestion')}</h3>
-      <ul className="performance-setup-choices">
-        {sellingModels
+      <OptionCardGroup
+        label={t('performances:sellingModelQuestion')}
+        value={selected}
+        onChange={setSelected}
+        columns={2}
+        options={sellingModels
           .filter((model) => model !== 'admission' || !hasLayout)
           .map((model) => {
             const { icon: Icon, description } = modelDetails[model];
-            return (
-              <li key={model}>
-                <button
-                  type="button"
-                  aria-label={t(sellingModelLabels[model])}
-                  aria-describedby={`selling-model-${model}-help`}
-                  disabled={disabled}
-                  onClick={() => onChoose(model)}
-                >
-                  <Icon size={22} aria-hidden />
-                  <span>
-                    <strong>{t(sellingModelLabels[model])}</strong>
-                    <span id={`selling-model-${model}-help`}>{t(description)}</span>
-                  </span>
-                  <ArrowRight size={17} aria-hidden />
-                </button>
-              </li>
-            );
+            return {
+              value: model,
+              title: t(sellingModelLabels[model]),
+              description: t(description),
+              icon: <Icon size={22} />,
+              disabled,
+            };
           })}
-      </ul>
-      {onCancel && (
-        <button type="button" className="button button-secondary" onClick={onCancel}>
-          {t('performances:cancel')}
-        </button>
-      )}
-    </section>
+      />
+      <div className="performance-flow-actions">
+        {onCancel && <Button onClick={onCancel}>{t('performances:cancel')}</Button>}
+        <Button
+          variant="primary"
+          disabled={disabled || !selected}
+          iconEnd={<ArrowRight size={17} aria-hidden />}
+          onClick={() => selected && onChoose(selected)}
+        >
+          {t('performances:sellingModelContinue')}
+        </Button>
+      </div>
+    </Card>
   );
 }

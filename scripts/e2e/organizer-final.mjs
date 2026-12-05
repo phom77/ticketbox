@@ -617,7 +617,8 @@ try {
     const w = win(300);
     const show = await schedule(e4.seated, { days: 9, ...w });
     await page.goto('/organizer/events/' + e4.seated.id + '?show=' + show.id + '&step=tickets');
-    await page.getByRole('button', { name: /Reserved seats/ }).click();
+    await page.getByRole('radio', { name: /Reserved seats/ }).click();
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
     await page.getByRole('button', { name: /Add seating map|Open (the )?map/ }).first().click();
     await page.getByRole('button', { name: /Numbered theatre/ }).waitFor();
     await shoot(page, 'starter-layout-picker');
@@ -646,7 +647,8 @@ try {
     e4.w = win(120);
     e4.show = await schedule(e4.event, { days: 9, ...e4.w });
     await page.goto('/organizer/events/' + e4.event.id + '?show=' + e4.show.id + '&step=tickets');
-    await page.getByRole('button', { name: 'General admission', exact: true }).click();
+    await page.getByRole('radio', { name: 'General admission', exact: true }).click();
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
     await page.getByRole('button', { name: 'Add general admission', exact: true }).click();
     const form = page.getByRole('form', { name: 'Add general admission ticket' });
     await form.getByLabel('Ticket type name').fill('Pair ticket');

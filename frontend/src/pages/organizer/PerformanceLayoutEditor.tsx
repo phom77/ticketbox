@@ -121,6 +121,7 @@ import {
   type MapCanvasTool,
 } from './PerformanceMapCanvas';
 import './PerformanceLayoutEditor.css';
+import { Button, Callout, ConfirmDialog } from '../../components/ui';
 
 const blank: DraftLayout = { width: 760, height: 460, shapes: [], sections: [] };
 const key = () => window.crypto.randomUUID();
@@ -228,6 +229,16 @@ export function PerformanceLayoutEditor({
   const operationInProgress = useRef(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
+  const [confirming, setConfirming] = useState<{
+    description: string;
+    resolve: (ok: boolean) => void;
+  } | null>(null);
+  const askConfirm = useCallback(
+    (description: string) =>
+      new Promise<boolean>((resolve) => setConfirming({ description, resolve })),
+    [],
+  );
+  const narrow = useNarrowViewport();
   const [tool, setTool] = useState<MapCanvasTool>('select');
   const [kind, setKind] = useState<ObjectKind>(preferredZone);
   const [selection, setSelection] = useState<MapCanvasSelection>(null);
@@ -687,9 +698,14 @@ export function PerformanceLayoutEditor({
         (ref) =>
           ref.kind === 'section' && layout.sections.find(({ id }) => id === ref.id)?.rows.length,
       );
-      if (hasSeats && !window.confirm(t('performances:removeSection'))) return;
-      update(deleteRefs(layout, group));
-      chooseSelection(null);
+      const remove = () => {
+        update(deleteRefs(layout, group));
+        chooseSelection(null);
+        setStatus(t('performance-layout:objectRemoved'));
+      };
+      if (hasSeats) void askConfirm(t('performances:removeSection')).then((ok) => ok && remove());
+      else remove();
+      return;
     } else return;
     setStatus(t('performance-layout:objectRemoved'));
   }
@@ -887,7 +903,7 @@ export function PerformanceLayoutEditor({
         const next = readLayoutSvg(await file.text());
         if (
           (changed || layout.sections.length || layout.shapes.length || layout.backgroundUrl) &&
-          !window.confirm(t('performances:svgReplace'))
+          !(await askConfirm(t('performances:svgReplace')))
         )
           return;
         update(next);
@@ -984,14 +1000,13 @@ export function PerformanceLayoutEditor({
           />
         </label>
         <div className="layout-editor-format">
-          <button
+          <Button
             type="button"
-            className="button button-secondary"
             onClick={() => downloadTextFile(sampleSvgFileName, layoutSvgSample(), 'image/svg+xml')}
+            icon={<ArrowDownToLine size={16} aria-hidden />}
           >
-            <ArrowDownToLine size={16} aria-hidden />
             {t('performance-layout:downloadSvgSample')}
-          </button>
+          </Button>
           <details>
             <summary>{t('performance-layout:fileFormat')}</summary>
             <p>{t('performance-layout:svgFormatBody')}</p>
@@ -1045,14 +1060,13 @@ export function PerformanceLayoutEditor({
               />
             </label>
             <div className="layout-editor-format">
-              <button
+              <Button
                 type="button"
-                className="button button-secondary"
                 onClick={() => downloadTextFile(sampleCsvFileName, seatCsvSample(), 'text/csv')}
+                icon={<ArrowDownToLine size={16} aria-hidden />}
               >
-                <ArrowDownToLine size={16} aria-hidden />
                 {t('performance-layout:downloadCsvSample')}
-              </button>
+              </Button>
               <details>
                 <summary>{t('performance-layout:fileFormat')}</summary>
                 <p>{t('performance-layout:csvFormatBody')}</p>
@@ -1075,21 +1089,23 @@ export function PerformanceLayoutEditor({
                 ]}
               />
             </label>
-            <button
-              className="button button-secondary"
+            <Button
               type="button"
               disabled={busy || !template}
               onClick={() => {
-                if (template && (!changed || window.confirm(t('performances:discardChanges')))) {
+                if (!template) return;
+                const copy = () =>
                   void submit(
                     () => copyLayoutTemplate(performance.id, template, saved.version),
                     true,
                   );
-                }
+                if (changed)
+                  void askConfirm(t('performances:discardChanges')).then((ok) => ok && copy());
+                else copy();
               }}
             >
               {t('performances:copyTemplate')}
-            </button>
+            </Button>
           </div>
         )}
         {venueId && saved.layout?.sections.length ? (
@@ -1098,23 +1114,24 @@ export function PerformanceLayoutEditor({
               {t('performances:templateName')}
               <input name="templateName" maxLength={120} required disabled={busy || changed} />
             </label>
-            <button className="button button-secondary" disabled={busy || changed}>
+            <Button type="submit" disabled={busy || changed}>
               {t('performances:saveTemplate')}
-            </button>
+            </Button>
           </form>
         ) : null}
       </div>
-      <button
-        className="button button-secondary"
+      <Button
         type="button"
         disabled={busy || !saved.version}
         onClick={() => {
-          if (!changed || window.confirm(t('performances:discardChanges')))
-            void submit(() => readLayoutDraft(performance.id), true);
+          const reload = () => void submit(() => readLayoutDraft(performance.id), true);
+          if (changed)
+            void askConfirm(t('performances:discardChanges')).then((ok) => ok && reload());
+          else reload();
         }}
       >
         {t('performances:reloadDraft')}
-      </button>
+      </Button>
     </details>
   );
 
@@ -1137,18 +1154,13 @@ export function PerformanceLayoutEditor({
         <section className="layout-editor-block">
           <h4>{t(currentKind.label)}</h4>
           <p>{t(`performance-layout:placeHelp_${tool}`)}</p>
-          <button
-            className="button button-secondary"
-            type="button"
-            disabled={busy}
-            onClick={addAtAvailableSpace}
-          >
+          <Button type="button" disabled={busy} onClick={addAtAvailableSpace}>
             {t(
               tool === 'arc'
                 ? 'performance-layout:addArcDefault'
                 : 'performance-layout:addAtAvailableSpace',
             )}
-          </button>
+          </Button>
         </section>
       ) : multiple ? (
         <section className="layout-editor-block">
@@ -1203,9 +1215,9 @@ export function PerformanceLayoutEditor({
                   disabled={busy}
                 />
               </label>
-              <button className="button button-secondary" type="submit" disabled={busy}>
+              <Button type="submit" disabled={busy}>
                 {t('performance-layout:rename')}
-              </button>
+              </Button>
             </form>
             {selectedObject && (
               <dl className="layout-editor-facts">
@@ -1249,8 +1261,7 @@ export function PerformanceLayoutEditor({
                 />{' '}
                 {t('performances:blockedSeat')}
               </label>
-              <button
-                className="button button-secondary"
+              <Button
                 type="button"
                 disabled={busy || !section}
                 onClick={() => {
@@ -1258,7 +1269,7 @@ export function PerformanceLayoutEditor({
                 }}
               >
                 {t('performance-layout:backToSection')}
-              </button>
+              </Button>
             </section>
           ) : (
             <>
@@ -1316,9 +1327,9 @@ export function PerformanceLayoutEditor({
                     </label>
                   </div>
                   <small>{t('performance-layout:arcAngleHint')}</small>
-                  <button className="button button-secondary" type="submit" disabled={busy}>
+                  <Button type="submit" disabled={busy}>
                     {t('performance-layout:arcApply')}
-                  </button>
+                  </Button>
                 </form>
               )}
               {section?.kind === 'ASSIGNED' && (
@@ -1379,14 +1390,15 @@ export function PerformanceLayoutEditor({
                         />
                         {t('performance-layout:centerAisle')}
                       </label>
-                      <button
-                        className="button button-primary"
+                      <Button
+                        type="submit"
                         disabled={busy || Number(gridRows) < 1 || Number(gridSeats) < 1}
+                        variant="primary"
                       >
                         {t('performance-layout:generateSeats', {
                           count: Number(gridRows) * Number(gridSeats),
                         })}
-                      </button>
+                      </Button>
                     </form>
                   ) : (
                     <SeatLookup
@@ -1403,19 +1415,18 @@ export function PerformanceLayoutEditor({
                     />
                   )}
                   {section.rows.length < 1000 && (
-                    <button
+                    <Button
                       type="button"
-                      className="button button-secondary"
                       aria-pressed={tool === 'row'}
                       disabled={busy}
                       onClick={() => {
                         setError('');
                         setTool(tool === 'row' ? 'select' : 'row');
                       }}
+                      icon={<Workflow size={17} aria-hidden />}
                     >
-                      <Workflow size={17} aria-hidden />
                       {t('performance-layout:drawRow')}
-                    </button>
+                    </Button>
                   )}
                 </section>
               )}
@@ -1447,28 +1458,26 @@ export function PerformanceLayoutEditor({
                 onChange={(event) => setTurnBy(event.target.value)}
               />
             </label>
-            <button
+            <Button
               type="button"
-              className="button button-secondary"
               disabled={busy || !Number.isFinite(Number(turnBy)) || Number(turnBy) === 0}
               onClick={() => turnSelection(Number(turnBy))}
+              icon={<RotateCw size={16} aria-hidden />}
             >
-              <RotateCw size={16} aria-hidden />
               {t('performance-layout:rotate')}
-            </button>
+            </Button>
           </div>
           {!multiple && (
             <>
-              <button
+              <Button
                 type="button"
-                className="button button-secondary"
                 disabled={busy || smoothBlocked}
                 aria-describedby={smoothBlocked ? `${inspectorId}-smooth` : undefined}
                 onClick={() => single && applyGeometry(smoothObject(layout, single))}
+                icon={<Spline size={16} aria-hidden />}
               >
-                <Spline size={16} aria-hidden />
                 {t('performance-layout:smoothOutline')}
-              </button>
+              </Button>
               {smoothBlocked && (
                 <p id={`${inspectorId}-smooth`} className="layout-editor-hint">
                   {t('performance-layout:smoothTooLarge', { max: maxSmoothPoints })}
@@ -1484,9 +1493,8 @@ export function PerformanceLayoutEditor({
           <ul className="layout-editor-zone-list">
             {layout.sections.map((zone) => (
               <li key={zone.id}>
-                <button
+                <Button
                   type="button"
-                  className="button button-secondary"
                   aria-pressed={section?.id === zone.id}
                   disabled={busy}
                   onClick={() => {
@@ -1504,7 +1512,7 @@ export function PerformanceLayoutEditor({
                       ? t('performance-layout:zoneCapacityStanding')
                       : `${t('performance-layout:zoneSeated')} · ${t('performance-layout:zoneSeats', { count: countSectionSeats(zone) })}`}
                   </span>
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -1542,7 +1550,8 @@ export function PerformanceLayoutEditor({
   return (
     <section
       ref={root}
-      className={'performance-panel layout-editor' + (fullscreen ? ' is-fullscreen' : '')}
+      className={'tb-card layout-editor' + (fullscreen ? ' is-fullscreen' : '')}
+      data-padding="md"
       role={fullscreen ? 'dialog' : undefined}
       aria-modal={fullscreen || undefined}
       aria-label={t('performances:layout')}
@@ -1557,9 +1566,8 @@ export function PerformanceLayoutEditor({
         </div>
         <div className="layout-editor-actions">
           {!readOnly && (
-            <button
+            <Button
               type="button"
-              className="button button-secondary"
               disabled={busy}
               onClick={() => {
                 setEditing(!editing);
@@ -1567,39 +1575,48 @@ export function PerformanceLayoutEditor({
               }}
             >
               {t(editorOpen ? 'performances:previewLayout' : 'performances:editLayout')}
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             ref={fullscreenToggle}
             type="button"
-            className="button button-secondary"
             aria-pressed={fullscreen}
+            icon={
+              fullscreen ? <Minimize size={17} aria-hidden /> : <Maximize size={17} aria-hidden />
+            }
             onClick={fullscreen ? exitFullscreen : enterFullscreen}
           >
-            {fullscreen ? <Minimize size={17} aria-hidden /> : <Maximize size={17} aria-hidden />}
             {t(fullscreen ? 'performance-layout:exitFullscreen' : 'performance-layout:fullscreen')}
-          </button>
+          </Button>
           {!readOnly && (editorOpen || changed) && (
-            <button
+            <Button
               type="button"
-              className="button button-primary"
               disabled={busy || !changed}
               onClick={() => void submit(() => saveLayout(performance.id, saved.version, layout))}
+              variant="primary"
             >
               {t(busy ? 'performances:savingChanges' : 'performances:saveLayout')}
-            </button>
+            </Button>
           )}
         </div>
       </header>
-      {error && (
-        <p className="layout-editor-error" role="alert">
-          {error}
-        </p>
-      )}
-      {status && (
-        <p className="layout-editor-status" role="status">
-          {status}
-        </p>
+      {narrow && editorOpen && <Callout tone="info" title={t('performance-layout:narrowScreen')} />}
+      {error && <Callout tone="danger" role="alert" title={error} />}
+      {status && <Callout tone="success" role="status" title={status} />}
+      {confirming && (
+        <ConfirmDialog
+          title={t('performances:confirmTitle')}
+          description={confirming.description}
+          confirmLabel={t('performances:confirmContinue')}
+          onClose={() => {
+            confirming.resolve(false);
+            setConfirming(null);
+          }}
+          onConfirm={() => {
+            confirming.resolve(true);
+            setConfirming(null);
+          }}
+        />
       )}
       {editorOpen &&
         !saved.layout &&
@@ -1960,4 +1977,21 @@ function countSectionSeats(section: Pick<MapSection, 'rows'>) {
 
 function countSeats(layout: DraftLayout) {
   return layout.sections.reduce((total, section) => total + countSectionSeats(section), 0);
+}
+
+/** True below 1024px, where the map editor is cramped and the zone list is the better route. */
+function useNarrowViewport() {
+  const query = '(max-width: 1023px)';
+  const [narrow, setNarrow] = useState(
+    () => typeof window.matchMedia === 'function' && window.matchMedia(query).matches,
+  );
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const list = window.matchMedia(query);
+    const update = () => setNarrow(list.matches);
+    update();
+    list.addEventListener?.('change', update);
+    return () => list.removeEventListener?.('change', update);
+  }, []);
+  return narrow;
 }

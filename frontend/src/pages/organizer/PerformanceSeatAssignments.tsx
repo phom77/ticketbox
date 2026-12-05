@@ -3,13 +3,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SaleDraft, SaleGroup } from '../../api/performanceManagement';
 import type { MapSection, Seat } from '../../api/performances';
-import { currency } from '../../data/formatters';
+import { formatMoney } from '../../data/formatters';
 import {
   assignSeatsToGroup,
   mapBounds,
   mapSeatRadius,
   sectionViewBox,
 } from '../../features/performance/layoutTools';
+import { Button, Callout, Card, ConfirmDialog } from '../../components/ui';
 
 const rowBatchSize = 20;
 
@@ -35,6 +36,7 @@ export function PerformanceSeatAssignments({
   const [sectionId, setSectionId] = useState('');
   const [groupId, setGroupId] = useState('');
   const [visibleRows, setVisibleRows] = useState(rowBatchSize);
+  const [repricing, setRepricing] = useState<SaleGroup['seats'] | null>(null);
   const [assignmentMessage, setAssignmentMessage] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -71,7 +73,7 @@ export function PerformanceSeatAssignments({
     groups.map((group, index) => {
       const names = sale.offers
         .filter((offer) => offer.groupId === group.id && offer.name.trim())
-        .map((offer) => `${offer.name} · ${currency.format(offer.price)}`);
+        .map((offer) => `${offer.name} · ${formatMoney(offer.price, 'VND')}`);
       return [
         group.id,
         names.join(' / ') || t('performances:unnamedInventoryGroup', { index: index + 1 }),
@@ -86,14 +88,19 @@ export function PerformanceSeatAssignments({
 
   function reprice(seats: SaleGroup['seats']) {
     if (!activeGroup || readOnly) return;
-    if (!window.confirm(t('performances:setupConfirmReprice', { count: seats.length }))) return;
-    assign(seats, activeGroup.id);
+    setRepricing(seats);
+  }
+
+  function confirmReprice() {
+    if (!activeGroup || !repricing) return;
+    assign(repricing, activeGroup.id);
     setAssignmentMessage(
       t('performances:setupAssignedCount', {
-        count: seats.length,
+        count: repricing.length,
         name: groupLabels.get(activeGroup.id) ?? '',
       }),
     );
+    setRepricing(null);
   }
 
   function hasDifferentPrice(seats: Seat[]) {
@@ -118,8 +125,8 @@ export function PerformanceSeatAssignments({
   }
 
   return (
-    <section
-      className="performance-admin performance-seat-assignments"
+    <Card
+      className="performance-seat-assignments"
       id="performance-seat-assignment"
       aria-label={t('performances:seatAssignment')}
     >
@@ -151,14 +158,15 @@ export function PerformanceSeatAssignments({
         </label>
       </div>
       {!readOnly && groups.length === 0 && (
-        <p className="ticket-empty">
-          {t('performances:assignNeedsTicketType')}
-          {onAddTicketType && (
-            <button type="button" className="button button-secondary" onClick={onAddTicketType}>
-              {t('performances:backToTicketTypes')}
-            </button>
-          )}
-        </p>
+        <Callout
+          tone="info"
+          title={t('performances:assignNeedsTicketType')}
+          actions={
+            onAddTicketType && (
+              <Button onClick={onAddTicketType}>{t('performances:backToTicketTypes')}</Button>
+            )
+          }
+        />
       )}
       {!readOnly && groups.length > 0 && (
         <>
@@ -179,7 +187,7 @@ export function PerformanceSeatAssignments({
           <p>{t('performances:seatAssignmentHelp')}</p>
         </>
       )}
-      {assignmentMessage && <p role="status">{assignmentMessage}</p>}
+      {assignmentMessage && <Callout tone="success" role="status" title={assignmentMessage} />}
       {(groups.length > 0 || remaining.length > 0) && (
         <ul className="performance-seat-legend" aria-label={t('performances:seatCoverage')}>
           {groups.map((group) => (
@@ -247,19 +255,17 @@ export function PerformanceSeatAssignments({
       {!readOnly && groups.length > 0 && (
         <div className="performance-options">
           {remaining.length > 0 && (
-            <button
+            <Button
               type="button"
-              className="button button-secondary"
               disabled={disabled}
               onClick={() => activeGroup && assign(remaining, activeGroup.id)}
             >
               {t('performances:assignRemainingSection')}
-            </button>
+            </Button>
           )}
           {section.rows.some((row) => hasDifferentPrice(row.seats)) && (
-            <button
+            <Button
               type="button"
-              className="button button-secondary"
               disabled={disabled}
               onClick={() =>
                 reprice(
@@ -272,7 +278,7 @@ export function PerformanceSeatAssignments({
               }
             >
               {t('performances:setupRepriceSection')}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -290,9 +296,8 @@ export function PerformanceSeatAssignments({
                 <strong>{t('performances:row', { row: row.label })}</strong>
                 {!readOnly && groups.length > 0 && (
                   <div className="performance-options">
-                    <button
+                    <Button
                       type="button"
-                      className="button button-secondary"
                       disabled={disabled || !unassigned.length}
                       onClick={() =>
                         activeGroup &&
@@ -303,11 +308,10 @@ export function PerformanceSeatAssignments({
                       }
                     >
                       {t('performances:assignRemainingRow', { row: row.label })}
-                    </button>
+                    </Button>
                     {hasDifferentPrice(row.seats) && (
-                      <button
+                      <Button
                         type="button"
-                        className="button button-secondary"
                         disabled={disabled}
                         onClick={() =>
                           reprice(
@@ -318,7 +322,7 @@ export function PerformanceSeatAssignments({
                         }
                       >
                         {t('performances:setupRepriceRow', { row: row.label })}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 )}
@@ -327,10 +331,10 @@ export function PerformanceSeatAssignments({
                 {row.seats.map((seat) => {
                   const currentGroup = groupBySeat.get(seat.id);
                   return (
-                    <button
+                    <Button
                       type="button"
                       key={seat.id}
-                      className="button button-secondary performance-assignment-choice"
+                      size="sm"
                       data-ticket-color={groupColors.get(currentGroup ?? '')}
                       disabled={disabled || seat.blocked}
                       aria-pressed={Boolean(activeGroup && currentGroup === activeGroup.id)}
@@ -338,9 +342,10 @@ export function PerformanceSeatAssignments({
                       aria-description={seatState(seat)}
                       title={seatState(seat)}
                       onClick={() => toggleSeat(seat, row.label)}
+                      className="performance-assignment-choice"
                     >
                       {seat.label}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -349,15 +354,20 @@ export function PerformanceSeatAssignments({
         })}
       </div>
       {section.rows.length > visibleRows && (
-        <button
-          type="button"
-          className="button button-secondary"
-          onClick={() => setVisibleRows((count) => count + rowBatchSize)}
-        >
+        <Button type="button" onClick={() => setVisibleRows((count) => count + rowBatchSize)}>
           {t('performances:moreRows')}
-        </button>
+        </Button>
       )}
-    </section>
+      {repricing && (
+        <ConfirmDialog
+          title={t('performances:confirmTitle')}
+          description={t('performances:setupConfirmReprice', { count: repricing.length })}
+          confirmLabel={t('performances:confirmContinue')}
+          onClose={() => setRepricing(null)}
+          onConfirm={confirmReprice}
+        />
+      )}
+    </Card>
   );
 }
 

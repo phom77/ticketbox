@@ -154,5 +154,6 @@
   "smoothOutline": "Làm mượt đường viền",
   "smoothTooLarge": "Không thể làm mượt đường viền có hơn {{max}} điểm. Hãy bớt điểm trước.",
   "rowOptions": "Hàng {{name}}",
-  "objectsAdded_other": "Đã thêm {{count}} đối tượng."
+  "objectsAdded_other": "Đã thêm {{count}} đối tượng.",
+  "narrowScreen": "Trình chỉnh sửa sơ đồ hoạt động tốt nhất trên màn hình rộng hơn. Bạn vẫn có thể dùng danh sách đối tượng trên sơ đồ để chọn và chỉnh sửa khu vực."
 }

@@ -1,5 +1,5 @@
-import { ChevronDown, ChevronRight, MoreHorizontal, Plus } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
+import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
   DraftLayout,
@@ -10,7 +10,7 @@ import type {
 } from '../../api/performanceManagement';
 import { MoneyInput } from '../../components/admin/MoneyInput';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
-import { currency } from '../../data/formatters';
+import { formatMoney } from '../../data/formatters';
 import { assignSeatsToGroup } from '../../features/performance/layoutTools';
 import {
   applyPreset,
@@ -22,6 +22,7 @@ import type { OfferDateField, OfferDates } from './performanceSaleReview';
 import type { SeatAssignTarget } from './PerformanceSeatAssignments';
 import { followsSaleWindow, hasOwnWindow, setOwnWindow } from './performanceSaleWindow';
 import './PerformanceTickets.css';
+import { Button, Callout, Card, Menu } from '../../components/ui';
 
 type PoolForm = 'ga' | 'seated' | null;
 
@@ -158,44 +159,42 @@ export function PerformanceSaleEditor({
   }));
 
   return (
-    <section className="ticket-pools" aria-labelledby={`${idPrefix}-pools`}>
-      <header className="ticket-section-header">
-        <div>
-          <h4 id={`${idPrefix}-pools`}>{t('performances:inventoryAndPricing')}</h4>
-          <details className="ticket-help">
-            <summary>{t('performances:howPoolsWork')}</summary>
-            <p>{t('performances:howPoolsWorkBody')}</p>
-          </details>
-        </div>
-        {!immutable && (
+    <Card
+      className="ticket-pools"
+      title={t('performances:inventoryAndPricing')}
+      action={
+        !immutable && (
           <div className="ticket-toolbar">
             {canAddGa && (
-              <button
+              <Button
                 type="button"
-                className="button button-secondary"
                 disabled={disabled}
                 aria-expanded={form === 'ga'}
                 onClick={() => setForm(form === 'ga' ? null : 'ga')}
+                icon={<Plus size={16} aria-hidden />}
               >
-                <Plus size={16} aria-hidden />
                 {layout ? t('performances:addStandingPool') : t('performances:addGeneralAdmission')}
-              </button>
+              </Button>
             )}
             {canAddSeated && (
-              <button
+              <Button
                 type="button"
-                className="button button-secondary"
                 disabled={disabled}
                 aria-expanded={form === 'seated'}
                 onClick={() => setForm(form === 'seated' ? null : 'seated')}
+                icon={<Plus size={16} aria-hidden />}
               >
-                <Plus size={16} aria-hidden />
                 {t('performances:addSeatedTicketType')}
-              </button>
+              </Button>
             )}
           </div>
-        )}
-      </header>
+        )
+      }
+    >
+      <details className="ticket-help">
+        <summary>{t('performances:howPoolsWork')}</summary>
+        <p>{t('performances:howPoolsWorkBody')}</p>
+      </details>
       {immutable && <p className="ticket-muted">{t('performances:poolFixedAfterRelease')}</p>}
       {!immutable && form === 'ga' && canAddGa && (
         <AddGeneralAdmission
@@ -219,19 +218,22 @@ export function PerformanceSaleEditor({
       {seatedAdded &&
         onAssignSeats &&
         sale.groups.some((group) => group.id === seatedAdded.groupId) && (
-          <p role="status" className="ticket-success">
-            {t('performances:seatedTypeAdded', { name: seatedAdded.name })}{' '}
-            <button
-              type="button"
-              className="button button-secondary"
-              onClick={() => {
-                onAssignSeats(seatedAdded);
-                setSeatedAdded(null);
-              }}
-            >
-              {t('performances:assignSeatsTab')}
-            </button>
-          </p>
+          <Callout
+            tone="success"
+            role="status"
+            title={t('performances:seatedTypeAdded', { name: seatedAdded.name })}
+            actions={
+              <Button
+                type="button"
+                onClick={() => {
+                  onAssignSeats(seatedAdded);
+                  setSeatedAdded(null);
+                }}
+              >
+                {t('performances:assignSeatsTab')}
+              </Button>
+            }
+          />
         )}
       {sale.groups.length === 0 && form === null && (
         <p className="ticket-empty">{t('performances:noPools')}</p>
@@ -281,16 +283,15 @@ export function PerformanceSaleEditor({
                   </span>
                 </button>
                 {!immutable && (
-                  <button
+                  <Button
                     type="button"
-                    className="button button-secondary"
                     disabled={disabled}
                     aria-label={t('performances:addTicketTypeTo', { pool: title })}
                     onClick={() => addOffer(group.id)}
+                    icon={<Plus size={16} aria-hidden />}
                   >
-                    <Plus size={16} aria-hidden />
                     {t('performances:addTicketType')}
-                  </button>
+                  </Button>
                 )}
               </div>
               <div id={bodyId} className="ticket-pool-body" hidden={!open}>
@@ -357,9 +358,8 @@ export function PerformanceSaleEditor({
                     </label>
                   )}
                   {group.kind === 'ASSIGNED' && current && onAssignSeats && (
-                    <button
+                    <Button
                       type="button"
-                      className="button button-secondary"
                       onClick={() =>
                         onAssignSeats({
                           groupId: group.id,
@@ -369,12 +369,11 @@ export function PerformanceSaleEditor({
                       }
                     >
                       {t('performances:assignSeatsTab')}
-                    </button>
+                    </Button>
                   )}
                   {!immutable && (
-                    <button
+                    <Button
                       type="button"
-                      className="button button-secondary ticket-danger"
                       onClick={() => {
                         setSale({
                           ...sale,
@@ -382,15 +381,18 @@ export function PerformanceSaleEditor({
                           offers: sale.offers.filter((entry) => entry.groupId !== group.id),
                         });
                       }}
+                      className="ticket-danger"
                     >
                       {t('performances:removePool')}
-                    </button>
+                    </Button>
                   )}
                 </fieldset>
                 {layout && !current && (
-                  <p role="alert" className="ticket-notice">
-                    {t('performances:inventoryGroupMissingSection')}
-                  </p>
+                  <Callout
+                    tone="warning"
+                    role="alert"
+                    title={t('performances:inventoryGroupMissingSection')}
+                  />
                 )}
                 {members.length > 1 && (
                   <p className="ticket-muted">{t('performances:poolSharedHelp')}</p>
@@ -427,16 +429,14 @@ export function PerformanceSaleEditor({
                   </ul>
                 )}
                 {earlyBirdError.group === group.id && (
-                  <p role="alert" className="ticket-notice">
-                    {earlyBirdError.message}
-                  </p>
+                  <Callout tone="warning" role="alert" title={earlyBirdError.message} />
                 )}
               </div>
             </li>
           );
         })}
       </ul>
-    </section>
+    </Card>
   );
 }
 
@@ -501,7 +501,7 @@ function TicketRow({
           {own && <small>{t('performances:ownWindowBadge')}</small>}
         </button>
         <span className="ticket-row-price">
-          {offer.price > 0 ? currency.format(offer.price) : '–'}
+          {offer.price > 0 ? formatMoney(offer.price, 'VND') : '–'}
         </span>
         <label className="ticket-switch">
           <input
@@ -517,7 +517,8 @@ function TicketRow({
         <span className="ticket-row-minimum">
           {t('performances:minShort', { count: offer.minPerOrder ?? 1 })}
         </span>
-        <RowMenu
+        <Menu
+          appearance="overflow"
           label={t('performances:actionsFor', { name })}
           items={items}
           disabled={disabled}
@@ -552,101 +553,6 @@ function TicketRow({
         )}
       </div>
     </li>
-  );
-}
-
-function RowMenu({
-  label,
-  items,
-  disabled,
-  onSelect,
-}: {
-  label: string;
-  items: { value: string; label: string; destructive?: boolean }[];
-  disabled: boolean;
-  onSelect: (value: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-
-  const menuItems = () =>
-    Array.from(root.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
-
-  useEffect(() => {
-    if (open) menuItems()[0]?.focus();
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: MouseEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, [open]);
-
-  function move(event: KeyboardEvent<HTMLDivElement>) {
-    if (!open) return;
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      setOpen(false);
-      trigger.current?.focus();
-      return;
-    }
-    const entries = menuItems();
-    const index = entries.indexOf(document.activeElement as HTMLButtonElement);
-    let next = -1;
-    if (event.key === 'ArrowDown') next = (index + 1) % entries.length;
-    else if (event.key === 'ArrowUp') next = (index <= 0 ? entries.length : index) - 1;
-    else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = entries.length - 1;
-    if (next < 0) return;
-    event.preventDefault();
-    entries[next]?.focus();
-  }
-
-  return (
-    <div
-      className="ticket-menu"
-      ref={root}
-      onKeyDown={move}
-      onBlur={(event) => {
-        if (open && !root.current?.contains(event.relatedTarget as Node | null)) setOpen(false);
-      }}
-    >
-      <button
-        type="button"
-        ref={trigger}
-        className="button button-secondary ticket-menu-trigger"
-        aria-label={label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        disabled={disabled}
-        onClick={() => setOpen((current) => !current)}
-      >
-        <MoreHorizontal size={18} aria-hidden />
-      </button>
-      {open && (
-        <div className="ticket-menu-popover" role="menu" aria-label={label}>
-          {items.map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              role="menuitem"
-              tabIndex={-1}
-              className={item.destructive ? 'is-destructive' : undefined}
-              onClick={() => {
-                setOpen(false);
-                onSelect(item.value);
-              }}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -722,12 +628,12 @@ function AddGeneralAdmission({
           <MoneyInput name="price" required max={maxPrice} value={price} onValueChange={setPrice} />
         </label>
         <div className="ticket-form-actions">
-          <button type="button" className="button button-secondary" onClick={onCancel}>
+          <Button type="button" onClick={onCancel}>
             {t('performances:cancel')}
-          </button>
-          <button className="button button-primary">
+          </Button>
+          <Button type="submit" variant="primary">
             {t('performances:addGeneralAdmissionTicket')}
-          </button>
+          </Button>
         </div>
       </fieldset>
     </form>
@@ -824,10 +730,12 @@ function AddSeatedType({
           </label>
         )}
         <div className="ticket-form-actions">
-          <button type="button" className="button button-secondary" onClick={onCancel}>
+          <Button type="button" onClick={onCancel}>
             {t('performances:cancel')}
-          </button>
-          <button className="button button-primary">{t('performances:addSeatedTicketType')}</button>
+          </Button>
+          <Button type="submit" variant="primary">
+            {t('performances:addSeatedTicketType')}
+          </Button>
         </div>
       </fieldset>
     </form>
