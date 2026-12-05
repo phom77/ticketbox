@@ -369,7 +369,6 @@
 .operations-shell .organization-context {
   flex: 0 1 min(28vw, 23rem);
 }
-.operations-shell .operations-context > .operations-context-caption,
 .operations-shell .operations-account small {
   color: var(--muted);
   font-size: 0.8125rem;
@@ -474,50 +473,6 @@
   max-width: 100%;
 }
 
-.operations-shell
-  :is(
-    .admin-inline-stats,
-    .admin-data-panel,
-    .admin-toolbar,
-    .admin-role-note,
-    .admin-workspace-grid,
-    .admin-section-tabs,
-    .admin-reminder-toolbar,
-    .admin-dialog,
-    .admin-confirm-dialog,
-    .admin-placeholder,
-    .guest-import-workspace,
-    .guest-upload-panel,
-    .guest-latest-panel,
-    .ai-bio-workspace,
-    .ai-bio-upload,
-    .ai-bio-latest,
-    .staff-panel,
-    .staff-scan-result,
-    .staff-guest-card,
-    .revenue-filter-panel,
-    .revenue-chart-panel,
-    .revenue-chart-empty,
-    .concert-workspace-hero,
-    .concert-workspace-tabs,
-    .concert-workspace-card,
-    .concert-workspace-metric,
-    .artist-content-grid > section
-  ) {
-  border-color: var(--line);
-  background: var(--surface);
-  color: var(--cream);
-  box-shadow: none;
-}
-
-.operations-shell :is(.admin-data-panel, .admin-toolbar, .admin-inline-stats) {
-  border-radius: 0.75rem;
-}
-.operations-shell
-  :is(.admin-inline-stats > div, .admin-workspace-link, .admin-table td, .admin-table th) {
-  border-color: var(--line);
-}
-
 .operations-shell .admin-inline-stats > div {
   min-height: 6rem;
   gap: 0.3rem;
@@ -547,22 +502,9 @@
   font-size: 0.9375rem;
   line-height: 1.45;
 }
-.operations-shell .admin-table-secondary,
-.operations-shell
-  :is(
-    .admin-workspace-link span,
-    .admin-workspace-link p,
-    .admin-role-note p,
-    .admin-order-detail-section p
-  ) {
+.operations-shell .admin-table-secondary {
   color: var(--muted);
   font-size: 0.875rem;
-}
-.operations-shell :is(.admin-table-primary strong, .admin-workspace-link strong) {
-  color: var(--cream);
-}
-.operations-shell :is(.admin-table tbody tr:hover, .admin-workspace-link:hover) {
-  background: var(--surface-2);
 }
 
 .operations-shell
@@ -578,29 +520,6 @@
 .operations-shell :is(.button-primary, .admin-primary-action):hover:not(:disabled) {
   background: var(--ops-primary-hover);
   color: var(--ops-primary-text);
-}
-.operations-shell
-  :is(
-    .button-secondary,
-    .admin-secondary-action,
-    .admin-toolbar > button,
-    .admin-dialog > header button,
-    .admin-confirm-dialog header button
-  ) {
-  border-color: var(--ops-input-line);
-  background: var(--surface);
-  color: var(--cream);
-}
-.operations-shell
-  :is(
-    .button-secondary,
-    .admin-secondary-action,
-    .admin-toolbar > button,
-    .admin-dialog > header button,
-    .admin-confirm-dialog header button
-  ):hover:not(:disabled) {
-  background: var(--surface-2);
-  color: var(--cream);
 }
 .operations-shell .admin-danger-action {
   border-color: var(--ops-danger-text);
@@ -627,134 +546,9 @@
   letter-spacing: normal;
   text-transform: none;
 }
-.operations-shell
-  :is(
-    .admin-field input,
-    .admin-field select,
-    .admin-field textarea,
-    .admin-search-control,
-    .guest-log-filters select,
-    .ai-job-filters select,
-    .revenue-filter-panel select,
-    .revenue-filter-panel input,
-    .admin-toolbar select,
-    .admin-table select
-  ) {
-  min-height: var(--ops-control-height);
-  border-color: var(--ops-input-line);
-  background: var(--surface);
-  color: var(--cream);
-  color-scheme: inherit;
-  font-size: 0.9375rem;
-}
-.operations-shell .admin-search-control input {
-  color: var(--cream);
-  font-size: 0.9375rem;
-}
 .operations-shell :is(input, textarea)::placeholder {
   color: var(--ops-placeholder);
   opacity: 1;
-}
-
-.operations-shell :is(.admin-notice, .admin-status) {
-  font-size: 0.875rem;
-  line-height: 1.45;
-  letter-spacing: normal;
-  text-transform: none;
-}
-.operations-shell :is(.admin-notice.success, .admin-status.status-on_sale, .staff-guest-checked) {
-  border-color: var(--line);
-  background: var(--ops-success-bg);
-  color: var(--ops-success-text);
-}
-.operations-shell :is(.admin-notice.error, .admin-status.status-cancelled) {
-  border-color: var(--line);
-  background: var(--ops-danger-bg);
-  color: var(--ops-danger-text);
-}
-.operations-shell .admin-status.status-draft {
-  border-color: var(--line);
-  background: var(--ops-warning-bg);
-  color: var(--ops-warning-text);
-}
-.operations-shell
-  :is(.admin-status.status-sold_out, .admin-status.status-completed, .admin-section-tab.is-active) {
-  border-color: var(--line);
-  background: var(--ops-selection-bg);
-  color: var(--violet);
-}
-
-.operations-shell .admin-section-tab {
-  font-size: 0.9375rem;
-}
-.operations-shell .admin-section-tab:not(.is-active) {
-  color: var(--cream);
-}
-.operations-shell .admin-section-tab:hover {
-  background: var(--surface-2);
-}
-.operations-shell
-  :is(
-    .admin-reminder-copy small,
-    .concert-workspace-hint,
-    .concert-workspace-hero :is(span, p),
-    .concert-card-heading span,
-    .concert-workspace-metric small,
-    .artist-content-intro,
-    .artist-content-section-heading span
-  ) {
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-.operations-shell
-  :is(
-    .admin-reminder-copy span,
-    .concert-workspace-hero strong,
-    .concert-workspace-metric strong,
-    .artist-content-section-heading strong,
-    .concert-definition-list dd
-  ) {
-  color: var(--cream);
-}
-.operations-shell
-  :is(.concert-workspace-tabs :is(button, a).active, .concert-workspace-metric > span) {
-  color: var(--violet);
-  background: var(--ops-selection-bg);
-  box-shadow: none;
-}
-.operations-shell .concert-workspace-tabs :is(button, a):not(.active) {
-  color: var(--muted);
-}
-.operations-shell .admin-filter-controls::before {
-  content: none;
-}
-
-.operations-shell[data-theme='dark'] :is(.admin-dialog-backdrop, .concert-picker-backdrop) {
-  background: rgb(7 12 21 / 0.75);
-}
-.operations-shell[data-theme='dark']
-  :is(
-    .admin-poster-field,
-    .guest-file-picker,
-    .ai-pdf-picker,
-    .staff-selected-concert,
-    .staff-qr-picker,
-    .ai-bio-draft,
-    .batch-detail-loading,
-    .admin-row-skeleton span,
-    .revenue-page-skeleton > span,
-    .revenue-report-skeleton > span,
-    .revenue-report-skeleton > div > span,
-    .concert-workspace-hero img
-  ) {
-  border-color: var(--line);
-  background: var(--surface-2);
-  color: var(--cream);
-}
-.operations-shell[data-theme='dark'] .admin-concert-switcher,
-.operations-shell[data-theme='dark'] .admin-concert-switcher select {
-  background-color: var(--surface) !important;
-  color: var(--cream) !important;
 }
 
 @media (max-width: 1150px) {
@@ -896,16 +690,6 @@
 }
 .operations-shell .concert-picker-compact .concert-picker-popover {
   min-width: 100%;
-}
-
-.operations-shell .admin-filter-controls > .workspace-select,
-.operations-shell .admin-order-support-form > .workspace-select {
-  flex: 0 1 16rem;
-}
-.operations-shell :is(.guest-log-filters, .ai-job-filters) > label span,
-.operations-shell .order-support-queue-header label > span {
-  font-size: 0.875rem;
-  color: var(--cream);
 }
 
 /* Shared control sizing and workspace toolbar building blocks */
@@ -1055,31 +839,6 @@
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
-}
-
-/* Group headings in the admin sidebar. */
-.operations-shell .operations-nav > .operations-nav-group {
-  margin: 0.75rem 0.75rem 0.1rem;
-  color: var(--ops-sidebar-context);
-  font-size: 0.75rem;
-  font-weight: 750;
-  letter-spacing: 0.06em;
-  line-height: 1.2;
-  text-transform: uppercase;
-}
-
-/* Waiting count beside a sidebar item. */
-.operations-shell .operations-nav .operations-nav-count {
-  margin-inline-start: auto;
-  min-width: 1.4rem;
-  padding: 0.05rem 0.45rem;
-  border-radius: 999px;
-  background: var(--ops-sidebar-active);
-  color: var(--ops-sidebar-text);
-  font-size: 0.8125rem;
-  font-weight: 750;
-  line-height: 1.4;
-  text-align: center;
 }
 
 /* Support mode: stays visible under the top bar while an admin acts for an organization. */

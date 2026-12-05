@@ -53,7 +53,7 @@ The token names are historical. The stylesheet loads Manrope, DM Sans and Playfa
 
 ## Maintenance
 
-- Public and customer pages use `PublicLayout`; role workspaces use `OperationsLayout`.
+- Public and customer pages use `PublicLayout`; the Admin workspace uses `AdminShell`; organizer and staff use `OperationsLayout`.
 - Reuse existing modal, toast, image, seat-map and admin controls.
 - Keep responsive layouts, keyboard focus and meaningful disabled/error/loading states.
 - Format locale-sensitive currency and dates with `Intl`.

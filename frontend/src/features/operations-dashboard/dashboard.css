@@ -65,10 +65,6 @@
   overflow-wrap: anywhere;
 }
 
-.operations-dashboard-support-counts {
-  margin-block: 0.875rem;
-}
-
 .operations-dashboard-error p {
   margin: 0.375rem 0 0.5rem;
   color: var(--ops-danger-text);
@@ -100,30 +96,4 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.625rem;
-}
-
-.admin-dashboard-band {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 1rem;
-  align-items: start;
-}
-
-.admin-dashboard-band .operations-dashboard-group {
-  margin-bottom: 0;
-}
-
-.admin-dashboard-band .operations-dashboard-group > h2 {
-  margin-bottom: 0.5rem;
-  color: var(--muted);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-@media (max-width: 64rem) {
-  .admin-dashboard-band {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

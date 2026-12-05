@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import type { OrganizationGrant } from '../../api/organizations';
 import { useOrganization } from '../../features/organizations/OrganizationProvider';
 import {
-  Fragment,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -14,17 +13,12 @@ import {
 import {
   ArrowLeft,
   BarChart3,
-  Bell,
-  Building2,
   CalendarDays,
   ChevronDown,
   ChevronRight,
   ClipboardCheck,
   FileClock,
-  Gauge,
   LayoutDashboard,
-  LifeBuoy,
-  RotateCcw,
   ListMusic,
   LogOut,
   Menu,
@@ -50,9 +44,8 @@ import { SearchableWorkspaceSelect } from '../SearchableWorkspaceSelect';
 import { WorkspaceRouteBoundary } from './WorkspaceRouteBoundary';
 import { useThemePreference } from '../../hooks/useThemePreference';
 import type { OperationsConcertContext } from './operationsConcertNavigation';
-import { useAdminQueueCounts, type AdminQueueCounts } from '../../pages/admin/useAdminQueueCounts';
 
-type WorkspaceMode = 'admin' | 'organizer' | 'staff';
+type WorkspaceMode = 'organizer' | 'staff';
 type Sidebar = 'primary' | 'concert';
 function sidebarPreferenceKey(mode: WorkspaceMode, sidebar: Sidebar) {
   return `ticketbox.workspace.${mode}.${sidebar}.collapsed`;
@@ -113,12 +106,6 @@ type NavigationItem = {
   icon: typeof BarChart3;
   end?: boolean;
   grant?: OrganizationGrant;
-  /** Group heading shown above the first item of each group. */
-  group?: string;
-  /** Items that share a path are told apart by the support query parameter. */
-  support?: boolean;
-  /** Waiting-count badge, loaded from the admin queues. */
-  countKey?: keyof AdminQueueCounts;
 };
 
 const drawerQuery = '(max-width: 1150px)';
@@ -132,132 +119,6 @@ function subscribeToDrawerWidth(onChange: () => void) {
 function usesDrawer() {
   return window.matchMedia(drawerQuery).matches;
 }
-
-const adminNavigation: NavigationItem[] = [
-  {
-    to: '/admin',
-    get label() {
-      return translate('shared:operationsLayout_tongQuan');
-    },
-    icon: LayoutDashboard,
-    end: true,
-  },
-  {
-    to: '/admin/events',
-    get group() {
-      return translate('shared:operationsGroupEvents');
-    },
-    get label() {
-      return translate('shared:operationsEvents');
-    },
-    icon: CalendarDays,
-  },
-  {
-    to: '/admin/event-review',
-    get group() {
-      return translate('shared:operationsGroupEvents');
-    },
-    get label() {
-      return translate('shared:operationsReviewQueue');
-    },
-    icon: ClipboardCheck,
-    countKey: 'review',
-  },
-  {
-    to: '/admin/performance-operations',
-    get group() {
-      return translate('shared:operationsGroupEvents');
-    },
-    get label() {
-      return translate('shared:operationsLiveOperations');
-    },
-    icon: Gauge,
-  },
-  {
-    to: '/admin/orders',
-    get group() {
-      return translate('shared:operationsGroupSales');
-    },
-    get label() {
-      return translate('shared:operationsOrders');
-    },
-    icon: Receipt,
-    support: false,
-  },
-  {
-    to: '/admin/orders?support=UNKNOWN_PAYMENT',
-    get group() {
-      return translate('shared:operationsGroupSales');
-    },
-    get label() {
-      return translate('shared:operationsSupportCases');
-    },
-    icon: LifeBuoy,
-    support: true,
-    countKey: 'support',
-  },
-  {
-    to: '/admin/refund-requests',
-    get group() {
-      return translate('shared:operationsGroupSales');
-    },
-    get label() {
-      return translate('shared:operationsRefundRequests');
-    },
-    icon: RotateCcw,
-    countKey: 'refunds',
-  },
-  {
-    to: '/admin/reports',
-    get group() {
-      return translate('shared:operationsGroupSales');
-    },
-    get label() {
-      return translate('shared:operationsReports');
-    },
-    icon: BarChart3,
-  },
-  {
-    to: '/admin/organizations',
-    get group() {
-      return translate('shared:operationsGroupPlatform');
-    },
-    get label() {
-      return translate('shared:operationsLayout_toChuc');
-    },
-    icon: Building2,
-  },
-  {
-    to: '/admin/users',
-    get group() {
-      return translate('shared:operationsGroupPlatform');
-    },
-    get label() {
-      return translate('shared:operationsLayout_nguoiDung');
-    },
-    icon: Users,
-  },
-  {
-    to: '/admin/notifications',
-    get group() {
-      return translate('shared:operationsGroupPlatform');
-    },
-    get label() {
-      return translate('shared:operationsLayout_thongBao');
-    },
-    icon: Bell,
-  },
-  {
-    to: '/admin/settings',
-    get group() {
-      return translate('shared:operationsGroupPlatform');
-    },
-    get label() {
-      return translate('shared:operationsSettings');
-    },
-    icon: Settings,
-  },
-];
 
 const staffNavigation: NavigationItem[] = [
   {
@@ -385,33 +246,27 @@ export function OperationsLayout({ mode }: { mode: WorkspaceMode }) {
     dark ? 'shared:workspaceSwitchToLight' : 'shared:workspaceSwitchToDark',
   );
   const [home, ...navigation] =
-    mode === 'admin'
-      ? adminNavigation
-      : mode === 'organizer'
-        ? organizerNavigation.filter((item) =>
-            item.to === '/organizer/reports'
-              ? organization?.selected?.grants.some(
-                  (grant) => grant === 'EVENTS' || grant === 'FINANCE',
-                )
-              : !item.grant || organization?.selected?.grants.includes(item.grant),
-          )
-        : staffNavigation;
-  const workspaceHome =
-    mode === 'admin' ? '/admin' : mode === 'organizer' ? '/organizer' : '/staff';
+    mode === 'organizer'
+      ? organizerNavigation.filter((item) =>
+          item.to === '/organizer/reports'
+            ? organization?.selected?.grants.some(
+                (grant) => grant === 'EVENTS' || grant === 'FINANCE',
+              )
+            : !item.grant || organization?.selected?.grants.includes(item.grant),
+        )
+      : staffNavigation;
+  const workspaceHome = mode === 'organizer' ? '/organizer' : '/staff';
   const workspaceLabel =
-    mode === 'admin'
-      ? translate('shared:operationsLayout_phongDieuHanh')
-      : mode === 'organizer'
-        ? translate('shared:operationsLayout_khongGianNhaToChuc')
-        : translate('shared:operationsLayout_banSoatVe');
+    mode === 'organizer'
+      ? translate('shared:operationsLayout_khongGianNhaToChuc')
+      : translate('shared:operationsLayout_banSoatVe');
   const navigationLabel =
     mode === 'staff'
       ? translate('shared:operationsLayout_dieuHuongNhanVien')
       : translate('shared:operationsLayout_dieuHuongQuanLy');
-  // Admin uses one flat sidebar; only organizers get the event submenu.
+  // Only organizers get the event submenu.
   const canOpenConcert =
     mode === 'organizer' && !!organization?.selected?.grants.includes('EVENTS');
-  const queueCounts = useAdminQueueCounts(mode === 'admin', location.pathname);
   const pathname = location.pathname.replace(/\/$/, '');
   const inConcert = canOpenConcert && concertRoutes.has(pathname.split('/')[2]);
   const concertOpen =
@@ -472,39 +327,9 @@ export function OperationsLayout({ mode }: { mode: WorkspaceMode }) {
 
   const staffPerformance = new URLSearchParams(location.search).get('performance');
 
-  function countBadge(item: NavigationItem) {
-    const waiting = item.countKey ? queueCounts[item.countKey] : undefined;
-    if (!waiting) return null;
-    return (
-      <span className="operations-nav-count operations-sidebar-label">
-        <span aria-hidden="true">{waiting > 99 ? '99+' : waiting}</span>
-        <span className="sr-only">{translate('shared:operationsWaiting', { count: waiting })}</span>
-      </span>
-    );
-  }
-
   function navigationLink(item: NavigationItem, collapsed: boolean) {
     const Icon = item.icon;
     const label = item.label;
-    if (item.support !== undefined) {
-      const active =
-        pathname === item.to.split('?')[0] &&
-        new URLSearchParams(location.search).has('support') === item.support;
-      return (
-        <Link
-          key={item.to}
-          to={item.to}
-          className={active ? 'active' : undefined}
-          aria-current={active ? 'page' : undefined}
-          onClick={closeDrawerOnNavigation}
-          {...railLabel(label, collapsed)}
-        >
-          <Icon aria-hidden size={18} strokeWidth={1.8} />
-          <span className="operations-sidebar-label">{label}</span>
-          {countBadge(item)}
-        </Link>
-      );
-    }
     return (
       <NavLink
         key={item.to}
@@ -519,7 +344,6 @@ export function OperationsLayout({ mode }: { mode: WorkspaceMode }) {
       >
         <Icon aria-hidden size={18} strokeWidth={1.8} />
         <span className="operations-sidebar-label">{label}</span>
-        {countBadge(item)}
       </NavLink>
     );
   }
@@ -569,14 +393,7 @@ export function OperationsLayout({ mode }: { mode: WorkspaceMode }) {
             />
           </button>
         )}
-        {navigation.map((item, index) => (
-          <Fragment key={item.to}>
-            {item.group && item.group !== navigation[index - 1]?.group && (
-              <p className="operations-nav-group operations-sidebar-label">{item.group}</p>
-            )}
-            {navigationLink(item, primaryRail)}
-          </Fragment>
-        ))}
+        {navigation.map((item) => navigationLink(item, primaryRail))}
       </nav>
       <div className="operations-sidebar-footer">
         <button type="button" onClick={logOut} {...railLabel(logoutLabel, primaryRail)}>
