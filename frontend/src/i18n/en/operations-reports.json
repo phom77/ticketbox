@@ -180,5 +180,8 @@
   "salesPagination": "{{title}} pages",
   "salesPageRange": "{{from}}–{{to}} of {{total}}",
   "salesPrevious": "Previous",
-  "salesNext": "Next"
+  "salesNext": "Next",
+  "salesGrossHint": "Gross {{value}}",
+  "salesTicketsHint": "{{sold}} sold · {{refunded}} refunded",
+  "salesTrendMeasure": "Trend measure"
 }

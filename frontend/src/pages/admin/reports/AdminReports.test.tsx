@@ -1,14 +1,14 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import * as operations from '../../api/operations';
-import * as reconciliation from '../../api/reconciliation';
-import { ToastProvider } from '../../components/feedback/ToastProvider';
+import * as operations from '../../../api/operations';
+import * as reconciliation from '../../../api/reconciliation';
+import { ToastProvider } from '../../../components/feedback/ToastProvider';
 import { AdminOperationsReport } from './AdminOperationsReport';
 import { AdminReconciliationView } from './AdminReconciliationView';
 
-vi.mock('../../api/operations');
-vi.mock('../../api/reconciliation');
+vi.mock('../../../api/operations');
+vi.mock('../../../api/reconciliation');
 
 const filters = {
   from: '2030-05-01',
