@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useSearchParams } from 'react-router-dom';
-import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
+import { Page, PageHeader, SegmentedControl } from '../../components/ui';
 import { ContentChangesQueue } from './ContentChangesQueue';
 import { DisruptionRequestsPanel } from './DisruptionRequestsPanel';
 import { ReleaseQueue } from './ReleaseQueue';
 import { queueViews, type QueueView } from './review/queueView';
 import { useOrganizationNames } from './useOrganizationNames';
 import { useReviewCounts } from './reviewCounts';
-import './adminEvents.css';
+import './adminReview.css';
 
 const tabs = ['releases', 'content', 'schedule'] as const;
 type Tab = (typeof tabs)[number];
@@ -48,50 +48,43 @@ export function AdminPublicationQueuePage() {
   }
 
   return (
-    <>
-      <AdminPageHeader
+    <Page>
+      <PageHeader
         title={t('admin-events:review_title')}
         description={t('admin-events:review_description')}
+        actions={
+          <SegmentedControl
+            label={t('admin-events:review_view')}
+            value={view}
+            onChange={(value) => update({ view: value })}
+            options={queueViews.map((value) => ({
+              value,
+              label: t(`review_view_${value}`),
+            }))}
+          />
+        }
       />
-      <div className="review-controls">
-        <div
-          className="ops-segmented admin-tabs"
-          role="tablist"
-          aria-label={t('admin-events:review_tabs')}
-        >
-          {tabs.map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={tab === value}
-              onClick={() => update({ tab: value })}
-            >
-              {t(`review_tab_${value}`)}
-              {counts[value] ? ` (${counts[value]})` : ''}
-            </button>
-          ))}
-        </div>
-        <div className="ops-segmented" role="group" aria-label={t('admin-events:review_view')}>
-          {queueViews.map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={view === value}
-              onClick={() => update({ view: value })}
-            >
-              {t(`review_view_${value}`)}
-            </button>
-          ))}
-        </div>
+      <SegmentedControl
+        appearance="chips"
+        label={t('admin-events:review_tabs')}
+        value={tab}
+        onChange={(value) => update({ tab: value })}
+        options={tabs.map((value) => ({
+          value,
+          label: t(`review_tab_${value}`),
+          count: counts[value],
+          countTone: 'warning' as const,
+        }))}
+      />
+      <div className="rv-stack">
+        {tab === 'releases' && (
+          <ReleaseQueue organizations={organizations} view={view} onChange={refresh} />
+        )}
+        {tab === 'content' && (
+          <ContentChangesQueue organizations={organizations} view={view} onChange={refresh} />
+        )}
+        {tab === 'schedule' && <DisruptionRequestsPanel view={view} onChange={refresh} />}
       </div>
-      {tab === 'releases' && (
-        <ReleaseQueue organizations={organizations} view={view} onChange={refresh} />
-      )}
-      {tab === 'content' && (
-        <ContentChangesQueue organizations={organizations} view={view} onChange={refresh} />
-      )}
-      {tab === 'schedule' && <DisruptionRequestsPanel view={view} onChange={refresh} />}
-    </>
+    </Page>
   );
 }

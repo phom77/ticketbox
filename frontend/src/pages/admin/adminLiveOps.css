@@ -1,0 +1,120 @@
+/* Live operations detail: facts, affected orders and the change workflow. Tokens only. */
+.lo-frame {
+  container-type: inline-size;
+}
+
+.lo-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tb-gutter-lg);
+  align-items: start;
+}
+
+@container (min-width: 60rem) {
+  .lo-detail {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+/* The page title takes focus when a performance opens; the ring only helps keyboard users. */
+.tb-page-header h1[tabindex='-1']:focus {
+  outline: none;
+}
+
+.lo-muted {
+  margin: 0;
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-sm);
+}
+
+.lo-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lo-operation {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--tb-gutter-xs);
+}
+
+.lo-operation p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.lo-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tb-gutter-sm);
+}
+
+.lo-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-md);
+  padding-top: var(--tb-gutter-md);
+  border-top: 1px solid var(--tb-outline-variant);
+}
+
+.lo-form h3 {
+  margin: 0;
+  font-size: var(--tb-text-title-md);
+  line-height: var(--tb-text-title-md--line-height);
+}
+
+.lo-dates {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-md);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.lo-dates legend {
+  padding: 0;
+  margin-bottom: var(--tb-gutter-sm);
+  font-weight: 600;
+}
+
+.lo-dates p {
+  margin: 0;
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-sm);
+}
+
+.lo-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--tb-gutter-sm);
+}
+
+.lo-order small {
+  display: block;
+  color: var(--tb-on-surface-variant);
+}
+
+.lo-order a {
+  color: var(--tb-primary);
+  font-weight: 600;
+}
+
+.lo-dialog-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-sm);
+}
+
+.lo-dialog-facts p {
+  margin: 0;
+}
+
+.lo-dialog-error {
+  margin: 0;
+  color: var(--tb-error);
+}

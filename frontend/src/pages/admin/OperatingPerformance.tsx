@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, MapPin, RefreshCw } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { MapPin, RefreshCw } from 'lucide-react';
 import { ApiClientError } from '../../api/client';
 import {
   completePerformance,
@@ -13,11 +12,31 @@ import {
   type PerformanceDisruption,
 } from '../../api/performanceOperations';
 import { getDisruptionRequest, type DisruptionRequest } from '../../api/performanceScheduling';
+import {
+  Badge,
+  Button,
+  Callout,
+  Card,
+  DescriptionList,
+  IconButton,
+  Page,
+  PageHeader,
+  type BadgeTone,
+} from '../../components/ui';
 import { OperationConfirmation } from './OperationConfirmation';
 import { PerformanceImpact } from './PerformanceImpact';
 import { PerformanceOperationForm } from './PerformanceOperationForm';
 import { SaleStatus } from './SaleStatus';
 import { namespace, operatingDate, type Action } from './performanceOperationsShared';
+import './adminLiveOps.css';
+
+const operationTones: Record<PerformanceDisruption['state'], BadgeTone> = {
+  PAUSING: 'info',
+  PAUSED: 'warning',
+  CANCELLED: 'danger',
+  RESUMING: 'info',
+  RESUMED: 'success',
+};
 
 export function OperatingPerformance({
   id,
@@ -43,7 +62,12 @@ export function OperatingPerformance({
   const [busy, setBusy] = useState(false);
   const [commandError, setCommandError] = useState('');
   const transaction = useRef<{ body: string; id: string } | null>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const focusHeading = () => {
+    const heading = frame.current?.querySelector('h1');
+    heading?.setAttribute('tabindex', '-1');
+    heading?.focus();
+  };
   const hasDetail = Boolean(detail);
   const operationPending = status?.state === 'PAUSING' || status?.state === 'RESUMING';
   const pending =
@@ -54,7 +78,7 @@ export function OperatingPerformance({
     );
 
   useEffect(() => {
-    if (hasDetail) heading.current?.focus();
+    if (hasDetail) focusHeading();
   }, [hasDetail]);
 
   useEffect(() => {
@@ -115,7 +139,7 @@ export function OperatingPerformance({
       setStatus(undefined);
       setImpactReady(false);
       setRevision((value) => value + 1);
-      heading.current?.focus();
+      focusHeading();
     } catch (failure) {
       setCommandError(failure instanceof Error ? failure.message : t('performances:saveFailed'));
     } finally {
@@ -173,178 +197,164 @@ export function OperatingPerformance({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [action, canOperate, canResume, status]);
 
+  const refresh = () => setRevision((value) => value + 1);
   return (
-    <div className="performance-ops">
-      <nav>
-        <Link to={back} className="performance-ops-back">
-          <ArrowLeft size={16} aria-hidden />
-          {t('performance-operations:back')}
-        </Link>
-      </nav>
-      {!detail && (
-        <header className="performance-ops-title">
-          <h1>{t('performances:operations')}</h1>
-        </header>
-      )}
+    <Page>
+      <div ref={frame}>
+        {!detail ? (
+          <PageHeader
+            title={t('performances:operations')}
+            back={{ to: back, label: t('performance-operations:back') }}
+          />
+        ) : (
+          <PageHeader
+            variant="entity"
+            back={{ to: back, label: t('performance-operations:back') }}
+            title={detail.title}
+            badges={<SaleStatus performance={detail} />}
+            meta={
+              <span className="lo-meta">
+                <MapPin size={16} aria-hidden="true" />
+                {detail.venueName} · {detail.spaceName}
+              </span>
+            }
+          />
+        )}
+      </div>
       {loadError && (
-        <div className="performance-ops-message" role="alert">
-          {loadError}{' '}
-          <button
-            className="button button-secondary"
-            type="button"
-            onClick={() => setRevision((value) => value + 1)}
-          >
-            {t('performances:refresh')}
-          </button>
-        </div>
+        <Callout
+          tone="danger"
+          role="alert"
+          title={loadError}
+          actions={<Button onClick={refresh}>{t('performances:refresh')}</Button>}
+        />
       )}
       {!detail && !loadError && <p role="status">{t('performance-operations:loadingShow')}</p>}
       {detail && (
         <>
-          <header className="performance-ops-title performance-ops-show-title">
-            <div>
-              <h1 ref={heading} tabIndex={-1}>
-                {detail.title}
-              </h1>
-              <p>
-                <MapPin size={16} aria-hidden />
-                {detail.venueName} · {detail.spaceName}
-              </p>
-            </div>
-            <SaleStatus performance={detail} />
-          </header>
-          <dl className="performance-ops-panel performance-ops-facts">
-            <div>
-              <dt>{t('performances:startsAt')}</dt>
-              <dd>{operatingDate(detail.startsAt, detail)}</dd>
-            </div>
-            <div>
-              <dt>{t('performances:endsAt')}</dt>
-              <dd>{operatingDate(detail.endsAt, detail)}</dd>
-            </div>
-            <div>
-              <dt>{t('performances:timezone')}</dt>
-              <dd>{detail.timezone.replace(/_/g, ' ')}</dd>
-            </div>
-            <div>
-              <dt>{t('performance-operations:saleWindow')}</dt>
-              <dd>
-                {operatingDate(detail.saleStartAt, detail)} –{' '}
-                {operatingDate(detail.saleEndAt, detail)}
-              </dd>
-            </div>
-          </dl>
-          <div className="performance-ops-detail">
-            <PerformanceImpact
-              id={id}
-              revision={revision}
-              state={status?.state}
-              onAvailability={setImpactReady}
+          <Card>
+            <DescriptionList
+              columns={3}
+              items={[
+                {
+                  label: t('performances:startsAt'),
+                  value: operatingDate(detail.startsAt, detail),
+                },
+                { label: t('performances:endsAt'), value: operatingDate(detail.endsAt, detail) },
+                { label: t('performances:timezone'), value: detail.timezone.replace(/_/g, ' ') },
+                {
+                  label: t('performance-operations:saleWindow'),
+                  value: `${operatingDate(detail.saleStartAt, detail)} – ${operatingDate(detail.saleEndAt, detail)}`,
+                  wide: true,
+                },
+              ]}
             />
-            <section
-              className="performance-ops-panel performance-ops-actions"
-              aria-labelledby="performance-actions-title"
-            >
-              <div className="performance-ops-section-title">
-                <h2 id="performance-actions-title">
-                  {t('performance-operations:changeManagement')}
-                </h2>
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  aria-label={t('performances:refresh')}
-                  onClick={() => setRevision((value) => value + 1)}
-                >
-                  <RefreshCw size={16} aria-hidden />
-                </button>
-              </div>
-              {status && (
-                <div className="performance-ops-operation">
-                  <strong>{t(`operation_${status.state}`)}</strong>
-                  <p>{status.reason}</p>
-                </div>
-              )}
-              {pending && (
-                <p role="status" className="performance-ops-muted">
-                  {t('performance-operations:syncing')}
-                </p>
-              )}
-              <dl className="performance-ops-sync">
-                <div>
-                  <dt>{t('performances:ticketing')}</dt>
-                  <dd>
-                    {t(
-                      detail.ticketingAcknowledged
-                        ? 'performances:synced'
-                        : 'performances:notSynced',
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt>{t('performances:checkin')}</dt>
-                  <dd>
-                    {t(
-                      detail.checkinAcknowledged ? 'performances:synced' : 'performances:notSynced',
-                    )}
-                  </dd>
-                </div>
-              </dl>
-              {canOperate && !kind && (
-                <div className="performance-ops-choices">
-                  <button
-                    type="button"
-                    className="button button-secondary"
-                    onClick={() => setKind('POSTPONE')}
-                  >
-                    {t('performances:postpone')}
-                  </button>
-                  <button
-                    type="button"
-                    className="button button-secondary"
-                    onClick={() => setKind('CANCEL')}
-                  >
-                    {t('performances:cancelPerformance')}
-                  </button>
-                  {canComplete && (
-                    <button
-                      type="button"
-                      className="button button-secondary"
-                      onClick={() => openConfirmation({ kind: 'COMPLETE' })}
-                    >
-                      {t('performances:complete')}
-                    </button>
-                  )}
-                </div>
-              )}
-              {(kind ?? requestedKind) && canOperate && (
-                <PerformanceOperationForm
-                  key={kind ?? requestedKind}
-                  performance={detail}
-                  kind={(kind ?? requestedKind)!}
-                  request={request ?? undefined}
-                  onCancel={() => setKind(null)}
-                  onReview={openConfirmation}
+          </Card>
+          <div className="lo-frame">
+            <div className="lo-detail">
+              <PerformanceImpact
+                id={id}
+                revision={revision}
+                state={status?.state}
+                onAvailability={setImpactReady}
+              />
+              <Card
+                title={t('performance-operations:changeManagement')}
+                action={
+                  <IconButton
+                    label={t('performances:refresh')}
+                    icon={<RefreshCw size={16} aria-hidden="true" />}
+                    onClick={refresh}
+                  />
+                }
+              >
+                {status && (
+                  <div className="lo-operation">
+                    <Badge tone={operationTones[status.state]}>
+                      {t(`operation_${status.state}`)}
+                    </Badge>
+                    <p>{status.reason}</p>
+                  </div>
+                )}
+                {pending && (
+                  <p role="status" className="lo-muted">
+                    {t('performance-operations:syncing')}
+                  </p>
+                )}
+                <DescriptionList
+                  items={[
+                    {
+                      label: t('performances:ticketing'),
+                      value: (
+                        <Badge tone={detail.ticketingAcknowledged ? 'success' : 'warning'}>
+                          {t(
+                            detail.ticketingAcknowledged
+                              ? 'performances:synced'
+                              : 'performances:notSynced',
+                          )}
+                        </Badge>
+                      ),
+                    },
+                    {
+                      label: t('performances:checkin'),
+                      value: (
+                        <Badge tone={detail.checkinAcknowledged ? 'success' : 'warning'}>
+                          {t(
+                            detail.checkinAcknowledged
+                              ? 'performances:synced'
+                              : 'performances:notSynced',
+                          )}
+                        </Badge>
+                      ),
+                    },
+                  ]}
                 />
-              )}
-              {canResume && status && (
-                <button
-                  type="button"
-                  className="button button-primary"
-                  onClick={() => openConfirmation({ kind: 'RESUME', operationId: status.id })}
-                >
-                  {t('performances:resume')}
-                </button>
-              )}
-              {!canOperate && !canResume && !pending && (
-                <p className="performance-ops-muted">
-                  {t(
-                    operationAllowed
-                      ? 'performance-operations:waitForImpact'
-                      : 'performance-operations:noActions',
-                  )}
-                </p>
-              )}
-            </section>
+                {canOperate && !kind && (
+                  <div className="lo-choices">
+                    <Button onClick={() => setKind('POSTPONE')}>
+                      {t('performances:postpone')}
+                    </Button>
+                    <Button variant="danger" onClick={() => setKind('CANCEL')}>
+                      {t('performances:cancelPerformance')}
+                    </Button>
+                    {canComplete && (
+                      <Button onClick={() => openConfirmation({ kind: 'COMPLETE' })}>
+                        {t('performances:complete')}
+                      </Button>
+                    )}
+                  </div>
+                )}
+                {(kind ?? requestedKind) && canOperate && (
+                  <PerformanceOperationForm
+                    key={kind ?? requestedKind}
+                    performance={detail}
+                    kind={(kind ?? requestedKind)!}
+                    request={request ?? undefined}
+                    onCancel={() => setKind(null)}
+                    onReview={openConfirmation}
+                  />
+                )}
+                {canResume && status && (
+                  <div className="lo-choices">
+                    <Button
+                      variant="primary"
+                      onClick={() => openConfirmation({ kind: 'RESUME', operationId: status.id })}
+                    >
+                      {t('performances:resume')}
+                    </Button>
+                  </div>
+                )}
+                {!canOperate && !canResume && !pending && (
+                  <p className="lo-muted">
+                    {t(
+                      operationAllowed
+                        ? 'performance-operations:waitForImpact'
+                        : 'performance-operations:noActions',
+                    )}
+                  </p>
+                )}
+              </Card>
+            </div>
           </div>
           {confirming && (
             <OperationConfirmation
@@ -358,6 +368,6 @@ export function OperatingPerformance({
           )}
         </>
       )}
-    </div>
+    </Page>
   );
 }

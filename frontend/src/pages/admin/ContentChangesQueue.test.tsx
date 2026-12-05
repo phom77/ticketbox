@@ -78,10 +78,10 @@ beforeEach(() => {
 describe('ContentChangesQueue', () => {
   it('compares the live and proposed content and marks what changed', async () => {
     renderQueue();
-    const table = await screen.findByRole('table');
-    expect(within(table).getByText('Old description')).toBeInTheDocument();
-    expect(within(table).getByText('New description')).toBeInTheDocument();
-    const changed = table.querySelectorAll('tr[data-changed]');
+    const list = await screen.findByRole('list', { name: 'Current and proposed content' });
+    expect(within(list).getByText('Old description')).toBeInTheDocument();
+    expect(within(list).getByText('New description')).toBeInTheDocument();
+    const changed = list.querySelectorAll('li[data-changed]');
     expect(changed).toHaveLength(2);
   });
 

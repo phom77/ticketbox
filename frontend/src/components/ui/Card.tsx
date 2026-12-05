@@ -30,6 +30,7 @@ export function Card({
   className?: string;
   children?: ReactNode;
   'aria-label'?: string;
+  'aria-labelledby'?: string;
 }) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
