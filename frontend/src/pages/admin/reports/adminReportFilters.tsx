@@ -1,20 +1,20 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isRequestCanceled } from '../../api/client';
-import { getOperationsEvents } from '../../api/operations';
-import { getApprovedOrganizations, type ApprovedOrganization } from '../../api/organizations';
-import { FilterBar, type FilterChip } from '../../components/admin/FilterBar';
-import { DateTimePicker } from '../../components/date/DateTimePicker';
-import { WorkspaceCombobox } from '../../components/WorkspaceCombobox';
+import { isRequestCanceled } from '../../../api/client';
+import { getOperationsEvents } from '../../../api/operations';
+import { getApprovedOrganizations, type ApprovedOrganization } from '../../../api/organizations';
+import { DateTimePicker } from '../../../components/date/DateTimePicker';
+import { Callout, FilterBar, SegmentedControl, type FilterChip } from '../../../components/ui';
+import { WorkspaceCombobox } from '../../../components/WorkspaceCombobox';
 import {
   periodPresets,
   presetOf,
   presetRange,
   REPORTING_ZONE,
   type PeriodPreset,
-} from './salesPeriod';
-import '../../pages/admin/platform/platform.css';
+} from '../../../features/reporting/salesPeriod';
 import type { AdminReportFilterValues } from './useAdminReportFilters';
+import './adminReports.css';
 
 /** One filter bar for the Sales, Operations and Reconciliation tabs. Changes apply at once. */
 export function AdminReportFilters({
@@ -94,50 +94,41 @@ export function AdminReportFilters({
   const problem = values.error;
 
   return (
-    <div className="platform-filters">
+    <div className="admin-reports-filters">
       <FilterBar
         chips={chips}
         onClearAll={() => update({ organizationId: undefined, eventId: undefined })}
       >
-        <div className="platform-period">
-          <div
-            className="adm-segmented"
-            role="group"
-            aria-label={t('operations-reports:salesPeriod')}
-          >
-            {periodPresets.map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={option === 'custom' ? showCustom : !showCustom && preset === option}
-                onClick={() => choose(option)}
-              >
-                {t(`operations-reports:salesPreset_${option}`)}
-              </button>
-            ))}
+        <SegmentedControl
+          label={t('operations-reports:salesPeriod')}
+          value={showCustom ? 'custom' : preset}
+          onChange={choose}
+          options={periodPresets.map((option) => ({
+            value: option,
+            label: t(`operations-reports:salesPreset_${option}`),
+          }))}
+        />
+        {showCustom ? (
+          <div className="admin-reports-dates">
+            <DateTimePicker
+              dateOnly
+              name="report-from"
+              label={t('admin-platform:filters_from')}
+              value={`${values.from}T00:00`}
+              timeZone={REPORTING_ZONE}
+              onChange={(value) => update({ from: value.slice(0, 10) || undefined })}
+            />
+            <DateTimePicker
+              dateOnly
+              name="report-to"
+              label={t('admin-platform:filters_to')}
+              value={`${values.to}T00:00`}
+              timeZone={REPORTING_ZONE}
+              onChange={(value) => update({ to: value.slice(0, 10) || undefined })}
+            />
           </div>
-          {showCustom ? (
-            <div className="platform-period-dates">
-              <DateTimePicker
-                dateOnly
-                name="report-from"
-                label={t('admin-platform:filters_from')}
-                value={`${values.from}T00:00`}
-                timeZone={REPORTING_ZONE}
-                onChange={(value) => update({ from: value.slice(0, 10) || undefined })}
-              />
-              <DateTimePicker
-                dateOnly
-                name="report-to"
-                label={t('admin-platform:filters_to')}
-                value={`${values.to}T00:00`}
-                timeZone={REPORTING_ZONE}
-                onChange={(value) => update({ to: value.slice(0, 10) || undefined })}
-              />
-            </div>
-          ) : null}
-        </div>
-        <label className="platform-filter-field">
+        ) : null}
+        <label className="admin-reports-field">
           <span>{t('admin-platform:filters_organization')}</span>
           <WorkspaceCombobox
             label={t('admin-platform:filters_organization')}
@@ -151,7 +142,7 @@ export function AdminReportFilters({
             ]}
           />
         </label>
-        <label className="platform-filter-field">
+        <label className="admin-reports-field">
           <span>{t('admin-platform:filters_event')}</span>
           <WorkspaceCombobox
             label={t('admin-platform:filters_event')}
@@ -168,17 +159,20 @@ export function AdminReportFilters({
             ]}
           />
         </label>
-        <div className="platform-filter-actions" id="admin-report-actions" />
       </FilterBar>
       {problem ? (
-        <p className="revenue-date-error" role="alert">
-          {problem === 'tooLong'
-            ? t('operations-reports:salesPeriodTooLong', { days: 1096 })
-            : t(`operations-reports:salesPeriod_${problem}`)}
-        </p>
+        <Callout
+          tone="warning"
+          role="alert"
+          title={
+            problem === 'tooLong'
+              ? t('operations-reports:salesPeriodTooLong', { days: 1096 })
+              : t(`operations-reports:salesPeriod_${problem}`)
+          }
+        />
       ) : null}
       {loadFailed ? (
-        <p className="platform-note" role="status">
+        <p className="admin-reports-note" role="status">
           {t('admin-platform:filters_loadError')}
         </p>
       ) : null}

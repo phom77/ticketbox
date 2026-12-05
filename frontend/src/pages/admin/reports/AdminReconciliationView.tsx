@@ -1,24 +1,31 @@
-import { Download, RefreshCw } from 'lucide-react';
+import { Download } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiClientError, isRequestCanceled } from '../../api/client';
+import { ApiClientError, isRequestCanceled } from '../../../api/client';
 import {
   downloadReconciliation,
   getReconciliation,
   type ReconciliationFilters,
   type ReconciliationReport,
   type ReconciliationRow,
-} from '../../api/reconciliation';
-import { DataTable, type DataTableColumn } from '../../components/admin/DataTable';
-import { KpiTile } from '../../components/admin/KpiTile';
-import { StatusBadge } from '../../components/admin/StatusBadge';
-import { useToast } from '../../components/feedback/toast-context';
-import { WorkspaceSelect } from '../../components/WorkspaceSelect';
-import { currency, numberFormatter } from '../../data/formatters';
-import { formatAdminDateTime } from '../../features/format/adminDateTime';
-import { paymentProviderLabel } from '../../features/format/adminLabels';
-import type { AdminReportFilterValues } from '../../features/reporting/useAdminReportFilters';
-import { shiftDate } from '../../features/reporting/salesPeriod';
+} from '../../../api/reconciliation';
+import { useToast } from '../../../components/feedback/toast-context';
+import {
+  Badge,
+  Button,
+  DataTable,
+  EmptyState,
+  KpiCard,
+  SegmentedControl,
+  type DataTableColumn,
+} from '../../../components/ui';
+import { formatMoney, numberFormatter } from '../../../data/formatters';
+import { formatAdminDateTime } from '../../../features/format/adminDateTime';
+import { paymentProviderLabel } from '../../../features/format/adminLabels';
+import { shiftDate } from '../../../features/reporting/salesPeriod';
+import { useReportActionsSlot } from './useReportActionsSlot';
+import type { AdminReportFilterValues } from './useAdminReportFilters';
 
 const PAGE_SIZE = 20;
 const integer = numberFormatter();
@@ -41,6 +48,7 @@ type State = { key: string; report?: ReconciliationReport; error?: 'load' | 'den
 export function AdminReconciliationView({ filters }: { filters: AdminReportFilterValues }) {
   const { t } = useTranslation();
   const toast = useToast();
+  const actionsSlot = useReportActionsSlot();
   const [basis, setBasis] = useState<'ATTEMPT' | 'COLLECTION'>('ATTEMPT');
   const [pageIndex, setPageIndex] = useState(0);
   const [retry, setRetry] = useState(0);
@@ -118,30 +126,30 @@ export function AdminReconciliationView({ filters }: { filters: AdminReportFilte
       key: 'order',
       header: t('admin-platform:recon_colOrder'),
       cell: (row) => (
-        <>
+        <span className="admin-reports-primary">
           <strong>{row.concertTitle ?? t('admin-platform:recon_noEvent')}</strong>
-          {row.referenceCode ? (
-            <span className="platform-secondary">{row.referenceCode}</span>
-          ) : null}
-          <span className="platform-secondary">
+          {row.referenceCode ? <small>{row.referenceCode}</small> : null}
+          <small>
             {paymentProviderLabel(row.provider)} ·{' '}
             {row.transactionId ?? t('admin-platform:recon_noTransaction')}
-          </span>
-        </>
+          </small>
+        </span>
       ),
     },
     {
       key: 'payment',
       header: t('admin-platform:recon_colPayment'),
       cell: (row) => (
-        <>
-          <StatusBadge tone={paymentTones[row.paymentState] ?? 'neutral'}>
-            {label('payment', row.paymentState)}
-          </StatusBadge>
-          <span className="platform-secondary">
-            {row.orderStatus ? label('order', row.orderStatus) : t('admin-platform:recon_noOrder')}
+        <span className="admin-reports-primary">
+          <span>
+            <Badge tone={paymentTones[row.paymentState] ?? 'neutral'}>
+              {label('payment', row.paymentState)}
+            </Badge>
           </span>
-        </>
+          <small>
+            {row.orderStatus ? label('order', row.orderStatus) : t('admin-platform:recon_noOrder')}
+          </small>
+        </span>
       ),
     },
     {
@@ -157,23 +165,21 @@ export function AdminReconciliationView({ filters }: { filters: AdminReportFilte
     {
       key: 'collected',
       header: t('admin-platform:recon_colCollected'),
-      align: 'end',
-      cell: (row) => (row.collectedAmount == null ? '—' : currency.format(row.collectedAmount)),
+      numeric: true,
+      cell: (row) => (row.collectedAmount == null ? '—' : formatMoney(row.collectedAmount, 'VND')),
     },
     {
       key: 'refund',
       header: t('admin-platform:recon_colRefund'),
-      align: 'end',
+      numeric: true,
       cell: (row) =>
         row.refundAmount == null ? (
           t('admin-platform:recon_noRefund')
         ) : (
-          <>
-            {currency.format(row.refundAmount)}
-            {row.refundReference ? (
-              <span className="platform-secondary">{row.refundReference}</span>
-            ) : null}
-          </>
+          <span className="admin-reports-primary" data-align="end">
+            <span>{formatMoney(row.refundAmount, 'VND')}</span>
+            {row.refundReference ? <small>{row.refundReference}</small> : null}
+          </span>
         ),
     },
     {
@@ -187,74 +193,76 @@ export function AdminReconciliationView({ filters }: { filters: AdminReportFilte
   if (filters.error) return null;
   if (current?.error) {
     return (
-      <div className="state-panel platform-error" role="alert">
-        <p>
-          {t(
+      <div role="alert">
+        <EmptyState
+          title={t(
             current.error === 'denied'
               ? 'operations-reports:unavailableView'
               : 'admin-platform:recon_error',
           )}
-        </p>
-        {current.error === 'load' ? (
-          <button
-            type="button"
-            className="admin-secondary-action"
-            onClick={() => {
-              setState(undefined);
-              setRetry((value) => value + 1);
-            }}
-          >
-            <RefreshCw size={16} aria-hidden /> {t('operations-reports:retry')}
-          </button>
-        ) : null}
+          action={
+            current.error === 'load' ? (
+              <Button
+                size="sm"
+                onClick={() => {
+                  setState(undefined);
+                  setRetry((value) => value + 1);
+                }}
+              >
+                {t('operations-reports:retry')}
+              </Button>
+            ) : undefined
+          }
+        />
       </div>
     );
   }
   const report = current?.report;
   return (
     <>
-      <div className="platform-facts-head">
-        <label className="platform-filter-field">
-          <span>{t('admin-platform:recon_basis')}</span>
-          <WorkspaceSelect
-            label={t('admin-platform:recon_basis')}
-            value={basis}
-            onChange={(value) => setBasis(value === 'COLLECTION' ? 'COLLECTION' : 'ATTEMPT')}
-            options={[
-              { value: 'ATTEMPT', label: t('admin-platform:recon_basisAttempt') },
-              { value: 'COLLECTION', label: t('admin-platform:recon_basisCollection') },
-            ]}
-          />
-        </label>
-        <button
-          type="button"
-          className="admin-secondary-action"
-          disabled={!report || exporting}
-          onClick={() => void download()}
-        >
-          <Download size={16} aria-hidden />
-          {t(exporting ? 'admin-platform:recon_exporting' : 'admin-platform:recon_export')}
-        </button>
+      <div className="admin-reports-recon-head">
+        <span className="admin-reports-note">{t('admin-platform:recon_basis')}</span>
+        <SegmentedControl
+          label={t('admin-platform:recon_basis')}
+          value={basis}
+          onChange={setBasis}
+          options={[
+            { value: 'ATTEMPT', label: t('admin-platform:recon_basisAttempt') },
+            { value: 'COLLECTION', label: t('admin-platform:recon_basisCollection') },
+          ]}
+        />
       </div>
+      {actionsSlot
+        ? createPortal(
+            <Button
+              icon={<Download size={16} aria-hidden="true" />}
+              disabled={!report || exporting}
+              onClick={() => void download()}
+            >
+              {t(exporting ? 'admin-platform:recon_exporting' : 'admin-platform:recon_export')}
+            </Button>,
+            actionsSlot,
+          )
+        : null}
       {report ? (
-        <div className="platform-kpis">
-          <KpiTile
+        <div className="admin-reports-kpis">
+          <KpiCard
             label={t('admin-platform:recon_transactions')}
             value={integer.format(report.totals.transactions)}
           />
-          <KpiTile
+          <KpiCard
             label={t('admin-platform:recon_paidSales')}
-            value={currency.format(report.totals.paidOrderSales)}
+            value={formatMoney(report.totals.paidOrderSales, 'VND')}
           />
-          <KpiTile
+          <KpiCard
             label={t('admin-platform:recon_verified')}
-            value={currency.format(report.totals.verifiedCollections)}
+            value={formatMoney(report.totals.verifiedCollections, 'VND')}
           />
-          <KpiTile
+          <KpiCard
             label={t('admin-platform:recon_pendingSync')}
             value={integer.format(report.totals.missingSnapshots)}
           />
-          <KpiTile
+          <KpiCard
             label={t('admin-platform:recon_latestSync')}
             value={formatAdminDateTime(report.totals.latestSnapshot)}
           />
