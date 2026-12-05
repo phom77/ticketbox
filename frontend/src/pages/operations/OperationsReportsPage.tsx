@@ -1,4 +1,3 @@
-import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import type { ManagementApiScope } from '../../api/admin';
@@ -65,19 +64,9 @@ export function OperationsReportsPage({ scope }: { scope: 'organizer' }) {
           : 'operations',
   );
   const allowed = view === 'operations' ? operations : view === 'sales' ? sales : finance;
-  const previous = useRef(organizationId);
-  const switchingOrganization = previous.current !== organizationId;
-  const resetFilters = switchingOrganization && params.size > (params.has('view') ? 1 : 0);
-
-  useLayoutEffect(() => {
-    if (!switchingOrganization) return;
-    previous.current = organizationId;
-    if (!resetFilters) return;
-    setParams(params.has('view') ? { view } : {}, { replace: true });
-  }, [organizationId, params, resetFilters, setParams, switchingOrganization, view]);
-
-  const returnTo = allowed && !resetFilters ? safeReturn(params.get('returnTo'), scope) : undefined;
-  const concertId = allowed && !resetFilters ? params.get('concertId') : null;
+  // Switching organization remounts this page (OrganizerShell keys the outlet) and navigates to a clean URL.
+  const returnTo = allowed ? safeReturn(params.get('returnTo'), scope) : undefined;
+  const concertId = allowed ? params.get('concertId') : null;
 
   function select(target: ReportView) {
     if (target === view) return;
@@ -135,9 +124,8 @@ export function OperationsReportsPage({ scope }: { scope: 'organizer' }) {
         {!allowed ? (
           <ReportAccessNotice
             area={view === 'operations' ? 'operations' : view === 'sales' ? 'sales' : 'finance'}
+            view={view}
           />
-        ) : resetFilters ? (
-          <p role="status">{t('operations-reports:loading')}</p>
         ) : view === 'operations' ? (
           <OperationalReport key={organizationId ?? scope} scope={scope} />
         ) : view === 'statements' ? (
@@ -152,10 +140,17 @@ export function OperationsReportsPage({ scope }: { scope: 'organizer' }) {
   );
 }
 
-function ReportAccessNotice({ area }: { area: 'operations' | 'finance' | 'sales' }) {
+function ReportAccessNotice({
+  area,
+  view,
+}: {
+  area: 'operations' | 'finance' | 'sales';
+  view: string;
+}) {
   const { t } = useTranslation();
   return (
     <GrantAccessState
+      switchTo={'/organizer/reports?' + new URLSearchParams({ view })}
       grants={
         area === 'operations'
           ? ['EVENTS']

@@ -112,7 +112,7 @@ export function StatementsView() {
 
   useEffect(() => {
     const controller = new AbortController();
-    getEligibleStatements(search || undefined, readyPage, controller.signal)
+    getEligibleStatements(search.trim() || undefined, readyPage, controller.signal)
       .then((ready) => {
         setEligible(ready);
         setError(false);
@@ -401,7 +401,7 @@ export function StatementsView() {
             search={{
               value: search,
               onChange: (value) => {
-                setSearch(value.trim());
+                setSearch(value);
                 setReadyPage(0);
               },
               label: t('statements:search'),
@@ -415,7 +415,7 @@ export function StatementsView() {
           rows={eligible?.content ?? []}
           rowKey={(row) => `${row.scopeType}-${row.scopeId}`}
           loading={!eligible}
-          filtered={!!search}
+          filtered={!!search.trim()}
           empty={<p>{t('statements:readyEmpty')}</p>}
           filteredEmpty={<p>{t('statements:readyNoMatch')}</p>}
           onClearFilters={() => {

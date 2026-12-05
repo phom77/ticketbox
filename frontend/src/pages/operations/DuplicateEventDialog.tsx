@@ -125,7 +125,7 @@ export function DuplicateEventDialog({
           <input
             type="checkbox"
             checked={include}
-            disabled={busy || source.performanceCount === 0}
+            disabled={busy || zone === null || source.performanceCount === 0}
             onChange={(event) => setInclude(event.target.checked)}
           />
           <span>

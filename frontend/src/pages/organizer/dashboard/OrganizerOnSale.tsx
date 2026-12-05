@@ -66,19 +66,25 @@ export function OrganizerOnSale() {
 
 type Upcoming = { item: SalesPerformanceStatus; checkin: CheckinSummary | null };
 
-export function OrganizerNextSevenDays() {
+/** Performances starting within a week; the check-in column needs EVENTS (the check-in summary is EVENTS-only). */
+export function OrganizerNextSevenDays({ events }: { events: boolean }) {
   const { t } = useTranslation('operations-dashboard');
-  const load = useCallback(async (signal: AbortSignal): Promise<Upcoming[]> => {
-    const items = await getSalesUpcoming(7, signal);
-    return Promise.all(
-      items.map(async (item) => ({
-        item,
-        checkin: await getManagedCheckinSummary(item.performanceId, signal, 'organizer').catch(
-          () => null,
-        ),
-      })),
-    );
-  }, []);
+  const load = useCallback(
+    async (signal: AbortSignal): Promise<Upcoming[]> => {
+      const items = await getSalesUpcoming(7, signal);
+      return Promise.all(
+        items.map(async (item) => ({
+          item,
+          checkin: events
+            ? await getManagedCheckinSummary(item.performanceId, signal, 'organizer').catch(
+                () => null,
+              )
+            : null,
+        })),
+      );
+    },
+    [events],
+  );
   const [result, retry] = useSection(load);
   return (
     <Card title={t('operations-dashboard:nextSevenDays')} padding="none">
@@ -111,17 +117,21 @@ export function OrganizerNextSevenDays() {
                 header: t('operations-dashboard:colSold'),
                 cell: (row) => <Sold item={row.item} />,
               },
-              {
-                key: 'checkin',
-                header: t('operations-dashboard:colCheckin'),
-                cell: ({ checkin }) =>
-                  checkin
-                    ? t('operations-dashboard:checkedIn', {
-                        checked: integer.format(checkin.checkedIn),
-                        total: integer.format(checkin.validTickets + checkin.usedTickets),
-                      })
-                    : t('operations-dashboard:checkinUnavailable'),
-              },
+              ...(events
+                ? [
+                    {
+                      key: 'checkin',
+                      header: t('operations-dashboard:colCheckin'),
+                      cell: ({ checkin }: Upcoming) =>
+                        checkin
+                          ? t('operations-dashboard:checkedIn', {
+                              checked: integer.format(checkin.checkedIn),
+                              total: integer.format(checkin.validTickets + checkin.usedTickets),
+                            })
+                          : t('operations-dashboard:checkinUnavailable'),
+                    },
+                  ]
+                : []),
             ]}
           />
         )}
