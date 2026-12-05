@@ -494,6 +494,47 @@ class IdentityIntegrationTest {
         assertThat(row.path("initialManagerId").asText()).isEqualTo(manager.toString());
     }
 
+    @Test
+    void adminUserRowsShowLastSignInAndAtMostFiveOrganizations() throws Exception {
+        String admin = login("admin@ticketbox.com");
+        UUID organizer = accountId("organizer@ticketbox.com");
+        for (int i = 0; i < 6; i++) {
+            UUID organization = UUID.randomUUID();
+            jdbc.update("INSERT INTO organizations(id, name, initial_manager_id) VALUES (?, ?, ?)", organization,
+                    "Directory org " + i + " " + organization, organizer);
+            jdbc.update("INSERT INTO organization_members(organization_id, account_id, grants) VALUES (?, ?, "
+                    + "ARRAY['MEMBERS','EVENTS'])", organization, organizer);
+        }
+        long before = System.currentTimeMillis();
+        login("organizer@ticketbox.com");
+        var rows = json.readTree(mvc.perform(get("/api/admin/users").param("q", "organizer@ticketbox.com")
+                        .param("role", "ORGANIZER").header("Authorization", admin)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).path("data").path("content");
+        assertThat(rows).hasSize(1);
+        var row = rows.get(0);
+        assertThat(java.time.Instant.parse(row.path("lastSignInAt").asText()).toEpochMilli())
+                .isGreaterThanOrEqualTo(before - 2000);
+        Long total = jdbc.queryForObject("SELECT count(*) FROM organization_members WHERE account_id = ?", Long.class,
+                organizer);
+        assertThat(total).isGreaterThan(5);
+        assertThat(row.path("organizationCount").asLong()).isEqualTo(total);
+        assertThat(row.path("organizations")).hasSize(5).allSatisfy(organization -> {
+            assertThat(organization.path("id").asText()).isNotBlank();
+            assertThat(organization.path("name").asText()).isNotBlank();
+            assertThat(organization.path("role").asText()).isEqualTo("MANAGER");
+        });
+        UUID never = UUID.randomUUID();
+        jdbc.update("INSERT INTO users(id, email, full_name, password_hash, role, is_active, created_at, updated_at) "
+                + "SELECT ?, 'never.signed.in@ticketbox.com', 'Never Signed', password_hash, 'ORGANIZER', true, now(), now() "
+                + "FROM users WHERE email = 'organizer@ticketbox.com'", never);
+        var idle = json.readTree(mvc.perform(get("/api/admin/users").param("q", "never.signed.in")
+                        .param("role", "ORGANIZER").header("Authorization", admin)).andReturn().getResponse()
+                .getContentAsString()).path("data").path("content").get(0);
+        assertThat(idle.has("lastSignInAt")).isFalse();
+        assertThat(idle.path("organizations")).isEmpty();
+        assertThat(idle.path("organizationCount").asInt()).isZero();
+    }
+
     private UUID createOrganization(String token, String name, UUID manager) throws Exception {
         var response = mvc.perform(post("/api/admin/organizations")
                         .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)

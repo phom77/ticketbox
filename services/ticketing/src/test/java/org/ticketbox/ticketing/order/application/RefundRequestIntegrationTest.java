@@ -135,6 +135,33 @@ class RefundRequestIntegrationTest {
     }
 
     @Test
+    void platformListShowsBuyerEmailProviderAndCurrencyAndStopsAskingIdentityAfterAFailure() {
+        var fixture = order("3 days");
+        jdbc.update("UPDATE orders SET payment_provider='MOMO' WHERE id=?", fixture.order);
+        var created = requests.request(buyer, fixture.order, "Cannot attend");
+        when(identity.findById(buyer)).thenReturn(Optional.of(new UserContactView(buyer, "buyer@example.com", "Bo", "AUDIENCE")));
+
+        var row = requests.list(null, null, null, 0, 100).content().stream()
+                .filter(r -> r.id().equals(created.id())).findFirst().orElseThrow();
+        assertThat(row.buyerEmail()).isEqualTo("buyer@example.com");
+        assertThat(row.provider()).isEqualTo("MOMO");
+        assertThat(row.currency()).isEqualTo("VND");
+
+        var organizerRow = requests.list(organization, null, null, 0, 10).content().get(0);
+        assertThat(organizerRow.buyerEmail()).isNull();
+        assertThat(organizerRow.provider()).isEqualTo("MOMO");
+
+        reset(identity);
+        when(identity.findById(any())).thenThrow(new IllegalStateException("identity down"));
+        var other = order("3 days");
+        requests.request(buyer, other.order, "Another");
+        org.mockito.Mockito.clearInvocations(identity);
+        var rows = requests.list(null, null, null, 0, 100).content();
+        assertThat(rows).isNotEmpty().allSatisfy(r -> assertThat(r.buyerEmail()).isNull());
+        verify(identity, org.mockito.Mockito.times(1)).findById(any());
+    }
+
+    @Test
     void rejectionNeedsANoteAndLetsTheBuyerAskAgain() {
         var fixture = order("3 days");
         var created = requests.request(buyer, fixture.order, "Changed plans");

@@ -1,6 +1,7 @@
 package org.ticketbox.identity.auth.application;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -13,10 +14,12 @@ import org.ticketbox.identity.auth.application.dto.AuthResponse;
 import org.ticketbox.identity.auth.application.dto.CurrentUserResponse;
 import org.ticketbox.identity.auth.application.dto.LoginRequest;
 import org.ticketbox.identity.auth.application.dto.RegisterRequest;
+import org.ticketbox.identity.auth.application.port.SignInRecorder;
 import org.ticketbox.identity.auth.application.port.TokenIssuer;
 
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -25,6 +28,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final TokenIssuer jwtService;
+    private final SignInRecorder signIns;
 
     @Transactional
     public AuthResponse.UserSummary register(RegisterRequest request) {
@@ -70,6 +74,7 @@ public class AuthService {
                 jwtService.generateToken(
                         user.getId(), user.getEmail(), user.getRole().name(), user.getFullName(),
                         user.getSessionVersion());
+        recordSignIn(user.getId());
         long expiresIn = jwtService.getExpirationMs() / 1000; // in seconds
 
         AuthResponse.UserSummary userSummary =
@@ -77,6 +82,15 @@ public class AuthService {
                         user.getId(), user.getEmail(), user.getFullName(), user.getRole());
 
         return new AuthResponse(token, "Bearer", expiresIn, userSummary);
+    }
+
+    /** The sign-in time is informational: a failure to store it never fails the login. */
+    private void recordSignIn(UUID accountId) {
+        try {
+            signIns.record(accountId);
+        } catch (RuntimeException failure) {
+            log.warn("Sign-in time of account {} was not recorded: {}", accountId, failure.getMessage());
+        }
     }
 
     public CurrentUserResponse getCurrentUser(UUID userId) {

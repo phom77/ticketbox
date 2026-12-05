@@ -114,6 +114,10 @@ export type ManagedRefundRequest = {
   createdAt: string;
   decidedAt?: string | null;
   awaitingCase: boolean;
+  /** Platform list only; missing when Identity could not be reached. */
+  buyerEmail?: string | null;
+  provider?: string | null;
+  currency?: string;
 };
 
 export type ManagedRefundRequestPage = {

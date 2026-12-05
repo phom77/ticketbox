@@ -41,6 +41,9 @@
             <basic name="sessionVersion">
                 <column name="session_version" nullable="false" />
             </basic>
+            <basic name="lastSignInAt">
+                <column name="last_sign_in_at" insertable="false" updatable="false" />
+            </basic>
         </attributes>
     </entity>
 </entity-mappings>

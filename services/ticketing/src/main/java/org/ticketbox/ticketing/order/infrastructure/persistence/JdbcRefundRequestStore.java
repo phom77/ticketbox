@@ -22,7 +22,7 @@ class JdbcRefundRequestStore implements RefundRequestStore {
             r.created_at, r.decided_at, r.payment_case_id
             """;
     private static final String ROW_SELECT = "SELECT " + COLUMNS + """
-            , o.reference_code, o.concert_id, o.organization_id, o.total_amount,
+            , o.reference_code, o.concert_id, o.organization_id, o.total_amount, o.payment_provider,
             COALESCE(o.performance_title, c.title) AS title
             FROM refund_requests r JOIN orders o ON o.id = r.order_id JOIN concerts c ON c.id = o.concert_id
             """;
@@ -175,7 +175,7 @@ class JdbcRefundRequestStore implements RefundRequestStore {
 
     private static final RowMapper<Row> ROWS = (rs, n) -> new Row(request(rs), rs.getString("reference_code"),
             rs.getObject("concert_id", UUID.class), rs.getString("title"), rs.getBigDecimal("total_amount"),
-            rs.getObject("organization_id", UUID.class));
+            rs.getObject("organization_id", UUID.class), rs.getString("payment_provider"));
 
     private static RefundRequest request(ResultSet rs) throws SQLException {
         return new RefundRequest(rs.getObject("id", UUID.class), rs.getObject("order_id", UUID.class),
