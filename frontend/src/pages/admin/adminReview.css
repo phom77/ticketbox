@@ -117,10 +117,6 @@
   color: var(--tb-error);
 }
 
-.rv-filters {
-  display: flex;
-}
-
 /* Live and proposed content side by side, one block per field. */
 .rv-diff-list {
   display: flex;

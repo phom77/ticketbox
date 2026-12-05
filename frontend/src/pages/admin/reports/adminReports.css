@@ -151,21 +151,6 @@
   gap: var(--tb-gutter-md);
 }
 
-.tb-card-header:has(.admin-reports-trend-controls) {
-  flex-wrap: wrap;
-}
-
-.admin-reports-trend-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--tb-gutter-md);
-}
-
-.admin-reports-group {
-  min-width: 8rem;
-}
-
 .admin-reports-card-tabs {
   padding: 0 var(--tb-gutter-lg) var(--tb-gutter-md);
 }
@@ -203,15 +188,6 @@
 
   .admin-reports-filters .admin-reports-field {
     flex: 0 0 auto;
-  }
-
-  .admin-reports-trend-controls {
-    width: 100%;
-  }
-
-  .admin-reports-group {
-    flex: 1 1 8rem;
-    min-width: 0;
   }
 
   .admin-reports-filters .tb-segmented {

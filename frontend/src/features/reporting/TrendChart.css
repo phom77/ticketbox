@@ -194,10 +194,3 @@
     min-block-size: 2.5rem;
   }
 }
-
-/* Inside a section card the chart does not draw a second card. */
-.adm-section .trend-panel {
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
