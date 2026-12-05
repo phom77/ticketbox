@@ -118,6 +118,7 @@ export function AdminShell() {
       brandLabel={t('ui:shell_adminLabel')}
       homeTo="/admin"
       navigation={navigation}
+      promoteReserve={2}
       promote={promote}
       more={more}
       moreLabel={t('ui:shell_more')}
