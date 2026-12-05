@@ -319,5 +319,5 @@
   "settings_unsaved_other": "{{count}} thay đổi chưa lưu",
   "settings_noChanges": "Không có thay đổi chưa lưu",
   "display_title": "Hiển thị",
-  "display_description": "Giao diện và cách bố trí điều hướng của riêng bạn. Lựa chọn được lưu theo tài khoản nên các quản trị viên khác giữ thiết lập riêng."
+  "display_description": "Giao diện và kiểu điều hướng của riêng bạn. Lựa chọn được lưu trên trình duyệt này và không ảnh hưởng đến quản trị viên khác."
 }

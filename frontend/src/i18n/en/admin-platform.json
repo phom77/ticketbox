@@ -320,5 +320,5 @@
   "settings_unsaved_other": "{{count}} unsaved changes",
   "settings_noChanges": "No unsaved changes",
   "display_title": "Display",
-  "display_description": "Your own theme and navigation layout. They are saved for your account, so other administrators keep their own."
+  "display_description": "Your own theme and navigation layout. They are saved in this browser and don't affect other administrators."
 }
