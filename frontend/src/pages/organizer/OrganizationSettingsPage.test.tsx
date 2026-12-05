@@ -67,12 +67,12 @@ describe('OrganizationSettingsPage', () => {
     await screen.findByRole('heading', { name: 'Statement details' });
     expect(screen.getByRole('button', { name: 'Statement details' })).toHaveAttribute(
       'aria-current',
-      'true',
+      'page',
     );
     cleanup();
     open('/organizer/settings?section=bogus');
     await screen.findByText('Dawn Live');
-    expect(screen.getByRole('button', { name: 'Profile' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: 'Profile' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('moves focus to the panel heading and flags unsaved edits', async () => {
@@ -89,12 +89,12 @@ describe('OrganizationSettingsPage', () => {
   it('shows one section at a time and keeps unsaved edits when switching', async () => {
     open();
     await screen.findByText('Dawn Live');
-    expect(screen.getByRole('button', { name: 'Profile' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: 'Profile' })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('button', { name: 'Save statement details' })).toBeNull();
     goTo('Statement details');
     expect(screen.getByRole('button', { name: 'Statement details' })).toHaveAttribute(
       'aria-current',
-      'true',
+      'page',
     );
     expect(screen.queryByRole('button', { name: 'Save profile' })).toBeNull();
     fireEvent.change(screen.getByLabelText('Legal name'), { target: { value: 'Draft Ltd' } });
@@ -147,10 +147,9 @@ describe('OrganizationSettingsPage', () => {
       data: profile({ version: 2, reportingCurrency: 'USD' }),
     });
     open();
-    fireEvent.change(await screen.findByLabelText(/^Display currency/), {
-      target: { value: 'USD' },
-    });
+    await screen.findByText('Dawn Live');
     goTo('Reporting');
+    fireEvent.click(screen.getByRole('radio', { name: 'USD ($)' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save reporting settings' }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Settings saved'));
     expect(api.updateOrganizationProfile).toHaveBeenCalledWith(
