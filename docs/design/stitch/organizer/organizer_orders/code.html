@@ -1,0 +1,341 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orders — TicketBox Organizer</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'chip-green-bg': '#DCF2E4',
+        'chip-green-fg': '#134A2A',
+        'chip-orange-bg': '#FFE5D8',
+        'chip-orange-fg': '#74280A',
+        'chip-teal-bg': '#D4EFF4',
+        'chip-teal-fg': '#0A4553',
+        'chip-violet-bg': '#EBE5FB',
+        'chip-violet-fg': '#38237C',
+        'chip-blue-bg': '#DBE8FB',
+        'chip-blue-fg': '#123A70',
+        'table-header': '#E9EDF5',
+        'row-divider': '#E4E8EF',
+        'control-border': '#8391A7',
+        'inset-bg': '#F3F5F9',
+        'success': '#263500',
+        'on-success': '#FFFFFF',
+        'success-container': '#EAF3D6',
+        'on-success-container': '#263500',
+        'warning': '#5C3400',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#5C3400',
+        'light-primary': '#48496B',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E8E8F4',
+        'light-on-primary-container': '#2C2D4E',
+        'light-secondary': '#134A2A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#DCF2E4',
+        'light-on-secondary-container': '#134A2A',
+        'light-tertiary': '#74280A',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFE5D8',
+        'light-on-tertiary-container': '#74280A',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#690005',
+        'light-background': '#FFFFFF',
+        'light-on-background': '#111827',
+        'light-surface': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F5F9',
+        'light-surface-container': '#E9EDF5',
+        'light-surface-container-high': '#E4E8EF',
+        'light-on-surface': '#111827',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#8391A7',
+        'light-outline-variant': '#D3D9E3',
+        'light-inverse-surface': '#1E293B',
+        'light-inverse-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Mulish"', 'sans-serif'],
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Mulish"', 'sans-serif'],
+        'body': ['"Radio Canada"', 'sans-serif'],
+        'label': ['"Radio Canada"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['17px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@600;700&amp;family=Radio+Canada:wght@400;500;600&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Sticky Opaque White Top Bar (68px tall) -->
+    <header class="sticky top-0 z-30 h-[68px] bg-light-surface-container-lowest border-b border-light-outline-variant px-page-margin flex items-center">
+      <div class="w-full max-w-[1440px] mx-auto flex items-center justify-between gap-4">
+        <a href="#dashboard" class="flex items-center gap-2.5 shrink-0">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-light-primary text-light-on-primary">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">confirmation_number</span>
+          </span>
+          <span class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">TicketBox</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant bg-inset-bg px-2.5 py-0.5 rounded-full border border-light-outline-variant" data-design-text-token="label-sm">Organizer</span>
+        </a>
+
+        <nav aria-label="Organizer navigation" class="hidden xl:flex items-center gap-1.5">
+          <a href="#dashboard" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-inset-bg">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">space_dashboard</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Dashboard</span>
+          </a>
+          <a href="#events" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-inset-bg">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">festival</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Events</span>
+            <span class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums">2</span>
+          </a>
+          <a href="#orders" aria-current="page" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-br from-light-primary to-light-primary/90 text-light-on-primary shadow-[0_4px_12px_rgba(72,73,107,0.24)]">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Orders</span>
+          </a>
+          <a href="#refunds" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-inset-bg">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">currency_exchange</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Refunds</span>
+            <span class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm tabular-nums">3</span>
+          </a>
+          <a href="#reports" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-inset-bg">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">analytics</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Reports</span>
+          </a>
+          <div class="relative">
+            <button id="more-nav-btn" type="button" aria-expanded="false" aria-haspopup="true" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-inset-bg">
+              <span class="font-label text-label-md" data-design-text-token="label-md">More</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="more-nav-menu" class="hidden absolute right-0 mt-2 w-48 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-[0_4px_16px_rgba(15,23,42,0.08)] p-1.5 z-40">
+              <a href="#members" class="flex items-center gap-2.5 px-3 py-2 rounded-md text-light-on-surface hover:bg-inset-bg">
+                <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">group</span>
+                <span class="font-body text-body-sm" data-design-text-token="body-sm">Members</span>
+              </a>
+              <a href="#settings" class="flex items-center gap-2.5 px-3 py-2 rounded-md text-light-on-surface hover:bg-inset-bg">
+                <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">settings</span>
+                <span class="font-body text-body-sm" data-design-text-token="body-sm">Settings</span>
+              </a>
+            </div>
+          </div>
+        </nav>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <button type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-light-surface-container-lowest border border-control-border text-light-on-surface hover:bg-inset-bg">
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">apartment</span>
+            <span class="font-label text-label-md hidden sm:inline" data-design-text-token="label-md">Sóng Nhạc Entertainment</span>
+            <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+          </button>
+          <button type="button" aria-label="Organization settings" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest border border-control-border text-light-on-surface-variant hover:bg-inset-bg">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+          </button>
+          <div class="flex items-center gap-2.5 pl-1 shrink-0">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md">MA</span>
+            <div class="hidden sm:flex flex-col">
+              <span class="font-label text-label-md text-light-on-surface leading-tight" data-design-text-token="label-md">Nguyễn Minh Anh</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant leading-tight" data-design-text-token="body-sm">Organizer</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin py-gutter-xl">
+      <div class="max-w-[1440px] mx-auto flex flex-col gap-gutter-lg">
+
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Orders</h1>
+            <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5" data-design-text-token="body-sm">Search buyer orders, check payment status, and resend tickets</p>
+          </div>
+          <button type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-light-surface-container-lowest border border-control-border font-label text-label-md text-light-on-surface hover:bg-inset-bg">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+            <span>Export orders</span>
+          </button>
+        </div>
+
+        <!-- Search & Filter Bar -->
+        <section aria-label="Search orders" class="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-[0_1px_2px_rgba(15,23,42,0.06),0_2px_8px_rgba(15,23,42,0.05)] p-4 flex flex-wrap items-center gap-3">
+          <div class="relative flex-1 min-w-[260px]">
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" aria-label="Search by order code, buyer name, or email" placeholder="Search order code (e.g. TBX-88421), buyer name, or email" class="w-full h-10 pl-10 pr-4 rounded-full bg-light-surface-container-lowest border border-control-border text-body-sm text-light-on-surface">
+          </div>
+          <select aria-label="Payment status" class="h-10 rounded-full bg-light-surface-container-lowest border border-control-border text-body-sm text-light-on-surface px-4 pr-9">
+            <option selected>All statuses</option>
+            <option>Paid</option>
+            <option>Pending</option>
+            <option>Refunded</option>
+          </select>
+        </section>
+
+        <!-- Orders Table + Detail Split -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+          <section aria-label="Orders list" class="lg:col-span-8 bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-[0_1px_2px_rgba(15,23,42,0.06),0_2px_8px_rgba(15,23,42,0.05)] overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-table-header">
+                  <tr>
+                    <th class="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Order</th>
+                    <th class="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Buyer</th>
+                    <th class="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Performance</th>
+                    <th class="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Total</th>
+                    <th class="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-row-divider">
+                  <tr class="bg-inset-bg/70">
+                    <td class="px-4 py-3.5 font-mono text-body-sm text-light-on-surface tabular-nums">TBX-88421</td>
+                    <td class="px-4 py-3.5">
+                      <span class="font-title text-title-md text-light-on-surface block">Trần Quốc Bảo</span>
+                      <span class="font-body text-body-sm text-light-on-surface-variant">bao.tran@email.vn</span>
+                    </td>
+                    <td class="px-4 py-3.5 font-body text-body-sm text-light-on-surface-variant">Hoàng Lan · 2x SVIP</td>
+                    <td class="px-4 py-3.5 font-body text-body-sm text-light-on-surface tabular-nums">₫7,000,000</td>
+                    <td class="px-4 py-3.5"><span class="inline-flex items-center rounded-full bg-success-container text-on-success-container px-2.5 py-0.5 font-label text-label-sm">Paid</span></td>
+                  </tr>
+                  <tr>
+                    <td class="px-4 py-3.5 font-mono text-body-sm text-light-on-surface tabular-nums">TBX-88419</td>
+                    <td class="px-4 py-3.5">
+                      <span class="font-title text-title-md text-light-on-surface block">Lê Thị Thu Hà</span>
+                      <span class="font-body text-body-sm text-light-on-surface-variant">ha.le@email.vn</span>
+                    </td>
+                    <td class="px-4 py-3.5 font-body text-body-sm text-light-on-surface-variant">Hoàng Lan · 4x VIP</td>
+                    <td class="px-4 py-3.5 font-body text-body-sm text-light-on-surface tabular-nums">₫9,600,000</td>
+                    <td class="px-4 py-3.5"><span class="inline-flex items-center rounded-full bg-success-container text-on-success-container px-2.5 py-0.5 font-label text-label-sm">Paid</span></td>
+                  </tr>
+                  <tr>
+                    <td class="px-4 py-3.5 font-mono text-body-sm text-light-on-surface tabular-nums">TBX-88415</td>
+                    <td class="px-4 py-3.5">
+                      <span class="font-title text-title-md text-light-on-surface block">Phạm Hoàng Nam</span>
+                      <span class="font-body text-body-sm text-light-on-surface-variant">nam.pham@email.vn</span>
+                    </td>
+                    <td class="px-4 py-3.5 font-body text-body-sm text-light-on-surface-variant">Saigon Jazz · 2x Standard</td>
+                    <td class="px-4 py-3.5 font-body text-body-sm text-light-on-surface tabular-nums">₫3,000,000</td>
+                    <td class="px-4 py-3.5"><span class="inline-flex items-center rounded-full bg-warning-container text-on-warning-container px-2.5 py-0.5 font-label text-label-sm">Refund requested</span></td>
+                  </tr>
+                  <tr>
+                    <td class="px-4 py-3.5 font-mono text-body-sm text-light-on-surface tabular-nums">TBX-88408</td>
+                    <td class="px-4 py-3.5">
+                      <span class="font-title text-title-md text-light-on-surface block">Vũ Minh Tuấn</span>
+                      <span class="font-body text-body-sm text-light-on-surface-variant">tuan.vu@email.vn</span>
+                    </td>
+                    <td class="px-4 py-3.5 font-body text-body-sm text-light-on-surface-variant">Bolero Chiều Thu · 2x Balcony</td>
+                    <td class="px-4 py-3.5 font-body text-body-sm text-light-on-surface tabular-nums">₫1,700,000</td>
+                    <td class="px-4 py-3.5"><span class="inline-flex items-center rounded-full bg-inset-bg text-light-on-surface-variant px-2.5 py-0.5 font-label text-label-sm">Refunded</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Selected Order Detail Panel -->
+          <aside aria-label="Selected order details" class="lg:col-span-4 bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-[0_1px_2px_rgba(15,23,42,0.06),0_2px_8px_rgba(15,23,42,0.05)] p-5 flex flex-col gap-4">
+            <div class="flex items-center justify-between border-b border-row-divider pb-3">
+              <div>
+                <span class="font-mono text-body-sm text-light-on-surface-variant block">TBX-88421</span>
+                <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Trần Quốc Bảo</h2>
+              </div>
+              <span class="inline-flex items-center rounded-full bg-success-container text-on-success-container px-3 py-0.5 font-label text-label-sm">Paid</span>
+            </div>
+
+            <div class="flex flex-col gap-2 text-body-sm">
+              <div class="flex justify-between"><span class="text-light-on-surface-variant">Payment</span><span class="text-light-on-surface">MoMo · 14 Mar, 13:42</span></div>
+              <div class="flex justify-between"><span class="text-light-on-surface-variant">Seats</span><span class="text-light-on-surface tabular-nums">VIP Orchestra A12, A13</span></div>
+              <div class="flex justify-between"><span class="text-light-on-surface-variant">Total paid</span><span class="font-title text-title-md text-light-on-surface tabular-nums">₫7,000,000</span></div>
+            </div>
+
+            <div class="pt-3 border-t border-row-divider flex flex-col gap-2">
+              <button type="button" class="w-full py-2.5 rounded-full bg-gradient-to-br from-light-primary to-light-primary/90 text-light-on-primary shadow-[0_4px_12px_rgba(72,73,107,0.24)] font-label text-label-md hover:opacity-95">Resend e-tickets</button>
+              <button type="button" class="w-full py-2 rounded-full bg-light-surface-container-lowest border border-control-border font-label text-label-md text-light-on-surface hover:bg-inset-bg">Issue refund</button>
+            </div>
+          </aside>
+
+        </div>
+
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      const moreBtn = document.getElementById('more-nav-btn');
+      const moreMenu = document.getElementById('more-nav-menu');
+      if (moreBtn && moreMenu) {
+        moreBtn.addEventListener('click', function () {
+          const open = !moreMenu.classList.contains('hidden');
+          moreMenu.classList.toggle('hidden', open);
+          moreBtn.setAttribute('aria-expanded', String(!open));
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
