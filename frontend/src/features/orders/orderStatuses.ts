@@ -1,4 +1,4 @@
-import type { OrderStatus } from '../../../api/orders';
+import type { OrderStatus } from '../../api/orders';
 
 export const orderStatuses: OrderStatus[] = [
   'AWAITING_PAYMENT',

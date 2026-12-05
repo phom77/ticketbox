@@ -19,7 +19,7 @@ moving the existing screens onto them. The Admin sections come first; the
 | Styling | Tailwind 4 is installed but almost unused. Components use colocated CSS files with class prefixes (`adm-`, `ops-`) on CSS variables (`--ink`, `--surface`, `--cream`, `--coral`, `--ops-*`) scoped to `.operations-shell`. |
 | Theme | Light/dark via `useThemePreference` (persistent, `data-theme` on the workspace shell). Fonts: Manrope/DM Sans plus a local "TicketBox Dong" face for ₫. |
 | Components | `components/ui/` (the library every admin page now uses) and the remaining `components/admin/` pieces (AdminPageHeader, KpiTile, ActionMenu, AdminConfirmDialog, MoneyInput, pickers; the old AdminSection, StatusBadge, DataTable, FilterBar, DescriptionList and Timeline were deleted), `components/feedback/` (toasts, skeletons, modal portal), `WorkspaceSelect`/`SearchableWorkspaceSelect`/`WorkspaceCombobox`. Icons: lucide-react. |
-| Layout | `AdminShell` serves `/admin`. `OperationsLayout` now serves only `/organizer` and `/staff` (its admin mode and navigation were removed): dark collapsible sidebar, top bar with language, theme toggle and account menu, modal drawer below 1150px. |
+| Layout | `AdminShell` serves `/admin` and `OrganizerShell` serves `/organizer`, both on `AppShell`. `OperationsLayout` now serves only `/staff` (its admin and organizer modes were removed): dark sidebar, top bar with language, theme toggle and account menu, modal drawer below 1150px. |
 | Data | Axios clients in `src/api/` (admin client re-exported from `api/admin`), page hooks such as `useAdminResource`, `useAdminQueueCounts`. No global store. |
 | i18n | i18next catalogs `src/i18n/{en,vi}`; lint fails on missing keys. Vietnamese is a first-class locale. |
 | Package manager | npm (Node 24) |
@@ -59,7 +59,7 @@ moving the existing screens onto them. The Admin sections come first; the
 | settings | `/admin/settings` AdminSettingsPage (Business / System status) | [png](screens/settings.png) | PageHeader, Card, Field, Badge | **Conflict**: "Default platform fee". **No backing**: payment gateway toggles (provider enablement is deployment config; the System status tab shows it read-only). Existing business setting groups, exchange-rate panel, "last changed by" and status tab must stay. |
 | (no mockup) | `/admin/organizations/:id` AdminOrganizationDetailPage | closest: event_workspace | PageHeader (entity), KpiCard, Tabs, Card, DataTable, DescriptionList | Compose from the event workspace pattern. |
 | (no mockup) | `/admin/notifications` AdminNotificationsPage | closest: orders_directory | PageHeader, FilterBar, DataTable (selectable), ConfirmDialog | Needs a selectable-row table and a bulk action bar. |
-| (no mockup) | `/organizer/*`, `/staff/*` | closest by page type | all | Out of scope for the admin redesign; they keep `OperationsLayout`. |
+| (no mockup) | `/organizer/*`, `/staff/*` | closest by page type | all | `/organizer/*` migrated (see Organizer migration status); `/staff/*` is out of scope and keeps `OperationsLayout`. |
 
 ## Conflicts and open questions
 
@@ -177,7 +177,7 @@ orphaned strings and colour baseline entries.
 Still pending: some admin sub-views (event workspace tabs, organization detail, live operations, review
 queue cards) are mounted in the new shell but still use legacy `pages/admin` CSS (`adminDashboardEvents.css`,
 `adminLiveOps.css`, `adminReview.css`, `adminDirectory.css`) and `KpiTile`/`admin-ui.css`. Rebuild them on
-`components/ui` to retire those files. Organizer and staff pages are not redesigned.
+`components/ui` to retire those files. The shared pieces the Organizer pages also use now live in `features/workspace`, `features/orders` and `components/ui/settings.css`. Staff pages are not redesigned.
 
 ## Organizer workspace redesign
 
@@ -189,6 +189,8 @@ Mockups invent data. They are never copied as-is: only layout, hierarchy and com
 Real fields, copy and behaviour come from the screens that exist today.
 
 ### Mapping
+
+Status: every screen below is migrated (all of `/organizer/*` renders under `OrganizerShell` and `components/ui`). The notes keep the original mapping decisions and conflicts.
 
 | Mockup | Route / page | Reference | Shared components | Migration notes |
 | --- | --- | --- | --- | --- |
@@ -209,6 +211,10 @@ Real fields, copy and behaviour come from the screens that exist today.
 | organizer_reports_reconciliation | `/organizer/reports?view=reconciliation` (`ReconciliationPage`) | [png](screens/organizer_reports_reconciliation.png) | SegmentedControl, KpiCard, DataTable, DateRangePopover, Button | **Conflict**: the mockup is a payment-channel summary (MoMo, VNPAY, cards, "Matched", "Pending"). The real report is per transaction with totals (Transactions, Paid order sales, Verified collections, Awaiting sync, Latest snapshot) and a date-basis filter. Keep the real table; a per-provider grouping needs an API and is out of scope. Card payments are not a provider. |
 | organizer_reports_operations | `/organizer/reports?view=operations` (`OperationsReportsPage`) | [png](screens/organizer_reports_operations.png) | SegmentedControl, DataTable, DateRangePopover, Badge | **Conflict**: the mockup is door throughput (check-in by gate, peak scans per minute, gate staff, rejected scans). The real Operations report lists performances with status, publication state and Ticketing/Check-in sync. No gate or scan-rate API. Keep the real table. |
 | organizer_organization_settings | `/organizer/settings` OrganizationSettingsPage | [png](screens/organizer_organization_settings.png) | PageHeader, Card, Field, Select, Badge, Button | Real: Profile (display name read-only, contact email, phone, website, logo), Statement details (legal name, tax code, billing address), Reporting (time zone, display currency VND/USD), per-card save and unsaved marker. **Not backing**: "Verification: Verified", "Default refund policy" (refund policy is per event), "Default time zone" for concerts (the setting is the reporting zone), "Saved venues" count, a single global "Save changes". "Buyer support email" and "Hotline" map to contact email and phone. |
+
+### Organizer migration status
+
+Complete: every `/organizer` route renders under `OrganizerShell`; `OperationsLayout` has no organizer mode, the second concert sidebar and `OrganizerRevenuePage` are deleted, and the `.operations-shell organizer-legacy` wrapper is gone (the legacy `--ink`/`--surface` palette still reaches the remaining legacy CSS through the `.tb-shell` bridge in `tokens.css`). Organizer-only legacy CSS and orphaned strings were removed. Event workspace sub-panels still use `Performance*.css`; moving them onto `components/ui` is future work. The backend revenue endpoints stay.
 
 ### Screens without a mockup
 

@@ -1,4 +1,4 @@
-/* Settings: a section index beside the content, grouped cards, and a save bar per group. */
+/* Shared by Admin and Organizer settings: a section index beside the content, grouped cards, and a save bar per group. */
 .set-layout {
   display: grid;
   grid-template-columns: 15rem minmax(0, 1fr);

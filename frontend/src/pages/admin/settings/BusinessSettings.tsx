@@ -12,7 +12,6 @@ import { useToast } from '../../../components/feedback/toast-context';
 import { numberFormatter } from '../../../data/formatters';
 import { formatAdminDateTime } from '../../../features/format/adminDateTime';
 import { settingsGroups, type FieldSpec, type GroupSpec, type Unit } from './settingsGroups';
-import './adminSettings.css';
 
 const integer = numberFormatter();
 type Loaded = Map<string, BusinessSetting>;

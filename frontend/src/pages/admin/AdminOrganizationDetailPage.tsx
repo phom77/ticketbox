@@ -49,8 +49,8 @@ import {
 import { useToast } from '../../components/feedback/toast-context';
 import { formatMoney, numberFormatter } from '../../data/formatters';
 import { formatAdminDate, formatAdminDateTime } from '../../features/format/adminDateTime';
-import './adminDashboardEvents.css';
-import './adminDirectory.css';
+import '../../features/workspace/adminDashboardEvents.css';
+import '../../features/workspace/adminDirectory.css';
 
 const integer = numberFormatter();
 const TAB_PREFIX = 'organization-detail';

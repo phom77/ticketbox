@@ -125,7 +125,7 @@ async function adminDashboard() {
   assert.equal(await releases.getAttribute('href'), '/admin/event-review?state=SUBMITTED');
   const supportLink = { link: board.getByRole('link', { name: 'Open Refund pending', exact: true }) };
   assert.equal(await supportLink.link.getAttribute('href'), '/admin/orders?support=PENDING_REFUND');
-  assert.equal(await page.locator('.operations-shell').getAttribute('data-theme'), 'light');
+  assert.equal(await page.locator('.tb-shell').getAttribute('data-theme'), 'light');
   await verifyWidths(page, 'admin-dashboard');
   await supportLink.link.press('Enter');
   await page.waitForURL('**/admin/orders?support=PENDING_REFUND');
@@ -193,7 +193,7 @@ async function organizerDashboard() {
   assert.equal(await page.getByRole('link', { name: revision.title }).getAttribute('href'), '/organizer/events/revision-event?show=revision-show&step=review');
   await page.getByText(revision.changeReason, { exact: true }).waitFor();
   await lateRequest;
-  assert.equal(await page.locator('.operations-shell').getAttribute('data-theme'), 'dark');
+  assert.equal(await page.locator('.tb-shell').getAttribute('data-theme'), 'dark');
   await verifyWidths(page, 'organizer-dashboard');
   await page.setViewportSize({ width: 1440, height: 900 });
   const selection = page.getByRole('combobox', { name: 'Active organization' });

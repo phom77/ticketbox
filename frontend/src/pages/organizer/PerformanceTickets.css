@@ -112,17 +112,7 @@
   display: grid;
   gap: 0.85rem;
 }
-.ticket-section-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-}
-.ticket-section-header h4 {
-  margin: 0 0 0.25rem;
-  font-weight: 700;
-}
+
 .ticket-help summary {
   cursor: pointer;
   color: var(--tb-on-surface-variant);
@@ -163,25 +153,6 @@
   border: 1px dashed var(--tb-card-border);
   border-radius: 0.5rem;
   color: var(--tb-on-surface-variant);
-}
-.ticket-success {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  margin: 0;
-  padding: 0.6rem 0.85rem;
-  border: 1px solid var(--tb-card-border);
-  border-radius: 0.5rem;
-  background: var(--tb-inset-bg);
-}
-.ticket-notice {
-  margin: 0;
-  padding: 0.6rem 0.85rem;
-  border: 1px solid var(--tb-card-border);
-  border-radius: 0.5rem;
-  background: var(--tb-error-container);
-  color: var(--tb-error);
 }
 
 .ticket-add-form fieldset {
@@ -339,10 +310,7 @@
   background: var(--tb-card-bg);
 }
 /* The row is a layout container, so an open menu must rise above the rows that follow. */
-.ticket-row:has(.ticket-menu-popover) {
-  position: relative;
-  z-index: 10;
-}
+
 .ticket-row[data-editing='true'] {
   border-color: var(--tb-primary);
 }
@@ -427,40 +395,6 @@
 }
 .ticket-advanced .ticket-editor-grid {
   margin-block-start: 0.75rem;
-}
-
-.ticket-menu {
-  position: relative;
-}
-.ticket-menu-popover {
-  position: absolute;
-  inset-block-start: calc(100% + 0.25rem);
-  inset-inline-end: 0;
-  z-index: 20;
-  display: grid;
-  min-width: 11rem;
-  padding: 0.25rem;
-  border: 1px solid var(--tb-card-border);
-  border-radius: 0.5rem;
-  background: var(--tb-card-bg);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
-}
-.ticket-menu-popover button {
-  min-height: 2.5rem;
-  padding: 0 0.75rem;
-  border: 0;
-  border-radius: 0.35rem;
-  background: transparent;
-  color: var(--tb-on-surface);
-  text-align: start;
-  cursor: pointer;
-}
-.ticket-menu-popover button:hover,
-.ticket-menu-popover button:focus-visible {
-  background: var(--tb-inset-bg);
-}
-.ticket-menu-popover .is-destructive {
-  color: var(--tb-error);
 }
 
 .performance-assignment-row {

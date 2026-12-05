@@ -9,7 +9,7 @@ import {
 } from '../../features/organizations/OrganizationProvider';
 import { SalesReport } from '../../features/reporting/SalesReport';
 import { StatementsView } from '../../features/reporting/StatementsView';
-import { ReconciliationPage } from '../organizer/ReconciliationPage';
+import { ReconciliationPage } from '../../features/reporting/ReconciliationPage';
 import { OperationalReport } from './OperationalReport';
 import '../../features/reporting/reports.css';
 

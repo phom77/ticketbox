@@ -31,10 +31,10 @@ import { bucketPoints, integer } from '../../features/reporting/salesFormat';
 import { presetRange } from '../../features/reporting/salesPeriod';
 import { vndDisplay } from '../../features/reporting/useDisplayMoney';
 import { ResourceView } from './ResourceView';
-import { SoldMeter } from './SoldMeter';
-import { useAdminResource } from './useAdminResource';
+import { SoldMeter } from '../../features/workspace/SoldMeter';
+import { useAdminResource } from '../../features/workspace/useAdminResource';
 import { useOrganizationNames } from './useOrganizationNames';
-import './adminDashboardEvents.css';
+import '../../features/workspace/adminDashboardEvents.css';
 
 const tabs = ['overview', 'performances', 'sales', 'orders', 'reviews'] as const;
 type Tab = (typeof tabs)[number];

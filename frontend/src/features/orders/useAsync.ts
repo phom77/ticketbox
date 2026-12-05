@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { isRequestCanceled } from '../../../api/client';
+import { isRequestCanceled } from '../../api/client';
 
 type AsyncState<T> =
   | { status: 'loading' }

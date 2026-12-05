@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import type { OrderStatus } from '../../../api/orders';
-import { Badge, type BadgeTone } from '../../../components/ui';
+import type { OrderStatus } from '../../api/orders';
+import { Badge, type BadgeTone } from '../../components/ui/index';
 
 const orderTones: Record<OrderStatus, BadgeTone> = {
   AWAITING_PAYMENT: 'warning',

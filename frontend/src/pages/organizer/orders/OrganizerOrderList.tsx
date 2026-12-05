@@ -31,12 +31,14 @@ import {
   type FilterChip,
 } from '../../../components/ui';
 import { formatMoney } from '../../../data/formatters';
+import { CurrencyNote } from '../../../features/reporting/CurrencyNote';
+import { useDisplayMoney } from '../../../features/reporting/useDisplayMoney';
 import { formatAdminDateTime } from '../../../features/format/adminDateTime';
 import { periodError } from '../../../features/reporting/salesPeriod';
-import { OrderStatusBadge } from '../../admin/orders/orderLabels';
-import { orderStatuses } from '../../admin/orders/orderStatuses';
-import { saveFile } from '../../admin/orders/saveFile';
-import '../../admin/orders/adminOrdersLayout.css';
+import { OrderStatusBadge } from '../../../features/orders/orderLabels';
+import { orderStatuses } from '../../../features/orders/orderStatuses';
+import { saveFile } from '../../../features/orders/saveFile';
+import '../../../features/orders/adminOrdersLayout.css';
 
 const PAGE_SIZE = 20;
 const EXPORT_LIMIT = 10000;
@@ -206,7 +208,8 @@ export function OrganizerOrderList() {
     },
   ];
 
-  const money = (amount?: number) => (amount === undefined ? null : formatMoney(amount, 'VND'));
+  const display = useDisplayMoney();
+  const money = (amount?: number) => (amount === undefined ? null : display.format(amount));
 
   return (
     <Page>
@@ -303,6 +306,7 @@ export function OrganizerOrderList() {
             <StatTile label={t('organizer:orders_statRefunds')} value={money(summary.refunds)} />
             <StatTile label={t('organizer:orders_statNet')} value={money(summary.netSales)} />
           </div>
+          <CurrencyNote display={display} />
         </Card>
       ) : null}
 

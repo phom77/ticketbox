@@ -26,7 +26,7 @@ import { DecisionBar, ReviewCard, ReviewSection, type DecisionAction } from './r
 import { DetailState, QueueState } from './review/QueueState';
 import { ReviewWorkspace, type DetailResource, type RowSummary } from './review/ReviewWorkspace';
 import type { QueueView } from './review/queueView';
-import { useAdminResource } from './useAdminResource';
+import { useAdminResource } from '../../features/workspace/useAdminResource';
 
 const historyStates: RevisionState[] = ['CHANGES_REQUESTED', 'REJECTED', 'APPROVED'];
 

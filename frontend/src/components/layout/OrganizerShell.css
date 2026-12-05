@@ -80,12 +80,3 @@
 .tb-support-banner strong {
   overflow-wrap: anywhere;
 }
-
-/* Legacy pages read --ops-* variables and the page palette from .operations-shell; keep them without the grid frame. */
-.operations-shell.organizer-legacy {
-  display: block;
-  min-height: 0;
-  max-width: none;
-  overflow-x: visible;
-  background: transparent;
-}

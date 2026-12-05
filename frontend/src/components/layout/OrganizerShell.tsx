@@ -15,7 +15,6 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import type { OrganizationGrant } from '../../api/organizations';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useOrganization } from '../../features/organizations/OrganizationProvider';
-import { useThemePreference } from '../../hooks/useThemePreference';
 import { SearchableWorkspaceSelect } from '../SearchableWorkspaceSelect';
 import { AppShell, type ShellNavItem } from '../ui';
 import { useOrganizerNavCounts } from './useOrganizerNavCounts';
@@ -27,8 +26,7 @@ const reportViews = ['reconciliation', 'sales', 'operations'];
 
 /**
  * The Organizer frame: the shared AppShell with the organizer destinations (hidden without the grant),
- * live waiting counts, the organization switcher and the support banner. Legacy page bodies render inside a
- * scoped wrapper that keeps their variables until each page is redesigned.
+ * live waiting counts, the organization switcher and the support banner.
  */
 export function OrganizerShell() {
   const { t } = useTranslation(['shared', 'ui']);
@@ -36,7 +34,6 @@ export function OrganizerShell() {
   const organization = useOrganization();
   const navigate = useNavigate();
   const location = useLocation();
-  const { theme } = useThemePreference();
   const selected = organization?.selected;
   const grants: readonly OrganizationGrant[] = selected?.grants ?? [];
   const can = (grant: OrganizationGrant) => grants.includes(grant);
@@ -190,7 +187,7 @@ export function OrganizerShell() {
         navigate('/');
       }}
     >
-      <div className="operations-shell organizer-legacy" data-theme={theme} key={selected?.id}>
+      <div key={selected?.id}>
         <WorkspaceRouteBoundary>
           <Outlet />
         </WorkspaceRouteBoundary>

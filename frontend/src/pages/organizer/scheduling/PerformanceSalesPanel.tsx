@@ -12,7 +12,10 @@ import {
   type SalesState,
 } from '../../../api/performanceScheduling';
 import type { ManagedPerformance } from '../../../api/performanceManagement';
-import { formatPerformanceDateTime, resolvePerformanceDateTime } from '../performanceDateTime';
+import {
+  formatPerformanceDateTime,
+  resolvePerformanceDateTime,
+} from '../../../features/performance/performanceDateTime';
 import { Badge, Button, Callout, Card, Field, TextArea } from '../../../components/ui';
 import { SchedulingDialog } from './SchedulingDialog';
 import { AdminConfirmDialog } from '../../../components/admin/AdminConfirmDialog';

@@ -33,12 +33,14 @@ import {
   type SegmentOption,
 } from '../../components/ui';
 import { formatMoney } from '../../data/formatters';
+import { CurrencyNote } from '../../features/reporting/CurrencyNote';
+import { useDisplayMoney } from '../../features/reporting/useDisplayMoney';
 import { formatAdminDateTime } from '../../features/format/adminDateTime';
 import { REASON_MAX_LENGTH } from '../../features/refund/refundRequest';
 import { presetRange } from '../../features/reporting/salesPeriod';
-import '../admin/adminDashboardEvents.css';
-import '../admin/adminDirectory.css';
-import '../admin/orders/adminOrdersLayout.css';
+import '../../features/workspace/adminDashboardEvents.css';
+import '../../features/workspace/adminDirectory.css';
+import '../../features/orders/adminOrdersLayout.css';
 
 type Tab = 'waiting' | 'approved' | 'rejected' | 'withdrawn' | 'refunded' | 'failed' | 'all';
 const tabs: Array<{ id: Tab; statuses: RefundRequestStatus[]; label: string }> = [
@@ -68,6 +70,7 @@ const money = (item: ManagedRefundRequest) => formatMoney(item.amount, item.curr
 
 /** Refund requests of the selected organization's events: approve, or decline with a note. */
 export function RefundRequestsPage() {
+  const display = useDisplayMoney();
   const { t } = useTranslation();
   const toast = useToast();
   const [tab, setTab] = useState<Tab>('waiting');
@@ -268,7 +271,7 @@ export function RefundRequestsPage() {
     count: counts[item.id],
     countTone: item.id === 'waiting' ? 'warning' : undefined,
   }));
-  const vnd = (amount?: number) => (amount === undefined ? null : formatMoney(amount, 'VND'));
+  const vnd = (amount?: number) => (amount === undefined ? null : display.format(amount));
 
   return (
     <Page>
@@ -288,6 +291,7 @@ export function RefundRequestsPage() {
             <StatTile label={t('organizer:orders_statRefunds')} value={vnd(summary.refunds)} />
             <StatTile label={t('organizer:orders_statNet')} value={vnd(summary.netSales)} />
           </div>
+          <CurrencyNote display={display} />
         </Card>
       ) : null}
       <SegmentedControl

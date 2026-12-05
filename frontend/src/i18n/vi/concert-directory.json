@@ -6,11 +6,7 @@
   "allStatuses": "Tất cả trạng thái",
   "preparing": "Đang chuẩn bị",
   "organization": "Tổ chức",
-  "allOrganizations": "Tất cả tổ chức",
-  "noOrganization": "Chưa có tổ chức",
   "empty": "Không có concert phù hợp",
-  "noPerformances": "Concert này chưa có suất diễn.",
-  "openOperations": "Mở vận hành",
   "openReport": "Xem báo cáo",
   "publication": "Phát hành",
   "contentInReview": "Thay đổi nội dung đang chờ duyệt",
@@ -30,7 +26,6 @@
   "searchPlaceholder": "Tìm theo tên concert",
   "sold": "Đã bán",
   "duplicate": "Nhân bản",
-  "duplicateRow": "Nhân bản {{title}}",
   "duplicateTitle": "Nhân bản concert",
   "duplicateDescription": "Tạo một concert nháp mới từ nội dung đang hiển thị của {{title}}. Chưa có vé nào được mở bán cho đến khi bạn xem lại và gửi duyệt.",
   "duplicateCopyName": "Bản sao của {{title}}",
@@ -45,5 +40,6 @@
   "duplicateSubmit": "Tạo bản sao",
   "duplicateCancel": "Hủy",
   "duplicateDone": "Đã tạo bản nháp: {{title}}",
-  "duplicateFailed": "Không thể nhân bản concert."
+  "duplicateFailed": "Không thể nhân bản concert.",
+  "actionsFor": "Thao tác cho {{title}}"
 }

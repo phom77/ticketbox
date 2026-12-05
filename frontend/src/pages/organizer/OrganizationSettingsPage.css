@@ -1,4 +1,4 @@
-/* Organization settings: extras on top of the shared settings layout (adminSettings.css). */
+/* Organization settings: extras on top of the shared settings layout (components/ui/settings.css). */
 .set-readonly {
   display: flex;
   align-items: center;

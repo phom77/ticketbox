@@ -1,8 +1,3 @@
-.performance-panel.layout-editor {
-  padding: 0;
-  gap: 0;
-  overflow: clip;
-}
 .layout-editor-header,
 .layout-editor-toolbar,
 .layout-editor-outline,
@@ -330,18 +325,7 @@
   margin: 0;
   font-weight: 750;
 }
-.layout-editor-error,
-.layout-editor-status {
-  padding: 0.65rem 1rem;
-  border-block-start: 1px solid var(--tb-card-border);
-}
-.layout-editor-error {
-  background: var(--tb-error-container);
-  color: var(--tb-error);
-}
-.layout-editor-status {
-  color: var(--tb-primary);
-}
+
 .layout-editor-sources {
   padding: 0.75rem 1rem;
   border-top: 1px solid var(--tb-card-border);

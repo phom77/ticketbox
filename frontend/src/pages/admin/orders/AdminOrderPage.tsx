@@ -33,12 +33,16 @@ import { formatMoney } from '../../../data/formatters';
 import { formatAdminDateTime } from '../../../features/format/adminDateTime';
 import { paymentProviderLabel } from '../../../features/format/adminLabels';
 import { OrderRefundActions } from '../OrderRefundActions';
-import { SectionState } from './SectionState';
+import { SectionState } from '../../../features/orders/SectionState';
 import { AdminTicketsTable } from './AdminTicketsTable';
-import { DeliveryBadge, OrderStatusBadge, PaymentStateBadge } from './orderLabels';
+import {
+  DeliveryBadge,
+  OrderStatusBadge,
+  PaymentStateBadge,
+} from '../../../features/orders/orderLabels';
 import { auditEntries, timelineItems } from './orderTimeline';
-import { useAsync } from './useAsync';
-import './adminOrdersLayout.css';
+import { useAsync } from '../../../features/orders/useAsync';
+import '../../../features/orders/adminOrdersLayout.css';
 
 type Delivery = OrderSupportDetails['delivery'][number];
 type RefundCase = OrderSupportDetails['payment']['cases'][number];

@@ -4,7 +4,7 @@ import { WorkspaceSelect } from '../../../components/WorkspaceSelect';
 import { ApiClientError } from '../../../api/client';
 import { createVenue, type Venue } from '../../../api/performanceManagement';
 import { addVenueSpace, renameVenueSpace, updateVenue } from '../../../api/performanceScheduling';
-import { PerformanceTimeZoneField } from '../PerformanceDateTimeField';
+import { PerformanceTimeZoneField } from '../../../features/performance/PerformanceDateTimeField';
 import { Button, Field, TextInput } from '../../../components/ui';
 import { SchedulingDialog } from './SchedulingDialog';
 

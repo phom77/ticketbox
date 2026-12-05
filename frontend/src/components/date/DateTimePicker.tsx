@@ -13,7 +13,7 @@ import {
 } from './dateMath';
 import { CalendarGrid } from './CalendarGrid';
 import { useOutsidePress } from './useDismissable';
-import { resolvePerformanceDateTime } from '../../pages/organizer/performanceDateTime';
+import { resolvePerformanceDateTime } from '../../features/performance/performanceDateTime';
 import './date-picker.css';
 
 export type DateTimePickerProps = {

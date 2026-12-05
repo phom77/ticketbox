@@ -3,7 +3,7 @@ import type {
   PerformanceDisruptionInput,
 } from '../../api/performanceOperations';
 import { formatLanguage } from '../../i18n';
-import { formatPerformanceDateTime } from '../organizer/performanceDateTime';
+import { formatPerformanceDateTime } from '../../features/performance/performanceDateTime';
 
 export const namespace = 'performance-operations';
 export const roots = '/admin/performance-operations';

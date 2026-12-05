@@ -6,11 +6,7 @@
   "allStatuses": "All statuses",
   "preparing": "In preparation",
   "organization": "Organization",
-  "allOrganizations": "All organizations",
-  "noOrganization": "No organization",
   "empty": "No matching concerts",
-  "noPerformances": "This concert has no performances yet.",
-  "openOperations": "Open operations",
   "openReport": "View report",
   "publication": "Publication",
   "contentInReview": "Content change in review",
@@ -30,7 +26,6 @@
   "searchPlaceholder": "Search by concert title",
   "sold": "Sold",
   "duplicate": "Duplicate",
-  "duplicateRow": "Duplicate {{title}}",
   "duplicateTitle": "Duplicate concert",
   "duplicateDescription": "Creates a new draft concert from the live content of {{title}}. Nothing is on sale until you review and submit it.",
   "duplicateCopyName": "Copy of {{title}}",
@@ -45,5 +40,6 @@
   "duplicateSubmit": "Create copy",
   "duplicateCancel": "Cancel",
   "duplicateDone": "Draft created: {{title}}",
-  "duplicateFailed": "The concert could not be duplicated."
+  "duplicateFailed": "The concert could not be duplicated.",
+  "actionsFor": "Actions for {{title}}"
 }

@@ -37,7 +37,10 @@ import {
 } from './performanceSetup';
 import './PerformanceOrganizer.css';
 import './ReviewPerformance.css';
-import { checkPublishAt, resolvePerformanceDateTime } from './performanceDateTime';
+import {
+  checkPublishAt,
+  resolvePerformanceDateTime,
+} from '../../features/performance/performanceDateTime';
 import {
   inspectSaleDraft,
   offerDateFields,

@@ -14,8 +14,11 @@ import {
   type SalePreset,
   saleOpeningInstant,
 } from '../../features/performance/saleWindowPresets';
-import { PerformanceDateTimeField } from './PerformanceDateTimeField';
-import { resolvePerformanceDateTime, toPerformanceLocalDateTime } from './performanceDateTime';
+import { PerformanceDateTimeField } from '../../features/performance/PerformanceDateTimeField';
+import {
+  resolvePerformanceDateTime,
+  toPerformanceLocalDateTime,
+} from '../../features/performance/performanceDateTime';
 import { offerDateFields, type OfferDateField, type OfferDates } from './performanceSaleReview';
 import { Field, TextArea, TextInput } from '../../components/ui';
 

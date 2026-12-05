@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Callout } from '../../../components/ui';
+import { Button, Callout } from '../../components/ui/index';
 
 /** Loading and error states of one section of an order page; renders the section when it is ready. */
 export function SectionState({

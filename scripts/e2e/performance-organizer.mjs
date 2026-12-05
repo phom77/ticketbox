@@ -144,7 +144,6 @@ try {
   assert.equal(concurrentEdit.status(), 200, await concurrentEdit.text());
   await page.getByLabel('Ticket limit per account').fill('6');
   await page.getByRole('button', { name: 'Save and continue' }).click();
-  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Reload saved draft' }).click();
   assert.equal(await page.getByLabel('Ticket limit per account').inputValue(), '5');
   await page.getByLabel('Ticket limit per account').fill('6');
@@ -344,7 +343,7 @@ ${code},Z,2,365,125`) });
   assert.equal(inventory.offers[0].price, 250000);
   for (const [view, scope] of [[reviewer, 'admin'], [page, 'organizer']]) {
     await view.goto(`/${scope}/events/${event}?show=${ga.id}`);
-    await view.getByRole('navigation', { name: 'Concert navigation' }).getByRole('link', { name: 'View report', exact: true }).click();
+    await view.getByRole('link', { name: 'View report', exact: true }).first().click();
     // Organizers land on the Sales report (filtered to this show); Admin keeps the operational performance list.
     if (scope === 'admin') await view.getByRole('link', { name: new RegExp('Open performance for ' + title) }).waitFor();
     else await view.getByLabel('Sales summary').getByText('Net sales', { exact: true }).waitFor();

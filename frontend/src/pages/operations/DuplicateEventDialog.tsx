@@ -9,7 +9,7 @@ import {
   DEFAULT_PERFORMANCE_TIME_ZONE,
   resolvePerformanceDateTime,
   toPerformanceLocalDateTime,
-} from '../organizer/performanceDateTime';
+} from '../../features/performance/performanceDateTime';
 
 import './duplicateEventDialog.css';
 

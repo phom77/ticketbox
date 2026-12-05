@@ -26,11 +26,11 @@ import {
   OrderStatusBadge,
   PaymentStateBadge,
   TicketStatusBadge,
-} from '../../admin/orders/orderLabels';
-import { SectionState } from '../../admin/orders/SectionState';
-import { shortId } from '../../admin/orders/shortId';
-import { useAsync } from '../../admin/orders/useAsync';
-import '../../admin/orders/adminOrdersLayout.css';
+} from '../../../features/orders/orderLabels';
+import { SectionState } from '../../../features/orders/SectionState';
+import { shortId } from '../../../features/orders/shortId';
+import { useAsync } from '../../../features/orders/useAsync';
+import '../../../features/orders/adminOrdersLayout.css';
 
 type Ticket = OrderSupportDetails['tickets'][number];
 type RefundCase = OrderSupportDetails['payment']['cases'][number];

@@ -6,7 +6,7 @@ import { dateFormatter } from '../../../data/formatters';
 import { formatAdminDateTime } from '../../../features/format/adminDateTime';
 import { formatPercent } from '../../../features/reporting/salesFormat';
 import { ResourceView } from '../ResourceView';
-import { useAdminResource } from '../useAdminResource';
+import { useAdminResource } from '../../../features/workspace/useAdminResource';
 
 const startFormat = dateFormatter({
   month: 'short',

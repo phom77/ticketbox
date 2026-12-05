@@ -3,7 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { duplicatePerformance } from '../../../api/performanceScheduling';
 import type { ManagedPerformance } from '../../../api/performanceManagement';
 import { DateTimePicker } from '../../../components/date/DateTimePicker';
-import { resolvePerformanceDateTime, toPerformanceLocalDateTime } from '../performanceDateTime';
+import {
+  resolvePerformanceDateTime,
+  toPerformanceLocalDateTime,
+} from '../../../features/performance/performanceDateTime';
 import { Button } from '../../../components/ui';
 import { SchedulingDialog } from './SchedulingDialog';
 

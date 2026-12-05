@@ -13,6 +13,7 @@ import {
   EmptyState,
   FilterBar,
   LifecycleBadge,
+  Menu,
   Page,
   PageHeader,
   SalesBadge,
@@ -23,9 +24,9 @@ import { WorkspaceSelect } from '../../components/WorkspaceSelect';
 import { formatAdminDateTime } from '../../features/format/adminDateTime';
 import { eventStatusKey } from '../../features/operations/eventStatus';
 import { DuplicateEventDialog } from './DuplicateEventDialog';
-import { SoldMeter } from '../admin/SoldMeter';
-import { useAdminResource } from '../admin/useAdminResource';
-import '../admin/adminDashboardEvents.css';
+import { SoldMeter } from '../../features/workspace/SoldMeter';
+import { useAdminResource } from '../../features/workspace/useAdminResource';
+import '../../features/workspace/adminDashboardEvents.css';
 
 const statuses = [
   'DRAFT',
@@ -248,34 +249,41 @@ export function ConcertDirectoryPage() {
                   >
                     {t('concert-directory:open')}
                   </ButtonLink>
-                  <ButtonLink
-                    size="sm"
-                    to={`/organizer/events/${encodeURIComponent(row.id)}/preview`}
-                    icon={<Eye size={16} aria-hidden="true" />}
-                  >
-                    {t('concert-directory:preview')}
-                  </ButtonLink>
-                  <ButtonLink
-                    size="sm"
-                    icon={<BarChart3 size={16} aria-hidden="true" />}
-                    to={`/organizer/reports?${new URLSearchParams(
-                      row.legacyConcertId
-                        ? { concertId: row.legacyConcertId }
-                        : { eventId: row.id },
-                    )}`}
-                  >
-                    {t('concert-directory:report')}
-                  </ButtonLink>
-                  {!row.legacyConcertId && (
-                    <Button
-                      size="sm"
-                      icon={<Copy size={16} aria-hidden="true" />}
-                      aria-label={t('concert-directory:duplicateRow', { title: row.title })}
-                      onClick={() => setDuplicating(row)}
-                    >
-                      {t('concert-directory:duplicate')}
-                    </Button>
-                  )}
+                  <Menu<'preview' | 'report' | 'duplicate'>
+                    appearance="overflow"
+                    label={t('concert-directory:actions')}
+                    ariaLabel={t('concert-directory:actionsFor', { title: row.title })}
+                    items={[
+                      {
+                        value: 'preview',
+                        label: t('concert-directory:preview'),
+                        icon: <Eye size={16} aria-hidden="true" />,
+                        to: `/organizer/events/${encodeURIComponent(row.id)}/preview`,
+                      },
+                      {
+                        value: 'report',
+                        label: t('concert-directory:report'),
+                        icon: <BarChart3 size={16} aria-hidden="true" />,
+                        to: `/organizer/reports?${new URLSearchParams(
+                          row.legacyConcertId
+                            ? { concertId: row.legacyConcertId }
+                            : { eventId: row.id },
+                        )}`,
+                      },
+                      ...(row.legacyConcertId
+                        ? []
+                        : [
+                            {
+                              value: 'duplicate' as const,
+                              label: t('concert-directory:duplicate'),
+                              icon: <Copy size={16} aria-hidden="true" />,
+                            },
+                          ]),
+                    ]}
+                    onSelect={(value) => {
+                      if (value === 'duplicate') setDuplicating(row);
+                    }}
+                  />
                 </span>
               ),
             },

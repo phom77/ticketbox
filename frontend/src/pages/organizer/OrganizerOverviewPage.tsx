@@ -10,7 +10,7 @@ import {
 import { dashboardTime } from '../../features/operations-dashboard/dashboardContext';
 import { presetRange } from '../../features/reporting/salesPeriod';
 import { useDisplayMoney } from '../../features/reporting/useDisplayMoney';
-import { dashboardPeriods, type DashboardPeriod } from '../admin/dashboard/dashboardPeriod';
+import { dashboardPeriods, type DashboardPeriod } from '../../features/workspace/dashboardPeriod';
 import { OrganizerKpis } from './dashboard/OrganizerKpis';
 import { OrganizerNeedsAttention } from './dashboard/OrganizerNeedsAttention';
 import { OrganizerNextSevenDays, OrganizerOnSale } from './dashboard/OrganizerOnSale';
