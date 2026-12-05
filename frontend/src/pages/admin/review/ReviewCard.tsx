@@ -6,7 +6,7 @@ import { formatAdminDateTime } from '../../../features/format/adminDateTime';
 import { formatAge } from '../queueAge';
 import '../adminReview.css';
 
-/** One queued submission: who and when, labeled sections, and the decision bar at the bottom. */
+/** The full submission of the selected item: who and when, labeled sections, and the decision bar at the bottom. */
 export function ReviewCard({
   title,
   organization,
@@ -18,7 +18,8 @@ export function ReviewCard({
   footer,
 }: {
   title: string;
-  organization?: string;
+  /** Undefined shows "No organization"; null hides the line. */
+  organization?: string | null;
   waitingSince?: string | null;
   previewTo: string;
   previewLabel?: string;
@@ -29,18 +30,22 @@ export function ReviewCard({
   const { t } = useTranslation('admin-events');
   const headingId = useId();
   return (
-    <Card as="article" padding="none" aria-labelledby={headingId}>
+    <Card as="article" padding="none" className="rv-detail-card" aria-labelledby={headingId}>
       <header className="rv-header">
         <div className="rv-heading">
           <div className="rv-title">
-            <h3 id={headingId}>{title}</h3>
+            <h2 id={headingId} tabIndex={-1} data-review-heading>
+              {title}
+            </h2>
             {badge}
           </div>
           <p className="rv-muted">
-            {organization ?? t('admin-events:review_noOrganization')}
+            {organization === null
+              ? null
+              : (organization ?? t('admin-events:review_noOrganization'))}
             {waitingSince ? (
               <>
-                {' · '}
+                {organization === null ? null : ' · '}
                 <time dateTime={waitingSince} title={formatAdminDateTime(waitingSince)}>
                   {t('admin-events:review_waited', { age: formatAge(waitingSince) })}
                 </time>
@@ -73,17 +78,17 @@ export function ReviewSection({
   if (plain)
     return (
       <section className="rv-section rv-section-plain" aria-labelledby={id}>
-        <h4 id={id} className="rv-section-title">
+        <h3 id={id} className="rv-section-title">
           {title}
-        </h4>
+        </h3>
         {children}
       </section>
     );
   return (
     <Card inset as="section" className="rv-section" aria-labelledby={id}>
-      <h4 id={id} className="rv-section-title">
+      <h3 id={id} className="rv-section-title">
         {title}
-      </h4>
+      </h3>
       {children}
     </Card>
   );

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { ApiClientError } from '../../api/client';
@@ -10,14 +11,7 @@ import {
   type ContentState,
   type RevisionState,
 } from '../../api/eventContent';
-import {
-  Badge,
-  ButtonLink,
-  Card,
-  DescriptionList,
-  FilterBar,
-  Pagination,
-} from '../../components/ui';
+import { Badge, ButtonLink, Card, DescriptionList, FilterBar } from '../../components/ui';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
 import { useToast } from '../../components/feedback/toast-context';
 import { describeClassification } from '../../features/discovery/classification';
@@ -30,11 +24,11 @@ import {
 import { previewPath } from './previewPath';
 import { DecisionBar, ReviewCard, ReviewSection, type DecisionAction } from './review/ReviewCard';
 import { DetailState, QueueState } from './review/QueueState';
+import { ReviewWorkspace, type DetailResource, type RowSummary } from './review/ReviewWorkspace';
 import type { QueueView } from './review/queueView';
 import { useAdminResource } from './useAdminResource';
 
 const historyStates: RevisionState[] = ['CHANGES_REQUESTED', 'REJECTED', 'APPROVED'];
-const PAGE_SIZE = 10;
 
 function fieldLabelKey(field: ContentDifference['field']) {
   switch (field) {
@@ -81,10 +75,9 @@ export function ContentChangesQueue({
   const requested = parameters.get('state') as RevisionState | null;
   const historyState =
     view === 'history' && requested && historyStates.includes(requested) ? requested : null;
-  const page = Math.max(0, (parseInt(parameters.get('page') ?? '', 10) || 1) - 1);
-  const [revision, setRevision] = useState(0);
+  const { t: tc } = useTranslation();
 
-  const [resource, retry] = useAdminResource(
+  const [resource, retry, refresh] = useAdminResource(
     async (signal) => {
       if (view === 'waiting') {
         const result = await getContentRevisionQueue('SUBMITTED', 0, signal);
@@ -101,15 +94,8 @@ export function ContentChangesQueue({
         .flatMap((result) => result.content)
         .sort((a, b) => Date.parse(b.submittedAt ?? '') - Date.parse(a.submittedAt ?? ''));
     },
-    JSON.stringify([view, historyState, revision]),
+    JSON.stringify([view, historyState]),
   );
-
-  function setPage(next: number) {
-    const search = new URLSearchParams(parameters);
-    if (next > 0) search.set('page', String(next + 1));
-    else search.delete('page');
-    setParameters(search);
-  }
 
   return (
     <>
@@ -122,7 +108,7 @@ export function ContentChangesQueue({
               const search = new URLSearchParams(parameters);
               if (value) search.set('state', value);
               else search.delete('state');
-              search.delete('page');
+              search.delete('item');
               setParameters(search);
             }}
             options={[
@@ -139,51 +125,94 @@ export function ContentChangesQueue({
         empty={t(view === 'waiting' ? 'review_contentEmpty' : 'review_historyEmpty')}
       >
         {(rows) => (
-          <>
-            <ul className="rv-list">
-              {rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((row) => (
-                <li key={row.eventId + row.revision}>
-                  <ContentChangeCard
-                    row={row}
-                    organization={
-                      row.organizationId ? organizations.get(row.organizationId) : undefined
-                    }
-                    onChange={() => {
-                      setRevision((value) => value + 1);
-                      onChange?.();
-                    }}
-                  />
-                </li>
-              ))}
-            </ul>
-            <Pagination page={page} size={PAGE_SIZE} total={rows.length} onPageChange={setPage} />
-          </>
+          <ReviewWorkspace
+            rows={rows}
+            view={view}
+            listLabel={t('admin-events:review_tab_content')}
+            rowKey={(row) => `${row.eventId}:${row.revision}`}
+            load={(row, signal) => getContentRevisionReview(row.eventId, signal)}
+            summary={(row, detail) =>
+              contentSummary(
+                row,
+                detail,
+                row.organizationId ? organizations.get(row.organizationId) : undefined,
+                t,
+                tc,
+              )
+            }
+            renderDetail={({ row, detail, reload, decided }) => (
+              <ContentChangeDetail
+                row={row}
+                detail={detail}
+                reload={reload}
+                organization={
+                  row.organizationId ? organizations.get(row.organizationId) : undefined
+                }
+                onChange={decided}
+              />
+            )}
+            onDecided={() => {
+              refresh();
+              onChange?.();
+            }}
+          />
         )}
       </QueueState>
     </>
   );
 }
 
-function ContentChangeCard({
+function changedFields(state: ContentState, tc: TFunction) {
+  if (!state.revision) return [];
+  return contentDifferences(state.event, state.revision, (value) =>
+    describeClassification(value, tc),
+  ).filter((entry) => entry.changed);
+}
+
+function contentSummary(
+  row: ContentQueueRow,
+  detail: DetailResource<ContentState>,
+  organization: string | undefined,
+  t: TFunction<'admin-events'>,
+  tc: TFunction,
+): RowSummary {
+  const changed = detail.status === 'ready' ? changedFields(detail.data, tc) : [];
+  return {
+    title: row.title,
+    organization,
+    kind: t('admin-events:review_kind_content'),
+    waitingSince: row.state === 'SUBMITTED' ? row.submittedAt : null,
+    badge: <Badge tone={tone(row.state)}>{tc(revisionLabelKey(row.state))}</Badge>,
+    facts:
+      changed.length > 0
+        ? [
+            t('admin-events:review_changedCount', { count: changed.length }),
+            changed.map((entry) => tc(fieldLabelKey(entry.field))).join(', '),
+          ]
+        : [],
+  };
+}
+
+function ContentChangeDetail({
   row,
+  detail,
+  reload,
   organization,
   onChange,
 }: {
   row: ContentQueueRow;
+  detail: DetailResource<ContentState>;
+  reload: () => void;
   organization?: string;
   onChange: () => void;
 }) {
   const { t } = useTranslation();
   const tt = useTranslation('admin-events').t;
   const toast = useToast();
-  const [reload, setReload] = useState(0);
   const [stale, setStale] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [detail, retry] = useAdminResource<ContentState>(
-    (signal) => getContentRevisionReview(row.eventId, signal),
-    row.eventId + row.revision + reload,
-  );
+  const retry = reload;
   const state = detail.status === 'ready' ? detail.data : undefined;
   const revision = state?.revision ?? undefined;
 
@@ -208,7 +237,7 @@ function ContentChangeCard({
       if (failure instanceof ApiClientError && failure.status === 409) {
         // Someone else decided or the organizer changed the revision: show what it is now.
         setStale(true);
-        setReload((value) => value + 1);
+        reload();
       } else setError(failure instanceof Error ? failure.message : tt('state_error'));
     } finally {
       setBusy(false);

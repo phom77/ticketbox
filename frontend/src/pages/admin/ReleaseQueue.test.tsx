@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,10 +51,14 @@ const review = {
   },
 };
 
-function renderQueue(view: 'waiting' | 'history' = 'waiting', onChange = vi.fn()) {
+function renderQueue(
+  view: 'waiting' | 'history' = 'waiting',
+  onChange = vi.fn(),
+  path = '/admin/event-review',
+) {
   return render(
     <ToastProvider>
-      <MemoryRouter initialEntries={['/admin/event-review']}>
+      <MemoryRouter initialEntries={[path]}>
         <ReleaseQueue
           organizations={new Map([['o1', 'Saigon Live']])}
           view={view}
@@ -80,18 +84,72 @@ beforeEach(() => {
 });
 
 describe('ReleaseQueue', () => {
-  it('asks for submitted releases and shows the oldest first as cards', async () => {
+  it('lists submitted releases oldest first and opens the oldest one', async () => {
     renderQueue();
-    const headings = await screen.findAllByRole('heading', { level: 3 });
-    expect(headings.map((heading) => heading.textContent)).toEqual(['Older', 'Newer']);
+    const list = await screen.findByRole('list');
+    const rows = await within(list).findAllByRole('button');
+    expect(rows.map((item) => item.querySelector('.rv-row-title')?.textContent)).toEqual([
+      'Older',
+      'Newer',
+    ]);
+    expect(rows[0]).toHaveAttribute('aria-current', 'true');
     expect(operations.getOperationsReviews).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'SUBMITTED' }),
       expect.anything(),
     );
-    expect((await screen.findAllByText('Venue and visibility')).length).toBeGreaterThan(0);
-    expect((await screen.findAllByRole('table', { name: 'Ticket types' })).length).toBeGreaterThan(
-      0,
+    expect(await screen.findByRole('heading', { level: 2, name: 'Older' })).toBeVisible();
+    expect(await screen.findByText('Venue and visibility')).toBeVisible();
+    expect(await screen.findByRole('table', { name: 'Ticket types' })).toBeVisible();
+    // The list carries the key facts without opening the item.
+    expect(await within(rows[1]).findByText('Opera House')).toBeVisible();
+    expect(within(rows[1]).getByText('1 ticket type')).toBeVisible();
+  });
+
+  it('opens the item named in the address and moves between rows with the arrow keys', async () => {
+    renderQueue('waiting', vi.fn(), '/admin/event-review?item=1');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Newer' })).toBeVisible();
+    const rows = within(screen.getByRole('list')).getAllByRole('button');
+    expect(rows[1]).toHaveAttribute('aria-current', 'true');
+    rows[1].focus();
+    await userEvent.keyboard('{ArrowUp}');
+    expect(rows[0]).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Older' })).toBeVisible();
+    expect(rows[0]).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('selects the next waiting item after a decision', async () => {
+    vi.mocked(management.decidePerformanceReview).mockResolvedValue({
+      ...review,
+      state: 'SCHEDULED',
+    } as unknown as Awaited<ReturnType<typeof management.decidePerformanceReview>>);
+    renderQueue();
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'Newer' })).toBeVisible();
+  });
+
+  it('on a narrow screen shows the list first, then the detail with a way back', async () => {
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(500);
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
     );
+    try {
+      renderQueue();
+      const rows = await within(await screen.findByRole('list')).findAllByRole('button');
+      expect(screen.queryByRole('heading', { level: 2, name: 'Older' })).not.toBeInTheDocument();
+      await userEvent.click(rows[1]);
+      expect(await screen.findByRole('heading', { level: 2, name: 'Newer' })).toBeVisible();
+      expect(screen.queryByRole('list')).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Back to the list' }));
+      expect(await screen.findByRole('list')).toBeVisible();
+    } finally {
+      width.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 
   it('requires a reason to request changes and records an approval', async () => {
@@ -101,9 +159,9 @@ describe('ReleaseQueue', () => {
     } as unknown as Awaited<ReturnType<typeof management.decidePerformanceReview>>);
     const onChange = vi.fn();
     renderQueue('waiting', onChange);
-    const [request] = await screen.findAllByRole('button', { name: 'Request changes' });
+    const request = await screen.findByRole('button', { name: 'Request changes' });
     expect(request).toBeDisabled();
-    await userEvent.click((await screen.findAllByRole('button', { name: 'Approve' }))[0]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
     await waitFor(() => expect(management.decidePerformanceReview).toHaveBeenCalled());
     expect(management.decidePerformanceReview).toHaveBeenCalledWith('p2', 'rev1', 'APPROVE', '');
     await waitFor(() => expect(onChange).toHaveBeenCalled());
