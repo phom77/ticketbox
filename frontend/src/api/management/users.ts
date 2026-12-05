@@ -10,6 +10,10 @@ export type AdminUser = {
   role: UserRole;
   active: boolean;
   isActive?: boolean;
+  /** Present once the backend exposes them; the Users table shows a dash without them. */
+  lastSignInAt?: string | null;
+  organizations?: Array<{ id: string; name: string }> | null;
+  organizationCount?: number | null;
 };
 
 // ---- Admin User Management ----

@@ -251,5 +251,8 @@
   "notif_type_CONCERT_REMINDER": "Event reminder",
   "provider_MOCK": "Test payment",
   "provider_MOMO": "MoMo",
-  "provider_VNPAY": "VNPay"
+  "provider_VNPAY": "VNPay",
+  "refunds_colBuyer": "Buyer",
+  "refunds_colProvider": "Payment provider",
+  "refunds_emptyFiltered": "No waiting requests match this filter."
 }

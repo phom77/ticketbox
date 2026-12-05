@@ -276,6 +276,13 @@ export function App() {
               <Route path="/admin/events/:eventId" element={<AdminEventWorkspacePage />} />
               <Route path="/admin/orders" element={<AdminOrdersPage />} />
               <Route path="/admin/orders/:id" element={<AdminOrderPage />} />
+              <Route path="/admin/refund-requests" element={<AdminRefundRequestsPage />} />
+              <Route path="/admin/users" element={<AdminUsersPage />} />
+              <Route path="/admin/organizations" element={<AdminOrganizationsPage />} />
+              <Route
+                path="/admin/organizations/:organizationId"
+                element={<AdminOrganizationDetailPage />}
+              />
               <Route path="/admin/design-system" element={<DesignSystemPage />} />
             </Route>
             <Route
@@ -293,11 +300,6 @@ export function App() {
                 path="support"
                 element={<Navigate to="/admin/orders?support=UNKNOWN_PAYMENT" replace />}
               />
-              <Route path="refund-requests" element={<AdminRefundRequestsPage />} />
-              <Route
-                path="organizations/:organizationId"
-                element={<AdminOrganizationDetailPage />}
-              />
               <Route path="reports" element={<OperationsReportsPage scope="admin" />} />
               <Route path="settings" element={<AdminSettingsPage />} />
               <Route
@@ -305,8 +307,6 @@ export function App() {
                 element={<Navigate to="/admin/reports?view=reconciliation" replace />}
               />
               <Route path="notifications" element={<AdminNotificationsPage />} />
-              <Route path="users" element={<AdminUsersPage />} />
-              <Route path="organizations" element={<AdminOrganizationsPage />} />
               <Route path="concerts" element={<Navigate to="/admin/events" replace />} />
               <Route path="concerts/:id" element={<Navigate to="/admin/events" replace />} />
               <Route path="ticket-types" element={<Navigate to="/admin/events" replace />} />

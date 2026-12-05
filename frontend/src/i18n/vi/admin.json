@@ -248,5 +248,8 @@
   "notif_type_CONCERT_REMINDER": "Nhắc lịch sự kiện",
   "provider_MOCK": "Thanh toán thử nghiệm",
   "provider_MOMO": "MoMo",
-  "provider_VNPAY": "VNPay"
+  "provider_VNPAY": "VNPay",
+  "refunds_colBuyer": "Người mua",
+  "refunds_colProvider": "Cổng thanh toán",
+  "refunds_emptyFiltered": "Không có yêu cầu đang chờ nào khớp bộ lọc này."
 }

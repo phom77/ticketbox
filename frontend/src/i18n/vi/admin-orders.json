@@ -235,5 +235,9 @@
   "resendTooSoon": "Vé vừa được gửi lại cách đây ít phút. Hãy đợi vài phút rồi gửi lại.",
   "resendUnavailable": "Hiện chưa thể gửi email. Vui lòng thử lại sau.",
   "resendNotResendable": "Chỉ có thể gửi lại vé cho đơn hàng đã thanh toán và còn ít nhất một vé hợp lệ.",
-  "timeline_TICKET_EMAIL_RESENT": "Đã gửi lại email vé"
+  "timeline_TICKET_EMAIL_RESENT": "Đã gửi lại email vé",
+  "colLastSignIn": "Đăng nhập gần nhất",
+  "colOrganizations": "Tổ chức",
+  "usersOrgMore": "+{{count}} tổ chức khác",
+  "usersOrgCount_other": "{{count}} tổ chức"
 }
