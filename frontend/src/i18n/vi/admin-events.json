@@ -270,5 +270,15 @@
   "mix_unattributed": "Chưa gắn với tổ chức",
   "mix_providerUnknown": "Phương thức không xác định",
   "mix_share": "{{value}} doanh thu thuần",
-  "mix_shareTickets_other": "{{share}} · {{value}} vé"
+  "mix_shareTickets_other": "{{share}} · {{value}} vé",
+  "review_back": "Quay lại danh sách",
+  "review_listCount_one": "{{count}} mục",
+  "review_listCount_other": "{{count}} mục",
+  "review_kind_release": "Phát hành",
+  "review_kind_content": "Thay đổi nội dung",
+  "review_ticketTypeCount_one": "{{count}} loại vé",
+  "review_ticketTypeCount_other": "{{count}} loại vé",
+  "review_changedCount_one": "{{count}} trường thay đổi",
+  "review_changedCount_other": "{{count}} trường thay đổi",
+  "schedule_proposedTo": "Dời sang {{date}}"
 }

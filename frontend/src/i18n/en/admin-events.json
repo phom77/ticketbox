@@ -273,5 +273,15 @@
   "mix_providerUnknown": "Unknown method",
   "mix_share": "{{value}} of net sales",
   "mix_shareTickets_one": "{{share}} · {{value}} ticket",
-  "mix_shareTickets_other": "{{share}} · {{value}} tickets"
+  "mix_shareTickets_other": "{{share}} · {{value}} tickets",
+  "review_back": "Back to the list",
+  "review_listCount_one": "{{count}} item",
+  "review_listCount_other": "{{count}} items",
+  "review_kind_release": "Release",
+  "review_kind_content": "Content change",
+  "review_ticketTypeCount_one": "{{count}} ticket type",
+  "review_ticketTypeCount_other": "{{count}} ticket types",
+  "review_changedCount_one": "{{count}} changed field",
+  "review_changedCount_other": "{{count}} changed fields",
+  "schedule_proposedTo": "Moves to {{date}}"
 }

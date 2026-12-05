@@ -10,6 +10,8 @@ const paged = (content) => ({ content, totalElements: content.length, totalPages
 const releases = [
   ["r1", "Neon Symphony Orchestra", "org-4", -18 * 3600000],
   ["r2", "Winter Jazz Evenings - Day 2", "org-2", -5 * 3600000],
+  ["r3", "HOZO Music Festival - Opening Night", "org-3", -30 * 3600000],
+  ["r4", "Saigon Indie Night 2026 - Day 3", "org-1", -2 * 3600000],
 ].map(([id, title, organizationId, offset]) => ({
   id,
   revision: "v-" + id,
@@ -25,57 +27,75 @@ const releases = [
   reason: null,
 }));
 
-const review = (id) => ({
-  id: "rev-" + id,
-  performanceId: id,
-  publishAt: null,
-  state: "SUBMITTED",
-  reason: null,
-  summary: {
-    title: "Neon Symphony Orchestra",
-    description: "An evening of film scores performed live, with the orchestra on a full stage and a light show.",
-    venueName: "Hanoi Opera House",
-    spaceName: "Main hall",
-    startsAt: iso(14 * DAY),
-    saleStartAt: iso(2 * DAY),
-    saleEndAt: iso(14 * DAY - 3600000),
-    publicVisible: true,
-    offers: [
-      ["VIP Box", 3_000_000],
-      ["Orchestra", 1_500_000],
-      ["Balcony", 800_000],
-    ].map(([name, price]) => ({ name, price, active: true, saleStartAt: iso(2 * DAY), saleEndAt: iso(14 * DAY - 3600000) })),
-  },
-});
+const reviewVenues = {
+  r1: ["Hanoi Opera House", "Main hall", 12, 3],
+  r2: ["Skyline Deck", "Rooftop", 20, 2],
+  r3: ["Quang truong Lam Vien", "Main hall", 45, 4],
+  r4: ["Capital Studio", "Studio A", 30, 1],
+};
+const review = (performanceId) => {
+  const id = performanceId.replace("perf-", "");
+  const row = releases.find((release) => release.id === id) ?? releases[0];
+  const [venueName, spaceName, days, offerCount] = reviewVenues[id] ?? reviewVenues.r1;
+  return {
+    id: "rev-" + id,
+    performanceId,
+    publishAt: null,
+    state: "SUBMITTED",
+    reason: null,
+    summary: {
+      title: row.title,
+      description: "An evening of live music on a full stage, with a light show and food stalls in the foyer.",
+      venueName,
+      spaceName,
+      startsAt: iso(days * DAY),
+      saleStartAt: iso(2 * DAY),
+      saleEndAt: iso(days * DAY - 3600000),
+      publicVisible: id !== "r4",
+      offers: [
+        ["VIP Box", 3_000_000],
+        ["Orchestra", 1_500_000],
+        ["Balcony", 800_000],
+        ["Standing", 450_000],
+      ]
+        .slice(0, offerCount)
+        .map(([name, price]) => ({ name, price, active: true, saleStartAt: iso(2 * DAY), saleEndAt: iso(days * DAY - 3600000) })),
+    },
+  };
+};
 
-const liveEvent = {
-  id: "evt-2",
-  title: "Acoustic Rooftop Sessions",
+const liveEvent = (id, title) => ({
+  id,
+  title,
   description: "Sunset acoustic sets on the Skyline Deck.",
   translations: {},
   artistBio: null,
   ageRating: null,
   refundPolicy: "Refunds up to 7 days before the show.",
   posterUrl: null,
-};
-const contentRevision = {
-  eventId: "evt-2",
+});
+const contentRevision = (eventId, title) => ({
+  eventId,
   revision: 3,
   state: "SUBMITTED",
   content: {
-    title: "Acoustic Rooftop Sessions",
+    title,
     description: "Sunset acoustic sets on the Skyline Deck, now with a second stage and local food stalls.",
     translations: {},
     artistBio: null,
     ageRating: "16+",
-    refundPolicy: "Refunds up to 7 days before the show.",
+    refundPolicy: eventId === "evt-2" ? "Refunds up to 7 days before the show." : "No refunds within 48 hours of the show.",
   },
   posterUrl: null,
   posterChanged: false,
   reason: null,
   submittedAt: iso(-50 * 3600000),
   decidedAt: null,
-};
+});
+const contentRows = [
+  ["evt-2", "org-2", "Acoustic Rooftop Sessions", -50 * 3600000],
+  ["evt-3", "org-3", "HOZO Music Festival", -7 * 3600000],
+];
 
 const operating = {
   id: "evt-1-p1",
@@ -107,35 +127,48 @@ export function fixture(url) {
   if (path === "/api/admin/v2/event-content-revisions")
     return paged(
       url.searchParams.get("state") === "SUBMITTED"
-        ? [{ eventId: "evt-2", organizationId: "org-2", title: "Acoustic Rooftop Sessions", state: "SUBMITTED", revision: 3, submittedAt: iso(-50 * 3600000), reason: null }]
+        ? contentRows.map(([eventId, organizationId, title, offset]) => ({ eventId, organizationId, title, state: "SUBMITTED", revision: 3, submittedAt: iso(offset), reason: null }))
         : [],
     );
-  if (path === "/api/admin/v2/event-content-revisions/evt-2") return { event: liveEvent, revision: contentRevision };
+  const content = path.match(/^\/api\/admin\/v2\/event-content-revisions\/(evt-\d+)$/);
+  if (content) {
+    const row = contentRows.find(([eventId]) => eventId === content[1]);
+    if (row) return { event: liveEvent(row[0], row[2]), revision: contentRevision(row[0], row[2]) };
+  }
+  if (path === "/api/admin/insights/catalog")
+    return {
+      eventsByLifecycle: { DRAFT: 4, SCHEDULED: 3, LIVE: 9, ENDED: 12 },
+      performancesByStatus: { ON_SALE: 14, SOLD_OUT: 2, ENDED: 20 },
+      totals: { events: 28, performances: 36, organizationsWithPublishedEvent: 6, upcomingPerformances: { next7Days: 5, next30Days: 14 } },
+      series: [],
+    };
   if (path === "/api/admin/v2/performance-disruption-requests") {
     if (url.searchParams.get("state") !== "REQUESTED") return [];
-    return [
-      {
-        request: {
-          id: "req-1",
-          performanceId: "evt-1-p1",
-          kind: "POSTPONE",
-          reason: "Lead singer is ill and needs a week to recover.",
-          proposedStartsAt: iso(8 * DAY),
-          proposedEndsAt: iso(8 * DAY + 3 * 3600000),
-          proposedDoorsOpenAt: null,
-          state: "REQUESTED",
-          requestedAt: iso(-3 * 3600000),
-          decidedAt: null,
-          decisionReason: null,
-          disruptionId: null,
-        },
-        title: "Saigon Indie Night 2026 - Day 1",
-        venueName: "Capital Studio",
-        startsAt: iso(DAY),
-        endsAt: iso(DAY + 3 * 3600000),
-        timezone: "Asia/Ho_Chi_Minh",
-        performanceStatus: "ON_SALE",
+    const mk = (id, perf, kind, reason, requestedOffset, title, venue, startOffset) => ({
+      request: {
+        id,
+        performanceId: perf,
+        kind,
+        reason,
+        proposedStartsAt: kind === "POSTPONE" ? iso(startOffset + 7 * DAY) : null,
+        proposedEndsAt: null,
+        proposedDoorsOpenAt: null,
+        state: "REQUESTED",
+        requestedAt: iso(requestedOffset),
+        decidedAt: null,
+        decisionReason: null,
+        disruptionId: null,
       },
+      title,
+      venueName: venue,
+      startsAt: iso(startOffset),
+      endsAt: iso(startOffset + 3 * 3600000),
+      timezone: "Asia/Ho_Chi_Minh",
+      performanceStatus: "ON_SALE",
+    });
+    return [
+      mk("req-1", "evt-1-p1", "POSTPONE", "Lead singer is ill and needs a week to recover.", -3 * 3600000, "Saigon Indie Night 2026 - Day 1", "Capital Studio", DAY),
+      mk("req-2", "evt-2-p1", "CANCEL", "The venue lost its licence for the evening.", -26 * 3600000, "Acoustic Rooftop Sessions", "Skyline Deck", 5 * DAY),
     ];
   }
   if (path === "/api/admin/v2/performances/evt-1-p1") return operating;
