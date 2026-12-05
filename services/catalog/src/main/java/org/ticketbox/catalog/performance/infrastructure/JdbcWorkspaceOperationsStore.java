@@ -18,7 +18,7 @@ import org.ticketbox.catalog.performance.application.WorkspaceOperationsStore;
 
 @Repository
 public class JdbcWorkspaceOperationsStore implements WorkspaceOperationsStore {
-    private static final String CURRENT_REVIEW = """
+    static final String CURRENT_REVIEW = """
             LEFT JOIN LATERAL (
                 SELECT r.id, r.state, r.submitted_at, r.publish_at, r.reason
                 FROM performance_publication_reviews r WHERE r.performance_id = p.id
@@ -31,11 +31,11 @@ public class JdbcWorkspaceOperationsStore implements WorkspaceOperationsStore {
                 ORDER BY r.sequence DESC LIMIT 1
             ) legacy_review ON true
             """;
-    private static final String REVIEW_STATE = "COALESCE(native_review.state, legacy_review.state)";
+    static final String REVIEW_STATE = "COALESCE(native_review.state, legacy_review.state)";
     private static final String REVIEW_SUBMITTED = "COALESCE(native_review.submitted_at, legacy_review.submitted_at)";
     private static final String REVIEW_REASON = "COALESCE(native_review.reason, legacy_review.reason)";
     /** The lifecycle status of one performance, from its status, latest review and schedule. */
-    private static final String PERFORMANCE_STATUS = """
+    static final String PERFORMANCE_STATUS = """
             CASE
                 WHEN p.status = 'CANCELLED' THEN 'CANCELLED'
                 WHEN p.status = 'COMPLETED' OR (p.status <> 'DRAFT' AND COALESCE(p.ends_at, p.starts_at) < CURRENT_TIMESTAMP)
@@ -49,10 +49,10 @@ public class JdbcWorkspaceOperationsStore implements WorkspaceOperationsStore {
                 ELSE 'ON_SALE'
             END
             """;
-    private static final String STATUS_PRIORITY = """
+    static final String STATUS_PRIORITY = """
             ARRAY['CHANGES_REQUESTED', 'IN_REVIEW', 'ON_SALE', 'SCHEDULED', 'SOLD_OUT', 'DRAFT', 'PAST', 'CANCELLED']
             """;
-    private static final String EVENT_ROWS = """
+    static final String EVENT_ROWS = """
             FROM catalog_event_view e
             JOIN events ev ON ev.id = e.id
             LEFT JOIN concerts lc ON lc.id = e.legacy_concert_id
