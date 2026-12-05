@@ -1,5 +1,6 @@
 // API fixtures for the Organizer workspace shell, dashboard and access-state screenshots.
 // ORG_FIXTURE selects the membership set: full (default), events (EVENTS only, another org has FINANCE),
+// noevents (FINANCE and MEMBERS, no EVENTS),
 // support (admin acting as support) or none (no memberships).
 //   ORG_FIXTURE=full node scripts/design/screenshot.mjs --role=ORGANIZER \
 //     --fixtures=scripts/design/fixtures/organizer-shell.mjs /organizer
@@ -17,6 +18,10 @@ const memberships = {
   events: [
     { id: "org-2", name: "HOZO Live", grants: ["EVENTS"] },
     { id: "org-1", name: "Saigon Sound Collective", grants: ["FINANCE", "EVENTS"] },
+  ],
+  noevents: [
+    { id: "org-1", name: "Saigon Sound Collective", grants: ["FINANCE", "MEMBERS"] },
+    { id: "org-2", name: "HOZO Live", grants: ["EVENTS"] },
   ],
   support: [
     { id: "org-1", name: "Saigon Sound Collective", grants: ALL, support: true },
@@ -77,9 +82,68 @@ const onSale = [
   sellThrough: netTickets / capacity,
 }));
 
+// Shapes of ManagedEvent and Venue (api/performanceManagement.ts): a draft event with one draft performance.
+const venue = {
+  id: "v1",
+  name: "Capital Studio",
+  address: "1 Nguyen Hue, District 1",
+  city: "Ho Chi Minh City",
+  timezone: "Asia/Ho_Chi_Minh",
+  capacityHint: 1500,
+  version: 1,
+  spaces: [{ id: "sp1", name: "Main hall" }],
+};
+const managedEvent = (id) => ({
+  id,
+  title: "Saigon Indie Night 2026",
+  description: "Two-night showcase of independent bands.",
+  segment: "music",
+  primaryGenre: "indie",
+  genres: [],
+  category: "music",
+  posterUrl: null,
+  artistBio: null,
+  ageRating: "ALL",
+  refundPolicy: null,
+  draftVersion: 1,
+  contentVersion: 1,
+  performances: [
+    {
+      id: id + "-p1",
+      eventId: id,
+      venueName: venue.name,
+      venueAddress: venue.address,
+      spaceName: "Main hall",
+      venueSpaceId: "sp1",
+      doorsOpenAt: iso(9 * DAY - 3600000),
+      maxPerAccount: 6,
+      startsAt: iso(9 * DAY),
+      endsAt: iso(9 * DAY + 3 * 3600000),
+      timezone: "Asia/Ho_Chi_Minh",
+      status: "DRAFT",
+      salesSuspended: false,
+      saleStartAt: null,
+      saleEndAt: iso(9 * DAY),
+      saleVersion: 0,
+      layoutVersion: null,
+      legacyConcertId: null,
+      draftVersion: 1,
+      publicVisible: false,
+    },
+  ],
+});
+
 export function fixture(url) {
   const path = url.pathname;
   const params = url.searchParams;
+  if (path === "/api/organizer/manage/v2/venues") return [venue];
+  const draft = path.match(/^\/api\/organizer\/manage\/v2\/performances\/[^/]+\/(layout|sale|publication)$/);
+  if (draft?.[1] === "layout") return { version: 0, layout: null };
+  if (draft?.[1] === "sale") return { version: 0, groups: [], offers: [] };
+  if (draft?.[1] === "publication")
+    return { status: "DRAFT", saleVersion: 0, ticketingAcknowledged: false, checkinAcknowledged: false, review: null };
+  const managed = path.match(/^\/api\/organizer\/manage\/v2\/events\/([^/]+)$/);
+  if (managed) return managedEvent(managed[1]);
   if (path === "/api/organizations") return memberships;
   if (path === "/api/organizer/manage/v2/event-directory") {
     const status = params.get("status");
