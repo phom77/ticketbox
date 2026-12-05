@@ -6,7 +6,7 @@ import { formatCompactMoney } from '../../../data/formatters';
 import { CurrencyNote } from '../../../features/reporting/CurrencyNote';
 import { integer } from '../../../features/reporting/salesFormat';
 import type { DisplayMoney } from '../../../features/reporting/useDisplayMoney';
-import { relativeChange } from '../../admin/dashboard/relativeChange';
+import { relativeChange } from '../../../features/reporting/relativeChange';
 import type { Section } from './useSection';
 
 type Money = 'netSales' | 'grossSales' | 'refunds';
