@@ -6,7 +6,10 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
-/** A refund request in the organizer or platform queue. */
+/**
+ * A refund request in the organizer or platform queue. {@code buyerEmail} is filled only in the platform list and
+ * stays empty when Identity cannot answer; {@code provider} is the order's payment provider.
+ */
 public record ManagedRefundRequest(
         UUID id,
         UUID orderId,
@@ -20,4 +23,7 @@ public record ManagedRefundRequest(
         @JsonInclude(JsonInclude.Include.NON_NULL) String decisionNote,
         OffsetDateTime createdAt,
         @JsonInclude(JsonInclude.Include.NON_NULL) OffsetDateTime decidedAt,
-        boolean awaitingCase) {}
+        boolean awaitingCase,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String buyerEmail,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String provider,
+        String currency) {}

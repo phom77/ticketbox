@@ -2,6 +2,7 @@ package org.ticketbox.identity.auth;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -34,6 +35,8 @@ class AuthServiceTest {
     @Mock private PasswordEncoder passwordEncoder;
 
     @Mock private JwtService jwtService;
+
+    @Mock private org.ticketbox.identity.auth.application.port.SignInRecorder signIns;
 
     @InjectMocks private AuthService authService;
 
@@ -110,6 +113,7 @@ class AuthServiceTest {
         assertEquals(3600, response.expiresIn());
         assertEquals(sampleUser.getId(), response.user().id());
 
+        verify(signIns).record(sampleUser.getId());
         verify(userRepository).findByEmail(loginRequest.email());
         verify(passwordEncoder).matches(loginRequest.password(), sampleUser.getPasswordHash());
         verify(jwtService)
@@ -119,6 +123,25 @@ class AuthServiceTest {
                         eq(sampleUser.getRole().name()),
                         eq(sampleUser.getFullName()),
                         eq(sampleUser.getSessionVersion()));
+    }
+
+    @Test
+    void login_SignInTimeFailureDoesNotFailLogin() {
+        when(userRepository.findByEmail(loginRequest.email())).thenReturn(Optional.of(sampleUser));
+        when(passwordEncoder.matches(loginRequest.password(), sampleUser.getPasswordHash())).thenReturn(true);
+        when(jwtService.generateToken(any(), any(), any(), any(), anyLong())).thenReturn("jwt_token");
+        doThrow(new IllegalStateException("db down")).when(signIns).record(sampleUser.getId());
+
+        assertEquals("jwt_token", authService.login(loginRequest).accessToken());
+    }
+
+    @Test
+    void login_WrongPassword_DoesNotRecordSignIn() {
+        when(userRepository.findByEmail(loginRequest.email())).thenReturn(Optional.of(sampleUser));
+        when(passwordEncoder.matches(loginRequest.password(), sampleUser.getPasswordHash())).thenReturn(false);
+
+        assertThrows(AppException.class, () -> authService.login(loginRequest));
+        verifyNoInteractions(signIns);
     }
 
     @Test

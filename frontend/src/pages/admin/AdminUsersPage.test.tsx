@@ -62,7 +62,7 @@ describe('AdminUsersPage', () => {
           ...user('u2', 'Test Staff'),
           lastSignInAt: '2026-11-20T03:00:00Z',
           organizations: [
-            { id: 'o1', name: 'Saigon Live', role: 'OWNER' },
+            { id: 'o1', name: 'Saigon Live', role: 'MANAGER' },
             { id: 'o2', name: 'HOZO' },
             { id: 'o3', name: 'Third' },
           ],
@@ -76,7 +76,7 @@ describe('AdminUsersPage', () => {
     });
     renderPage();
     const row = (await screen.findByText('Test Staff')).closest('tr')!;
-    expect(within(row).getByText(/Saigon Live · Owner, HOZO/)).toBeVisible();
+    expect(within(row).getByText(/Saigon Live · Manager, HOZO/)).toBeVisible();
     const bare = screen.getByText('Old Staff').closest('tr')!;
     expect(within(bare).getAllByText('—').length).toBeGreaterThanOrEqual(2);
   });

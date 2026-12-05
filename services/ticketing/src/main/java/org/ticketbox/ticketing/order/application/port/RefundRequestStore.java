@@ -15,7 +15,7 @@ public interface RefundRequestStore {
 
     /** A request with the order and event details shown next to it. */
     record Row(RefundRequest request, String orderReference, UUID concertId, String concertTitle, BigDecimal amount,
-            UUID organizationId) {}
+            UUID organizationId, String provider) {}
 
     record Page(List<Row> content, int page, int size, long totalElements, int totalPages) {}
 

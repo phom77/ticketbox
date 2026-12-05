@@ -10,11 +10,12 @@ export type AdminUser = {
   role: UserRole;
   active: boolean;
   isActive?: boolean;
-  /** Present once the backend exposes them; the Users table shows a dash without them. */
+  /** Missing until the account has signed in. */
   lastSignInAt?: string | null;
-  /** `role` is the account's membership role in that organization (for example OWNER, MANAGER, MEMBER). */
-  organizations?: Array<{ id: string; name: string; role?: string | null }> | null;
-  organizationCount?: number | null;
+  /** Admin list only: at most 5 memberships; organizationCount is the full number.
+   * `role` is derived from grants: MANAGER (members), STAFF (admission only) or MEMBER. */
+  organizations?: { id: string; name: string; role: string }[];
+  organizationCount?: number;
 };
 
 // ---- Admin User Management ----

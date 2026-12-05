@@ -30,6 +30,9 @@ public class User extends BaseEntity {
 
     private long sessionVersion;
 
+    /** Read-only: written by the sign-in recorder, never by saving the account. */
+    private java.time.Instant lastSignInAt;
+
     public void setActive(boolean active) {
         isActive = active;
     }

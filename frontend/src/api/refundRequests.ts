@@ -114,10 +114,10 @@ export type ManagedRefundRequest = {
   createdAt: string;
   decidedAt?: string | null;
   awaitingCase: boolean;
-  /** Present once the backend exposes them; the admin queue renders without them. */
+  /** Platform list only; missing when Identity could not be reached. */
   buyerEmail?: string | null;
   provider?: string | null;
-  currency?: string | null;
+  currency?: string;
 };
 
 export type ManagedRefundRequestPage = {

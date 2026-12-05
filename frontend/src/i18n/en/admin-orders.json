@@ -245,7 +245,7 @@
   "usersOrgMore": "+{{count}} more",
   "usersOrgCount_one": "{{count}} organization",
   "usersOrgCount_other": "{{count}} organizations",
-  "usersOrgRole_OWNER": "Owner",
   "usersOrgRole_MANAGER": "Manager",
+  "usersOrgRole_STAFF": "Staff",
   "usersOrgRole_MEMBER": "Member"
 }

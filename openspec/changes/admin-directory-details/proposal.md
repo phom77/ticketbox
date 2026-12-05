@@ -12,7 +12,7 @@ organizations they belong to. Admins otherwise open each order or organization t
   orders export), `provider` (payment provider of the order, nullable) and `currency` (`VND`).
 - Identity records the time of each successful sign-in on the account (`last_sign_in_at`, new migration) and
   `GET /api/admin/users` rows add `lastSignInAt` (nullable) and `organizations`
-  (`[{id, name, role}]` for active memberships, at most 5 per user, plus `organizationCount`).
+  (`[{id, name, role}]` for all memberships, at most 5 per user, plus `organizationCount`).
 
 ## Decisions
 
