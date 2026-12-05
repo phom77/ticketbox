@@ -46,6 +46,27 @@ export function formatMoney(amount: number, currencyCode = 'VND') {
   return formatter.format(amount);
 }
 
+export const compactNumber = numberFormatter({ notation: 'compact', maximumFractionDigits: 1 });
+
+const compactMoneyFormatters = new Map<string, Intl.NumberFormat>();
+
+/** A short amount for chart axes and tight labels ("₫4.6M"). Exact amounts still use formatMoney. */
+export function formatCompactMoney(amount: number, currencyCode = 'VND') {
+  const locale = formatLanguage();
+  const key = `${locale}|${currencyCode}`;
+  let formatter = compactMoneyFormatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: currencyCode,
+      notation: 'compact',
+      maximumFractionDigits: 1,
+    });
+    compactMoneyFormatters.set(key, formatter);
+  }
+  return formatter.format(amount);
+}
+
 export const eventDate = dateFormatter({
   weekday: 'short',
   day: '2-digit',

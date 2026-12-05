@@ -39,21 +39,47 @@
   --tb-on-warning-container: #5c3400;
 
   /* Surfaces: canvas, then cards (lowest) and inset sub-cards (low) */
-  --tb-background: #f3f4f6;
+  --tb-background: #ffffff;
   --tb-on-background: #111827;
-  --tb-surface: #f3f4f6;
+  --tb-surface: #ffffff;
   --tb-surface-container-lowest: #ffffff;
-  --tb-surface-container-low: #f1f3f6;
-  --tb-surface-container: #eaecef;
-  --tb-surface-container-high: #e2e5ea;
+  --tb-surface-container-low: #f3f5f9;
+  --tb-surface-container: #e9edf3;
+  --tb-surface-container-high: #dde2ea;
   --tb-on-surface: #111827;
   --tb-on-surface-variant: #475569;
-  --tb-outline: #94a3b8;
-  --tb-outline-variant: #ebedf2;
+  --tb-outline: #8391a7;
+  --tb-outline-variant: #d3d9e3;
+  --tb-divider: #e4e8ef;
+  --tb-table-header-bg: #e9edf5;
   --tb-inverse-surface: #1e293b;
   --tb-inverse-on-surface: #f8fafc;
 
-  /* Data visualisation */
+  /* Accent palette: fresh green, warm orange, teal, violet and blue. Each has a soft container for icon
+     chips and a text colour that holds 4.5:1 on that container. Semantic status stays on success/warning/error. */
+  --tb-accent-green: #2e7d4f;
+  --tb-accent-green-container: #dcf2e4;
+  --tb-on-accent-green-container: #134a2a;
+  --tb-accent-orange: #d4531c;
+  --tb-accent-orange-container: #ffe5d8;
+  --tb-on-accent-orange-container: #74280a;
+  --tb-accent-teal: #0e7a8f;
+  --tb-accent-teal-container: #d4eff4;
+  --tb-on-accent-teal-container: #0a4553;
+  --tb-accent-violet: #6b4cc7;
+  --tb-accent-violet-container: #ebe5fb;
+  --tb-on-accent-violet-container: #38237c;
+  --tb-accent-blue: #2563b8;
+  --tb-accent-blue-container: #dbe8fb;
+  --tb-on-accent-blue-container: #123a70;
+
+  /* Data visualisation: series 1..6 in the order charts should use them */
+  --tb-chart-1: #48496b;
+  --tb-chart-2: #2e9e63;
+  --tb-chart-3: #e8692a;
+  --tb-chart-4: #1597ad;
+  --tb-chart-5: #8160e0;
+  --tb-chart-6: #e0a21f;
   --tb-chart-primary: #48496b;
   --tb-chart-olive: #94b053;
   --tb-chart-olive-soft: #cdeb87;
@@ -63,8 +89,8 @@
   --tb-chart-track: #e2e5ea;
 
   /* Elevation: tonal contrast plus hairlines first; shadows stay ultra-diffused */
-  --tb-shadow-card: 0 2px 8px rgb(15 23 42 / 0.03);
-  --tb-shadow-panel: 0 6px 24px rgb(15 23 42 / 0.035);
+  --tb-shadow-card: 0 1px 2px rgb(15 23 42 / 0.06), 0 2px 8px rgb(15 23 42 / 0.05);
+  --tb-shadow-panel: 0 6px 24px rgb(15 23 42 / 0.07);
   --tb-shadow-popover: 0 12px 32px rgb(15 23 42 / 0.09);
   --tb-shadow-primary: 0 4px 14px rgb(72 73 107 / 0.28);
   --tb-shadow-primary-sm: 0 4px 12px rgb(72 73 107 / 0.25);
@@ -97,24 +123,48 @@
   --tb-warning-container: #4d3300;
   --tb-on-warning-container: #fde3a7;
 
-  --tb-background: #0f172a;
+  --tb-background: #0b1220;
   --tb-on-background: #f1f5f9;
-  --tb-surface: #0f172a;
-  --tb-surface-container-lowest: #1e293b;
-  --tb-surface-container-low: #1e293b;
-  --tb-surface-container: #283548;
-  --tb-surface-container-high: #334155;
+  --tb-surface: #0b1220;
+  --tb-surface-container-lowest: #162033;
+  --tb-surface-container-low: #0e1627;
+  --tb-surface-container: #243047;
+  --tb-surface-container-high: #2f3e57;
   --tb-on-surface: #f1f5f9;
-  --tb-on-surface-variant: #94a3b8;
-  --tb-outline: #64748b;
-  --tb-outline-variant: #334155;
+  --tb-on-surface-variant: #a3b1c6;
+  --tb-outline: #7a8aa3;
+  --tb-outline-variant: #3b4a63;
+  --tb-divider: #2a374d;
+  --tb-table-header-bg: #263450;
   --tb-inverse-surface: #f1f5f9;
   --tb-inverse-on-surface: #0f172a;
 
+  --tb-accent-green: #6fd09a;
+  --tb-accent-green-container: #143f28;
+  --tb-on-accent-green-container: #bdf0d2;
+  --tb-accent-orange: #ff9a6b;
+  --tb-accent-orange-container: #4b2412;
+  --tb-on-accent-orange-container: #ffd6c2;
+  --tb-accent-teal: #5fd3e6;
+  --tb-accent-teal-container: #0f404b;
+  --tb-on-accent-teal-container: #bdeef6;
+  --tb-accent-violet: #b9a4ff;
+  --tb-accent-violet-container: #32275f;
+  --tb-on-accent-violet-container: #ddd3ff;
+  --tb-accent-blue: #8ab8ff;
+  --tb-accent-blue-container: #1c3564;
+  --tb-on-accent-blue-container: #d0e2ff;
+
+  --tb-chart-1: #c3c3ec;
+  --tb-chart-2: #6fd09a;
+  --tb-chart-3: #ff9a6b;
+  --tb-chart-4: #5fd3e6;
+  --tb-chart-5: #b9a4ff;
+  --tb-chart-6: #f2c14e;
   --tb-chart-primary: #c3c3ec;
   --tb-chart-track: #334155;
 
-  --tb-shadow-card: 0 2px 8px rgb(0 0 0 / 0.25);
+  --tb-shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 2px 8px rgb(0 0 0 / 0.25);
   --tb-shadow-panel: 0 6px 24px rgb(0 0 0 / 0.3);
   --tb-shadow-popover: 0 12px 32px rgb(0 0 0 / 0.45);
   --tb-shadow-primary: 0 4px 14px rgb(0 0 0 / 0.35);
@@ -130,6 +180,11 @@
   --tb-fill-subtle: color-mix(in srgb, var(--tb-surface-container-low) 55%, transparent);
   --tb-fill-muted: color-mix(in srgb, var(--tb-surface-container-low) 75%, transparent);
   --tb-fill-strong: color-mix(in srgb, var(--tb-surface-container-low) 95%, transparent);
+  /* Nesting: a card is white + border; an inset inside a card is a tinted surface with its own border. */
+  --tb-card-bg: var(--tb-surface-container-lowest);
+  --tb-card-border: var(--tb-outline-variant);
+  --tb-inset-bg: var(--tb-surface-container-low);
+  --tb-inset-border: var(--tb-outline-variant);
   --tb-header-bg: color-mix(in srgb, var(--tb-surface-container-lowest) 90%, transparent);
   --tb-selected-bg: color-mix(in srgb, var(--tb-primary-container) 55%, transparent);
   --tb-gradient-primary: linear-gradient(
@@ -167,42 +222,42 @@
   --tb-font-mono: 'Spline Sans Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
   /* Type scale (size, line height, tracking, weight) */
-  --tb-text-display-lg: 36px;
-  --tb-text-display-lg--line-height: 44px;
+  --tb-text-display-lg: 40px;
+  --tb-text-display-lg--line-height: 48px;
   --tb-text-display-lg--letter-spacing: -0.5px;
   --tb-text-display-lg--font-weight: 700;
-  --tb-text-display-lg-mobile: 28px;
-  --tb-text-display-lg-mobile--line-height: 34px;
+  --tb-text-display-lg-mobile: 32px;
+  --tb-text-display-lg-mobile--line-height: 38px;
   --tb-text-display-lg-mobile--letter-spacing: -0.25px;
   --tb-text-display-lg-mobile--font-weight: 700;
-  --tb-text-headline-lg: 24px;
-  --tb-text-headline-lg--line-height: 32px;
+  --tb-text-headline-lg: 28px;
+  --tb-text-headline-lg--line-height: 36px;
   --tb-text-headline-lg--letter-spacing: -0.25px;
   --tb-text-headline-lg--font-weight: 700;
-  --tb-text-headline-md: 18px;
-  --tb-text-headline-md--line-height: 24px;
+  --tb-text-headline-md: 20px;
+  --tb-text-headline-md--line-height: 28px;
   --tb-text-headline-md--letter-spacing: -0.15px;
   --tb-text-headline-md--font-weight: 700;
-  --tb-text-title-md: 15px;
-  --tb-text-title-md--line-height: 20px;
+  --tb-text-title-md: 17px;
+  --tb-text-title-md--line-height: 24px;
   --tb-text-title-md--font-weight: 600;
-  --tb-text-body-md: 14px;
-  --tb-text-body-md--line-height: 20px;
-  --tb-text-body-sm: 13px;
-  --tb-text-body-sm--line-height: 18px;
-  --tb-text-label-lg: 13px;
-  --tb-text-label-lg--line-height: 18px;
+  --tb-text-body-md: 15px;
+  --tb-text-body-md--line-height: 22px;
+  --tb-text-body-sm: 14px;
+  --tb-text-body-sm--line-height: 20px;
+  --tb-text-label-lg: 14px;
+  --tb-text-label-lg--line-height: 20px;
   --tb-text-label-lg--font-weight: 600;
-  --tb-text-label-md: 12px;
-  --tb-text-label-md--line-height: 16px;
-  --tb-text-label-md--letter-spacing: 0.1px;
+  --tb-text-label-md: 14px;
+  --tb-text-label-md--line-height: 20px;
+  --tb-text-label-md--letter-spacing: 0px;
   --tb-text-label-md--font-weight: 500;
-  --tb-text-label-sm: 11px;
-  --tb-text-label-sm--line-height: 14px;
-  --tb-text-label-sm--letter-spacing: 0.2px;
+  --tb-text-label-sm: 14px;
+  --tb-text-label-sm--line-height: 18px;
+  --tb-text-label-sm--letter-spacing: 0.1px;
   --tb-text-label-sm--font-weight: 500;
-  --tb-text-mono-sm: 12px;
-  --tb-text-mono-sm--line-height: 16px;
+  --tb-text-mono-sm: 14px;
+  --tb-text-mono-sm--line-height: 20px;
   --tb-text-mono-sm--font-weight: 500;
 
   /* Radius */
@@ -222,9 +277,9 @@
   --tb-section: 32px;
   --tb-page-margin: 24px;
   --tb-page-narrow: 1100px;
-  --tb-header-height: 62px;
-  --tb-control-height: 36px;
-  --tb-control-height-lg: 44px;
+  --tb-header-height: 68px;
+  --tb-control-height: 40px;
+  --tb-control-height-lg: 48px;
 
   /* Motion */
   --tb-duration-state: 120ms;
@@ -274,6 +329,27 @@
   --color-outline-variant: var(--tb-outline-variant);
   --color-inverse-surface: var(--tb-inverse-surface);
   --color-inverse-on-surface: var(--tb-inverse-on-surface);
+  --color-accent-green: var(--tb-accent-green);
+  --color-accent-green-container: var(--tb-accent-green-container);
+  --color-on-accent-green-container: var(--tb-on-accent-green-container);
+  --color-accent-orange: var(--tb-accent-orange);
+  --color-accent-orange-container: var(--tb-accent-orange-container);
+  --color-on-accent-orange-container: var(--tb-on-accent-orange-container);
+  --color-accent-teal: var(--tb-accent-teal);
+  --color-accent-teal-container: var(--tb-accent-teal-container);
+  --color-on-accent-teal-container: var(--tb-on-accent-teal-container);
+  --color-accent-violet: var(--tb-accent-violet);
+  --color-accent-violet-container: var(--tb-accent-violet-container);
+  --color-on-accent-violet-container: var(--tb-on-accent-violet-container);
+  --color-accent-blue: var(--tb-accent-blue);
+  --color-accent-blue-container: var(--tb-accent-blue-container);
+  --color-on-accent-blue-container: var(--tb-on-accent-blue-container);
+  --color-chart-1: var(--tb-chart-1);
+  --color-chart-2: var(--tb-chart-2);
+  --color-chart-3: var(--tb-chart-3);
+  --color-chart-4: var(--tb-chart-4);
+  --color-chart-5: var(--tb-chart-5);
+  --color-chart-6: var(--tb-chart-6);
   --color-chart-primary: var(--tb-chart-primary);
   --color-chart-olive: var(--tb-chart-olive);
   --color-chart-olive-soft: var(--tb-chart-olive-soft);

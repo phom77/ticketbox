@@ -7,6 +7,7 @@ import {
   getAdminSalesTrend,
   type SalesSummary,
 } from '../../../api/sales';
+import { formatCompactMoney } from '../../../data/formatters';
 import { BarChart, Card, KpiCard, List, ListItem, Thumbnail } from '../../../components/ui';
 import { bucketPoints, integer } from '../../../features/reporting/salesFormat';
 import { presetRange } from '../../../features/reporting/salesPeriod';
@@ -94,11 +95,12 @@ export function AdminSalesOverview({ period }: { period: DashboardPeriod }) {
                     {
                       key: 'sales',
                       label: t('admin-events:dashboard_netSales'),
-                      tone: 'primary',
+                      tone: 'chart-1',
                       values: points.map((point) => vndDisplay.convert(point.revenue ?? 0)),
                     },
                   ]}
                   formatValue={vndDisplay.formatConverted}
+                  formatAxis={(value) => formatCompactMoney(value, vndDisplay.currency)}
                   height={240}
                 />
               );
