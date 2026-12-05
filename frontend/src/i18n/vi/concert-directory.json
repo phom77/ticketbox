@@ -28,5 +28,22 @@
   "report": "Báo cáo",
   "description": "Các concert và buổi diễn của bạn, cùng tình hình bán vé.",
   "searchPlaceholder": "Tìm theo tên concert",
-  "sold": "Đã bán"
+  "sold": "Đã bán",
+  "duplicate": "Nhân bản",
+  "duplicateRow": "Nhân bản {{title}}",
+  "duplicateTitle": "Nhân bản concert",
+  "duplicateDescription": "Tạo một concert nháp mới từ nội dung đang hiển thị của {{title}}. Chưa có vé nào được mở bán cho đến khi bạn xem lại và gửi duyệt.",
+  "duplicateCopyName": "Bản sao của {{title}}",
+  "duplicateName": "Tên concert mới",
+  "duplicateTitleRequired": "Nhập tên concert.",
+  "duplicateInclude": "Sao chép các buổi diễn dưới dạng bản nháp",
+  "duplicateIncludeHelp": "Mỗi buổi diễn được sao chép thành bản nháp và cần được xem lại trước khi phát hành. Các ngày được dời để bản sao đầu tiên bắt đầu vào ngày bên dưới.",
+  "duplicateNoPerformances": "Concert này chưa có buổi diễn nào để sao chép.",
+  "duplicateFirstDate": "Buổi diễn mới đầu tiên",
+  "duplicateDateNeeded": "Chọn ngày và giờ cho buổi diễn mới đầu tiên.",
+  "duplicateDateFuture": "Buổi diễn mới đầu tiên phải bắt đầu trong tương lai.",
+  "duplicateSubmit": "Tạo bản sao",
+  "duplicateCancel": "Hủy",
+  "duplicateDone": "Đã tạo bản nháp: {{title}}",
+  "duplicateFailed": "Không thể nhân bản concert."
 }

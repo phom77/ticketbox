@@ -1,12 +1,18 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as operations from '../../api/operations';
+import * as management from '../../api/performanceManagement';
+import * as scheduling from '../../api/performanceScheduling';
 import * as sales from '../../api/sales';
+import { ToastProvider } from '../../components/feedback/ToastProvider';
 import { ConcertDirectoryPage } from './ConcertDirectoryPage';
 
 vi.mock('../../api/operations');
 vi.mock('../../api/sales');
+vi.mock('../../api/performanceManagement');
+vi.mock('../../api/performanceScheduling');
 
 const row = (overrides: Partial<operations.OperationsEventRow>): operations.OperationsEventRow => ({
   id: 'e1',
@@ -38,9 +44,14 @@ function renderDirectory(rows: operations.OperationsEventRow[], search = '', tot
     size: 20,
   });
   return render(
-    <MemoryRouter initialEntries={['/organizer/events' + search]}>
-      <ConcertDirectoryPage />
-    </MemoryRouter>,
+    <ToastProvider>
+      <MemoryRouter initialEntries={['/organizer/events' + search]}>
+        <Routes>
+          <Route path="/organizer/events" element={<ConcertDirectoryPage />} />
+          <Route path="/organizer/events/:id" element={<p>New event workspace</p>} />
+        </Routes>
+      </MemoryRouter>
+    </ToastProvider>,
   );
 }
 
@@ -150,11 +161,62 @@ describe('organizer event directory', () => {
       size: 20,
     });
     render(
-      <MemoryRouter>
-        <ConcertDirectoryPage />
-      </MemoryRouter>,
+      <ToastProvider>
+        <MemoryRouter>
+          <ConcertDirectoryPage />
+        </MemoryRouter>
+      </ToastProvider>,
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Refresh' }));
     expect(await screen.findByText('Night of jazz')).toBeInTheDocument();
+  });
+
+  describe('duplicate event', () => {
+    beforeEach(() => {
+      vi.mocked(management.getManagedEvent).mockResolvedValue({
+        id: 'e1',
+        performances: [{ timezone: 'Asia/Ho_Chi_Minh' }],
+      } as unknown as management.ManagedEvent);
+    });
+
+    it('creates a titled copy with draft performances and opens the new event', async () => {
+      vi.mocked(scheduling.duplicateEvent).mockResolvedValue({
+        id: 'e9',
+        title: 'Copy of Night of jazz',
+      } as management.ManagedEvent);
+      renderDirectory([row({})]);
+      await userEvent.click(await screen.findByRole('button', { name: 'Duplicate Night of jazz' }));
+      const dialog = await screen.findByRole('dialog');
+      const title = within(dialog).getByLabelText(/New concert title/);
+      expect(title).toHaveValue('Copy of Night of jazz');
+      await userEvent.click(
+        within(dialog).getByRole('checkbox', { name: /Copy performances as drafts/ }),
+      );
+      expect(await within(dialog).findByText('First new show')).toBeInTheDocument();
+      expect(within(dialog).getByText(/needs review/)).toBeInTheDocument();
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Create copy' }));
+      expect(await screen.findByText('New event workspace')).toBeInTheDocument();
+      expect(scheduling.duplicateEvent).toHaveBeenCalledWith(
+        'e1',
+        expect.objectContaining({
+          title: 'Copy of Night of jazz',
+          includePerformances: true,
+          firstStartsAt: expect.stringMatching(/^20\d\d-/),
+        }),
+      );
+    });
+
+    it('shows the API error and stays open', async () => {
+      vi.mocked(scheduling.duplicateEvent).mockRejectedValue(new Error('Event is archived'));
+      renderDirectory([row({})]);
+      await userEvent.click(await screen.findByRole('button', { name: 'Duplicate Night of jazz' }));
+      const dialog = await screen.findByRole('dialog');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Create copy' }));
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent('Event is archived');
+      expect(scheduling.duplicateEvent).toHaveBeenCalledWith(
+        'e1',
+        expect.objectContaining({ includePerformances: false, firstStartsAt: null }),
+      );
+    });
   });
 });

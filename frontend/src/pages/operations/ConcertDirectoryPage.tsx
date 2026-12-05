@@ -1,6 +1,8 @@
-import { AlertTriangle, BarChart3, Eye, Plus } from 'lucide-react';
+import { AlertTriangle, BarChart3, Copy, Eye, Plus } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useToast } from '../../components/feedback/toast-context';
 import { getOperationsEvents, type OperationsEventRow } from '../../api/operations';
 import { getSalesEventProgress, type SalesEventProgress } from '../../api/sales';
 import {
@@ -20,6 +22,7 @@ import type { FilterChip } from '../../components/ui/FilterBar';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
 import { formatAdminDateTime } from '../../features/format/adminDateTime';
 import { eventStatusKey } from '../../features/operations/eventStatus';
+import { DuplicateEventDialog } from './DuplicateEventDialog';
 import { SoldMeter } from '../admin/SoldMeter';
 import { useAdminResource } from '../admin/useAdminResource';
 import '../admin/adminDashboardEvents.css';
@@ -49,6 +52,9 @@ function concertPath(concert: OperationsEventRow) {
 export function ConcertDirectoryPage() {
   const { t } = useTranslation();
   const [parameters, setParameters] = useSearchParams();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const [duplicating, setDuplicating] = useState<OperationsEventRow | null>(null);
   const query = parameters.get('q') ?? '';
   const status = parameters.get('status') ?? '';
   const page = Math.max(0, Math.min(1_000_000, parseInt(parameters.get('page') ?? '', 10) || 0));
@@ -260,10 +266,31 @@ export function ConcertDirectoryPage() {
                   >
                     {t('concert-directory:report')}
                   </ButtonLink>
+                  {!row.legacyConcertId && (
+                    <Button
+                      size="sm"
+                      icon={<Copy size={16} aria-hidden="true" />}
+                      aria-label={t('concert-directory:duplicateRow', { title: row.title })}
+                      onClick={() => setDuplicating(row)}
+                    >
+                      {t('concert-directory:duplicate')}
+                    </Button>
+                  )}
                 </span>
               ),
             },
           ]}
+        />
+      )}
+      {duplicating && (
+        <DuplicateEventDialog
+          source={duplicating}
+          onClose={() => setDuplicating(null)}
+          onDone={(created) => {
+            toast.success(t('concert-directory:duplicateDone', { title: created.title }));
+            setDuplicating(null);
+            navigate('/organizer/events/' + encodeURIComponent(created.id));
+          }}
         />
       )}
     </Page>
