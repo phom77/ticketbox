@@ -1,16 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isRequestCanceled } from '../../../api/client';
 import { getOperationsEvents } from '../../../api/operations';
 import { getApprovedOrganizations, type ApprovedOrganization } from '../../../api/organizations';
-import { DateTimePicker } from '../../../components/date/DateTimePicker';
-import { Callout, FilterBar, SegmentedControl, type FilterChip } from '../../../components/ui';
+import {
+  Callout,
+  DateRangePopover,
+  FilterBar,
+  formatDateRange,
+  SegmentedControl,
+  type FilterChip,
+} from '../../../components/ui';
 import { WorkspaceCombobox } from '../../../components/WorkspaceCombobox';
 import {
+  periodError,
   periodPresets,
   presetOf,
   presetRange,
-  REPORTING_ZONE,
   type PeriodPreset,
 } from '../../../features/reporting/salesPeriod';
 import type { AdminReportFilterValues } from './useAdminReportFilters';
@@ -32,6 +38,8 @@ export function AdminReportFilters({
   const [loadFailed, setLoadFailed] = useState(false);
   const preset = presetOf(values.from, values.to, today);
   const [custom, setCustom] = useState(preset === 'custom' && values.explicitPeriod);
+  const [picking, setPicking] = useState(false);
+  const periodRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -62,7 +70,7 @@ export function AdminReportFilters({
 
   function choose(next: PeriodPreset) {
     if (next === 'custom') {
-      setCustom(true);
+      setPicking(true);
       return;
     }
     setCustom(false);
@@ -90,8 +98,8 @@ export function AdminReportFilters({
       : []),
   ];
 
-  const showCustom = custom || (preset === 'custom' && values.explicitPeriod);
   const problem = values.error;
+  const showCustom = custom || picking || (preset === 'custom' && values.explicitPeriod);
 
   return (
     <div className="admin-reports-filters">
@@ -99,35 +107,38 @@ export function AdminReportFilters({
         chips={chips}
         onClearAll={() => update({ organizationId: undefined, eventId: undefined })}
       >
-        <SegmentedControl
-          label={t('operations-reports:salesPeriod')}
-          value={showCustom ? 'custom' : preset}
-          onChange={choose}
-          options={periodPresets.map((option) => ({
-            value: option,
-            label: t(`operations-reports:salesPreset_${option}`),
-          }))}
+        <div className="admin-reports-period" ref={periodRef}>
+          <SegmentedControl
+            label={t('operations-reports:salesPeriod')}
+            value={showCustom ? 'custom' : preset}
+            onChange={choose}
+            options={periodPresets.map((option) => ({
+              value: option,
+              label:
+                option === 'custom' && showCustom && !problem
+                  ? formatDateRange({ from: values.from, to: values.to })
+                  : t(`operations-reports:salesPreset_${option}`),
+            }))}
+          />
+        </div>
+        <DateRangePopover
+          open={picking}
+          anchorRef={periodRef}
+          value={{ from: values.from, to: values.to }}
+          validate={(range) => {
+            const failed = periodError(range.from, range.to);
+            if (!failed) return undefined;
+            return failed === 'tooLong'
+              ? t('operations-reports:salesPeriodTooLong', { days: 1096 })
+              : t(`operations-reports:salesPeriod_${failed}`);
+          }}
+          onApply={(range) => {
+            setCustom(true);
+            setPicking(false);
+            update(range);
+          }}
+          onCancel={() => setPicking(false)}
         />
-        {showCustom ? (
-          <div className="admin-reports-dates">
-            <DateTimePicker
-              dateOnly
-              name="report-from"
-              label={t('admin-platform:filters_from')}
-              value={`${values.from}T00:00`}
-              timeZone={REPORTING_ZONE}
-              onChange={(value) => update({ from: value.slice(0, 10) || undefined })}
-            />
-            <DateTimePicker
-              dateOnly
-              name="report-to"
-              label={t('admin-platform:filters_to')}
-              value={`${values.to}T00:00`}
-              timeZone={REPORTING_ZONE}
-              onChange={(value) => update({ to: value.slice(0, 10) || undefined })}
-            />
-          </div>
-        ) : null}
         <label className="admin-reports-field">
           <span>{t('admin-platform:filters_organization')}</span>
           <WorkspaceCombobox

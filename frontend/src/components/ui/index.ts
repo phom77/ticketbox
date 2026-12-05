@@ -10,6 +10,8 @@ export * from './Callout';
 export * from './Card';
 export * from './CopyableId';
 export * from './DataTable';
+export * from './dateRange';
+export * from './DateRangePopover';
 export * from './DescriptionList';
 export * from './Dialog';
 export * from './Field';

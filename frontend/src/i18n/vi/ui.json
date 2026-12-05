@@ -40,5 +40,10 @@
   "nav_reviews": "Duyệt",
   "nav_live": "Vận hành",
   "nav_orders": "Đơn hàng",
-  "nav_support": "Hỗ trợ"
+  "nav_support": "Hỗ trợ",
+  "dateRange_title": "Chọn khoảng ngày",
+  "dateRange_from": "Từ ngày",
+  "dateRange_to": "Đến ngày",
+  "dateRange_apply": "Áp dụng",
+  "dateRange_cancel": "Hủy"
 }

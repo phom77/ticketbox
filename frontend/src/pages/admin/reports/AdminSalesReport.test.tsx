@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SalesBreakdown, SalesSummary, SalesTrend } from '../../../api/sales';
@@ -120,10 +120,13 @@ describe('AdminSalesReport', () => {
     expect(await screen.findByRole('tablist', { name: 'Sales breakdown' })).toBeInTheDocument();
     expect(await screen.findByText('Acme Live')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /Event/ }));
-    expect(screen.getByText('Opening night')).toBeInTheDocument();
+    const table = screen.getByRole('table', { name: 'Event' });
+    expect(within(table).getByText('Opening night')).toBeInTheDocument();
     expect(screen.queryByText('Acme Live')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /Payment provider/ }));
-    expect(screen.getByText('MoMo')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('table', { name: 'Payment provider' })).getByText('MoMo'),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/commission|fee/i)).not.toBeInTheDocument();
     expect(api.getAdminSalesSummary.mock.calls[0][0].organizationId).toBeUndefined();
   });
@@ -151,6 +154,43 @@ describe('AdminSalesReport', () => {
         api.getAdminSalesSummary.mock.calls[api.getAdminSalesSummary.mock.calls.length - 1][0];
       expect(last.from).toBe(last.to);
     });
+  });
+
+  it('replaces the notices with trend charts, top events and a ticket split', async () => {
+    renderReport();
+    await screen.findByText('Acme Live');
+    expect(screen.queryByText(/Asia\/Ho_Chi_Minh/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Provisional/)).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Revenue' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Ticket volume' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Top events by tickets' })).toBeInTheDocument();
+    const share = screen.getByRole('list', { name: 'Ticket share' });
+    expect(within(share).getByText('MoMo')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Organization' }));
+    expect(
+      within(screen.getByRole('list', { name: 'Ticket share' })).getByText('Acme Live'),
+    ).toBeInTheDocument();
+  });
+
+  it('picks a custom range in a popover and shows it on the pill', async () => {
+    renderReport();
+    await screen.findByText('Acme Live');
+    expect(screen.queryByRole('textbox', { name: /From/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Custom' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Choose a date range' });
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Apply$/ }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('radio', { name: /\d{4}/ })).toBeChecked();
+  });
+
+  it('closes the range popover on Escape without changing the period', async () => {
+    renderReport();
+    await screen.findByText('Acme Live');
+    const before = api.getAdminSalesSummary.mock.calls.length;
+    fireEvent.click(screen.getByRole('radio', { name: 'Custom' }));
+    fireEvent.keyDown(await screen.findByRole('dialog'), { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(api.getAdminSalesSummary.mock.calls.length).toBe(before);
   });
 
   it('paginates long breakdowns instead of listing every row', async () => {

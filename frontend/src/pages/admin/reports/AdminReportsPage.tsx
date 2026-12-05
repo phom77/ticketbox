@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { Page, PageHeader, Tabs } from '../../../components/ui';
+import { AdminEventsReport } from './AdminEventsReport';
 import { AdminOperationsReport } from './AdminOperationsReport';
 import { AdminReconciliationView } from './AdminReconciliationView';
 import { AdminSalesReport } from './AdminSalesReport';
@@ -9,7 +10,7 @@ import { AdminReportActions } from './reportActions';
 import { useAdminReportFilters } from './useAdminReportFilters';
 import './adminReports.css';
 
-const views = ['sales', 'operations', 'reconciliation'] as const;
+const views = ['sales', 'events', 'operations', 'reconciliation'] as const;
 type ReportView = (typeof views)[number];
 const TAB_PREFIX = 'admin-reports';
 
@@ -62,6 +63,8 @@ export function AdminReportsPage() {
           <AdminOperationsReport filters={filters.values} returnTo={`/admin/reports?${params}`} />
         ) : view === 'reconciliation' ? (
           <AdminReconciliationView filters={filters.values} />
+        ) : view === 'events' ? (
+          <AdminEventsReport filters={filters.values} />
         ) : (
           <AdminSalesReport filters={filters.values} />
         )}
