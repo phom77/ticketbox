@@ -142,6 +142,31 @@ public class OrganizationService {
     @Transactional
     public void setMemberActivity(UUID actor, UUID organization, UUID member, boolean active) {
         if (!store.lock(organization) || store.grants(organization, member).isEmpty()) throw notFound();
+        applyMemberActivity(actor, organization, member, active);
+    }
+
+    /**
+     * Organization-scoped lock or unlock by a member holding MEMBERS (or a platform admin acting as support).
+     * Refuses locking oneself and locking the last active member who can manage members.
+     */
+    @Transactional
+    public void setMemberActivityByManager(UUID actor, UUID organization, UUID member, boolean active) {
+        lockAndRequireManager(actor, organization);
+        var grants = store.grants(organization, member);
+        if (grants.isEmpty()) throw notFound();
+        if (!active) {
+            if (actor.equals(member)) {
+                throw new AppException(ErrorCode.SELF_DEACTIVATION, "error.member.self-deactivation");
+            }
+            if (grants.contains(OrganizationGrant.MEMBERS) && store.members(organization).stream()
+                    .noneMatch(other -> !member.equals(other.accountId()) && activeManager(other))) {
+                throw new AppException(ErrorCode.LAST_MANAGER, "error.member.last-manager");
+            }
+        }
+        applyMemberActivity(actor, organization, member, active);
+    }
+
+    private void applyMemberActivity(UUID actor, UUID organization, UUID member, boolean active) {
         var account = accounts.findByIdForUpdate(member).filter(user -> user.getRole() == User.Role.ORGANIZER)
                 .orElseThrow(this::notFound);
         if (account.isActive() != active) {
