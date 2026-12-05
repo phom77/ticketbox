@@ -61,6 +61,21 @@ node scripts/seed/bulk.mjs                  # about 10 minutes; --events=N for a
 
 The release flow only opens sales in the future, so the script then moves each seeded performance and its orders back in time directly in the local databases (`docker compose exec`), giving past shows dates up to 120 days ago and on-sale shows weeks of sales history. Order event payloads move with their orders, so order replay still matches. Manager accounts get the ORGANIZER role in the Identity database because activation links go to the local mail sink. Use it on local stacks only. Re-running skips events that already exist; the manifest is kept in `.artifacts/seed/`.
 
+### Organizer showcase seed
+
+`scripts/seed/organizer.mjs` runs after `demo.mjs` and `bulk.mjs` and makes every Organizer screen and state demonstrable through the real APIs (organizer, admin review, MOCK checkout, refund cases, statements, guest-list import and the admin batch run, invitations). It creates the organization **Hồng Phúc Entertainment** with a filled-in profile and statement details, and a second small organization, **Nhà Hát Kịch Nhỏ Sài Gòn**, where the same manager is only an EVENTS member (organization switcher and locked states).
+
+```sh
+node scripts/seed/organizer.mjs                                   # about 8 minutes on a stack that already has demo.mjs and bulk.mjs data
+node scripts/seed/organizer.mjs http://localhost:18140 --project=ticketbox-e2e-orgseed   # isolated Compose project
+```
+
+Sign in with the password `password123` (`TICKETBOX_DEMO_PASSWORD`): `manager@hongphuc.organizer.seed.ticketbox.test` (all grants); `events@`, `finance@`, `eventsfinance@`, `members@` and `gate@` (ADMISSION only, assigned as gate staff) at the same domain (one grant combination each); `former@` (deactivated member); `owner@nhahatnho.organizer.seed.ticketbox.test` (second organization); `noorg@organizer.seed.ticketbox.test` (organizer without an organization). Buyers are `khach01@` to `khach48@organizer.seed.ticketbox.test`.
+
+It covers events in every lifecycle and sales state (draft with and without performances, in review, changes requested with a reason, a content change in review, scheduled release, on sale, paused with a reason, sold out, sales closed, live, ended, cancelled, a pending postponement request), a five-date event with mixed states, general admission, zones and a reserved-seating map, orders over the last 90 days, refund requests in every reachable status (REQUESTED, APPROVED, REJECTED, WITHDRAWN, REFUNDED, FAILED), settlement statements (issued, re-issued as revision 2, out of date after a refund, and ended performances not yet issued), guest lists with some guests checked in, ticket check-ins at three gates, members for each grant combination and pending email invitations. `--scale=0.5` halves the order counts.
+
+Like `bulk.mjs`, it uses SQL through `docker compose exec` only for what has no API, and only on local stacks: promoting accounts to the ORGANIZER or ADMIN role, moving schedules, orders and refunds back in time, and reading the id of the refund case that an approved refund request opened. Pass `--project=NAME` (or `TICKETBOX_COMPOSE_PROJECT`, `TICKETBOX_COMPOSE_ENV_FILE`, and `TICKETBOX_COMPOSE_FILES` for extra Compose files) so that the SQL reaches the same Compose project as the base URL; `bulk.mjs` honours `--project` and `TICKETBOX_COMPOSE_PROJECT` too. Re-running skips what exists; a run that failed halfway is not repaired, so remove the volumes and start again. The manifest is written to `.artifacts/seed/organizer-manifest.json`. Known limits: the organization logo needs the logo store (Cloudinary) to be configured, otherwise the upload is skipped with a warning; event posters are not seeded for the same reason; the Sold out badge depends on the known Catalog gap described above.
+
 ## Web and scanner
 
 Node.js 24 is used by Docker and CI. The web development server can call the running gateway:
