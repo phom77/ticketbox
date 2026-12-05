@@ -30,6 +30,10 @@ type WorkspaceSelectProps = {
   describedBy?: string;
   placeholder?: string;
   className?: string;
+  /** Set by a wrapping `Field` so its label, hint and error point at the trigger. */
+  id?: string;
+  'aria-describedby'?: string;
+  'aria-invalid'?: boolean;
 };
 
 export const WorkspaceSelect = forwardRef<HTMLButtonElement, WorkspaceSelectProps>(
@@ -46,6 +50,9 @@ export const WorkspaceSelect = forwardRef<HTMLButtonElement, WorkspaceSelectProp
       describedBy,
       placeholder,
       className,
+      id,
+      'aria-describedby': fieldDescribedBy,
+      'aria-invalid': fieldInvalid,
     },
     forwardedRef,
   ) {
@@ -229,8 +236,9 @@ export const WorkspaceSelect = forwardRef<HTMLButtonElement, WorkspaceSelectProp
           aria-controls={expanded ? popupId : undefined}
           aria-activedescendant={activeId}
           aria-required={required || undefined}
-          aria-invalid={invalid || undefined}
-          aria-describedby={describedBy}
+          id={id}
+          aria-invalid={invalid || fieldInvalid || undefined}
+          aria-describedby={describedBy ?? fieldDescribedBy}
           disabled={unavailable}
           onKeyDown={handleKey}
           onBlur={() => setOpen(false)}

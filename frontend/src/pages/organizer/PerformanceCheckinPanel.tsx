@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, Callout, Card, DataTable, DescriptionList, MeterBar } from '../../components/ui';
@@ -43,7 +43,6 @@ function CheckinFigures({
   timezone: string;
 }) {
   const { t } = useTranslation();
-  const headingId = useId();
   const [figures, setFigures] = useState<Figures | null>(null);
   const [failed, setFailed] = useState(false);
   const [denied, setDenied] = useState(false);
@@ -116,7 +115,11 @@ function CheckinFigures({
     );
 
   return (
-    <Card as="section" title={t('performance-checkin:title')} aria-labelledby={headingId}>
+    <Card
+      as="section"
+      title={t('performance-checkin:title')}
+      aria-label={t('performance-checkin:title')}
+    >
       {denied ? (
         <Callout tone="danger" role="alert" title={t('performance-checkin:accessLost')} />
       ) : null}

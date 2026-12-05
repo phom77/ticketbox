@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getAdmissionStaff, type AdmissionStaff } from '../../api/organizations';
 import {
@@ -21,7 +21,6 @@ export function PerformanceStaffPanel({ id }: { id: string }) {
 
 function StaffAssignments({ id, organizationId }: { id: string; organizationId: string }) {
   const { t } = useTranslation();
-  const headingId = useId();
   const [entries, setEntries] = useState<PerformanceStaff[] | null>(null);
   const [directory, setDirectory] = useState<AdmissionStaff[] | null>(null);
   const [query, setQuery] = useState('');
@@ -85,7 +84,11 @@ function StaffAssignments({ id, organizationId }: { id: string; organizationId: 
   }
 
   return (
-    <Card title={t('performances:staff')} aria-labelledby={headingId} className="performance-staff">
+    <Card
+      title={t('performances:staff')}
+      aria-label={t('performances:staff')}
+      className="performance-staff"
+    >
       {changeFailed && <Callout tone="danger" role="alert" title={t('performances:saveFailed')} />}
       {listFailed && (
         <Callout tone="danger" role="alert" title={t('performances:staffAssignmentsFailed')} />
