@@ -15,7 +15,11 @@ import { getApprovedOrganizations } from '../../api/organizations';
 import { ConcertPicker, type ConcertPickerItem } from '../../components/admin/ConcertPicker';
 import { WorkspaceSelect, type WorkspaceSelectOption } from '../../components/WorkspaceSelect';
 import { numberFormatter } from '../../data/formatters';
-import { useOrganization } from '../../features/organizations/OrganizationProvider';
+import { AccessState, ButtonLink } from '../../components/ui';
+import {
+  GrantAccessState,
+  useOrganization,
+} from '../../features/organizations/OrganizationProvider';
 import { SalesReport } from '../../features/reporting/SalesReport';
 import { StatementsView } from '../../features/reporting/StatementsView';
 import { ReconciliationPage } from '../organizer/ReconciliationPage';
@@ -220,23 +224,36 @@ function ReportAccessNotice({
   area: 'operations' | 'finance' | 'sales';
 }) {
   const { t } = useTranslation();
+  if (scope === 'admin')
+    return (
+      <AccessState
+        title={t('shared:accessReportTitle')}
+        description={t('operations-reports:unavailableView')}
+        actions={
+          <ButtonLink to="/admin" variant="secondary">
+            {t('operations-reports:backToDashboard')}
+          </ButtonLink>
+        }
+      />
+    );
   return (
-    <section className="workspace-records-panel operations-report-message">
-      <p role="status">
-        {scope === 'admin'
-          ? t('operations-reports:unavailableView')
-          : t(
-              area === 'operations'
-                ? 'operations-reports:operationsAccess'
-                : area === 'sales'
-                  ? 'operations-reports:salesAccess'
-                  : 'operations-reports:financeAccess',
-            )}
-      </p>
-      <Link to={`/${scope}`} className="admin-secondary-action">
-        {t('operations-reports:backToDashboard')}
-      </Link>
-    </section>
+    <GrantAccessState
+      grants={
+        area === 'operations'
+          ? ['EVENTS']
+          : area === 'finance'
+            ? ['FINANCE']
+            : ['EVENTS', 'FINANCE']
+      }
+      title={t('shared:accessReportTitle')}
+      description={t(
+        area === 'operations'
+          ? 'operations-reports:operationsAccess'
+          : area === 'sales'
+            ? 'operations-reports:salesAccess'
+            : 'operations-reports:financeAccess',
+      )}
+    />
   );
 }
 

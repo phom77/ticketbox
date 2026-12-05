@@ -4,7 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { getOperationsEvents } from '../../api/operations';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
-import { useOrganization } from '../../features/organizations/OrganizationProvider';
+import {
+  GrantAccessState,
+  useOrganization,
+} from '../../features/organizations/OrganizationProvider';
 import { DashboardMetric } from '../../features/operations-dashboard/DashboardMetric';
 import { OverviewSales } from '../../features/reporting/OverviewSales';
 import {
@@ -104,10 +107,19 @@ export function OrganizerOverviewPage() {
           finance={!!canReadFinance}
         />
       ) : (
-        <AdminPageHeader
-          title={selected?.name ?? t('organizer:organizerOverviewPage_toChucCuaBan')}
-          description={selected && t('operations-dashboard:eventsGrantRequired')}
-        />
+        <>
+          <AdminPageHeader
+            title={selected?.name ?? t('organizer:organizerOverviewPage_toChucCuaBan')}
+          />
+          {selected && (
+            <GrantAccessState
+              grants={['EVENTS']}
+              title={t('performances:organizationEventAccessRequired')}
+              description={t('operations-dashboard:eventsGrantRequired')}
+              backTo={null}
+            />
+          )}
+        </>
       )}
       {(canReadFinance || canManageMembers) && (
         <section

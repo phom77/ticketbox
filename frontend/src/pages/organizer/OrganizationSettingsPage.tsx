@@ -26,6 +26,7 @@ import {
 import { useToast } from '../../components/feedback/toast-context';
 import { useOrganization } from '../../features/organizations/OrganizationProvider';
 import { resetDisplayMoney } from '../../features/reporting/useDisplayMoney';
+import { supportEmail } from '../../features/organizations/supportEmail';
 import { TimezonePicker } from '../../features/organizations/TimezonePicker';
 import './WorkspaceRecords.css';
 import './OrganizationSettingsPage.css';
@@ -40,11 +41,6 @@ const sections: Array<{ id: CardName; label: string; icon: LucideIcon }> = [
 ];
 const headingIdOf = (card: CardName) => `settings-heading-${card}`;
 const cardOf = (section: Section): CardName => (section === 'logo' ? 'profile' : section);
-const configuredEmail = import.meta.env.VITE_SUPPORT_EMAIL?.trim();
-const supportEmail =
-  configuredEmail && /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(configuredEmail)
-    ? configuredEmail
-    : undefined;
 
 function imageSide(file: File): Promise<{ width: number; height: number } | undefined> {
   return new Promise((resolve) => {

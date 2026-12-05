@@ -1,7 +1,9 @@
 import {
+  Armchair,
   Banknote,
   ClipboardCheck,
   Download,
+  Grid2x2,
   LifeBuoy,
   Plus,
   RotateCcw,
@@ -9,11 +11,13 @@ import {
   Settings,
   Ticket,
   Trash2,
+  Users,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
 import {
+  AccessState,
   Badge,
   BarChart,
   Button,
@@ -39,11 +43,13 @@ import {
   ListItem,
   Menu,
   MeterBar,
+  OptionCardGroup,
   Mono,
   Page,
   PageHeader,
   SalesBadge,
   SegmentedControl,
+  SetupChecklist,
   StackedBar,
   StatTile,
   Stepper,
@@ -211,6 +217,7 @@ export function DesignSystemPage() {
   const [period, setPeriod] = useState<'7' | '30' | 'quarter'>('30');
   const [queue, setQueue] = useState<'releases' | 'content' | 'schedule'>('releases');
   const [tab, setTab] = useState<'overview' | 'performances' | 'sales'>('overview');
+  const [option, setOption] = useState<'seats' | 'zones' | 'admission'>('seats');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('ALL');
   const [page, setPage] = useState(0);
@@ -625,6 +632,74 @@ export function DesignSystemPage() {
         selection={{ selected, onChange: setSelected, rowLabel: (row) => row.reference }}
         pagination={{ page, size: 4, total: 1428, onPageChange: setPage }}
       />
+
+      <Section id="ds-access" title={t('design-system:sectionAccess')}>
+        <AccessState
+          title={t('design-system:accessTitle')}
+          description={t('design-system:accessBody')}
+          needs={[t('design-system:accessGrant')]}
+          hint={t('design-system:accessHint')}
+          actions={
+            <ButtonLink to="/admin" variant="secondary">
+              {t('design-system:accessAction')}
+            </ButtonLink>
+          }
+        />
+        <OptionCardGroup
+          label={t('design-system:optionLabel')}
+          value={option}
+          onChange={setOption}
+          options={[
+            {
+              value: 'seats',
+              icon: <Armchair size={20} />,
+              title: t('design-system:optionSeats'),
+              description: t('design-system:optionSeatsBody'),
+              meta: t('design-system:optionSeatsMeta'),
+            },
+            {
+              value: 'zones',
+              icon: <Grid2x2 size={20} />,
+              title: t('design-system:optionZones'),
+              description: t('design-system:optionZonesBody'),
+              meta: t('design-system:optionZonesMeta'),
+            },
+            {
+              value: 'admission',
+              icon: <Users size={20} />,
+              title: t('design-system:optionAdmission'),
+              description: t('design-system:optionAdmissionBody'),
+              meta: t('design-system:optionAdmissionMeta'),
+              disabled: true,
+            },
+          ]}
+        />
+        <SetupChecklist
+          title={t('design-system:checklistTitle')}
+          items={[
+            {
+              key: 'info',
+              done: true,
+              title: t('design-system:checklistInfo'),
+              description: t('design-system:checklistInfoBody'),
+              action: { label: t('design-system:checklistOpen'), to: '/admin/design-system' },
+            },
+            {
+              key: 'schedule',
+              done: false,
+              title: t('design-system:checklistSchedule'),
+              description: t('design-system:checklistScheduleBody'),
+              action: { label: t('design-system:checklistOpen'), to: '/admin/design-system' },
+            },
+            {
+              key: 'tickets',
+              done: false,
+              title: t('design-system:checklistTickets'),
+              description: t('design-system:checklistTicketsBody'),
+            },
+          ]}
+        />
+      </Section>
 
       <div className="ds-grid">
         <Section id="ds-table-states" title={t('design-system:sectionTableStates')}>

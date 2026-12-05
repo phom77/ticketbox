@@ -246,5 +246,16 @@
   "supportNoOrganizationBody": "Hãy duyệt một đơn đăng ký nhà tổ chức trước. Sau đó bạn có thể mở không gian làm việc của tổ chức đó với tư cách hỗ trợ TicketBox.",
   "supportNoOrganizationAction": "Đến danh sách tổ chức",
   "operationsWaiting_one": "{{count}} đang chờ",
-  "operationsWaiting_other": "{{count}} đang chờ"
+  "operationsWaiting_other": "{{count}} đang chờ",
+  "accessGrantTitle": "Bạn chưa có quyền truy cập mục này",
+  "accessGrantBody": "{{organization}} chưa cấp cho bạn quyền mở mục này.",
+  "accessAskManager": "Hãy nhờ một thành viên có quyền quản lý thành viên trong {{organization}} cấp quyền này cho bạn.",
+  "accessSwitchOrganization": "Hoặc mở mục này trong tổ chức mà bạn có quyền:",
+  "accessReportTitle": "Cần quyền xem báo cáo",
+  "noOrgDescription": "Tài khoản của bạn chưa thuộc tổ chức nào. Đây là cách để có quyền truy cập.",
+  "noOrgStepInvite": "Mở liên kết lời mời trong email của bạn.",
+  "noOrgStepPartner": "Nhờ TicketBox gửi liên kết đối tác để đăng ký tổ chức của bạn.",
+  "noOrgContact": "Liên hệ TicketBox",
+  "noOrgLoadErrorTitle": "Không thể tải danh sách tổ chức",
+  "organizerSettingsShortcut": "Cài đặt tổ chức"
 }

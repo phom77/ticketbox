@@ -18,6 +18,7 @@ import {
   FileCheck,
   Info,
   Plus,
+  BarChart3,
   Armchair,
   Trash2,
   Users,
@@ -43,8 +44,8 @@ import { performanceTime } from '../../features/performance/format';
 import { performanceStatusKey } from './performanceSetup';
 import { useOperationsConcert } from '../../components/layout/operationsConcertNavigation';
 import { reportReturnPath } from '../../features/operations/reportReturn';
-import { useAuth } from '../../features/auth/AuthContext';
 import {
+  GrantAccessState,
   RequireOrganizationGrant,
   useOrganization,
 } from '../../features/organizations/OrganizationProvider';
@@ -87,63 +88,13 @@ export function PerformanceEventAccess({ children }: { children: ReactNode }) {
 
 function PerformanceEventAccessHelp() {
   const { t } = useTranslation();
-  const { user } = useAuth();
-  const organization = useOrganization();
-  const navigate = useNavigate();
-  const eligible =
-    organization?.memberships.filter((membership) => membership.grants.includes('EVENTS')) ?? [];
-
   return (
-    <section className="admin-empty-state" aria-labelledby="performance-event-access-title">
-      <h2 id="performance-event-access-title">
-        {t('performances:organizationEventAccessRequired')}
-      </h2>
-      {organization?.error ? (
-        <>
-          <p role="alert">{organization.error}</p>
-          <button
-            type="button"
-            className="admin-secondary-action"
-            onClick={() => void organization.reload()}
-          >
-            {t('performances:refresh')}
-          </button>
-        </>
-      ) : eligible.length > 0 ? (
-        <>
-          <p>{t('performances:chooseEventOrganization')}</p>
-          <div className="forbidden-actions">
-            {eligible.map((membership) => (
-              <button
-                key={membership.id}
-                className="admin-secondary-action"
-                type="button"
-                onClick={() => {
-                  organization?.choose(membership.id);
-                  navigate('/organizer/events');
-                }}
-              >
-                {membership.name}
-              </button>
-            ))}
-          </div>
-        </>
-      ) : (
-        <>
-          <p>{t('performances:organizationEventAccessHelp')}</p>
-          <div className="forbidden-actions">
-            <Link className="admin-secondary-action" to="/organizer">
-              {t('shared:organizationProvider_veTongQuanToChuc')}
-            </Link>
-            {user?.role === 'ADMIN' && (
-              <Link className="admin-secondary-action" to="/admin/organizations">
-                {t('performances:manageOrganizations')}
-              </Link>
-            )}
-          </div>
-        </>
-      )}
-    </section>
+    <GrantAccessState
+      grants={['EVENTS']}
+      title={t('performances:organizationEventAccessRequired')}
+      description={t('performances:organizationEventAccessHelp')}
+      switchTo="/organizer/events"
+    />
   );
 }
 
@@ -453,6 +404,13 @@ function EventWorkspace({ id }: { id: string }) {
     }
   }
 
+  const reportParameters = new URLSearchParams(location.search);
+  reportParameters.delete('returnTo');
+  const reportQuery = new URLSearchParams({
+    returnTo: location.pathname + (reportParameters.size ? '?' + reportParameters : ''),
+    eventId: id,
+    ...(active ? { performanceId: active.id } : {}),
+  });
   const directory = location.state?.directorySearch;
   const reportBack = reportReturnPath(searchParams.get('returnTo'), 'organizer');
   const back =
@@ -498,6 +456,26 @@ function EventWorkspace({ id }: { id: string }) {
               <span className="performance-flow-status">{t('performances:draftStatus')}</span>
             )}
             <div className="performance-header-actions">
+              <Link
+                className="button button-secondary"
+                to={'/organizer/reports?' + reportQuery}
+                onClick={(click) => {
+                  if (!confirmLeave()) click.preventDefault();
+                }}
+              >
+                <BarChart3 size={17} aria-hidden="true" />
+                {t('concert-directory:openReport')}
+              </Link>
+              <Link
+                className="button button-secondary"
+                to="/organizer/events/new"
+                onClick={(click) => {
+                  if (!confirmLeave()) click.preventDefault();
+                }}
+              >
+                <Plus size={17} aria-hidden="true" />
+                {t('performances:createConcert')}
+              </Link>
               <Link
                 className="button button-secondary"
                 to={manageEventPath(id) + '/preview' + (active ? '?performance=' + active.id : '')}

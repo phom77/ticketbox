@@ -2,6 +2,7 @@
 import './ui.css';
 import './AppShell.css';
 
+export * from './AccessState';
 export * from './AppShell';
 export * from './Badge';
 export * from './BarChart';
@@ -21,10 +22,12 @@ export * from './KpiCard';
 export * from './ListItem';
 export * from './Menu';
 export * from './MeterBar';
+export * from './OptionCard';
 export * from './PageHeader';
 export * from './Pagination';
 export * from './portal';
 export * from './SegmentedControl';
+export * from './SetupChecklist';
 export * from './statusTones';
 export * from './Stepper';
 export * from './Timeline';

@@ -12,6 +12,16 @@
   color-scheme: dark;
 }
 
+.tb-standalone {
+  display: grid;
+  place-items: center;
+  padding: var(--tb-gutter-lg);
+}
+
+.tb-standalone > main {
+  width: min(100%, 44rem);
+}
+
 .tb-skip-link {
   position: fixed;
   top: 12px;
