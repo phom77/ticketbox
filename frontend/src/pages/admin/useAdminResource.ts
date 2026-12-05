@@ -53,5 +53,7 @@ export function useAdminResource<T>(
     setState({ key, value: { status: 'loading' } });
     setAttempt((current) => current + 1);
   };
-  return [value, retry] as const;
+  /** Fetches again without leaving the current data, for a list that changes after an action. */
+  const refresh = () => setTick((current) => current + 1);
+  return [value, retry, refresh] as const;
 }

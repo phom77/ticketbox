@@ -7,17 +7,27 @@ import {
   type AdminUser,
 } from '../../api/admin';
 import { isRequestCanceled } from '../../api/client';
-import type { Page } from '../../api/concerts';
+import type { Page as ResultPage } from '../../api/concerts';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
-import { ActionMenu } from '../../components/admin/ActionMenu';
-import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
-import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
-import { DataTable, type DataTableColumn } from '../../components/admin/DataTable';
-import { FilterBar, type FilterChip } from '../../components/admin/FilterBar';
-import { StatusBadge } from '../../components/admin/StatusBadge';
-import type { BadgeTone } from '../../components/admin/statusTones';
+import {
+  Badge,
+  Button,
+  ConfirmDialog,
+  DataTable,
+  EmptyState,
+  FilterBar,
+  Menu,
+  Page,
+  PageHeader,
+  Thumbnail,
+  type BadgeTone,
+  type DataTableColumn,
+  type FilterChip,
+} from '../../components/ui';
 import { useToast } from '../../components/feedback/toast-context';
 import { useAuth, type UserRole } from '../../features/auth/AuthContext';
+import { formatAdminDateTime } from '../../features/format/adminDateTime';
+import './adminDashboardEvents.css';
 
 const PAGE_SIZE = 20;
 const filterRoles: UserRole[] = ['ADMIN', 'STAFF', 'ORGANIZER', 'AUDIENCE'];
@@ -28,6 +38,7 @@ const roleTones: Record<UserRole, BadgeTone> = {
   ORGANIZER: 'warning',
   AUDIENCE: 'neutral',
 };
+const SHOWN_ORGANIZATIONS = 2;
 
 const isActive = (user: AdminUser) => user.isActive ?? user.active;
 
@@ -40,7 +51,7 @@ export function AdminUsersPage() {
   const [role, setRole] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(0);
-  const [result, setResult] = useState<Page<AdminUser> | null>(null);
+  const [result, setResult] = useState<ResultPage<AdminUser> | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [roleDialog, setRoleDialog] = useState<{ user: AdminUser; role: UserRole } | null>(null);
@@ -130,37 +141,71 @@ export function AdminUsersPage() {
     },
   ].filter((chip): chip is FilterChip => Boolean(chip));
 
+  function organizationsOf(user: AdminUser) {
+    const list = user.organizations ?? [];
+    if (list.length) {
+      const shown = list
+        .slice(0, SHOWN_ORGANIZATIONS)
+        .map((item) =>
+          item.role
+            ? `${item.name} · ${t(`admin-orders:usersOrgRole_${item.role}`, { defaultValue: item.role })}`
+            : item.name,
+        )
+        .join(', ');
+      const more = Math.max(list.length, user.organizationCount ?? 0) - SHOWN_ORGANIZATIONS;
+      return more > 0 ? `${shown} ${t('admin-orders:usersOrgMore', { count: more })}` : shown;
+    }
+    if (user.organizationCount) {
+      return t('admin-orders:usersOrgCount', { count: user.organizationCount });
+    }
+    return '—';
+  }
+
   const columns: DataTableColumn<AdminUser>[] = [
     {
       key: 'user',
       header: t('admin-orders:colUser'),
       cell: (user) => (
-        <>
-          <strong className="admin-table-primary">
-            {user.fullName}
-            {user.id === currentUser?.id ? ` (${t('admin-orders:you')})` : ''}
-          </strong>
-          <span className="admin-table-secondary">{user.email}</span>
-          {user.phone ? <span className="admin-table-secondary">{user.phone}</span> : null}
-        </>
+        <span className="adm-event-cell">
+          <Thumbnail src={null} alt="" fallback={user.fullName} />
+          <span>
+            <strong>
+              {user.fullName}
+              {user.id === currentUser?.id ? ` (${t('admin-orders:you')})` : ''}
+            </strong>
+            <span className="adm-muted adm-block">{user.email}</span>
+            {user.phone ? <span className="adm-muted adm-block">{user.phone}</span> : null}
+          </span>
+        </span>
       ),
     },
     {
       key: 'role',
       header: t('admin-orders:colRole'),
       cell: (user) => (
-        <StatusBadge tone={roleTones[user.role] ?? 'neutral'}>
+        <Badge tone={roleTones[user.role] ?? 'neutral'}>
           {t(`common:role_${user.role}`, { defaultValue: user.role })}
-        </StatusBadge>
+        </Badge>
       ),
+    },
+    {
+      key: 'organizations',
+      header: t('admin-orders:colOrganizations'),
+      cell: organizationsOf,
+    },
+    {
+      key: 'lastSignIn',
+      header: t('admin-orders:colLastSignIn'),
+      mono: true,
+      cell: (user) => (user.lastSignInAt ? formatAdminDateTime(user.lastSignInAt) : '—'),
     },
     {
       key: 'status',
       header: t('admin-orders:colStatus'),
       cell: (user) => (
-        <StatusBadge tone={isActive(user) ? 'success' : 'neutral'}>
+        <Badge tone={isActive(user) ? 'success' : 'neutral'} dot={isActive(user)}>
           {t(isActive(user) ? 'admin-orders:statusActive' : 'admin-orders:statusLocked')}
-        </StatusBadge>
+        </Badge>
       ),
     },
     {
@@ -176,13 +221,13 @@ export function AdminUsersPage() {
         return (
           <>
             {self ? (
-              <span className="admin-table-secondary">{t('admin:users_selfLockHint')}</span>
+              <span className="adm-muted adm-block">{t('admin:users_selfLockHint')}</span>
             ) : null}
-            <ActionMenu<string>
-              variant="overflow"
+            <Menu<'role' | 'status'>
+              appearance="overflow"
               label={t('admin-orders:userActions')}
               ariaLabel={t('admin-orders:userActionsFor', { name: user.fullName })}
-              options={[
+              items={[
                 { value: 'role', label: t('admin-orders:changeRole'), disabled: !canChangeRole },
                 {
                   value: 'status',
@@ -207,8 +252,8 @@ export function AdminUsersPage() {
   ];
 
   return (
-    <>
-      <AdminPageHeader
+    <Page>
+      <PageHeader
         title={t('admin-orders:usersTitle')}
         description={t('admin-orders:usersDescription')}
       />
@@ -225,46 +270,42 @@ export function AdminUsersPage() {
         chips={chips}
         onClearAll={clearAll}
       >
-        <div className="ops-field ops-field-select">
-          <WorkspaceSelect
-            label={t('admin-orders:filterRole')}
-            value={role}
-            onChange={(value) => {
-              setRole(value);
-              setPage(0);
-            }}
-            options={[
-              { value: '', label: t('admin-orders:allStaffRoles') },
-              ...filterRoles.map((value) => ({ value, label: t(`common:role_${value}`) })),
-            ]}
-          />
-        </div>
-        <div className="ops-field ops-field-select">
-          <WorkspaceSelect
-            label={t('admin-orders:filterAccountStatus')}
-            value={status}
-            onChange={(value) => {
-              setStatus(value);
-              setPage(0);
-            }}
-            options={[
-              { value: '', label: t('admin-orders:allStatuses') },
-              { value: 'active', label: t('admin-orders:statusActive') },
-              { value: 'locked', label: t('admin-orders:statusLocked') },
-            ]}
-          />
-        </div>
+        <WorkspaceSelect
+          label={t('admin-orders:filterRole')}
+          value={role}
+          onChange={(value) => {
+            setRole(value);
+            setPage(0);
+          }}
+          options={[
+            { value: '', label: t('admin-orders:allStaffRoles') },
+            ...filterRoles.map((value) => ({ value, label: t(`common:role_${value}`) })),
+          ]}
+        />
+        <WorkspaceSelect
+          label={t('admin-orders:filterAccountStatus')}
+          value={status}
+          onChange={(value) => {
+            setStatus(value);
+            setPage(0);
+          }}
+          options={[
+            { value: '', label: t('admin-orders:allStatuses') },
+            { value: 'active', label: t('admin-orders:statusActive') },
+            { value: 'locked', label: t('admin-orders:statusLocked') },
+          ]}
+        />
       </FilterBar>
       {failed ? (
-        <div className="admin-notice error" role="alert">
-          {t('admin-orders:usersLoadFailed')}{' '}
-          <button
-            type="button"
-            className="admin-secondary-action ops-compact"
-            onClick={() => setAttempt((value) => value + 1)}
-          >
-            {t('admin-orders:retry')}
-          </button>
+        <div role="alert">
+          <EmptyState
+            title={t('admin-orders:usersLoadFailed')}
+            action={
+              <Button size="sm" onClick={() => setAttempt((value) => value + 1)}>
+                {t('admin-orders:retry')}
+              </Button>
+            }
+          />
         </div>
       ) : (
         <DataTable<AdminUser>
@@ -289,7 +330,7 @@ export function AdminUsersPage() {
         />
       )}
       {roleDialog ? (
-        <AdminConfirmDialog
+        <ConfirmDialog
           title={t('admin-orders:roleDialogTitle', { name: roleDialog.user.fullName })}
           description={t('admin-orders:roleDialogBody', {
             name: roleDialog.user.fullName,
@@ -309,10 +350,10 @@ export function AdminUsersPage() {
               .filter((value) => value !== roleDialog.user.role)
               .map((value) => ({ value, label: t(`common:role_${value}`) }))}
           />
-        </AdminConfirmDialog>
+        </ConfirmDialog>
       ) : null}
       {statusDialog ? (
-        <AdminConfirmDialog
+        <ConfirmDialog
           title={
             isActive(statusDialog)
               ? t('admin:users_lockConfirmTitle', { name: statusDialog.fullName })
@@ -330,6 +371,6 @@ export function AdminUsersPage() {
           onClose={() => setStatusDialog(null)}
         />
       ) : null}
-    </>
+    </Page>
   );
 }

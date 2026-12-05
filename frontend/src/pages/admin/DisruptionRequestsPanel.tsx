@@ -1,19 +1,19 @@
 import { useState } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import {
   declineDisruptionRequest,
   listDisruptionRequests,
   type QueuedRequest,
   type RequestState,
 } from '../../api/performanceScheduling';
-import { DescriptionList } from '../../components/admin/DescriptionList';
-import { StatusBadge } from '../../components/admin/StatusBadge';
+import { Badge, Button, ButtonLink, DescriptionList, Field, TextArea } from '../../components/ui';
 import { useToast } from '../../components/feedback/toast-context';
 import { formatLanguage } from '../../i18n';
 import { formatPerformanceDateTime } from '../organizer/performanceDateTime';
 import { ReviewCard, ReviewSection } from './review/ReviewCard';
 import { QueueState } from './review/QueueState';
+import { ReviewWorkspace, type RowSummary } from './review/ReviewWorkspace';
 import type { QueueView } from './review/queueView';
 import { useAdminResource } from './useAdminResource';
 
@@ -28,8 +28,8 @@ export function DisruptionRequestsPanel({
   onChange?: () => void;
 }) {
   const { t } = useTranslation('admin-events');
-  const [revision, setRevision] = useState(0);
-  const [resource, retry] = useAdminResource(async (signal) => {
+  const locale = formatLanguage();
+  const [resource, retry, refresh] = useAdminResource(async (signal) => {
     if (view === 'waiting') {
       const items = await listDisruptionRequests('REQUESTED', signal);
       return items.sort(
@@ -42,10 +42,10 @@ export function DisruptionRequestsPanel({
     return lists
       .flat()
       .sort((a, b) => Date.parse(b.request.requestedAt) - Date.parse(a.request.requestedAt));
-  }, view + revision);
+  }, view);
   return (
     <>
-      <p className="adm-muted review-intro">{t('admin-events:schedule_intro')}</p>
+      <p className="rv-muted">{t('admin-events:schedule_intro')}</p>
       <QueueState
         resource={resource}
         retry={retry}
@@ -53,26 +53,55 @@ export function DisruptionRequestsPanel({
         empty={t(view === 'waiting' ? 'review_scheduleEmpty' : 'review_historyEmpty')}
       >
         {(items) => (
-          <ul className="review-list">
-            {items.map((item) => (
-              <li key={item.request.id}>
-                <RequestCard
-                  item={item}
-                  onDecided={() => {
-                    setRevision((value) => value + 1);
-                    onChange?.();
-                  }}
-                />
-              </li>
-            ))}
-          </ul>
+          <ReviewWorkspace
+            rows={items}
+            view={view}
+            listLabel={t('admin-events:review_tab_schedule')}
+            rowKey={(item) => item.request.id}
+            summary={(item) => requestSummary(item, t, locale)}
+            renderDetail={({ row, decided }) => <RequestDetail item={row} onDecided={decided} />}
+            onDecided={() => {
+              refresh();
+              onChange?.();
+            }}
+          />
         )}
       </QueueState>
     </>
   );
 }
 
-function RequestCard({ item, onDecided }: { item: QueuedRequest; onDecided: () => void }) {
+function requestSummary(
+  item: QueuedRequest,
+  t: TFunction<'admin-events'>,
+  locale: string,
+): RowSummary {
+  const { request, title, venueName, startsAt, timezone } = item;
+  const open = request.state === 'REQUESTED';
+  const facts = [
+    formatPerformanceDateTime(startsAt, timezone, locale),
+    venueName,
+    request.kind === 'POSTPONE' && request.proposedStartsAt
+      ? t('admin-events:schedule_proposedTo', {
+          date: formatPerformanceDateTime(request.proposedStartsAt, timezone, locale),
+        })
+      : null,
+  ].filter((fact): fact is string => Boolean(fact));
+  return {
+    title,
+    organization: null,
+    kind: t(`schedule_kind_${request.kind}`),
+    waitingSince: open ? request.requestedAt : null,
+    badge: (
+      <Badge tone={open ? 'warning' : request.state === 'ACCEPTED' ? 'success' : 'neutral'}>
+        {t(`schedule_state_${request.state}`)}
+      </Badge>
+    ),
+    facts,
+  };
+}
+
+function RequestDetail({ item, onDecided }: { item: QueuedRequest; onDecided: () => void }) {
   const { t } = useTranslation('admin-events');
   const toast = useToast();
   const locale = formatLanguage();
@@ -99,92 +128,82 @@ function RequestCard({ item, onDecided }: { item: QueuedRequest; onDecided: () =
   return (
     <ReviewCard
       title={title}
+      organization={null}
       waitingSince={open ? request.requestedAt : null}
       previewTo={`/admin/performance-operations?performance=${request.performanceId}`}
       previewLabel={t('admin-events:schedule_openPerformance')}
       badge={
-        <StatusBadge tone={open ? 'warning' : request.state === 'ACCEPTED' ? 'success' : 'neutral'}>
+        <Badge tone={open ? 'warning' : request.state === 'ACCEPTED' ? 'success' : 'neutral'}>
           {t(`schedule_state_${request.state}`)}
-        </StatusBadge>
+        </Badge>
       }
       footer={
         open ? (
-          <div className="review-decision">
+          <div className="rv-decision">
             {declining && (
-              <div className="admin-field">
-                <label htmlFor={`decline-${request.id}`}>
-                  {t('admin-events:schedule_declineReason')}
-                </label>
-                <textarea
-                  id={`decline-${request.id}`}
+              <Field label={t('admin-events:schedule_declineReason')}>
+                <TextArea
                   value={reason}
                   rows={2}
                   maxLength={1000}
                   onChange={(event) => setReason(event.target.value)}
                 />
-              </div>
+              </Field>
             )}
-            <div className="review-decision-buttons">
-              <Link
-                className="admin-primary-action"
-                to={`/admin/performance-operations?performance=${request.performanceId}&request=${request.id}`}
-              >
-                {t('admin-events:schedule_open')}
-              </Link>
+            <div className="rv-actions">
               {declining ? (
                 <>
-                  <button
-                    type="button"
-                    className="admin-danger-action"
+                  <Button onClick={() => setDeclining(false)}>
+                    {t('admin-events:schedule_cancel')}
+                  </Button>
+                  <Button
+                    variant="danger"
                     disabled={busy || !reason.trim()}
                     onClick={() => void decline()}
                   >
                     {t('admin-events:schedule_confirmDecline')}
-                  </button>
-                  <button
-                    type="button"
-                    className="admin-secondary-action"
-                    onClick={() => setDeclining(false)}
-                  >
-                    {t('admin-events:schedule_cancel')}
-                  </button>
+                  </Button>
                 </>
               ) : (
-                <button
-                  type="button"
-                  className="admin-secondary-action"
-                  onClick={() => setDeclining(true)}
-                >
+                <Button onClick={() => setDeclining(true)}>
                   {t('admin-events:schedule_decline')}
-                </button>
+                </Button>
               )}
+              <ButtonLink
+                variant="primary"
+                to={`/admin/performance-operations?performance=${request.performanceId}&request=${request.id}`}
+              >
+                {t('admin-events:schedule_open')}
+              </ButtonLink>
             </div>
           </div>
         ) : undefined
       }
     >
-      <ReviewSection title={t('admin-events:schedule_performance')}>
-        <DescriptionList
-          items={[
-            { label: t('admin-events:review_startsAt'), value: when(startsAt) },
-            { label: t('admin-events:col_venue'), value: venueName },
-          ]}
-        />
-      </ReviewSection>
-      <ReviewSection title={t('admin-events:schedule_request')}>
-        <DescriptionList
-          items={[
-            { label: t('admin-events:schedule_kind'), value: t(`schedule_kind_${request.kind}`) },
-            { label: t('admin-events:schedule_requestedAt'), value: when(request.requestedAt) },
-            {
-              label: t('admin-events:schedule_proposedStart'),
-              value: request.proposedStartsAt ? when(request.proposedStartsAt) : null,
-              hidden: request.kind !== 'POSTPONE',
-            },
-            { label: t('admin-events:schedule_reason'), value: request.reason },
-          ]}
-        />
-      </ReviewSection>
+      <div className="rv-grid">
+        <ReviewSection title={t('admin-events:schedule_performance')}>
+          <DescriptionList
+            items={[
+              { label: t('admin-events:review_startsAt'), value: when(startsAt) },
+              { label: t('admin-events:col_venue'), value: venueName },
+            ]}
+          />
+        </ReviewSection>
+        <ReviewSection title={t('admin-events:schedule_request')}>
+          <DescriptionList
+            items={[
+              { label: t('admin-events:schedule_kind'), value: t(`schedule_kind_${request.kind}`) },
+              { label: t('admin-events:schedule_requestedAt'), value: when(request.requestedAt) },
+              {
+                label: t('admin-events:schedule_proposedStart'),
+                value: request.proposedStartsAt ? when(request.proposedStartsAt) : null,
+                hidden: request.kind !== 'POSTPONE',
+              },
+              { label: t('admin-events:schedule_reason'), value: request.reason, wide: true },
+            ]}
+          />
+        </ReviewSection>
+      </div>
     </ReviewCard>
   );
 }

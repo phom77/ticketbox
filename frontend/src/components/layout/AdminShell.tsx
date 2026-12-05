@@ -73,7 +73,8 @@ export function AdminShell() {
       isActive: (current) => current.pathname === '/admin/orders' && isSupport(current),
     },
   ];
-  const more: ShellNavItem[] = [
+  // Shown on the top bar when there is room, otherwise in More (and always in the sidebar's second group).
+  const promote: ShellNavItem[] = [
     {
       key: 'refunds',
       to: '/admin/refund-requests',
@@ -96,6 +97,8 @@ export function AdminShell() {
       icon: Users,
       label: t('shared:operationsLayout_nguoiDung'),
     },
+  ];
+  const more: ShellNavItem[] = [
     {
       key: 'notifications',
       to: '/admin/notifications',
@@ -115,6 +118,8 @@ export function AdminShell() {
       brandLabel={t('ui:shell_adminLabel')}
       homeTo="/admin"
       navigation={navigation}
+      promoteReserve={2}
+      promote={promote}
       more={more}
       moreLabel={t('ui:shell_more')}
       utilities={

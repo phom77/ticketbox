@@ -21,6 +21,7 @@ const out = option("out", ".artifacts/design");
 const themes = option("themes", "light").split(",");
 const navs = option("nav", "top").split(",");
 const width = Number(option("width", "1440"));
+const height = Number(option("height", "900"));
 const fullPage = option("full", "true") !== "false";
 // --fixtures=path.mjs: a module exporting fixture(url) that returns a JSON body for /api requests it knows
 // (undefined falls back to the generic fixtures below). Keep page fixtures in scripts/design/fixtures/.
@@ -28,6 +29,8 @@ const fixtureModule = option("fixtures", "");
 const pageFixtures = fixtureModule
   ? await import(pathToFileURL(resolve(fixtureModule)).href)
   : { fixture: () => undefined };
+// --click=<selector without "=">: click it after load, for open popovers and menus (for example --click=".tb-segmented > button:last-child").
+const clickSelector = option("click", "");
 const routes = args.filter((arg) => !arg.startsWith("--"));
 if (!routes.length) routes.push("/admin/design-system");
 mkdirSync(out, { recursive: true });
@@ -74,7 +77,7 @@ const shots = [];
 for (const theme of themes) {
   for (const nav of navs) {
     const context = await browser.newContext({
-      viewport: { width, height: 900 },
+      viewport: { width, height },
     });
     await context.addCookies([
       { name: "ticketbox_auth_token", value: token, url: base },
@@ -104,7 +107,11 @@ for (const theme of themes) {
     for (const route of routes) {
       await page.goto(base + route, { waitUntil: "networkidle" });
       await page.evaluate(() => document.fonts.ready);
-      const name = `${route.replace(/^\//, "").replace(/[/?=&]+/g, "_") || "root"}-${theme}-${nav}-${width}.png`;
+      if (clickSelector) {
+        await page.click(clickSelector);
+        await page.waitForTimeout(400);
+      }
+      const name = `${route.replace(/^\//, "").replace(/[/?=&]+/g, "_") || "root"}-${theme}-${nav}-${width}${clickSelector ? "-open" : ""}.png`;
       const path = join(out, name);
       await page.screenshot({ path, fullPage });
       shots.push({ path, errors: [...errors] });

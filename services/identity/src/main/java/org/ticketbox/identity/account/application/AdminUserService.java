@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.ticketbox.identity.account.application.dto.UserResponse;
+import org.ticketbox.identity.account.application.port.AccountDirectory;
 import org.ticketbox.identity.account.application.port.UserRepository;
 import org.ticketbox.identity.account.domain.User;
 import org.ticketbox.identity.application.error.AppException;
@@ -23,11 +24,12 @@ public class AdminUserService {
 
     private final UserRepository userRepository;
     private final org.ticketbox.identity.account.application.port.AccountAccessAudit audit;
+    private final AccountDirectory directory;
 
     static final int MAX_QUERY_LENGTH = 100;
 
     public Page<UserResponse> listUsers(Pageable pageable) {
-        return userRepository.findByRoleIn(INTERNAL, pageable).map(UserResponse::fromEntity);
+        return withMemberships(userRepository.findByRoleIn(INTERNAL, pageable));
     }
 
     /**
@@ -50,7 +52,12 @@ public class AdminUserService {
                 .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
         var page = org.springframework.data.domain.PageRequest.of(pageable.getPageNumber(),
                 Math.min(pageable.getPageSize(), 100));
-        return userRepository.search(roles, pattern, active, page).map(UserResponse::fromEntity);
+        return withMemberships(userRepository.search(roles, pattern, active, page));
+    }
+
+    private Page<UserResponse> withMemberships(Page<User> users) {
+        var memberships = directory.memberships(users.getContent().stream().map(User::getId).toList());
+        return users.map(user -> UserResponse.fromEntity(user, memberships.get(user.getId())));
     }
 
     /** Read-only detail of any account, so an order's buyer can be shown. */

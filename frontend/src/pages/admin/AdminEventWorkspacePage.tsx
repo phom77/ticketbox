@@ -25,7 +25,7 @@ import {
   Tabs,
   Thumbnail,
 } from '../../components/ui';
-import { formatMoney } from '../../data/formatters';
+import { formatCompactMoney, formatMoney } from '../../data/formatters';
 import { formatAdminDateTime } from '../../features/format/adminDateTime';
 import { bucketPoints, integer } from '../../features/reporting/salesFormat';
 import { presetRange } from '../../features/reporting/salesPeriod';
@@ -329,11 +329,12 @@ function EventSales({ eventId }: { eventId: string }) {
                   {
                     key: 'sales',
                     label: t('admin-events:dashboard_netSales'),
-                    tone: 'primary',
+                    tone: 'chart-1',
                     values: points.map((point) => vndDisplay.convert(point.revenue ?? 0)),
                   },
                 ]}
                 formatValue={vndDisplay.formatConverted}
+                formatAxis={(value) => formatCompactMoney(value, vndDisplay.currency)}
                 height={240}
               />
             );

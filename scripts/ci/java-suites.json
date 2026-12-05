@@ -42,6 +42,9 @@
         "org.ticketbox.catalog.performance.ClassificationMigrationTest": [],
         "org.ticketbox.catalog.performance.PerformanceCatalogIntegrationTest": []
       },
+      "catalog-insights": {
+        "org.ticketbox.catalog.performance.CatalogInsightsIntegrationTest": []
+      },
       "guided-scheduling": {
         "org.ticketbox.catalog.performance.GuidedSchedulingIntegrationTest": [],
         "org.ticketbox.catalog.performance.GuidedSchedulingMigrationTest": []

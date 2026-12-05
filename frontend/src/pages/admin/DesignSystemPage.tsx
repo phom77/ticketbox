@@ -57,6 +57,7 @@ import {
   type BadgeTone,
   type DataTableColumn,
 } from '../../components/ui';
+import { formatCompactMoney, formatMoney } from '../../data/formatters';
 import { formatLanguage } from '../../i18n';
 import './DesignSystemPage.css';
 
@@ -91,6 +92,26 @@ const colorTokens = [
   'fill-strong',
   'selected-bg',
   'chart-primary',
+  'divider',
+  'table-header-bg',
+  'card-border',
+  'inset-bg',
+  'accent-green',
+  'accent-green-container',
+  'accent-orange',
+  'accent-orange-container',
+  'accent-teal',
+  'accent-teal-container',
+  'accent-violet',
+  'accent-violet-container',
+  'accent-blue',
+  'accent-blue-container',
+  'chart-1',
+  'chart-2',
+  'chart-3',
+  'chart-4',
+  'chart-5',
+  'chart-6',
   'chart-olive',
   'chart-olive-soft',
   'chart-coral',
@@ -665,16 +686,22 @@ export function DesignSystemPage() {
               {
                 key: 'gross',
                 label: t('design-system:chartGross'),
-                tone: 'primary',
-                values: [132, 151, 118, 158, 172],
+                values: [132_000_000, 151_000_000, 118_000_000, 158_000_000, 172_000_000],
               },
               {
                 key: 'refunds',
                 label: t('design-system:chartRefunds'),
-                tone: 'olive',
-                values: [24, 28, 19, 30, 26],
+                values: [24_000_000, 28_000_000, 19_000_000, 30_000_000, 26_000_000],
+              },
+              {
+                key: 'rate',
+                label: t('design-system:chartRate'),
+                type: 'line',
+                values: [18_000_000, 18_500_000, 16_000_000, 19_000_000, 15_000_000],
               },
             ]}
+            formatValue={(value) => formatMoney(value, 'VND')}
+            formatAxis={(value) => formatCompactMoney(value, 'VND')}
           />
           <MeterBar label={t('design-system:meterLabel')} value={2846} max={3300} valueText="86%" />
           <MeterBar

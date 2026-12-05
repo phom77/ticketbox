@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { numberFormatter } from '../../data/formatters';
 import type { BadgeTone } from './statusTones';
 
+export type CardAccent = 'green' | 'orange' | 'teal' | 'violet' | 'blue';
+
 const percent = numberFormatter({ style: 'percent', maximumFractionDigits: 1 });
 
 /**
@@ -17,10 +19,16 @@ export function KpiCard({
   change,
   lowerIsBetter,
   hint,
+  accent,
+  compact,
 }: {
   label: string;
   value: ReactNode;
   icon?: ReactNode;
+  /** Icon beside the text and tighter padding, for dashboards that fit one screen. */
+  compact?: boolean;
+  /** Tints the icon chip. Pick one per KPI so a row reads at a glance; status colours stay on badges. */
+  accent?: CardAccent;
   change?: number | null;
   lowerIsBetter?: boolean;
   hint?: ReactNode;
@@ -52,7 +60,7 @@ export function KpiCard({
     }
   }
   return (
-    <div className="tb-kpi">
+    <div className="tb-kpi" data-accent={accent} data-compact={compact ? '' : undefined}>
       {icon ? (
         <span className="tb-kpi-icon" aria-hidden="true">
           {icon}
@@ -74,14 +82,16 @@ export function StatTile({
   value,
   tone,
   meta,
+  accent,
 }: {
   label: string;
   value: ReactNode;
   tone?: BadgeTone;
+  accent?: CardAccent;
   meta?: ReactNode;
 }) {
   return (
-    <div className="tb-stat" data-tone={tone}>
+    <div className="tb-stat" data-tone={tone} data-accent={accent}>
       <span className="tb-stat-label">{label}</span>
       <strong className="tb-stat-value">{value}</strong>
       {meta ? <small className="tb-stat-meta">{meta}</small> : null}

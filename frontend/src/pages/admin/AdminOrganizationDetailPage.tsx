@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { getOrganizationStats, type OrganizationStats } from '../../api/management/insights';
 import {
   getAdminOrganizationProfile,
@@ -25,20 +25,35 @@ import {
   setSalesPermission,
   type SalesPermission,
 } from '../../api/businessSettings';
-import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
-import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
-import { AdminSection } from '../../components/admin/AdminSection';
-import { DataTable, type DataTableColumn } from '../../components/admin/DataTable';
-import { DescriptionList } from '../../components/admin/DescriptionList';
-import { KpiTile } from '../../components/admin/KpiTile';
-import { LifecycleBadge, SalesBadge, StatusBadge } from '../../components/admin/StatusBadge';
+import {
+  Badge,
+  Button,
+  ButtonLink,
+  Callout,
+  Card,
+  ConfirmDialog,
+  DataTable,
+  DescriptionList,
+  EmptyState,
+  Field,
+  KpiCard,
+  LifecycleBadge,
+  Page,
+  PageHeader,
+  SalesBadge,
+  Tabs,
+  TextInput,
+  Thumbnail,
+  type DataTableColumn,
+} from '../../components/ui';
 import { useToast } from '../../components/feedback/toast-context';
-import { currency, numberFormatter } from '../../data/formatters';
+import { formatMoney, numberFormatter } from '../../data/formatters';
 import { formatAdminDate, formatAdminDateTime } from '../../features/format/adminDateTime';
-import { PlatformTabs } from './platform/PlatformTabs';
-import './platform/platform.css';
+import './adminDashboardEvents.css';
+import './adminDirectory.css';
 
 const integer = numberFormatter();
+const TAB_PREFIX = 'organization-detail';
 const TABS = ['overview', 'events', 'members', 'sessions', 'settings'] as const;
 type Tab = (typeof TABS)[number];
 
@@ -46,6 +61,7 @@ type Loaded = {
   profile: OrganizationProfile | null;
   name: string;
   createdAt?: string;
+  status?: string;
   members: OrganizationMember[];
   invites: PendingOrganizerInvite[];
   sessions: SupportSession[];
@@ -98,6 +114,7 @@ export function AdminOrganizationDetailPage() {
           profile,
           name: organization.name,
           createdAt: organization.createdAt,
+          status: organization.status,
           members,
           invites,
           sessions,
@@ -150,47 +167,49 @@ export function AdminOrganizationDetailPage() {
     }
   }
 
-  const back = (
-    <Link className="admin-secondary-action" to="/admin/organizations">
-      {t('admin-platform:org_back')}
-    </Link>
-  );
+  const backLink = { to: '/admin/organizations', label: t('admin-platform:org_back') };
   if (missing) {
     return (
-      <>
-        <AdminPageHeader title={t('admin-platform:org_notFound')} actions={back} />
-        <AdminSection>
+      <Page>
+        <PageHeader title={t('admin-platform:org_notFound')} back={backLink} />
+        <Card>
           <p>{t('admin-platform:org_notFoundHelp')}</p>
-        </AdminSection>
-      </>
+        </Card>
+      </Page>
     );
   }
   if (error) {
     return (
-      <>
-        <AdminPageHeader title={t('admin-platform:orgs_title')} actions={back} />
-        <p role="alert" className="admin-notice error platform-error">
-          {t('admin-platform:orgs_loadError')}
-          <button
-            type="button"
-            className="admin-secondary-action ops-compact"
-            onClick={() => {
-              setError(false);
-              setRevision((value) => value + 1);
-            }}
-          >
-            {t('admin-platform:retry')}
-          </button>
-        </p>
-      </>
+      <Page>
+        <PageHeader title={t('admin-platform:orgs_title')} back={backLink} />
+        <div role="alert">
+          <EmptyState
+            title={t('admin-platform:orgs_loadError')}
+            action={
+              <Button
+                size="sm"
+                onClick={() => {
+                  setError(false);
+                  setRevision((value) => value + 1);
+                }}
+              >
+                {t('admin-platform:retry')}
+              </Button>
+            }
+          />
+        </div>
+      </Page>
     );
   }
   if (!data) {
     return (
-      <>
-        <AdminPageHeader title={t('admin-platform:orgs_title')} actions={back} />
-        <p role="status">{t('admin-platform:loading')}</p>
-      </>
+      <Page>
+        <PageHeader title={t('admin-platform:orgs_title')} back={backLink} />
+        <div role="status" className="adm-loading">
+          <span className="sr-only">{t('admin-platform:loading')}</span>
+          <span className="tb-skeleton" aria-hidden="true" />
+        </div>
+      </Page>
     );
   }
 
@@ -200,6 +219,7 @@ export function AdminOrganizationDetailPage() {
   );
   const roleLabel = (role: string) =>
     t(`admin-platform:role_${role}`, { defaultValue: t('admin-platform:role_member') });
+  const organizerQuery = new URLSearchParams({ organization: organizationId });
 
   const memberColumns: DataTableColumn<OrganizationMember>[] = [
     {
@@ -208,7 +228,7 @@ export function AdminOrganizationDetailPage() {
       cell: (member) => (
         <>
           <strong>{member.fullName}</strong>
-          <span className="platform-secondary">{member.email}</span>
+          <span className="adm-muted adm-block">{member.email}</span>
         </>
       ),
     },
@@ -229,9 +249,9 @@ export function AdminOrganizationDetailPage() {
       key: 'status',
       header: t('admin-platform:members_colStatus'),
       cell: (member) => (
-        <StatusBadge tone={member.active ? 'success' : 'neutral'}>
+        <Badge tone={member.active ? 'success' : 'neutral'} dot={member.active}>
           {t(member.active ? 'admin-platform:members_active' : 'admin-platform:members_locked')}
-        </StatusBadge>
+        </Badge>
       ),
     },
     {
@@ -241,30 +261,24 @@ export function AdminOrganizationDetailPage() {
       interactive: true,
       align: 'end',
       cell: (member) => (
-        <div className="platform-cell-actions">
+        <span className="adm-badges">
           {member.role === 'AUDIENCE' ? (
-            <button
-              type="button"
-              className="admin-secondary-action ops-compact"
+            <Button
+              size="sm"
               onClick={() => {
                 setWorkEmail('');
                 setMigrating(member);
               }}
             >
               {t('admin-platform:members_migrate')}
-            </button>
+            </Button>
           ) : null}
           {member.role === 'ORGANIZER' ? (
-            <button
-              type="button"
-              className="admin-secondary-action ops-compact"
-              disabled={busy}
-              onClick={() => setLocking(member)}
-            >
+            <Button size="sm" disabled={busy} onClick={() => setLocking(member)}>
               {t(member.active ? 'admin-platform:members_lock' : 'admin-platform:members_unlock')}
-            </button>
+            </Button>
           ) : null}
-        </div>
+        </span>
       ),
     },
   ];
@@ -278,6 +292,7 @@ export function AdminOrganizationDetailPage() {
     {
       key: 'next',
       header: t('admin-platform:events_colNext'),
+      mono: true,
       cell: (row) =>
         row.nextStartsAt
           ? formatAdminDateTime(row.nextStartsAt)
@@ -302,26 +317,65 @@ export function AdminOrganizationDetailPage() {
       cell: (session) => (
         <>
           <strong>{session.adminName}</strong>
-          <span className="platform-secondary">{session.adminEmail}</span>
+          <span className="adm-muted adm-block">{session.adminEmail}</span>
         </>
       ),
     },
     {
       key: 'started',
       header: t('admin-platform:sessions_colStarted'),
+      mono: true,
       cell: (session) => formatAdminDateTime(session.startedAt),
     },
     {
       key: 'seen',
       header: t('admin-platform:sessions_colLastSeen'),
+      mono: true,
       cell: (session) => formatAdminDateTime(session.lastSeenAt),
     },
   ];
 
+  const inviteColumns: DataTableColumn<PendingOrganizerInvite>[] = [
+    {
+      key: 'email',
+      header: t('admin-platform:invites_colEmail'),
+      cell: (invite) => invite.email,
+    },
+    {
+      key: 'state',
+      header: t('admin-platform:invites_colState'),
+      cell: (invite) =>
+        t(invite.delivered ? 'admin-platform:invites_sent' : 'admin-platform:invites_queued'),
+    },
+    {
+      key: 'expires',
+      header: t('admin-platform:invites_colExpires'),
+      mono: true,
+      cell: (invite) => formatAdminDateTime(invite.expiresAt),
+    },
+  ];
+
   return (
-    <div className="admin-org-detail">
-      <AdminPageHeader
+    <Page>
+      <PageHeader
+        variant="entity"
+        back={backLink}
+        media={<Thumbnail src={null} alt="" fallback={data.name} size="lg" />}
         title={data.name}
+        badges={
+          data.status ? (
+            <Badge
+              tone={data.status === 'ACTIVE' ? 'success' : 'neutral'}
+              dot={data.status === 'ACTIVE'}
+            >
+              {t(
+                data.status === 'ACTIVE'
+                  ? 'admin-platform:orgs_active'
+                  : 'admin-platform:orgs_inactive',
+              )}
+            </Badge>
+          ) : undefined
+        }
         description={
           data.createdAt
             ? t('admin-platform:org_joined', { date: formatAdminDate(data.createdAt) })
@@ -329,58 +383,62 @@ export function AdminOrganizationDetailPage() {
         }
         actions={
           <>
-            {back}
-            <Link
-              className="admin-secondary-action"
-              to={'/organizer?' + new URLSearchParams({ organization: organizationId })}
-            >
+            <ButtonLink to={'/organizer?' + organizerQuery}>
               {t('admin-platform:org_openWorkspace')}
-            </Link>
-            <Link
-              className="admin-primary-action"
-              to={'/admin/events/new?' + new URLSearchParams({ organization: organizationId })}
-            >
+            </ButtonLink>
+            <ButtonLink variant="primary" to={'/admin/events/new?' + organizerQuery}>
               {t('admin-platform:org_createEvent')}
-            </Link>
+            </ButtonLink>
           </>
         }
       />
-      <div className="platform-kpis">
-        <KpiTile
+      <div className="adm-kpis">
+        <KpiCard
           label={t('admin-platform:kpi_liveEvents')}
           value={integer.format(stats?.liveEvents ?? 0)}
         />
-        <KpiTile
+        <KpiCard
           label={t('admin-platform:kpi_netSales')}
-          value={currency.format(stats?.netSales ?? 0)}
-          footnote={t('admin-platform:kpi_last30')}
+          value={formatMoney(stats?.netSales ?? 0, 'VND')}
+          hint={t('admin-platform:kpi_last30')}
         />
-        <KpiTile
+        <KpiCard
           label={t('admin-platform:kpi_orders')}
           value={integer.format(stats?.orders ?? 0)}
-          footnote={t('admin-platform:kpi_last30')}
+          hint={t('admin-platform:kpi_last30')}
         />
-        <KpiTile label={t('admin-platform:kpi_members')} value={integer.format(members.length)} />
+        <KpiCard label={t('admin-platform:kpi_members')} value={integer.format(members.length)} />
       </div>
-      <PlatformTabs
-        label={t('admin-platform:org_tabs')}
-        value={tab}
-        onChange={(next) => {
-          const nextParams = new URLSearchParams(params);
-          if (next === 'overview') nextParams.delete('tab');
-          else nextParams.set('tab', next);
-          setParams(nextParams, { replace: true });
-        }}
-        tabs={TABS.map((id) => ({
-          id,
-          label: t(`admin-platform:org_tab_${id}`),
-          count: id === 'members' ? members.length : undefined,
-        }))}
+      <div className="adm-tabs">
+        <Tabs
+          label={t('admin-platform:org_tabs')}
+          idPrefix={TAB_PREFIX}
+          value={tab}
+          onChange={(next) => {
+            const nextParams = new URLSearchParams(params);
+            if (next === 'overview') nextParams.delete('tab');
+            else nextParams.set('tab', next);
+            setParams(nextParams, { replace: true });
+          }}
+          tabs={TABS.map((value) => ({
+            value,
+            label: t(`admin-platform:org_tab_${value}`),
+            count: value === 'members' ? members.length : undefined,
+          }))}
+        />
+      </div>
+      <div
+        role="tabpanel"
+        id={`${TAB_PREFIX}-${tab}`}
+        aria-labelledby={`${TAB_PREFIX}-tab-${tab}`}
+        tabIndex={0}
+        className="adm-tabpanel adm-stack"
       >
         {tab === 'overview' ? (
-          <AdminSection title={t('admin-platform:org_profile')}>
+          <Card title={t('admin-platform:org_profile')}>
             {profile ? (
               <DescriptionList
+                columns={3}
                 items={[
                   { label: t('admin-platform:profile_email'), value: profile.contactEmail },
                   { label: t('admin-platform:profile_phone'), value: profile.contactPhone },
@@ -395,13 +453,15 @@ export function AdminOrganizationDetailPage() {
             ) : (
               <p>{t('admin-platform:org_noProfile')}</p>
             )}
-          </AdminSection>
+          </Card>
         ) : null}
 
         {tab === 'events' ? (
-          <AdminSection title={t('admin-platform:org_tab_events')}>
+          <Card title={t('admin-platform:org_tab_events')} padding="none">
             {events === 'error' ? (
-              <p role="alert">{t('admin-platform:events_error')}</p>
+              <div role="alert">
+                <EmptyState title={t('admin-platform:events_error')} />
+              </div>
             ) : (
               <DataTable
                 caption={t('admin-platform:org_tab_events')}
@@ -413,14 +473,15 @@ export function AdminOrganizationDetailPage() {
                 empty={<p>{t('admin-platform:events_empty')}</p>}
               />
             )}
-          </AdminSection>
+          </Card>
         ) : null}
 
         {tab === 'members' ? (
           <>
-            <AdminSection
+            <Card
               title={t('admin-platform:org_tab_members')}
               description={t('admin-platform:members_help')}
+              padding="none"
             >
               <DataTable
                 caption={t('admin-platform:org_tab_members')}
@@ -429,46 +490,24 @@ export function AdminOrganizationDetailPage() {
                 rowKey={(member) => member.accountId}
                 empty={<p>{t('admin-platform:members_empty')}</p>}
               />
-            </AdminSection>
+            </Card>
             {invites.length ? (
-              <AdminSection title={t('admin-platform:invites_title')}>
+              <Card title={t('admin-platform:invites_title')} padding="none">
                 <DataTable
                   caption={t('admin-platform:invites_title')}
-                  columns={[
-                    {
-                      key: 'email',
-                      header: t('admin-platform:invites_colEmail'),
-                      cell: (invite: PendingOrganizerInvite) => invite.email,
-                    },
-                    {
-                      key: 'state',
-                      header: t('admin-platform:invites_colState'),
-                      cell: (invite: PendingOrganizerInvite) =>
-                        t(
-                          invite.delivered
-                            ? 'admin-platform:invites_sent'
-                            : 'admin-platform:invites_queued',
-                        ),
-                    },
-                    {
-                      key: 'expires',
-                      header: t('admin-platform:invites_colExpires'),
-                      cell: (invite: PendingOrganizerInvite) =>
-                        formatAdminDateTime(invite.expiresAt),
-                    },
-                  ]}
+                  columns={inviteColumns}
                   rows={invites}
                   rowKey={(invite) => invite.id}
                 />
-              </AdminSection>
+              </Card>
             ) : null}
             {!hasManager ? (
-              <AdminSection
+              <Card
                 title={t('admin-platform:recover_title')}
                 description={t('admin-platform:recover_help')}
               >
                 <form
-                  className="platform-form"
+                  className="adm-form"
                   onSubmit={(event) => {
                     event.preventDefault();
                     void change(async () => {
@@ -478,34 +517,31 @@ export function AdminOrganizationDetailPage() {
                     });
                   }}
                 >
-                  <div className="platform-field">
-                    <label htmlFor="recover-email">{t('admin-platform:recover_email')}</label>
-                    <div className="platform-field-input">
-                      <input
-                        id="recover-email"
-                        type="email"
-                        required
-                        maxLength={254}
-                        value={replacement}
-                        onChange={(event) => setReplacement(event.target.value)}
-                      />
-                    </div>
-                  </div>
-                  <div className="platform-form-footer">
-                    <button className="admin-secondary-action" disabled={busy}>
+                  <Field label={t('admin-platform:recover_email')}>
+                    <TextInput
+                      type="email"
+                      required
+                      maxLength={254}
+                      value={replacement}
+                      onChange={(event) => setReplacement(event.target.value)}
+                    />
+                  </Field>
+                  <div>
+                    <Button type="submit" disabled={busy}>
                       {t('admin-platform:recover_submit')}
-                    </button>
+                    </Button>
                   </div>
                 </form>
-              </AdminSection>
+              </Card>
             ) : null}
           </>
         ) : null}
 
         {tab === 'sessions' ? (
-          <AdminSection
+          <Card
             title={t('admin-platform:org_tab_sessions')}
             description={t('admin-platform:sessions_help')}
+            padding="none"
           >
             <DataTable
               caption={t('admin-platform:org_tab_sessions')}
@@ -514,21 +550,23 @@ export function AdminOrganizationDetailPage() {
               rowKey={(session) => session.id}
               empty={<p>{t('admin-platform:sessions_empty')}</p>}
             />
-          </AdminSection>
+          </Card>
         ) : null}
 
         {tab === 'settings' ? (
-          <AdminSection
+          <Card
             title={t('admin-platform:sales_title')}
             description={t('admin-platform:sales_description')}
           >
             {permission === 'error' ? (
-              <p role="alert">{t('admin-platform:sales_error')}</p>
+              <div role="alert">
+                <EmptyState title={t('admin-platform:sales_error')} />
+              </div>
             ) : !permission ? (
               <p role="status">{t('admin-platform:loading')}</p>
             ) : (
-              <div className="platform-form">
-                <label className="platform-switch">
+              <div className="adm-form">
+                <label className="adm-switch">
                   <input
                     type="checkbox"
                     role="switch"
@@ -538,7 +576,7 @@ export function AdminOrganizationDetailPage() {
                   />
                   <span>
                     <strong>{t('admin-platform:sales_toggle')}</strong>
-                    <span className="platform-field-hint">
+                    <span className="adm-muted adm-block">
                       {t(
                         permission.enabled
                           ? 'admin-platform:sales_onHint'
@@ -548,10 +586,10 @@ export function AdminOrganizationDetailPage() {
                   </span>
                 </label>
                 {permission.effective && !permission.enabled ? (
-                  <p className="platform-note">{t('admin-platform:sales_effective')}</p>
+                  <Callout tone="info" title={t('admin-platform:sales_effective')} />
                 ) : null}
                 {permission.updatedAt ? (
-                  <p className="platform-note">
+                  <p className="adm-muted">
                     {t('admin-platform:sales_updated', {
                       name: permission.updatedBy ?? t('admin-platform:unknownPerson'),
                       date: formatAdminDateTime(permission.updatedAt),
@@ -560,12 +598,12 @@ export function AdminOrganizationDetailPage() {
                 ) : null}
               </div>
             )}
-          </AdminSection>
+          </Card>
         ) : null}
-      </PlatformTabs>
+      </div>
 
       {salesChange !== null ? (
-        <AdminConfirmDialog
+        <ConfirmDialog
           title={t(
             salesChange
               ? 'admin-platform:sales_confirmOnTitle'
@@ -605,15 +643,13 @@ export function AdminOrganizationDetailPage() {
       ) : null}
 
       {locking ? (
-        <AdminConfirmDialog
+        <ConfirmDialog
           title={t(locking.active ? 'admin-platform:lock_title' : 'admin-platform:unlock_title', {
             name: locking.fullName,
           })}
           description={t(
             locking.active ? 'admin-platform:lock_body' : 'admin-platform:unlock_body',
-            {
-              name: locking.fullName,
-            },
+            { name: locking.fullName },
           )}
           confirmLabel={t(
             locking.active ? 'admin-platform:members_lock' : 'admin-platform:members_unlock',
@@ -636,7 +672,7 @@ export function AdminOrganizationDetailPage() {
       ) : null}
 
       {migrating ? (
-        <AdminConfirmDialog
+        <ConfirmDialog
           title={t('admin-platform:migrate_title', { name: migrating.fullName })}
           description={t('admin-platform:migrate_body')}
           confirmLabel={t('admin-platform:members_migrate')}
@@ -657,19 +693,15 @@ export function AdminOrganizationDetailPage() {
           }
           onClose={() => setMigrating(null)}
         >
-          <div className="platform-field">
-            <label htmlFor="migrate-email">{t('admin-platform:migrate_email')}</label>
-            <div className="platform-field-input">
-              <input
-                id="migrate-email"
-                type="email"
-                value={workEmail}
-                onChange={(event) => setWorkEmail(event.target.value)}
-              />
-            </div>
-          </div>
-        </AdminConfirmDialog>
+          <Field label={t('admin-platform:migrate_email')}>
+            <TextInput
+              type="email"
+              value={workEmail}
+              onChange={(event) => setWorkEmail(event.target.value)}
+            />
+          </Field>
+        </ConfirmDialog>
       ) : null}
-    </div>
+    </Page>
   );
 }

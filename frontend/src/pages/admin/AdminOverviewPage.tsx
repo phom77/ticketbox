@@ -2,22 +2,25 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink, Page, PageHeader, SegmentedControl } from '../../components/ui';
+import { AdminKpis } from './dashboard/AdminKpis';
+import { AdminLifecycle } from './dashboard/AdminLifecycle';
 import { AdminPaymentHealth } from './dashboard/AdminPaymentHealth';
-import { AdminPlatformPulse, AdminStartingSoon } from './dashboard/AdminPlatformPulse';
-import { AdminConversion, AdminSalesMix } from './dashboard/AdminSalesMix';
-import { AdminSalesOverview } from './dashboard/AdminSalesOverview';
-import { AdminSellThrough } from './dashboard/AdminSellThrough';
+import { AdminSalesChart } from './dashboard/AdminSalesChart';
+import { AdminStartingSoon } from './dashboard/AdminStartingSoon';
 import { dashboardPeriods, type DashboardPeriod } from './dashboard/dashboardPeriod';
+import { useDashboardData } from './dashboard/useDashboardData';
 import { NeedsActionBoard } from './NeedsActionBoard';
 import './adminDashboardEvents.css';
 
 /**
- * The platform dashboard: what needs a decision, what is happening now, and how the chosen period sold.
- * Live figures (needs action, right now, starting soon, sell-through) ignore the period switch.
+ * The platform dashboard, laid out to fit one desktop screen: headline numbers, the work waiting for an admin,
+ * how the period sold, and the state of events, upcoming shows and payments. Detail lives in Reports.
+ * Needs action, events by status, starting soon and the catalog figures ignore the period switch.
  */
 export function AdminOverviewPage() {
   const { t } = useTranslation('admin-events');
   const [period, setPeriod] = useState<DashboardPeriod>('last7');
+  const data = useDashboardData(period);
 
   return (
     <Page>
@@ -43,19 +46,17 @@ export function AdminOverviewPage() {
         }
       />
       <div className="adm-dashboard">
-        <div className="adm-dashboard-now">
-          <NeedsActionBoard />
-          <AdminPlatformPulse />
-        </div>
-        <AdminSalesOverview period={period} />
-        <AdminConversion period={period} />
-        <div className="adm-grid-3">
+        <AdminKpis summary={data.summary} catalog={data.catalog} payments={data.payments} />
+        <div className="adm-bento">
+          <div className="adm-bento-needs">
+            <NeedsActionBoard />
+          </div>
+          <div className="adm-bento-chart">
+            <AdminSalesChart period={period} range={data.range} />
+          </div>
+          <AdminLifecycle slot={data.catalog} />
           <AdminStartingSoon />
-          <AdminSalesMix period={period} />
-        </div>
-        <div className="adm-dashboard-split">
-          <AdminSellThrough />
-          <AdminPaymentHealth period={period} />
+          <AdminPaymentHealth slot={data.payments} />
         </div>
       </div>
     </Page>

@@ -10,6 +10,12 @@ export type AdminUser = {
   role: UserRole;
   active: boolean;
   isActive?: boolean;
+  /** Missing until the account has signed in. */
+  lastSignInAt?: string | null;
+  /** Admin list only: at most 5 memberships; organizationCount is the full number.
+   * `role` is derived from grants: MANAGER (members), STAFF (admission only) or MEMBER. */
+  organizations?: { id: string; name: string; role: string }[];
+  organizationCount?: number;
 };
 
 // ---- Admin User Management ----

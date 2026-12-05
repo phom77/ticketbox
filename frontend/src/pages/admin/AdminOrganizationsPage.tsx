@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { getOrganizationStats, type OrganizationStats } from '../../api/management/insights';
 import {
   createPartnerLink,
@@ -9,19 +10,30 @@ import {
   type ApprovedOrganization,
   type OrganizerApplication,
 } from '../../api/organizations';
-import { ActionMenu } from '../../components/admin/ActionMenu';
-import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
-import { DataTable, type DataTableColumn } from '../../components/admin/DataTable';
-import { FilterBar } from '../../components/admin/FilterBar';
-import { StatusBadge } from '../../components/admin/StatusBadge';
+import {
+  Badge,
+  Button,
+  Card,
+  DataTable,
+  EmptyState,
+  Field,
+  FilterBar,
+  Menu,
+  Page,
+  PageHeader,
+  Tabs,
+  TextInput,
+  Thumbnail,
+  type DataTableColumn,
+} from '../../components/ui';
 import { useToast } from '../../components/feedback/toast-context';
-import { currency, numberFormatter } from '../../data/formatters';
+import { formatMoney, numberFormatter } from '../../data/formatters';
 import { formatAdminDate } from '../../features/format/adminDateTime';
 import { OrganizationApplications } from './OrganizationApplications';
-import { PlatformTabs } from './platform/PlatformTabs';
-import './platform/platform.css';
+import './adminDashboardEvents.css';
 
 const integer = numberFormatter();
+const TAB_PREFIX = 'organizations';
 
 function normalize(value: string) {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -31,7 +43,6 @@ function normalize(value: string) {
 export function AdminOrganizationsPage() {
   const { t } = useTranslation();
   const toast = useToast();
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') === 'applications' ? 'applications' : 'organizations';
   const [organizations, setOrganizations] = useState<ApprovedOrganization[]>([]);
@@ -102,20 +113,28 @@ export function AdminOrganizationsPage() {
     {
       key: 'name',
       header: t('admin-platform:orgs_colName'),
-      cell: (row) => <strong>{row.name}</strong>,
+      cell: (row) => (
+        <span className="adm-event-cell">
+          <Thumbnail src={null} alt="" fallback={row.name} />
+          <strong>{row.name}</strong>
+        </span>
+      ),
     },
     {
       key: 'status',
       header: t('admin-platform:orgs_colStatus'),
       cell: (row) =>
         row.status ? (
-          <StatusBadge tone={row.status === 'ACTIVE' ? 'success' : 'neutral'}>
+          <Badge
+            tone={row.status === 'ACTIVE' ? 'success' : 'neutral'}
+            dot={row.status === 'ACTIVE'}
+          >
             {t(
               row.status === 'ACTIVE'
                 ? 'admin-platform:orgs_active'
                 : 'admin-platform:orgs_inactive',
             )}
-          </StatusBadge>
+          </Badge>
         ) : (
           '—'
         ),
@@ -123,24 +142,25 @@ export function AdminOrganizationsPage() {
     {
       key: 'members',
       header: t('admin-platform:orgs_colMembers'),
-      align: 'end',
+      numeric: true,
       cell: (row) => (row.memberCount === undefined ? '—' : integer.format(row.memberCount)),
     },
     {
       key: 'live',
       header: t('admin-platform:orgs_colLiveEvents'),
-      align: 'end',
+      numeric: true,
       cell: (row) => figure(integer.format(stats.get(row.id)?.liveEvents ?? 0)),
     },
     {
       key: 'sales',
       header: t('admin-platform:orgs_colNetSales'),
-      align: 'end',
-      cell: (row) => figure(currency.format(stats.get(row.id)?.netSales ?? 0)),
+      numeric: true,
+      cell: (row) => figure(formatMoney(stats.get(row.id)?.netSales ?? 0, 'VND')),
     },
     {
       key: 'joined',
       header: t('admin-platform:orgs_colJoined'),
+      mono: true,
       cell: (row) => formatAdminDate(row.createdAt),
     },
     {
@@ -149,96 +169,115 @@ export function AdminOrganizationsPage() {
       hideHeader: true,
       interactive: true,
       align: 'end',
-      cell: (row) => (
-        <ActionMenu<'workspace' | 'create'>
-          variant="overflow"
-          label={t('admin-platform:orgs_actions')}
-          ariaLabel={t('admin-platform:orgs_actionsFor', { name: row.name })}
-          options={[
-            { value: 'workspace', label: t('admin-platform:org_openWorkspace') },
-            { value: 'create', label: t('admin-platform:org_createEvent') },
-          ]}
-          onSelect={(action) => {
-            const next = new URLSearchParams({ organization: row.id });
-            navigate(action === 'workspace' ? '/organizer?' + next : '/admin/events/new?' + next);
-          }}
-        />
-      ),
+      cell: (row) => {
+        const next = new URLSearchParams({ organization: row.id });
+        return (
+          <Menu<'workspace' | 'create'>
+            appearance="overflow"
+            label={t('admin-platform:orgs_actions')}
+            ariaLabel={t('admin-platform:orgs_actionsFor', { name: row.name })}
+            items={[
+              {
+                value: 'workspace',
+                label: t('admin-platform:org_openWorkspace'),
+                to: '/organizer?' + next,
+              },
+              {
+                value: 'create',
+                label: t('admin-platform:org_createEvent'),
+                to: '/admin/events/new?' + next,
+              },
+            ]}
+          />
+        );
+      },
     },
   ];
 
   return (
-    <>
-      <AdminPageHeader
+    <Page>
+      <PageHeader
         title={t('admin-platform:orgs_title')}
         description={t('admin-platform:orgs_description')}
         actions={
-          <button
-            type="button"
-            className="admin-primary-action"
-            disabled={busy}
+          <Button
+            variant="primary"
+            loading={busy}
+            icon={<Link2 size={17} aria-hidden="true" />}
             onClick={() => void createLink()}
           >
             {t('admin-platform:link_create')}
-          </button>
+          </Button>
         }
       />
       {error ? (
-        <p role="alert" className="admin-notice error platform-error">
-          {t('admin-platform:orgs_loadError')}
-          <button
-            type="button"
-            className="admin-secondary-action ops-compact"
-            onClick={() => {
-              setLoading(true);
-              setRevision((value) => value + 1);
-            }}
-          >
-            {t('admin-platform:retry')}
-          </button>
-        </p>
-      ) : null}
-      {link ? (
-        <div className="platform-link-box">
-          <label>
-            {t('admin-platform:link_label')}
-            <input readOnly value={link} onFocus={(event) => event.currentTarget.select()} />
-          </label>
-          <button
-            type="button"
-            className="admin-secondary-action"
-            onClick={() =>
-              void navigator.clipboard
-                .writeText(link)
-                .then(() => toast.success(t('admin-platform:link_copied')))
-                .catch(() => toast.error(t('admin-platform:link_copyFailed')))
+        <div role="alert">
+          <EmptyState
+            title={t('admin-platform:orgs_loadError')}
+            action={
+              <Button
+                size="sm"
+                onClick={() => {
+                  setLoading(true);
+                  setRevision((value) => value + 1);
+                }}
+              >
+                {t('admin-platform:retry')}
+              </Button>
             }
-          >
-            {t('admin-platform:link_copy')}
-          </button>
+          />
         </div>
       ) : null}
-      <PlatformTabs
-        label={t('admin-platform:orgs_tabs')}
-        value={tab}
-        onChange={(next) => {
-          const nextParams = new URLSearchParams(params);
-          if (next === 'applications') nextParams.set('tab', next);
-          else nextParams.delete('tab');
-          setParams(nextParams, { replace: true });
-        }}
-        tabs={[
-          {
-            id: 'organizations',
-            label: t('admin-platform:orgs_tabOrganizations'),
-            count: loading ? undefined : organizations.length,
-          },
-          {
-            id: 'applications',
-            label: t('admin-platform:orgs_tabApplications'),
-            count: loading ? undefined : waiting,
-          },
-        ]}
+      {link ? (
+        <Card>
+          <Field label={t('admin-platform:link_label')}>
+            <TextInput readOnly value={link} onFocus={(event) => event.currentTarget.select()} />
+          </Field>
+          <div>
+            <Button
+              onClick={() =>
+                void navigator.clipboard
+                  .writeText(link)
+                  .then(() => toast.success(t('admin-platform:link_copied')))
+                  .catch(() => toast.error(t('admin-platform:link_copyFailed')))
+              }
+            >
+              {t('admin-platform:link_copy')}
+            </Button>
+          </div>
+        </Card>
+      ) : null}
+      <div className="adm-tabs">
+        <Tabs
+          label={t('admin-platform:orgs_tabs')}
+          idPrefix={TAB_PREFIX}
+          value={tab}
+          onChange={(next) => {
+            const nextParams = new URLSearchParams(params);
+            if (next === 'applications') nextParams.set('tab', next);
+            else nextParams.delete('tab');
+            setParams(nextParams, { replace: true });
+          }}
+          tabs={[
+            {
+              value: 'organizations',
+              label: t('admin-platform:orgs_tabOrganizations'),
+              count: loading ? undefined : organizations.length,
+            },
+            {
+              value: 'applications',
+              label: t('admin-platform:orgs_tabApplications'),
+              count: loading ? undefined : waiting,
+              countTone: 'warning',
+            },
+          ]}
+        />
+      </div>
+      <div
+        role="tabpanel"
+        id={`${TAB_PREFIX}-${tab}`}
+        aria-labelledby={`${TAB_PREFIX}-tab-${tab}`}
+        className="adm-tabpanel adm-stack"
       >
         {tab === 'applications' ? (
           <OrganizationApplications
@@ -270,7 +309,7 @@ export function AdminOrganizationsPage() {
             />
           </>
         )}
-      </PlatformTabs>
-    </>
+      </div>
+    </Page>
   );
 }

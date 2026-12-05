@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { SalesBreakdownRow } from '../../api/sales';
-import { DataTable, type DataTableColumn } from '../../components/admin/DataTable';
-import { numberFormatter } from '../../data/formatters';
-import { PlatformTabs } from '../../pages/admin/platform/PlatformTabs';
-import type { DisplayMoney } from './useDisplayMoney';
+import type { SalesBreakdownRow } from '../../../api/sales';
+import { Card, DataTable, Tabs, type DataTableColumn } from '../../../components/ui';
+import { integer } from '../../../features/reporting/salesFormat';
+import type { DisplayMoney } from '../../../features/reporting/useDisplayMoney';
 
 export type BreakdownTab = {
   id: string;
@@ -14,7 +13,6 @@ export type BreakdownTab = {
 };
 
 export const BREAKDOWN_PAGE_SIZE = 10;
-const integer = numberFormatter();
 
 function BreakdownTable({ tab, display }: { tab: BreakdownTab; display: DisplayMoney }) {
   const { t } = useTranslation();
@@ -25,52 +23,52 @@ function BreakdownTable({ tab, display }: { tab: BreakdownTab; display: DisplayM
       key: 'label',
       header: tab.first,
       cell: (row) => (
-        <>
+        <span className="admin-reports-primary">
           <strong>{row.label}</strong>
-          {row.detail ? <span className="platform-secondary">{row.detail}</span> : null}
-        </>
+          {row.detail ? <small>{row.detail}</small> : null}
+        </span>
       ),
     },
     {
       key: 'sold',
       header: t('operations-reports:salesColSold'),
-      align: 'end',
+      numeric: true,
       cell: (row) => integer.format(row.ticketsSold),
     },
     {
       key: 'refunded',
       header: t('operations-reports:salesColRefunded'),
-      align: 'end',
+      numeric: true,
       cell: (row) => integer.format(row.ticketsRefunded),
     },
     {
       key: 'net',
       header: t('operations-reports:salesColNet'),
-      align: 'end',
+      numeric: true,
       cell: (row) => integer.format(row.netTickets),
     },
     {
       key: 'orders',
       header: t('operations-reports:salesColOrders'),
-      align: 'end',
+      numeric: true,
       cell: (row) => integer.format(row.orders),
     },
     {
       key: 'gross',
       header: t('operations-reports:salesColGross'),
-      align: 'end',
+      numeric: true,
       cell: (row) => display.format(row.grossSales ?? 0),
     },
     {
       key: 'refunds',
       header: t('operations-reports:salesColRefunds'),
-      align: 'end',
+      numeric: true,
       cell: (row) => display.format(row.refunds ?? 0),
     },
     {
       key: 'netSales',
       header: t('operations-reports:salesColNetSales'),
-      align: 'end',
+      numeric: true,
       cell: (row) => display.format(row.netSales ?? 0),
     },
   ];
@@ -91,6 +89,8 @@ function BreakdownTable({ tab, display }: { tab: BreakdownTab; display: DisplayM
   );
 }
 
+const PREFIX = 'admin-sales-breakdown';
+
 /** One card for the related breakdowns, so only one table is on screen at a time. */
 export function BreakdownTabs({
   label,
@@ -106,15 +106,23 @@ export function BreakdownTabs({
   const active = tabs.find((tab) => tab.id === selected) ?? tabs[0];
   if (!active) return null;
   return (
-    <section className="sales-card" aria-label={label}>
-      <PlatformTabs
-        label={label}
-        tabs={tabs.map((tab) => ({ id: tab.id, label: tab.label, count: tab.rows.length }))}
-        value={active.id}
-        onChange={setSelected}
+    <Card title={label} padding="none" aria-label={label}>
+      <div className="admin-reports-card-tabs">
+        <Tabs
+          label={label}
+          idPrefix={PREFIX}
+          value={active.id}
+          onChange={setSelected}
+          tabs={tabs.map((tab) => ({ value: tab.id, label: tab.label, count: tab.rows.length }))}
+        />
+      </div>
+      <div
+        role="tabpanel"
+        id={`${PREFIX}-${active.id}`}
+        aria-labelledby={`${PREFIX}-tab-${active.id}`}
       >
         <BreakdownTable key={active.id} tab={active} display={display} />
-      </PlatformTabs>
-    </section>
+      </div>
+    </Card>
   );
 }

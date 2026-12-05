@@ -55,6 +55,32 @@ async function openMenu(name: string, item: string) {
 }
 
 describe('AdminUsersPage', () => {
+  it('shows organizations and the last sign-in, or dashes when the API omits them', async () => {
+    api.getAdminUsers.mockResolvedValue({
+      content: [
+        {
+          ...user('u2', 'Test Staff'),
+          lastSignInAt: '2026-11-20T03:00:00Z',
+          organizations: [
+            { id: 'o1', name: 'Saigon Live', role: 'MANAGER' },
+            { id: 'o2', name: 'HOZO' },
+            { id: 'o3', name: 'Third' },
+          ],
+        },
+        user('u3', 'Old Staff'),
+      ],
+      number: 0,
+      size: 20,
+      totalElements: 2,
+      totalPages: 1,
+    });
+    renderPage();
+    const row = (await screen.findByText('Test Staff')).closest('tr')!;
+    expect(within(row).getByText(/Saigon Live · Manager, HOZO/)).toBeVisible();
+    const bare = screen.getByText('Old Staff').closest('tr')!;
+    expect(within(bare).getAllByText('—').length).toBeGreaterThanOrEqual(2);
+  });
+
   it('shows role and status badges instead of inline selects', async () => {
     renderPage();
     await screen.findByText('Test Staff');
@@ -111,7 +137,7 @@ describe('AdminUsersPage', () => {
   it('explains why your own account cannot be locked', async () => {
     renderPage();
     await userEvent.click(await screen.findByRole('button', { name: 'Actions for Mock Admin' }));
-    expect(screen.getByRole('menuitem', { name: 'Lock' })).toBeDisabled();
+    expect(screen.getByRole('menuitem', { name: 'Lock' })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('You cannot lock your own account.')).toBeInTheDocument();
   });
 });

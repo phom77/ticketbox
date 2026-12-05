@@ -186,6 +186,18 @@ export function fixture(url) {
       return { performanceId, capacity, sold, held: 0, sellThrough: sold / capacity, soldLast7Days: [318, 94, 210, 60, 12][index % 5] * 7 };
     });
   }
+  if (path === "/api/admin/insights/catalog")
+    return {
+      timezone: "Asia/Ho_Chi_Minh",
+      from: "",
+      to: "",
+      groupBy: "DAY",
+      generatedAt: new Date(now).toISOString(),
+      eventsByLifecycle: { DRAFT: 6, IN_REVIEW: 2, CHANGES_REQUESTED: 1, SCHEDULED: 9, ON_SALE: 14, SOLD_OUT: 3, PAST: 27, CANCELLED: 2 },
+      performancesByStatus: { DRAFT: 8, IN_REVIEW: 3, CHANGES_REQUESTED: 1, SCHEDULED: 18, ON_SALE: 31, SOLD_OUT: 5, PAST: 64, CANCELLED: 3 },
+      totals: { events: 64, performances: 133, organizationsWithPublishedEvent: 11, upcomingPerformances: { next7Days: 12, next30Days: 41 } },
+      series: [],
+    };
   if (path === "/api/admin/insights/payment-health")
     return {
       from: "",

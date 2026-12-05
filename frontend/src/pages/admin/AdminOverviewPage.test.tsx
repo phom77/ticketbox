@@ -95,6 +95,40 @@ beforeEach(() => {
       },
     ],
   });
+  vi.mocked(insights.getCatalogInsights).mockResolvedValue({
+    timezone: 'Asia/Ho_Chi_Minh',
+    from: '',
+    to: '',
+    groupBy: 'DAY',
+    generatedAt: '',
+    eventsByLifecycle: {
+      DRAFT: 1,
+      IN_REVIEW: 0,
+      CHANGES_REQUESTED: 0,
+      SCHEDULED: 3,
+      ON_SALE: 5,
+      SOLD_OUT: 0,
+      PAST: 7,
+      CANCELLED: 0,
+    },
+    performancesByStatus: {
+      DRAFT: 0,
+      IN_REVIEW: 0,
+      CHANGES_REQUESTED: 0,
+      SCHEDULED: 0,
+      ON_SALE: 0,
+      SOLD_OUT: 0,
+      PAST: 0,
+      CANCELLED: 0,
+    },
+    totals: {
+      events: 16,
+      performances: 20,
+      organizationsWithPublishedEvent: 4,
+      upcomingPerformances: { next7Days: 6, next30Days: 11 },
+    },
+    series: [],
+  });
   vi.mocked(queues.loadReleases).mockResolvedValue({ count: 2, oldest: '2026-11-20T00:00:00Z' });
   vi.mocked(queues.loadContent).mockResolvedValue({ count: 0, oldest: null });
   vi.mocked(queues.loadSchedule).mockResolvedValue({ count: 0, oldest: null });
@@ -110,29 +144,60 @@ function renderPage() {
 }
 
 describe('AdminOverviewPage', () => {
-  it('shows KPIs with the change against the previous period, top events and payment health', async () => {
+  it('shows the headline KPIs with the change against the previous period', async () => {
     renderPage();
-    expect((await screen.findAllByText('Net sales')).length).toBeGreaterThan(0);
+    const tickets = (
+      await screen.findByText('Tickets sold', { selector: '.tb-kpi-label' })
+    ).closest('.tb-kpi') as HTMLElement;
+    expect(tickets).toHaveTextContent('10');
     expect(
-      (await screen.findAllByText('Up 100% compared with the previous period')).length,
-    ).toBeGreaterThan(0);
-    const top = await screen.findByRole('list', { name: 'Top events' });
-    expect(within(top).getByText('Night of jazz')).toBeVisible();
-    expect(within(top).getByRole('link', { name: /Night of jazz/ })).toHaveAttribute(
-      'href',
-      '/admin/events/e1',
-    );
+      await within(tickets).findByText('Up 100% compared with the previous period'),
+    ).toBeInTheDocument();
+    const sales = screen
+      .getByText('Net sales', { selector: '.tb-kpi-label' })
+      .closest('.tb-kpi') as HTMLElement;
+    expect(sales).toHaveTextContent('2M');
+    const events = screen
+      .getByText('Events', { selector: '.tb-kpi-label' })
+      .closest('.tb-kpi') as HTMLElement;
+    expect(events).toHaveTextContent('16');
+    expect(events).toHaveTextContent('5 on sale now');
+    const upcoming = screen.getByText('Starting in 7 days').closest('.tb-kpi') as HTMLElement;
+    expect(upcoming).toHaveTextContent('6');
+    expect(upcoming).toHaveTextContent('11 in 30 days');
+    const payment = screen.getByText('Payment success').closest('.tb-kpi') as HTMLElement;
+    expect(payment).toHaveTextContent('80%');
+    expect(payment).toHaveTextContent('8 of 10');
+  });
+
+  it('plots tickets and net sales together with exact values', async () => {
+    renderPage();
+    const chart = await screen.findByRole('group', { name: 'Tickets and net sales' });
+    const figure = chart.closest('figure') as HTMLElement;
+    expect(within(figure).getByRole('table')).toBeInTheDocument();
+    expect(figure.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(figure.querySelector('tbody tr')).toHaveTextContent('5');
+  });
+
+  it('counts events by status and shows payment success per provider', async () => {
+    renderPage();
+    const status = await screen.findByRole('list', { name: 'Events by status' });
+    expect(within(status).getByText('On sale').parentElement).toHaveTextContent('5');
+    expect(within(status).getByText('Past').parentElement).toHaveTextContent('7');
     const health = await screen.findByRole('list', { name: 'Payment health' });
     expect(within(health).getByText('MoMo')).toBeVisible();
     expect(within(health).getByText('80%')).toBeVisible();
     expect(within(health).getByRole('img', { name: /MoMo: Succeeded 8/ })).toBeVisible();
-    const sell = await screen.findByRole('table', { name: 'Sell-through' });
-    expect(await within(sell).findByText('60 of 100')).toBeVisible();
-    expect(within(sell).getByRole('meter', { name: 'Share of capacity sold' })).toHaveAttribute(
-      'aria-valuenow',
-      '60',
+  });
+
+  it('lists performances starting within 24 hours with how full they are', async () => {
+    renderPage();
+    const soon = await screen.findByRole('list', { name: 'Starting soon' });
+    expect(within(soon).getByRole('link', { name: /Night of jazz/ })).toHaveAttribute(
+      'href',
+      '/admin/events/e1?show=p1',
     );
-    expect(screen.queryByText(/Updated/)).toBeNull();
+    expect(await within(soon).findByText('60%')).toBeVisible();
   });
 
   it('shows only the queues that wait, and reloads the sales when the period changes', async () => {
@@ -147,46 +212,12 @@ describe('AdminOverviewPage', () => {
     expect(vi.mocked(sales.getAdminSalesTrend).mock.calls.slice(-1)[0]?.[1]).toBe('hour');
   });
 
-  it('shows the live platform pulse, conversion figures and where sales came from', async () => {
-    vi.mocked(insights.getOrganizationStats).mockResolvedValue([
-      { organizationId: 'o1', liveEvents: 2, orders: 4, netSales: 2000000 },
-      { organizationId: 'o2', liveEvents: 0, orders: 0, netSales: 0 },
-    ]);
-    vi.mocked(sales.getAdminSalesBreakdown).mockImplementation(async (_range, by) => ({
-      by,
-      timezone: 'Asia/Ho_Chi_Minh',
-      from: '',
-      to: '',
-      provisional: false,
-      rows:
-        by === 'provider'
-          ? [
-              { key: 'MOMO', label: 'MOMO', provisional: false, ...figures(1500000, 6, 3, 0) },
-              { key: 'VNPAY', label: 'VNPAY', provisional: false, ...figures(500000, 4, 1, 0) },
-            ]
-          : [
-              {
-                eventId: 'e1',
-                key: 'o1',
-                label: 'Night of jazz',
-                provisional: false,
-                ...figures(2000000, 10, 4, 0),
-              },
-            ],
-    }));
+  it('keeps the other cards when one source fails, and offers a retry', async () => {
+    vi.mocked(sales.getAdminSalesSummary).mockRejectedValue(new Error('down'));
     renderPage();
-    const pulse = await screen.findByRole('heading', { name: 'Right now' });
-    const pulseCard = pulse.closest('section, article, div.tb-card') as HTMLElement;
-    expect(await within(pulseCard).findByText('On sale now')).toBeVisible();
-    expect(within(pulseCard).getByText('Organizers selling').parentElement).toHaveTextContent('1');
-    expect(await screen.findByText('Average order')).toBeVisible();
-    // 2,000,000 gross over 4 orders; 8 of 10 payments succeeded; one checkout abandoned.
-    expect(screen.getByText('Payment success').parentElement).toHaveTextContent('80%');
-    expect(screen.getByText('8 of 10 payments')).toBeVisible();
-    expect(screen.getByText('Abandoned checkouts').parentElement).toHaveTextContent('1');
-    const methods = await screen.findByRole('list', { name: 'Payment methods' });
-    expect(within(methods).getByText('75% · 6 tickets')).toBeVisible();
-    expect(await screen.findByRole('list', { name: 'Starting soon' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Try again: Tickets sold' })).toBeVisible();
+    expect(await screen.findByRole('list', { name: 'Events by status' })).toBeVisible();
+    expect(await screen.findByRole('list', { name: 'Payment health' })).toBeVisible();
   });
 
   it('says so quietly when nothing is waiting', async () => {

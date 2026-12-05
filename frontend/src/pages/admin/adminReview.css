@@ -1,0 +1,309 @@
+/* Review queue: one card per submission, with the decision bar at the bottom. Tokens only. */
+.rv-muted {
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-sm);
+}
+
+.rv-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-lg);
+}
+
+.rv-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tb-gutter-md);
+  padding: var(--tb-gutter-lg);
+  border-bottom: 1px solid var(--tb-outline-variant);
+}
+
+.rv-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rv-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tb-gutter-sm);
+}
+
+.rv-title h2 {
+  outline-offset: 4px;
+  margin: 0;
+  font-size: var(--tb-text-headline-md);
+  line-height: var(--tb-text-headline-md--line-height);
+  font-weight: var(--tb-text-headline-md--font-weight);
+  letter-spacing: var(--tb-text-headline-md--letter-spacing);
+  overflow-wrap: anywhere;
+}
+
+.rv-heading p {
+  margin: 0;
+}
+
+.rv-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-md);
+  padding: var(--tb-gutter-lg);
+}
+
+.rv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--tb-gutter-md);
+}
+
+.rv-section-title {
+  margin: 0;
+  color: var(--tb-on-surface);
+  font-weight: 700;
+  font-size: var(--tb-text-label-md);
+  line-height: var(--tb-text-label-md--line-height);
+  font-weight: var(--tb-text-label-md--font-weight);
+  letter-spacing: var(--tb-text-label-md--letter-spacing);
+}
+
+.rv-section-plain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-sm);
+}
+
+.rv-section > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.rv-footer {
+  padding: var(--tb-gutter-lg);
+  border-top: 1px solid var(--tb-outline-variant);
+}
+
+.rv-decision {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-md);
+}
+
+.rv-decision [role='alert'] {
+  margin: 0;
+  color: var(--tb-error);
+}
+
+.rv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--tb-gutter-sm);
+}
+
+.rv-inline-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tb-gutter-sm);
+}
+
+.rv-inline-error p {
+  margin: 0;
+  color: var(--tb-error);
+}
+
+.rv-filters {
+  display: flex;
+}
+
+/* Live and proposed content side by side, one block per field. */
+.rv-diff-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rv-diff-list li[data-changed] .tb-card-inset {
+  border-color: var(--tb-primary);
+  background: var(--tb-selected-bg);
+}
+
+.rv-diff-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.rv-poster {
+  display: block;
+  width: 7rem;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: var(--tb-radius-sm);
+}
+
+/* Master-detail: the summary list beside (or before) the full submission. */
+.rv-workspace {
+  display: grid;
+  gap: var(--tb-gutter-lg);
+  align-items: start;
+}
+
+.rv-workspace[data-layout='split'] {
+  grid-template-columns: minmax(20rem, 2fr) minmax(0, 3fr);
+}
+
+.rv-master {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--tb-card-border);
+  border-radius: var(--tb-radius-lg);
+  background: var(--tb-card-bg);
+  box-shadow: var(--tb-shadow-card);
+  overflow: hidden;
+}
+
+.rv-workspace[data-layout='split'] .rv-master {
+  position: sticky;
+  top: var(--tb-gutter-md);
+  max-height: calc(100vh - 2 * var(--tb-gutter-xl));
+}
+
+.rv-master-count {
+  margin: 0;
+  padding: var(--tb-gutter-sm) var(--tb-gutter-md);
+  border-bottom: 1px solid var(--tb-card-border);
+  background: var(--tb-inset-bg);
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-label-md);
+  font-weight: 600;
+}
+
+.rv-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.rv-rows > li + li {
+  border-top: 1px solid var(--tb-card-border);
+}
+
+.rv-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: var(--tb-gutter-md);
+  border: 0;
+  background: transparent;
+  color: var(--tb-on-surface);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rv-row:hover {
+  background: var(--tb-inset-bg);
+}
+
+.rv-row[aria-current='true'] {
+  background: var(--tb-selected-bg);
+}
+
+.rv-row[aria-current='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--tb-primary);
+}
+
+.rv-row:focus-visible {
+  outline: 2px solid var(--tb-primary);
+  outline-offset: -2px;
+}
+
+.rv-row-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--tb-gutter-sm);
+}
+
+.rv-row-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.rv-row-top > :not(.rv-row-title) {
+  flex-shrink: 0;
+}
+
+.rv-row-meta,
+.rv-row-facts,
+.rv-row-wait {
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-sm);
+}
+
+.rv-row-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--tb-gutter-md);
+}
+
+.rv-row-wait {
+  font-weight: 600;
+}
+
+.rv-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-md);
+  min-width: 0;
+}
+
+article.tb-card.rv-detail-card {
+  overflow: visible;
+}
+
+.rv-detail-card .rv-header {
+  border-radius: var(--tb-radius-lg) var(--tb-radius-lg) 0 0;
+}
+
+.rv-detail-card .rv-footer {
+  border-radius: 0 0 var(--tb-radius-lg) var(--tb-radius-lg);
+  background: var(--tb-inset-bg);
+}
+
+/* The decision bar stays compact: the reason field and the actions share a row when there is room. */
+.rv-detail-card .rv-decision {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--tb-gutter-sm) var(--tb-gutter-md);
+}
+
+.rv-detail-card .rv-decision > :first-child {
+  flex: 1 1 18rem;
+}
+
+.rv-detail-card .rv-decision > [role='alert'] {
+  order: 3;
+  flex-basis: 100%;
+}
+
+.rv-detail-card .rv-actions {
+  flex: 1 1 auto;
+}

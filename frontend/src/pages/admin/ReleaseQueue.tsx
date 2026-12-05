@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -7,26 +8,19 @@ import {
   type OperationsReviewRow,
 } from '../../api/operations';
 import { decidePerformanceReview, type PerformanceReview } from '../../api/performanceManagement';
-import { DataTable } from '../../components/admin/DataTable';
-import { DescriptionList } from '../../components/admin/DescriptionList';
-import { StatusBadge } from '../../components/admin/StatusBadge';
+import { Badge, DataTable, DescriptionList, FilterBar } from '../../components/ui';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
+import { formatMoney } from '../../data/formatters';
 import { useToast } from '../../components/feedback/toast-context';
 import { formatAdminDateTime } from '../../features/format/adminDateTime';
-import { vndDisplay } from '../../features/reporting/useDisplayMoney';
 import { previewPath } from './previewPath';
-import {
-  DecisionBar,
-  QueuePager,
-  ReviewCard,
-  ReviewSection,
-  type DecisionAction,
-} from './review/ReviewCard';
-import { QueueState } from './review/QueueState';
+import { DecisionBar, ReviewCard, ReviewSection, type DecisionAction } from './review/ReviewCard';
+import type { RowSummary } from './review/ReviewWorkspace';
+import { DetailState, QueueState } from './review/QueueState';
+import { ReviewWorkspace, type DetailResource } from './review/ReviewWorkspace';
 import { useAdminResource } from './useAdminResource';
 import type { QueueView } from './review/queueView';
 
-const PAGE_SIZE = 10;
 const historyStates = ['SCHEDULED', 'CHANGES_REQUESTED', 'REJECTED', 'HELD', 'RELEASED', 'MISSED'];
 
 function stateTone(state: string) {
@@ -53,11 +47,9 @@ export function ReleaseQueue({
   const performanceId = parameters.get('performanceId') ?? undefined;
   const concertId = parameters.get('concertId') ?? undefined;
   const organizationId = parameters.get('organizationId') ?? undefined;
-  const page = Math.max(0, (parseInt(parameters.get('page') ?? '', 10) || 1) - 1);
-  const [revision, setRevision] = useState(0);
   const historyState = view === 'history' && historyStates.includes(state) ? state : '';
 
-  const [resource, retry] = useAdminResource(
+  const [resource, retry, refresh] = useAdminResource(
     async (signal) => {
       const result = await getOperationsReviews(
         {
@@ -76,28 +68,13 @@ export function ReleaseQueue({
       const time = (row: OperationsReviewRow) => Date.parse(row.submittedAt);
       return rows.sort((a, b) => (view === 'waiting' ? time(a) - time(b) : time(b) - time(a)));
     },
-    JSON.stringify([
-      view,
-      historyState,
-      eventId,
-      performanceId,
-      concertId,
-      organizationId,
-      revision,
-    ]),
+    JSON.stringify([view, historyState, eventId, performanceId, concertId, organizationId]),
   );
-
-  function setPage(next: number) {
-    const search = new URLSearchParams(parameters);
-    if (next > 0) search.set('page', String(next + 1));
-    else search.delete('page');
-    setParameters(search);
-  }
 
   return (
     <>
       {view === 'history' && (
-        <div className="review-filters">
+        <FilterBar>
           <WorkspaceSelect
             label={t('admin-events:review_stateFilter')}
             value={historyState}
@@ -105,7 +82,7 @@ export function ReleaseQueue({
               const search = new URLSearchParams(parameters);
               if (value) search.set('state', value);
               else search.delete('state');
-              search.delete('page');
+              search.delete('item');
               setParameters(search);
             }}
             options={[
@@ -113,7 +90,7 @@ export function ReleaseQueue({
               ...historyStates.map((value) => ({ value, label: t(`review_${value}`) })),
             ]}
           />
-        </div>
+        </FilterBar>
       )}
       <QueueState
         resource={resource}
@@ -122,37 +99,78 @@ export function ReleaseQueue({
         empty={t(view === 'waiting' ? 'review_releasesEmpty' : 'review_historyEmpty')}
       >
         {(rows) => (
-          <>
-            <ul className="review-list">
-              {rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((row) => (
-                <li key={row.id}>
-                  <ReleaseCard
-                    row={row}
-                    organization={
-                      row.organizationId ? organizations.get(row.organizationId) : undefined
-                    }
-                    onDecided={() => {
-                      setRevision((value) => value + 1);
-                      onChange();
-                    }}
-                  />
-                </li>
-              ))}
-            </ul>
-            <QueuePager page={page} size={PAGE_SIZE} total={rows.length} onPage={setPage} />
-          </>
+          <ReviewWorkspace
+            rows={rows}
+            view={view}
+            listLabel={t('admin-events:review_tab_releases')}
+            rowKey={(row) => row.id}
+            rowVersion={(row) => row.revision}
+            load={(row, signal) =>
+              row.model === 'LEGACY' && row.legacyConcertId
+                ? Promise.resolve(null)
+                : getOperationsPerformanceReview(row.performanceId, signal)
+            }
+            summary={(row, detail) => releaseSummary(row, detail, organizations, t)}
+            renderDetail={({ row, detail, reload, decided }) => (
+              <ReleaseDetail
+                row={row}
+                detail={detail}
+                retry={reload}
+                organization={
+                  row.organizationId ? organizations.get(row.organizationId) : undefined
+                }
+                onDecided={decided}
+              />
+            )}
+            onDecided={() => {
+              refresh();
+              onChange();
+            }}
+          />
         )}
       </QueueState>
     </>
   );
 }
 
-function ReleaseCard({
+type ReviewDetailData = PerformanceReview | null;
+
+function releaseSummary(
+  row: OperationsReviewRow,
+  detail: DetailResource<ReviewDetailData>,
+  organizations: Map<string, string>,
+  t: TFunction<'admin-events'>,
+): RowSummary {
+  const review = detail.status === 'ready' ? (detail.data ?? undefined) : undefined;
+  const state = review?.state ?? row.status;
+  const offers = review?.summary.offers.filter((offer) => offer.active) ?? [];
+  const facts = review
+    ? [
+        formatAdminDateTime(review.summary.startsAt),
+        review.summary.venueName,
+        t('admin-events:review_ticketTypeCount', { count: offers.length }),
+      ].filter((fact): fact is string => Boolean(fact))
+    : [];
+  return {
+    title: row.title,
+    organization: row.organizationId ? organizations.get(row.organizationId) : undefined,
+    kind: t('admin-events:review_kind_release'),
+    waitingSince: row.status === 'SUBMITTED' ? row.submittedAt : null,
+    badge: <Badge tone={stateTone(state)}>{t(`review_${state}`)}</Badge>,
+    facts,
+  };
+}
+
+function ReleaseDetail({
   row,
+  detail,
+  retry,
   organization,
   onDecided,
 }: {
   row: OperationsReviewRow;
+  detail: DetailResource<ReviewDetailData>;
+  retry: () => void;
   organization?: string;
   onDecided: () => void;
 }) {
@@ -161,11 +179,6 @@ function ReleaseCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const legacy = row.model === 'LEGACY' && row.legacyConcertId;
-  const [detail, retry] = useAdminResource(
-    (signal) =>
-      legacy ? Promise.resolve(null) : getOperationsPerformanceReview(row.performanceId, signal),
-    row.performanceId + row.revision,
-  );
   const review: PerformanceReview | undefined =
     detail.status === 'ready' ? (detail.data ?? undefined) : undefined;
 
@@ -193,7 +206,7 @@ function ReleaseCard({
       organization={organization}
       waitingSince={row.status === 'SUBMITTED' ? row.submittedAt : null}
       previewTo={previewPath(row.eventId, row.organizationId)}
-      badge={<StatusBadge tone={stateTone(state)}>{t(`review_${state}`)}</StatusBadge>}
+      badge={<Badge tone={stateTone(state)}>{t(`review_${state}`)}</Badge>}
       footer={
         review && (review.state === 'SUBMITTED' || review.state === 'SCHEDULED') ? (
           <DecisionBar
@@ -206,59 +219,59 @@ function ReleaseCard({
         ) : undefined
       }
     >
-      {legacy && <p className="adm-muted">{t('admin-events:review_legacy')}</p>}
-      {!legacy && detail.status === 'loading' && (
-        <p className="adm-muted" role="status">
-          {t('admin-events:state_loading')}
-        </p>
-      )}
-      {!legacy && detail.status === 'error' && (
-        <div className="adm-inline-error">
-          <p role="alert">{t('admin-events:review_detailError')}</p>
-          <button type="button" className="admin-secondary-action ops-compact" onClick={retry}>
-            {t('admin-events:state_retry')}
-          </button>
-        </div>
+      {legacy && <p className="rv-muted">{t('admin-events:review_legacy')}</p>}
+      {!legacy && (
+        <DetailState
+          status={detail.status}
+          error={t('admin-events:review_detailError')}
+          retry={retry}
+        />
       )}
       {summary && review && (
         <>
-          <ReviewSection title={t('admin-events:review_schedule')}>
-            <DescriptionList
-              items={[
-                {
-                  label: t('admin-events:review_startsAt'),
-                  value: formatAdminDateTime(summary.startsAt),
-                },
-                {
-                  label: t('admin-events:review_saleStarts'),
-                  value: formatAdminDateTime(summary.saleStartAt),
-                },
-                {
-                  label: t('admin-events:review_saleEnds'),
-                  value: formatAdminDateTime(summary.saleEndAt),
-                },
-                {
-                  label: t('admin-events:review_releaseAt'),
-                  value: review.publishAt
-                    ? formatAdminDateTime(review.publishAt)
-                    : t('admin-events:review_releaseOnApproval'),
-                },
-              ]}
-            />
-          </ReviewSection>
-          <ReviewSection title={t('admin-events:review_venue')}>
-            <DescriptionList
-              items={[
-                { label: t('admin-events:col_venue'), value: summary.venueName },
-                { label: t('admin-events:review_room'), value: summary.spaceName },
-                {
-                  label: t('admin-events:review_visibility'),
-                  value: t(summary.publicVisible ? 'review_public' : 'review_private'),
-                },
-                { label: t('admin-events:event_description'), value: summary.description },
-              ]}
-            />
-          </ReviewSection>
+          <div className="rv-grid">
+            <ReviewSection title={t('admin-events:review_schedule')}>
+              <DescriptionList
+                items={[
+                  {
+                    label: t('admin-events:review_startsAt'),
+                    value: formatAdminDateTime(summary.startsAt),
+                  },
+                  {
+                    label: t('admin-events:review_saleStarts'),
+                    value: formatAdminDateTime(summary.saleStartAt),
+                  },
+                  {
+                    label: t('admin-events:review_saleEnds'),
+                    value: formatAdminDateTime(summary.saleEndAt),
+                  },
+                  {
+                    label: t('admin-events:review_releaseAt'),
+                    value: review.publishAt
+                      ? formatAdminDateTime(review.publishAt)
+                      : t('admin-events:review_releaseOnApproval'),
+                  },
+                ]}
+              />
+            </ReviewSection>
+            <ReviewSection title={t('admin-events:review_venue')}>
+              <DescriptionList
+                items={[
+                  { label: t('admin-events:col_venue'), value: summary.venueName },
+                  { label: t('admin-events:review_room'), value: summary.spaceName },
+                  {
+                    label: t('admin-events:review_visibility'),
+                    value: t(summary.publicVisible ? 'review_public' : 'review_private'),
+                  },
+                  {
+                    label: t('admin-events:event_description'),
+                    value: summary.description,
+                    wide: true,
+                  },
+                ]}
+              />
+            </ReviewSection>
+          </div>
           <ReviewSection title={t('admin-events:review_tickets')}>
             <DataTable
               caption={t('admin-events:review_tickets')}
@@ -274,8 +287,8 @@ function ReleaseCard({
                 {
                   key: 'price',
                   header: t('admin-events:review_price'),
-                  align: 'end',
-                  cell: (offer) => vndDisplay.format(offer.price),
+                  numeric: true,
+                  cell: (offer) => formatMoney(offer.price),
                 },
                 {
                   key: 'window',

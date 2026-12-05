@@ -4,9 +4,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.ticketbox.ticketing.application.error.AppException;
 import org.ticketbox.ticketing.application.error.ErrorCode;
+import org.ticketbox.ticketing.application.port.identity.UserContactPort;
+import org.ticketbox.ticketing.application.port.identity.UserContactView;
 import org.ticketbox.ticketing.order.application.dto.ManagedRefundRequest;
 import org.ticketbox.ticketing.order.application.dto.ManagedRefundRequestPage;
 import org.ticketbox.ticketing.order.application.dto.RefundRequestState;
@@ -22,7 +25,9 @@ import org.ticketbox.ticketing.payment.application.port.PaymentGatewayClient;
 
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -38,20 +43,46 @@ public class RefundRequestService {
     /** Payment refund-case states that still decide the order. */
     static final Set<String> OPEN_CASE_STATES = Set.of("REVIEW_REQUIRED", "REQUESTED", "HOLD_PENDING", "APPROVED");
     static final int MAX_PAGE_SIZE = 100;
+    static final String CURRENCY = "VND";
+    /** Total time the platform list spends on Identity lookups; buyers after it stay without an email. */
+    static final long EMAIL_BUDGET_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(3);
 
     private final RefundRequestStore store;
     private final RefundProviders providers;
     private final RefundRequestNotifier notifier;
     private final TransactionTemplate transaction;
     private final Optional<PaymentGatewayClient> payment;
+    private final UserContactPort identity;
+    private final TransactionTemplate readOnly;
+    private final long emailBudgetNanos;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public RefundRequestService(RefundRequestStore store, RefundProviders providers, RefundRequestNotifier notifier,
-            TransactionTemplate transaction, Optional<PaymentGatewayClient> payment) {
+            TransactionTemplate transaction, Optional<PaymentGatewayClient> payment, UserContactPort identity) {
         this.store = store;
         this.providers = providers;
         this.notifier = notifier;
         this.transaction = transaction;
         this.payment = payment;
+        this.identity = identity;
+        this.emailBudgetNanos = EMAIL_BUDGET_NANOS;
+        this.readOnly = new TransactionTemplate(transaction.getTransactionManager());
+        this.readOnly.setReadOnly(true);
+    }
+
+    /** For tests: a service with its own email budget and transaction manager. */
+    RefundRequestService(RefundRequestStore store, RefundProviders providers, RefundRequestNotifier notifier,
+            PlatformTransactionManager transactions, Optional<PaymentGatewayClient> payment, UserContactPort identity,
+            long emailBudgetNanos) {
+        this.store = store;
+        this.providers = providers;
+        this.notifier = notifier;
+        this.transaction = new TransactionTemplate(transactions);
+        this.payment = payment;
+        this.identity = identity;
+        this.emailBudgetNanos = emailBudgetNanos;
+        this.readOnly = new TransactionTemplate(transactions);
+        this.readOnly.setReadOnly(true);
     }
 
     @Transactional(readOnly = true)
@@ -81,15 +112,18 @@ public class RefundRequestService {
         });
     }
 
-    @Transactional(readOnly = true)
+    /** The rows are read in a short read-only transaction; Identity is asked after it has ended. */
     public ManagedRefundRequestPage list(UUID organizationId, List<RefundRequest.Status> statuses, Integer olderThanDays,
             int page, int size) {
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE || (olderThanDays != null && olderThanDays < 0)) {
             throw new AppException(ErrorCode.INVALID_REQUEST);
         }
         OffsetDateTime before = olderThanDays == null ? null : OffsetDateTime.now().minusDays(olderThanDays);
-        var found = store.list(organizationId, statuses == null ? List.of() : statuses, before, page, size);
-        return new ManagedRefundRequestPage(found.content().stream().map(RefundRequestService::managed).toList(),
+        var found = readOnly.execute(status -> store.list(organizationId, statuses == null ? List.of() : statuses,
+                before, page, size));
+        Map<UUID, String> emails = organizationId == null ? buyerEmails(found.content()) : Map.of();
+        return new ManagedRefundRequestPage(found.content().stream()
+                .map(row -> managed(row, emails.get(row.request().buyerId()))).toList(),
                 found.page(), found.size(), found.totalElements(), found.totalPages());
     }
 
@@ -206,11 +240,41 @@ public class RefundRequestService {
                 r.decisionNote(), r.createdAt(), r.decidedAt(), r.status() == RefundRequest.Status.REQUESTED);
     }
 
+    /**
+     * One Identity lookup per distinct buyer on the page. After the first failure, or once the total time budget is
+     * used, Identity is not called again, so an outage cannot stall the list; the remaining emails stay empty.
+     */
+    private Map<UUID, String> buyerEmails(List<RefundRequestStore.Row> rows) {
+        Map<UUID, String> emails = new HashMap<>();
+        Set<UUID> asked = new java.util.HashSet<>();
+        long deadline = System.nanoTime() + emailBudgetNanos;
+        for (RefundRequestStore.Row row : rows) {
+            UUID buyer = row.request().buyerId();
+            if (buyer == null || !asked.add(buyer)) continue;
+            if (System.nanoTime() - deadline >= 0) {
+                log.warn("Buyer emails left empty on the refund request list: lookup budget used");
+                break;
+            }
+            try {
+                identity.findById(buyer).map(UserContactView::email).ifPresent(email -> emails.put(buyer, email));
+            } catch (RuntimeException unavailable) {
+                log.warn("Buyer emails left empty on the refund request list: {}", unavailable.getMessage());
+                break;
+            }
+        }
+        return emails;
+    }
+
     private static ManagedRefundRequest managed(RefundRequestStore.Row row) {
+        return managed(row, null);
+    }
+
+    private static ManagedRefundRequest managed(RefundRequestStore.Row row, String buyerEmail) {
         RefundRequest r = row.request();
         return new ManagedRefundRequest(r.id(), r.orderId(), row.orderReference(), row.concertId(), row.concertTitle(),
                 row.amount(), r.status().name(), r.origin().name(), r.reason(), r.decisionNote(), r.createdAt(),
-                r.decidedAt(), r.status() == RefundRequest.Status.APPROVED && r.paymentCaseId() == null);
+                r.decidedAt(), r.status() == RefundRequest.Status.APPROVED && r.paymentCaseId() == null, buyerEmail,
+                row.provider(), CURRENCY);
     }
 
     private static AppException notAllowed(RefundEligibility.Reason reason) {

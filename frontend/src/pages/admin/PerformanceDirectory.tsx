@@ -8,20 +8,30 @@ import {
   pauseSalesAsSupport,
   resumeSalesAsSupport,
 } from '../../api/performanceScheduling';
-import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
 import { useToast } from '../../components/feedback/toast-context';
-import { ActionMenu } from '../../components/admin/ActionMenu';
-import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
-import { DataTable } from '../../components/admin/DataTable';
-import { FilterBar, type FilterChip } from '../../components/admin/FilterBar';
-import { LifecycleBadge, SalesBadge } from '../../components/admin/StatusBadge';
-import { salesStatuses } from '../../components/admin/statusTones';
+import {
+  Button,
+  ConfirmDialog,
+  DataTable,
+  EmptyState,
+  Field,
+  FilterBar,
+  LifecycleBadge,
+  Menu,
+  Page,
+  PageHeader,
+  SalesBadge,
+  TextArea,
+  salesStatuses,
+  type MenuItem,
+} from '../../components/ui';
+import type { FilterChip } from '../../components/ui/FilterBar';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
 import { formatAdminDateTime } from '../../features/format/adminDateTime';
-import { SoldBar } from './dashboard/SoldBar';
+import { SoldMeter } from './SoldMeter';
 import { indexUrl } from './performanceOperationsShared';
 import { useAdminResource } from './useAdminResource';
-import './adminEvents.css';
+import './adminDashboardEvents.css';
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -139,7 +149,7 @@ export function PerformanceDirectory() {
   }
 
   function menuOptions(performance: OperationsPerformanceRow) {
-    const options: { value: RowAction; label: string }[] = [];
+    const options: MenuItem<RowAction>[] = [];
     const open = performance.lifecycle !== 'ENDED' && performance.lifecycle !== 'CANCELLED';
     if (performance.salesSuspended)
       options.push({ value: 'resume', label: t('admin-events:live_resume') });
@@ -147,7 +157,11 @@ export function PerformanceDirectory() {
       options.push({ value: 'pause', label: t('admin-events:live_pause') });
     if (performance.lifecycle !== 'ENDED' && performance.lifecycle !== 'CANCELLED') {
       options.push({ value: 'postpone', label: t('admin-events:live_postpone') });
-      options.push({ value: 'cancel', label: t('admin-events:live_cancel') });
+      options.push({
+        value: 'cancel',
+        label: t('admin-events:live_cancel'),
+        destructive: true,
+      });
     }
     options.push({ value: 'orders', label: t('admin-events:live_orders') });
     return options;
@@ -193,8 +207,8 @@ export function PerformanceDirectory() {
   ].filter((chip): chip is FilterChip => Boolean(chip));
 
   return (
-    <>
-      <AdminPageHeader
+    <Page>
+      <PageHeader
         title={t('admin-events:live_title')}
         description={t('admin-events:live_description')}
       />
@@ -233,11 +247,15 @@ export function PerformanceDirectory() {
         />
       </FilterBar>
       {resource.status === 'error' ? (
-        <div className="adm-inline-error">
-          <p role="alert">{t('admin-events:live_error')}</p>
-          <button type="button" className="admin-secondary-action ops-compact" onClick={retry}>
-            {t('admin-events:state_retry')}
-          </button>
+        <div role="alert">
+          <EmptyState
+            title={t('admin-events:live_error')}
+            action={
+              <Button size="sm" onClick={retry}>
+                {t('admin-events:state_retry')}
+              </Button>
+            }
+          />
         </div>
       ) : (
         <DataTable
@@ -275,15 +293,14 @@ export function PerformanceDirectory() {
             {
               key: 'start',
               header: t('admin-events:col_start'),
-              cell: ({ performance }) => (
-                <span className="adm-nowrap">{formatAdminDateTime(performance.startsAt)}</span>
-              ),
+              mono: true,
+              cell: ({ performance }) => formatAdminDateTime(performance.startsAt),
             },
             {
               key: 'status',
               header: t('admin-events:col_status'),
               cell: ({ performance }) => (
-                <span className="admin-badge-row">
+                <span className="adm-badges">
                   <LifecycleBadge status={performance.lifecycle} />
                   <SalesBadge status={performance.sales} />
                 </span>
@@ -296,7 +313,7 @@ export function PerformanceDirectory() {
                 sold === undefined || capacity === undefined ? (
                   '—'
                 ) : (
-                  <SoldBar sold={sold} capacity={capacity} />
+                  <SoldMeter sold={sold} capacity={capacity} />
                 ),
             },
             {
@@ -306,11 +323,11 @@ export function PerformanceDirectory() {
               interactive: true,
               cardLabel: '',
               cell: ({ performance }) => (
-                <ActionMenu<RowAction>
-                  variant="overflow"
+                <Menu<RowAction>
+                  appearance="overflow"
                   label={t('admin-events:live_actions')}
                   ariaLabel={t('admin-events:live_actionsFor', { title: performance.title })}
-                  options={menuOptions(performance)}
+                  items={menuOptions(performance)}
                   onSelect={(action) => act(performance, action)}
                 />
               ),
@@ -319,7 +336,7 @@ export function PerformanceDirectory() {
         />
       )}
       {dialog ? (
-        <AdminConfirmDialog
+        <ConfirmDialog
           title={t(
             dialog.kind === 'pause'
               ? 'admin-events:live_pause_title'
@@ -346,19 +363,17 @@ export function PerformanceDirectory() {
           onConfirm={() => void confirmDialog()}
         >
           {dialog.kind === 'pause' ? (
-            <label className="adm-dialog-field">
-              <span>{t('admin-events:live_pause_reason')}</span>
-              <textarea
+            <Field label={t('admin-events:live_pause_reason')}>
+              <TextArea
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
                 maxLength={500}
                 rows={3}
-                required
               />
-            </label>
+            </Field>
           ) : null}
-        </AdminConfirmDialog>
+        </ConfirmDialog>
       ) : null}
-    </>
+    </Page>
   );
 }

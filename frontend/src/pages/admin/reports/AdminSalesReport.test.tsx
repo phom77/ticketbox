@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SalesBreakdown, SalesSummary, SalesTrend } from '../../api/sales';
+import type { SalesBreakdown, SalesSummary, SalesTrend } from '../../../api/sales';
 import { AdminSalesReport } from './AdminSalesReport';
 import { AdminReportFilters } from './adminReportFilters';
+import { AdminReportActions } from './reportActions';
 import { useAdminReportFilters } from './useAdminReportFilters';
 
 const api = vi.hoisted(() => ({
@@ -12,15 +13,15 @@ const api = vi.hoisted(() => ({
   getAdminSalesBreakdown: vi.fn(),
   exportAdminSalesReport: vi.fn(),
 }));
-vi.mock('../../api/sales', () => api);
+vi.mock('../../../api/sales', () => api);
 const organizations = vi.hoisted(() => ({ getApprovedOrganizations: vi.fn() }));
-vi.mock('../../api/organizations', () => organizations);
-vi.mock('../../api/operations', () => ({
+vi.mock('../../../api/organizations', () => organizations);
+vi.mock('../../../api/operations', () => ({
   getOperationsEvents: vi
     .fn()
     .mockResolvedValue({ content: [{ id: 'e1', title: 'Opening night' }] }),
 }));
-vi.mock('../../components/feedback/toast-context', () => ({
+vi.mock('../../../components/feedback/toast-context', () => ({
   useToast: () => ({ error: vi.fn(), success: vi.fn() }),
 }));
 
@@ -98,6 +99,7 @@ function Harness() {
   const filters = useAdminReportFilters();
   return (
     <>
+      <AdminReportActions />
       <AdminReportFilters {...filters} values={filters.values} />
       <AdminSalesReport filters={filters.values} />
     </>
@@ -118,10 +120,13 @@ describe('AdminSalesReport', () => {
     expect(await screen.findByRole('tablist', { name: 'Sales breakdown' })).toBeInTheDocument();
     expect(await screen.findByText('Acme Live')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /Event/ }));
-    expect(screen.getByText('Opening night')).toBeInTheDocument();
+    const table = screen.getByRole('table', { name: 'Event' });
+    expect(within(table).getByText('Opening night')).toBeInTheDocument();
     expect(screen.queryByText('Acme Live')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /Payment provider/ }));
-    expect(screen.getByText('MoMo')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('table', { name: 'Payment provider' })).getByText('MoMo'),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/commission|fee/i)).not.toBeInTheDocument();
     expect(api.getAdminSalesSummary.mock.calls[0][0].organizationId).toBeUndefined();
   });
@@ -143,12 +148,49 @@ describe('AdminSalesReport', () => {
     renderReport();
     await screen.findByText('Acme Live');
     expect(screen.queryByRole('button', { name: /apply/i })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Today' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Today' }));
     await waitFor(() => {
       const last =
         api.getAdminSalesSummary.mock.calls[api.getAdminSalesSummary.mock.calls.length - 1][0];
       expect(last.from).toBe(last.to);
     });
+  });
+
+  it('replaces the notices with trend charts, top events and a ticket split', async () => {
+    renderReport();
+    await screen.findByText('Acme Live');
+    expect(screen.queryByText(/Asia\/Ho_Chi_Minh/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Provisional/)).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Revenue' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Ticket volume' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Top events by tickets' })).toBeInTheDocument();
+    const share = screen.getByRole('list', { name: 'Ticket share' });
+    expect(within(share).getByText('MoMo')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Organization' }));
+    expect(
+      within(screen.getByRole('list', { name: 'Ticket share' })).getByText('Acme Live'),
+    ).toBeInTheDocument();
+  });
+
+  it('picks a custom range in a popover and shows it on the pill', async () => {
+    renderReport();
+    await screen.findByText('Acme Live');
+    expect(screen.queryByRole('textbox', { name: /From/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Custom' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Choose a date range' });
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Apply$/ }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('radio', { name: /\d{4}/ })).toBeChecked();
+  });
+
+  it('closes the range popover on Escape without changing the period', async () => {
+    renderReport();
+    await screen.findByText('Acme Live');
+    const before = api.getAdminSalesSummary.mock.calls.length;
+    fireEvent.click(screen.getByRole('radio', { name: 'Custom' }));
+    fireEvent.keyDown(await screen.findByRole('dialog'), { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(api.getAdminSalesSummary.mock.calls.length).toBe(before);
   });
 
   it('paginates long breakdowns instead of listing every row', async () => {
@@ -173,7 +215,7 @@ describe('AdminSalesReport', () => {
     expect(screen.getByText('Event 10')).toBeInTheDocument();
     expect(screen.queryByText('Event 11')).not.toBeInTheDocument();
     expect(screen.getByText('Showing 1–10 of 25')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByText('Event 11')).toBeInTheDocument();
     expect(screen.getByText('Showing 11–20 of 25')).toBeInTheDocument();
   });
@@ -187,6 +229,7 @@ describe('AdminSalesReport', () => {
       expect(api.getAdminSalesSummary).toHaveBeenLastCalledWith(
         expect.objectContaining({ organizationId: 'org-2' }),
         expect.anything(),
+        { compare: 'previous' },
       ),
     );
     await waitFor(() =>

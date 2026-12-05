@@ -1,5 +1,12 @@
 import { LogOut, Menu as MenuIcon, Ticket, X, type LucideIcon } from 'lucide-react';
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useLocation, type Location } from 'react-router-dom';
 import { currentLanguage, languages, selectLanguage, type Language } from '../../i18n';
@@ -68,6 +75,102 @@ function NavEntry({
       <CountBadge count={item.count} tone={item.countTone} label={item.countLabel} />
     </NavLink>
   );
+}
+
+const PILL_GAP = 6;
+export type PillDensity = 'full' | 'compact';
+
+/** How many leading items fit in `available` next to the More button, given each pill's measured width. */
+function countThatFit(widths: number[], menuWidth: number, available: number) {
+  const all =
+    widths.reduce((sum, width) => sum + width, 0) + PILL_GAP * Math.max(0, widths.length - 1);
+  if (all + menuWidth > available) {
+    let count = 0;
+    let used = menuWidth;
+    for (const width of widths) {
+      used += width + (count > 0 ? PILL_GAP : 0);
+      if (used > available) break;
+      count += 1;
+    }
+    return count;
+  }
+  return widths.length;
+}
+
+/**
+ * Decides how many top-bar items fit beside the brand and utilities, and at which density. A hidden ruler
+ * holds every pill at its real size in two densities (icon and label, then label only). The bar keeps the
+ * longest prefix that fits next to the More button, preferring the roomy density unless the compact one
+ * shows more items; the rest move into More in priority order. Until it has measured (first paint, tests)
+ * every `navigation` item is shown and the rest sit in More.
+ */
+function useFittingCount(
+  total: number,
+  hasMenu: boolean,
+  measureKey: string,
+  baseline: number,
+  reserve: number,
+) {
+  // State, not refs: the bar mounts and unmounts when the layout or width changes.
+  const [barElement, bar] = useState<HTMLElement | null>(null);
+  const [rulerElement, ruler] = useState<HTMLDivElement | null>(null);
+  const [fit, setFit] = useState<{ count: number; density: PillDensity } | null>(null);
+
+  useLayoutEffect(() => {
+    if (!barElement || !rulerElement) return;
+    const compute = () => {
+      const available = barElement.clientWidth;
+      const rows = Array.from(rulerElement.children).map((row) =>
+        Array.from(row.children).map((child) => (child as HTMLElement).offsetWidth),
+      );
+      if (
+        available === 0 ||
+        rows.length < 2 ||
+        rows.every((row) => row.every((width) => width === 0))
+      )
+        return;
+      const measure = (row: number[]) =>
+        countThatFit(
+          row.slice(0, total),
+          hasMenu ? (row[row.length - 1] ?? 0) + PILL_GAP : 0,
+          available,
+        );
+      const full = measure(rows[0]);
+      const compact = full < total ? measure(rows[1]) : 0;
+      // Promoted items beyond `baseline` give up `reserve` slots to the More menu, so the bar keeps
+      // breathing room; icons stay (full density) whenever the reduced count fits with them.
+      const fitting = Math.max(full, compact);
+      const count = fitting > baseline ? Math.max(baseline, fitting - reserve) : fitting;
+      const next =
+        full >= count
+          ? { count, density: 'full' as const }
+          : { count, density: 'compact' as const };
+      setFit((current) =>
+        current && current.count === next.count && current.density === next.density
+          ? current
+          : next,
+      );
+    };
+    compute();
+    // Web fonts change pill widths after first paint.
+    let current = true;
+    void document.fonts?.ready.then(() => {
+      if (current) compute();
+    });
+    if (typeof ResizeObserver === 'undefined')
+      return () => {
+        current = false;
+      };
+    const observer = new ResizeObserver(compute);
+    observer.observe(barElement);
+    observer.observe(rulerElement);
+    return () => {
+      current = false;
+      observer.disconnect();
+    };
+  }, [barElement, rulerElement, total, hasMenu, measureKey, baseline, reserve]);
+
+  return { bar, ruler, fit };
 }
 
 /** The personal display preferences: theme and navigation layout. Reused on the Settings page. */
@@ -211,6 +314,8 @@ export function AppShell({
   homeTo,
   navigation,
   more = [],
+  promote = [],
+  promoteReserve = 0,
   moreLabel,
   utilities,
   user,
@@ -224,6 +329,14 @@ export function AppShell({
   navigation: ShellNavItem[];
   /** Secondary destinations, in the "More" menu (top bar) or a second group (sidebar). */
   more?: ShellNavItem[];
+  /**
+   * Extra destinations the top bar shows as pills when there is room, in priority order after
+   * `navigation`. They overflow into More first-to-last as the window narrows. The sidebar and
+   * drawer list them at the head of the second group.
+   */
+  promote?: ShellNavItem[];
+  /** How many promoted pills that would fit stay in More anyway, to keep the bar uncrowded. */
+  promoteReserve?: number;
   moreLabel: string;
   utilities?: ReactNode;
   user: { name: string; role: string };
@@ -240,7 +353,24 @@ export function AppShell({
   const [portal, setPortal] = useState<HTMLDivElement | null>(null);
   const drawer = useRef<HTMLDialogElement>(null);
   const drawerTrigger = useRef<HTMLButtonElement>(null);
-  const moreActive = more.some((item) => matches(item, location));
+  const barItems = [...navigation, ...promote];
+  const secondary = [...promote, ...more];
+  const measureKey = barItems
+    .map((item) => `${item.label}:${item.count ?? ''}`)
+    .concat(moreLabel)
+    .join('|');
+  const { bar, ruler, fit } = useFittingCount(
+    barItems.length,
+    more.length > 0,
+    measureKey,
+    navigation.length,
+    promoteReserve,
+  );
+  // Before measuring, the bar shows `navigation` and the menu holds the rest.
+  const inlineCount = fit?.count ?? navigation.length;
+  const inline = barItems.slice(0, inlineCount);
+  const menuItems = [...barItems.slice(inlineCount), ...more];
+  const moreActive = menuItems.some((item) => matches(item, location));
   const effectiveLayout: NavLayout = narrow ? 'top' : layout;
 
   useEffect(() => {
@@ -279,17 +409,41 @@ export function AppShell({
             ) : null}
             {brand}
             {!narrow && effectiveLayout === 'top' ? (
-              <nav className="tb-pill-nav" aria-label={t('ui:shell_primaryNavigation')}>
-                {navigation.map((item) => (
+              <nav
+                className="tb-pill-nav"
+                aria-label={t('ui:shell_primaryNavigation')}
+                ref={bar}
+                data-density={fit?.density}
+              >
+                <div className="tb-pill-ruler" aria-hidden="true" ref={ruler}>
+                  {(['full', 'compact'] as const).map((density) => (
+                    <div key={density} data-density={density}>
+                      {barItems.map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <span key={item.key} className="tb-nav-pill">
+                            <Icon size={17} />
+                            <span className="tb-nav-label" data-text={item.label} />
+                            {item.count ? (
+                              <span className="tb-count" data-text={item.count} />
+                            ) : null}
+                          </span>
+                        );
+                      })}
+                      <span className="tb-menu-trigger-pill" data-text={moreLabel} />
+                    </div>
+                  ))}
+                </div>
+                {inline.map((item) => (
                   <NavEntry key={item.key} item={item} location={location} variant="pill" />
                 ))}
-                {more.length ? (
+                {menuItems.length ? (
                   <Menu
                     appearance="pill"
                     label={moreLabel}
                     heading={moreLabel}
                     active={moreActive}
-                    items={more.map((item) => {
+                    items={menuItems.map((item) => {
                       const Icon = item.icon;
                       return {
                         value: item.key,
@@ -328,11 +482,11 @@ export function AppShell({
                     </li>
                   ))}
                 </ul>
-                {more.length ? (
+                {secondary.length ? (
                   <>
                     <p className="tb-sidebar-group">{moreLabel}</p>
                     <ul>
-                      {more.map((item) => (
+                      {secondary.map((item) => (
                         <li key={item.key}>
                           <NavEntry item={item} location={location} variant="row" />
                         </li>
@@ -378,11 +532,11 @@ export function AppShell({
                   </li>
                 ))}
               </ul>
-              {more.length ? (
+              {secondary.length ? (
                 <>
                   <p className="tb-sidebar-group">{moreLabel}</p>
                   <ul>
-                    {more.map((item) => (
+                    {secondary.map((item) => (
                       <li key={item.key}>
                         <NavEntry item={item} location={location} variant="row" />
                       </li>
