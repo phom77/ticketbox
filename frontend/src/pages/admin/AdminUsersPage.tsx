@@ -142,10 +142,17 @@ export function AdminUsersPage() {
   ].filter((chip): chip is FilterChip => Boolean(chip));
 
   function organizationsOf(user: AdminUser) {
-    const names = user.organizations?.map((item) => item.name) ?? [];
-    if (names.length) {
-      const shown = names.slice(0, SHOWN_ORGANIZATIONS).join(', ');
-      const more = names.length - SHOWN_ORGANIZATIONS;
+    const list = user.organizations ?? [];
+    if (list.length) {
+      const shown = list
+        .slice(0, SHOWN_ORGANIZATIONS)
+        .map((item) =>
+          item.role
+            ? `${item.name} · ${t(`admin-orders:usersOrgRole_${item.role}`, { defaultValue: item.role })}`
+            : item.name,
+        )
+        .join(', ');
+      const more = Math.max(list.length, user.organizationCount ?? 0) - SHOWN_ORGANIZATIONS;
       return more > 0 ? `${shown} ${t('admin-orders:usersOrgMore', { count: more })}` : shown;
     }
     if (user.organizationCount) {

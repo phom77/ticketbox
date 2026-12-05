@@ -249,7 +249,5 @@
   "provider_MOCK": "Thanh toán thử nghiệm",
   "provider_MOMO": "MoMo",
   "provider_VNPAY": "VNPay",
-  "refunds_colBuyer": "Người mua",
-  "refunds_colProvider": "Cổng thanh toán",
   "refunds_emptyFiltered": "Không có yêu cầu đang chờ nào khớp bộ lọc này."
 }

@@ -239,5 +239,8 @@
   "colLastSignIn": "Đăng nhập gần nhất",
   "colOrganizations": "Tổ chức",
   "usersOrgMore": "+{{count}} tổ chức khác",
-  "usersOrgCount_other": "{{count}} tổ chức"
+  "usersOrgCount_other": "{{count}} tổ chức",
+  "usersOrgRole_OWNER": "Chủ sở hữu",
+  "usersOrgRole_MANAGER": "Quản lý",
+  "usersOrgRole_MEMBER": "Thành viên"
 }

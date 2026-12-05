@@ -57,7 +57,7 @@ const people = [
   active,
   isActive: active,
   lastSignInAt: iso(signIn),
-  organizations: orgs.map((name, index) => ({ id: "o" + index, name })),
+  organizations: orgs.map((name, index) => ({ id: "o" + index, name, role: ["OWNER", "MANAGER", "MEMBER"][index % 3] })),
   organizationCount: orgs.length,
 }));
 

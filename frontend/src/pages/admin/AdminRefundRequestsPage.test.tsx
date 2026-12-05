@@ -70,13 +70,11 @@ describe('AdminRefundRequestsPage', () => {
     expect(screen.getByText(/\$500,000/)).toBeVisible();
   });
 
-  it('omits the buyer and provider columns when the fields are absent', async () => {
+  it('omits buyer and provider lines when the fields are absent', async () => {
     renderPage();
     await screen.findByText('Live show');
-    expect(screen.queryByRole('columnheader', { name: 'Buyer' })).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('columnheader', { name: 'Payment provider' }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/@example/)).not.toBeInTheDocument();
+    expect(screen.queryByText('MoMo')).not.toBeInTheDocument();
   });
 
   it('links each row to the order page', async () => {

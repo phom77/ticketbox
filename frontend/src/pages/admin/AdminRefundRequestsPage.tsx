@@ -148,8 +148,6 @@ export function AdminRefundRequestsPage() {
   }
 
   const rows = result?.content ?? [];
-  const showBuyer = rows.some((item) => item.buyerEmail);
-  const showProvider = rows.some((item) => item.provider);
   const clearFilters = () => {
     const next = new URLSearchParams(params);
     next.delete('olderThanDays');
@@ -164,29 +162,24 @@ export function AdminRefundRequestsPage() {
         <>
           <strong>{item.orderReference ?? item.orderId}</strong>
           <span className="adm-muted adm-block">{item.concertTitle}</span>
+          {item.buyerEmail ? <span className="adm-muted adm-block">{item.buyerEmail}</span> : null}
         </>
       ),
-    },
-    showBuyer && {
-      key: 'buyer',
-      header: t('admin:refunds_colBuyer'),
-      cell: (item) => item.buyerEmail || '—',
-    },
-    showProvider && {
-      key: 'provider',
-      header: t('admin:refunds_colProvider'),
-      cell: (item) =>
-        item.provider ? (
-          <Badge>{t(`admin:provider_${item.provider}`, { defaultValue: item.provider })}</Badge>
-        ) : (
-          '—'
-        ),
     },
     {
       key: 'amount',
       header: t('admin-orders:colAmount'),
       numeric: true,
-      cell: money,
+      cell: (item) => (
+        <>
+          {money(item)}
+          {item.provider ? (
+            <span className="adm-muted adm-block">
+              {t(`admin:provider_${item.provider}`, { defaultValue: item.provider })}
+            </span>
+          ) : null}
+        </>
+      ),
     },
     {
       key: 'reason',

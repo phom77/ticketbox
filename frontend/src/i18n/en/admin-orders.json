@@ -244,5 +244,8 @@
   "colOrganizations": "Organizations",
   "usersOrgMore": "+{{count}} more",
   "usersOrgCount_one": "{{count}} organization",
-  "usersOrgCount_other": "{{count}} organizations"
+  "usersOrgCount_other": "{{count}} organizations",
+  "usersOrgRole_OWNER": "Owner",
+  "usersOrgRole_MANAGER": "Manager",
+  "usersOrgRole_MEMBER": "Member"
 }
