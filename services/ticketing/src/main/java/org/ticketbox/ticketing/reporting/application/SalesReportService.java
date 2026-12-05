@@ -8,6 +8,7 @@ import org.ticketbox.ticketing.application.error.ErrorCode;
 import org.ticketbox.ticketing.reporting.application.dto.SalesReportResponses.Breakdown;
 import org.ticketbox.ticketing.reporting.application.dto.SalesReportResponses.BreakdownRow;
 import org.ticketbox.ticketing.reporting.application.dto.SalesReportResponses.EventOption;
+import org.ticketbox.ticketing.reporting.application.dto.SalesReportResponses.EventProgress;
 import org.ticketbox.ticketing.reporting.application.dto.SalesReportResponses.EventPage;
 import org.ticketbox.ticketing.reporting.application.dto.SalesReportResponses.PerformanceOption;
 import org.ticketbox.ticketing.reporting.application.dto.SalesReportResponses.PerformanceStatus;
@@ -29,6 +30,7 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -77,6 +79,24 @@ public class SalesReportService {
             return current;
         }
         return current.withPrevious(summary(organization, DEFAULT_ZONE, eventId, performanceId, previousFrom,
+                from.minusDays(1), money));
+    }
+
+    /** As the admin comparison, but the periods use the organization's reporting zone. */
+    public Summary summary(UUID organization, ZoneId organizationZone, UUID eventId, UUID performanceId,
+            LocalDate from, LocalDate to, boolean money, boolean compare) {
+        var current = summary(organization, organizationZone, eventId, performanceId, from, to, money);
+        if (!compare) {
+            return current;
+        }
+        long days = ChronoUnit.DAYS.between(from, to) + 1;
+        LocalDate previousFrom = from.minusDays(days);
+        var context = context(organization, organizationZone, eventId, performanceId, from, to);
+        var first = store.firstLedgerAt(context.scope);
+        if (first.isEmpty() || previousFrom.atStartOfDay(context.zone).toOffsetDateTime().isBefore(first.get())) {
+            return current;
+        }
+        return current.withPrevious(summary(organization, organizationZone, eventId, performanceId, previousFrom,
                 from.minusDays(1), money));
     }
 
@@ -216,6 +236,22 @@ public class SalesReportService {
                 event.performances().stream().map(p -> new PerformanceOption(p.id(), p.title(), p.startsAt(),
                         p.timezone())).toList())).toList();
         return new EventPage(content, index, limit, rows.size() > limit);
+    }
+
+    /** All-time net tickets and sellable capacity per event of the organization; unknown ids are absent. */
+    public List<EventProgress> eventProgress(UUID organization, Collection<UUID> eventIds) {
+        var performances = store.performanceIdsByEvent(organization, eventIds);
+        var all = performances.values().stream().flatMap(List::stream).distinct().toList();
+        var capacity = store.capacities(all);
+        var net = store.netTickets(organization, all);
+        List<EventProgress> result = new ArrayList<>();
+        performances.forEach((event, ids) -> {
+            long total = ids.stream().mapToLong(id -> capacity.getOrDefault(id, 0L)).sum();
+            long tickets = ids.stream().mapToLong(id -> net.getOrDefault(id, 0L)).sum();
+            boolean known = ids.stream().anyMatch(capacity::containsKey);
+            result.add(new EventProgress(event, tickets, known ? total : null, known ? rate(tickets, total) : null));
+        });
+        return result;
     }
 
     public List<PerformanceStatus> onSale(UUID organization, OffsetDateTime now) {

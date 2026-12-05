@@ -64,10 +64,10 @@ public class AdminOrderController {
         OffsetDateTime start = from == null ? null : from.atStartOfDay(ZONE).toOffsetDateTime();
         OffsetDateTime end = to == null ? null : to.plusDays(1).atStartOfDay(ZONE).toOffsetDateTime();
         if (page != null) {
-            return ResponseEntity.ok(ApiResponse.success(orderService.listAdminOrdersPage(concertId, status, buyerId,
+            return ResponseEntity.ok(ApiResponse.success(orderService.listAdminOrdersPage(null, concertId, status, buyerId,
                     provider, start, end, q, page, size)));
         }
-        List<OrderResponse> orders = orderService.listAdminOrders(concertId, status, buyerId, provider, start, end, q);
+        List<OrderResponse> orders = orderService.listAdminOrders(null, concertId, status, buyerId, provider, start, end, q);
         return ResponseEntity.ok(ApiResponse.success(orders));
     }
 
@@ -86,7 +86,7 @@ public class AdminOrderController {
             @RequestParam(required = false) String q) {
         OffsetDateTime start = from == null ? null : from.atStartOfDay(ZONE).toOffsetDateTime();
         OffsetDateTime end = to == null ? null : to.plusDays(1).atStartOfDay(ZONE).toOffsetDateTime();
-        var export = exports.prepare(concertId, status, buyerId, provider, start, end, q);
+        var export = exports.prepare(null, concertId, status, buyerId, provider, start, end, q);
         String filename = "orders-" + LocalDate.now(ZONE).format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE)
                 + ".csv";
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())

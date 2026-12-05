@@ -476,19 +476,21 @@ public class OrderService {
 
     // ---- Admin / Organizer ----
 
-    /** Admin list: newest first, at most {@link #ADMIN_LIST_LIMIT} orders, with payment time, provider and buyer. */
-    public List<OrderResponse> listAdminOrders(UUID concertId, String status, UUID buyerId, String provider,
-            OffsetDateTime from, OffsetDateTime to, String referencePrefix) {
-        return searchAdminOrders(concertId, status, buyerId, provider, from, to, referencePrefix, ADMIN_LIST_LIMIT);
+    /**
+     * Admin list: a null {@code organizationId} covers every organization; the organizer endpoints pass theirs so only
+     * orders of its concerts match. Newest first, at most {@link #ADMIN_LIST_LIMIT} orders, with payment time, provider and buyer. */
+    public List<OrderResponse> listAdminOrders(UUID organizationId, UUID concertId, String status, UUID buyerId,
+            String provider, OffsetDateTime from, OffsetDateTime to, String referencePrefix) {
+        return searchAdminOrders(organizationId, concertId, status, buyerId, provider, from, to, referencePrefix, ADMIN_LIST_LIMIT);
     }
 
     /**
      * The newest {@link #ADMIN_EXPORT_LIMIT} orders matching the admin filters, and whether more matched. Fetches one
      * extra row to detect truncation.
      */
-    public AdminOrderExport exportAdminOrders(UUID concertId, String status, UUID buyerId, String provider,
-            OffsetDateTime from, OffsetDateTime to, String referencePrefix) {
-        List<OrderResponse> found = searchAdminOrders(concertId, status, buyerId, provider, from, to, referencePrefix,
+    public AdminOrderExport exportAdminOrders(UUID organizationId, UUID concertId, String status, UUID buyerId,
+            String provider, OffsetDateTime from, OffsetDateTime to, String referencePrefix) {
+        List<OrderResponse> found = searchAdminOrders(organizationId, concertId, status, buyerId, provider, from, to, referencePrefix,
                 ADMIN_EXPORT_LIMIT + 1);
         boolean truncated = found.size() > ADMIN_EXPORT_LIMIT;
         return new AdminOrderExport(truncated ? found.subList(0, ADMIN_EXPORT_LIMIT) : found, truncated);
@@ -508,19 +510,19 @@ public class OrderService {
         return prefix;
     }
 
-    private List<OrderResponse> searchAdminOrders(UUID concertId, String status, UUID buyerId, String provider,
-            OffsetDateTime from, OffsetDateTime to, String referencePrefix, int limit) {
+    private List<OrderResponse> searchAdminOrders(UUID organizationId, UUID concertId, String status, UUID buyerId,
+            String provider, OffsetDateTime from, OffsetDateTime to, String referencePrefix, int limit) {
         String normalizedStatus = adminFilter(Order.Status.class, status);
         String normalizedProvider = adminFilter(Order.PaymentProvider.class, provider);
         String prefix = adminReferencePrefix(referencePrefix);
-        List<Order> orders = orderRepository.searchAdmin(concertId, normalizedStatus, buyerId, normalizedProvider,
+        List<Order> orders = orderRepository.searchAdmin(organizationId, concertId, normalizedStatus, buyerId, normalizedProvider,
                 from, to, prefix, limit);
         return withAdminFacts(orders, toOrderResponses(orders));
     }
 
     /** One page of the admin list (newest first) with the same filters; {@code size} is capped at 100. */
-    public AdminOrderPage listAdminOrdersPage(UUID concertId, String status, UUID buyerId, String provider,
-            OffsetDateTime from, OffsetDateTime to, String referencePrefix, int page, int size) {
+    public AdminOrderPage listAdminOrdersPage(UUID organizationId, UUID concertId, String status, UUID buyerId,
+            String provider, OffsetDateTime from, OffsetDateTime to, String referencePrefix, int page, int size) {
         if (page < 0 || size < 1) {
             throw new AppException(ErrorCode.INVALID_REQUEST, "error.invalid-request");
         }
@@ -528,8 +530,8 @@ public class OrderService {
         String normalizedProvider = adminFilter(Order.PaymentProvider.class, provider);
         String prefix = adminReferencePrefix(referencePrefix);
         int pageSize = Math.min(size, ADMIN_PAGE_MAX_SIZE);
-        org.springframework.data.domain.Page<Order> found = orderRepository.searchAdminPage(concertId,
-                normalizedStatus, buyerId, normalizedProvider, from, to, prefix,
+        org.springframework.data.domain.Page<Order> found = orderRepository.searchAdminPage(organizationId,
+                concertId, normalizedStatus, buyerId, normalizedProvider, from, to, prefix,
                 org.springframework.data.domain.PageRequest.of(page, pageSize));
         return new AdminOrderPage(withAdminFacts(found.getContent(), toOrderResponses(found.getContent())),
                 page, pageSize, found.getTotalElements(), found.getTotalPages());

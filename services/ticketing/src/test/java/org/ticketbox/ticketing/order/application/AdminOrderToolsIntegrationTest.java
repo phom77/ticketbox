@@ -40,6 +40,7 @@ import org.ticketbox.ticketing.application.port.identity.UserContactView;
 import org.ticketbox.ticketing.infrastructure.integration.notification.ConfirmedMessagePublisher;
 import org.ticketbox.ticketing.order.web.AdminOrderController;
 import org.ticketbox.ticketing.web.GlobalExceptionHandler;
+import org.ticketbox.ticketing.web.security.OrganizationAccess;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -69,6 +70,7 @@ class AdminOrderToolsIntegrationTest {
     private static final String BOM = String.valueOf((char) 0xFEFF);
 
     @Autowired private AdminOrderController controller;
+    @Autowired private org.ticketbox.ticketing.order.web.OrganizerOrderController organizerController;
     @Autowired private JdbcTemplate jdbc;
     @MockBean private ConfirmedMessagePublisher publisher;
     @MockBean private UserContactPort identity;
@@ -117,6 +119,49 @@ class AdminOrderToolsIntegrationTest {
                 .getContentAsByteArray(), StandardCharsets.UTF_8);
         assertThat(inRange.lines()).hasSize(2);
         assertThat(outOfRange.lines()).hasSize(1);
+    }
+
+    @Test
+    void organizerOrdersAreScopedToTheOrganizationFilteredPagedAndExported() throws Exception {
+        UUID organization = UUID.randomUUID();
+        Fixture mine = order("PAID", "Mine", "VALID");
+        Fixture foreign = order("PAID", "Foreign", "VALID");
+        jdbc.update("UPDATE concerts SET organization_id=? WHERE id=?", organization, mine.concert);
+        MockMvc organizer = MockMvcBuilders.standaloneSetup(organizerController)
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+        var zone = java.time.ZoneId.of("Asia/Ho_Chi_Minh");
+        java.util.function.Function<String, MockHttpServletRequestBuilder> request = path -> get(path)
+                .requestAttr(OrganizationAccess.ORGANIZATION, organization)
+                .requestAttr(OrganizationAccess.REPORTING_ZONE, zone);
+        String reference = jdbc.queryForObject("SELECT reference_code FROM orders WHERE id=?", String.class, mine.order);
+
+        String page = organizer.perform(request.apply("/api/organizer/manage/orders").param("page", "0").param("size", "5"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(page).contains(mine.order.toString(), "\"totalElements\":1").doesNotContain(foreign.order.toString());
+        String legacy = organizer.perform(request.apply("/api/organizer/manage/orders")).andReturn().getResponse()
+                .getContentAsString();
+        assertThat(legacy).contains(mine.order.toString()).doesNotContain(foreign.order.toString());
+        String byPrefix = organizer.perform(request.apply("/api/organizer/manage/orders").param("q", reference.toLowerCase()))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(byPrefix).contains(mine.order.toString());
+        // A foreign concert id yields nothing rather than another organization's orders.
+        assertThat(organizer.perform(request.apply("/api/organizer/manage/orders").param("page", "0")
+                .param("concertId", foreign.concert.toString())).andReturn().getResponse().getContentAsString())
+                .contains("\"totalElements\":0");
+        java.time.LocalDate today = java.time.LocalDate.now(zone);
+        assertThat(organizer.perform(request.apply("/api/organizer/manage/orders").param("page", "0")
+                .param("from", today.minusDays(7).toString()).param("to", today.minusDays(6).toString()))
+                .andReturn().getResponse().getContentAsString()).contains("\"totalElements\":0");
+
+        MvcResult exported = organizer.perform(request.apply("/api/organizer/manage/orders/export")).andReturn();
+        if (exported.getRequest().isAsyncStarted()) exported.getAsyncResult(30_000);
+        MockHttpServletResponse csv = exported.getResponse();
+        String body = new String(csv.getContentAsByteArray(), StandardCharsets.UTF_8);
+        assertThat(csv.getStatus()).isEqualTo(200);
+        assertThat(csv.getHeader("X-Export-Truncated")).isEqualTo("false");
+        assertThat(csv.getHeader("Cache-Control")).contains("no-store");
+        assertThat(body.lines()).hasSize(2);
+        assertThat(body).contains("\"Mine\"").doesNotContain("Foreign");
     }
 
     @Test

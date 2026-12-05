@@ -73,6 +73,9 @@ public interface SalesReportStore {
 
     List<UUID> performanceIds(Scope scope);
 
+    /** Sellable (not draft or cancelled) performance ids per event of the organization; events without any are absent. */
+    Map<UUID, List<UUID>> performanceIdsByEvent(UUID organizationId, Collection<UUID> eventIds);
+
     /** Sellable capacity per performance (blocked seats excluded). */
     Map<UUID, Long> capacities(Collection<UUID> performanceIds);
 
