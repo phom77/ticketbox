@@ -215,7 +215,36 @@ export function fixture(url) {
   if (path === "/api/organizer/sales/on-sale") return onSale;
   if (path === "/api/organizer/sales/upcoming") return onSale;
   if (path === "/api/organizer/exchange-rate/usd") return null;
-  if (path.endsWith("/invitations/email")) return [];
+  if (path.endsWith("/invitations/email"))
+    return mode === "full"
+      ? [
+          { id: "i1", email: "huong.le@saigonsound.vn", expiresAt: iso(5 * DAY), delivered: true },
+          { id: "i2", email: "khoa.vo@saigonsound.vn", expiresAt: iso(6 * DAY), delivered: false },
+        ]
+      : [];
+  if (/^\/api\/organizations\/[^/]+\/members$/.test(path))
+    return [
+      { accountId: "admin-1", grants: ALL, active: true, membershipActive: true, email: "admin@example.test", fullName: "Lan Pham", role: "ORGANIZER" },
+      { accountId: "m2", grants: ["EVENTS", "ADMISSION"], active: true, membershipActive: true, email: "thao.nguyen@saigonsound.vn", fullName: "Thao Nguyen", role: "ORGANIZER" },
+      { accountId: "m3", grants: ["FINANCE"], active: true, membershipActive: false, email: "duc.tran@saigonsound.vn", fullName: "Duc Tran", role: "ORGANIZER" },
+      { accountId: "m4", grants: ["EVENTS"], active: false, membershipActive: true, email: "mai.pham@saigonsound.vn", fullName: "Mai Pham", role: "ORGANIZER" },
+    ];
+  if (/^\/api\/organizations\/[^/]+\/profile$/.test(path))
+    return {
+      organizationId: "org-1",
+      displayName: "Saigon Sound Collective",
+      contactEmail: "hello@saigonsound.vn",
+      contactPhone: "+84 28 3822 0000",
+      website: "https://saigonsound.vn",
+      legalName: "Saigon Sound Collective Co., Ltd.",
+      taxCode: "0312345678",
+      billingAddress: "12 Nguyen Hue, District 1, Ho Chi Minh City",
+      reportingTimezone: "Asia/Ho_Chi_Minh",
+      reportingCurrency: "VND",
+      version: 3,
+      canEditProfile: grants.includes("MEMBERS"),
+      canEditStatementDetails: grants.includes("MEMBERS") || finance,
+    };
   if (path.endsWith("/checkin-summary"))
     return {
       concertId: path.split("/")[4],

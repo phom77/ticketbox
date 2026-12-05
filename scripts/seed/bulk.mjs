@@ -474,8 +474,14 @@ class Scenario {
 
 // ---------------------------------------------------------------- phase 2: history
 
+// An isolated Compose project is selected with --project=NAME or TICKETBOX_COMPOSE_PROJECT, and extra Compose files
+// with TICKETBOX_COMPOSE_FILES (comma separated). Without them, "docker compose" uses the project of the working directory.
+const COMPOSE_PROJECT = flag('project') ?? process.env.TICKETBOX_COMPOSE_PROJECT;
+const COMPOSE_FILES = (process.env.TICKETBOX_COMPOSE_FILES ?? '').split(',').filter(Boolean);
+const COMPOSE = ['compose', ...(COMPOSE_PROJECT ? ['-p', COMPOSE_PROJECT] : []), ...COMPOSE_FILES.flatMap((file) => ['-f', file])];
+
 function sql(service, statement) {
-  const result = spawnSync('docker', ['compose', 'exec', '-T', service + '-db', 'sh', '-c',
+  const result = spawnSync('docker', [...COMPOSE, 'exec', '-T', service + '-db', 'sh', '-c',
     'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -F "|" -q'], { input: statement, encoding: 'utf8' });
   if (result.status !== 0) throw new Error(service + ' SQL failed: ' + (result.stderr || result.stdout));
   return result.stdout.trim();

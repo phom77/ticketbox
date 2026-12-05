@@ -52,7 +52,7 @@ class JdbcOrganizationStore implements OrganizationStore {
     public List<OrganizationSummary> summaries() {
         return jdbc.query("""
                 SELECT o.id, o.name, o.initial_manager_id, o.created_at,
-                       count(m.account_id) AS member_count, COALESCE(bool_or(u.is_active), false) AS active
+                       count(m.account_id) AS member_count, COALESCE(bool_or(u.is_active AND m.active), false) AS active
                   FROM organizations o
                   LEFT JOIN organization_members m ON m.organization_id = o.id
                   LEFT JOIN users u ON u.id = m.account_id
@@ -79,7 +79,7 @@ class JdbcOrganizationStore implements OrganizationStore {
         return jdbc.query("""
                 SELECT o.id, o.name, m.grants FROM organizations o
                 JOIN organization_members m ON m.organization_id = o.id
-                WHERE m.account_id = ? ORDER BY o.name, o.id
+                WHERE m.account_id = ? AND m.active ORDER BY o.name, o.id
                 """, (rs, row) -> new Membership(rs.getObject("id", UUID.class),
                 rs.getString("name"), readGrants(rs)), accountId);
     }
@@ -87,11 +87,12 @@ class JdbcOrganizationStore implements OrganizationStore {
     @Override
     public List<Member> members(UUID organizationId) {
         return jdbc.query("""
-                SELECT m.account_id, m.grants, u.is_active, u.email, u.full_name, u.role FROM organization_members m
+                SELECT m.account_id, m.grants, u.is_active, m.active AS membership_active, u.email, u.full_name, u.role
+                  FROM organization_members m
                 JOIN users u ON u.id = m.account_id
                 WHERE m.organization_id = ? ORDER BY m.account_id
                 """, (rs, row) -> new Member(rs.getObject("account_id", UUID.class),
-                readGrants(rs), rs.getBoolean("is_active"), rs.getString("email"), rs.getString("full_name"),
+                readGrants(rs), rs.getBoolean("is_active"), rs.getBoolean("membership_active"), rs.getString("email"), rs.getString("full_name"),
                 rs.getString("role")), organizationId);
     }
 
@@ -101,6 +102,22 @@ class JdbcOrganizationStore implements OrganizationStore {
                 SELECT grants FROM organization_members WHERE organization_id = ? AND account_id = ?
                 """, (rs, row) -> readGrants(rs), organizationId, accountId)
                 .stream().findFirst().orElse(Set.of());
+    }
+
+    @Override
+    public Set<OrganizationGrant> activeGrants(UUID organizationId, UUID accountId) {
+        return jdbc.query("""
+                SELECT grants FROM organization_members WHERE organization_id = ? AND account_id = ? AND active
+                """, (rs, row) -> readGrants(rs), organizationId, accountId)
+                .stream().findFirst().orElse(Set.of());
+    }
+
+    @Override
+    public boolean setMembershipActive(UUID organizationId, UUID accountId, boolean active) {
+        return jdbc.update("""
+                UPDATE organization_members SET active = ?
+                WHERE organization_id = ? AND account_id = ? AND active <> ?
+                """, active, organizationId, accountId, active) == 1;
     }
 
     @Override
@@ -116,7 +133,7 @@ class JdbcOrganizationStore implements OrganizationStore {
         return jdbc.query("""
                 SELECT m.grants, COALESCE(p.reporting_timezone, 'Asia/Ho_Chi_Minh') AS reporting_timezone FROM organization_members m
                 LEFT JOIN organization_profiles p ON p.organization_id = m.organization_id
-                WHERE m.organization_id = ? AND m.account_id = ?
+                WHERE m.organization_id = ? AND m.account_id = ? AND m.active
                 """, (rs, row) -> new MemberAccess(readGrants(rs), rs.getString("reporting_timezone")),
                 organizationId, accountId).stream().findFirst().orElse(new MemberAccess(Set.of(), null));
     }

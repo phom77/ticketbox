@@ -12,6 +12,8 @@ public enum ErrorCode {
     RESOURCE_NOT_FOUND("error.resource-not-found"),
     INTERNAL_SERVER_ERROR("error.internal-server-error"),
 
+    SELF_DEACTIVATION("error.member.self-deactivation"),
+    LAST_MANAGER("error.member.last-manager"),
     EMAIL_ALREADY_EXISTS("error.email-already-exists"),
     IMAGE_STORAGE_UNAVAILABLE("error.logo.storage-unavailable");
 

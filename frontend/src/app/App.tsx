@@ -153,6 +153,14 @@ const AdminOrdersPage = lazyNamed(
   () => import('../pages/admin/AdminOrdersPage'),
   'AdminOrdersPage',
 );
+const OrganizerOrderList = lazyNamed(
+  () => import('../pages/organizer/orders/OrganizerOrderList'),
+  'OrganizerOrderList',
+);
+const OrganizerOrderPage = lazyNamed(
+  () => import('../pages/organizer/orders/OrganizerOrderPage'),
+  'OrganizerOrderPage',
+);
 const AdminOverviewPage = lazyNamed(
   () => import('../pages/admin/AdminOverviewPage'),
   'AdminOverviewPage',
@@ -381,7 +389,15 @@ function AppRoutes() {
             path="orders"
             element={
               <RequireOrganizationGrant grant="FINANCE">
-                <AdminOrdersPage apiScope="organizer" />
+                <OrganizerOrderList />
+              </RequireOrganizationGrant>
+            }
+          />
+          <Route
+            path="orders/:id"
+            element={
+              <RequireOrganizationGrant grant="FINANCE">
+                <OrganizerOrderPage />
               </RequireOrganizationGrant>
             }
           />
