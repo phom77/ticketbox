@@ -217,6 +217,25 @@ public class JdbcSalesReportStore implements SalesReportStore {
     }
 
     @Override
+    public Map<UUID, List<UUID>> performanceIdsByEvent(UUID organizationId, Collection<UUID> eventIds) {
+        Map<UUID, List<UUID>> result = new java.util.LinkedHashMap<>();
+        if (eventIds.isEmpty()) {
+            return result;
+        }
+        jdbc.query("""
+                SELECT c.id, COALESCE(ps.event_id, c.id) AS event_id
+                  FROM concerts c LEFT JOIN performance_sales ps ON ps.id = c.id
+                 WHERE c.organization_id = :org AND COALESCE(ps.event_id, c.id) IN (:events)
+                   AND c.status NOT IN ('DRAFT', 'CANCELLED')
+                 ORDER BY c.event_date, c.id
+                """, new MapSqlParameterSource("org", organizationId).addValue("events", eventIds),
+                (org.springframework.jdbc.core.RowCallbackHandler) r -> result
+                        .computeIfAbsent(r.getObject("event_id", UUID.class), k -> new java.util.ArrayList<>())
+                        .add(r.getObject("id", UUID.class)));
+        return result;
+    }
+
+    @Override
     public Map<UUID, Long> capacities(Collection<UUID> ids) {
         Map<UUID, Long> result = new HashMap<>();
         if (ids.isEmpty()) {

@@ -18,6 +18,7 @@ import org.ticketbox.ticketing.reporting.application.RevenueReportExport;
 import org.ticketbox.ticketing.reporting.application.SalesReportService;
 import org.ticketbox.ticketing.reporting.application.dto.SalesReportResponses.Breakdown;
 import org.ticketbox.ticketing.reporting.application.dto.SalesReportResponses.EventPage;
+import org.ticketbox.ticketing.reporting.application.dto.SalesReportResponses.EventProgress;
 import org.ticketbox.ticketing.reporting.application.dto.SalesReportResponses.PerformanceStatus;
 import org.ticketbox.ticketing.reporting.application.dto.SalesReportResponses.Summary;
 import org.ticketbox.ticketing.reporting.application.dto.SalesReportResponses.Trend;
@@ -57,8 +58,24 @@ public class SalesReportController {
             @RequestAttribute(OrganizationAccess.REPORTING_ZONE) ZoneId zone,
             @RequestParam(required = false) UUID eventId, @RequestParam(required = false) UUID performanceId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return ok(sales.summary(organization, zone, eventId, performanceId, from, to, finance(grants)));
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String compare) {
+        if (compare != null && !"previous".equalsIgnoreCase(compare)) {
+            throw new AppException(ErrorCode.INVALID_REQUEST, "error.invalid-request");
+        }
+        return ok(sales.summary(organization, zone, eventId, performanceId, from, to, finance(grants),
+                compare != null));
+    }
+
+    /** Net tickets and capacity per event for the given ids (at most 100); unknown or foreign ids are absent. */
+    @GetMapping("/events/progress")
+    public ResponseEntity<ApiResponse<List<EventProgress>>> eventProgress(
+            @RequestAttribute(OrganizationAccess.ORGANIZATION) UUID organization,
+            @RequestParam List<UUID> eventIds) {
+        if (eventIds.size() > 100) {
+            throw new AppException(ErrorCode.INVALID_REQUEST, "error.invalid-request");
+        }
+        return ok(sales.eventProgress(organization, eventIds.stream().distinct().toList()));
     }
 
     @GetMapping("/trend")

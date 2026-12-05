@@ -21,7 +21,7 @@ export type SalesSummary = SalesFigures & {
   provisional: boolean;
   capacity?: number;
   sellThrough?: number;
-  /** Admin summary with compare=previous: the preceding period of equal length, when data covers it. */
+  /** With compare=previous (admin or organizer): the preceding period of equal length, when data covers it. Money fields follow the caller's grants like the current figures. */
   previous?: SalesSummary;
 };
 
@@ -104,8 +104,28 @@ function query(
   return params.toString();
 }
 
-export function getSalesSummary(input: SalesQuery, signal?: AbortSignal) {
-  return apiGet<SalesSummary>(`${base}/summary?${query(input)}`, signal);
+export function getSalesSummary(
+  input: SalesQuery,
+  signal?: AbortSignal,
+  options?: { compare?: 'previous' },
+) {
+  const extra: Record<string, string> = options?.compare ? { compare: options.compare } : {};
+  return apiGet<SalesSummary>(`${base}/summary?${query(input, extra)}`, signal);
+}
+
+/** All-time progress of one event; `capacity` and `sellThrough` are absent when unknown. Ticket counts only. */
+export type SalesEventProgress = {
+  eventId: string;
+  netTickets: number;
+  capacity?: number;
+  sellThrough?: number;
+};
+
+/** Progress for up to 100 events; unknown or foreign ids are simply absent from the result. */
+export function getSalesEventProgress(eventIds: string[], signal?: AbortSignal) {
+  if (eventIds.length === 0) return Promise.resolve<SalesEventProgress[]>([]);
+  const params = new URLSearchParams({ eventIds: eventIds.slice(0, 100).join(',') });
+  return apiGet<SalesEventProgress[]>(`${base}/events/progress?${params}`, signal);
 }
 
 export function getSalesTrend(input: SalesQuery, groupBy?: SalesGrouping, signal?: AbortSignal) {

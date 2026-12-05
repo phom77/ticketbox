@@ -59,6 +59,9 @@ public final class SalesReportResponses {
     public record PerformanceStatus(UUID performanceId, UUID eventId, String title, OffsetDateTime startsAt,
                                     long netTickets, Long capacity, BigDecimal sellThrough) {}
 
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record EventProgress(UUID eventId, long netTickets, Long capacity, BigDecimal sellThrough) {}
+
     public record PerformanceOption(UUID id, String title, OffsetDateTime startsAt, String timezone) {}
 
     public record EventOption(UUID eventId, String title, List<PerformanceOption> performances) {}
