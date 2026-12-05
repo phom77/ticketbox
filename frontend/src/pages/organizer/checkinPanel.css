@@ -1,46 +1,57 @@
-.checkin-progress {
-  height: 0.6rem;
-  overflow: hidden;
-  border-radius: 999px;
-  background: color-mix(in srgb, currentColor 15%, transparent);
+.checkin-figures {
+  display: grid;
+  gap: var(--tb-gutter-md);
 }
 
-.checkin-progress span {
-  display: block;
-  height: 100%;
-  background: #2563eb; /* pinned: --color-primary now belongs to the design tokens */
+.checkin-figures h3 {
+  margin: var(--tb-gutter-sm) 0 0;
+  font-size: var(--tb-text-title-md);
 }
 
-[data-stale] {
-  opacity: 0.75;
+.checkin-headline {
+  margin: 0;
+  font-family: var(--tb-font-display);
+  font-size: var(--tb-text-title-md);
+  font-weight: 700;
 }
 
-.checkin-recent {
-  overflow-x: auto;
+.checkin-figures[data-stale] {
+  opacity: 0.85;
 }
 
-.checkin-recent table {
-  display: table;
+.performance-staff {
+  display: grid;
+  gap: var(--tb-gutter-md);
+}
+.performance-staff-list {
+  display: grid;
+  gap: var(--tb-gutter-sm);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.performance-staff-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tb-gutter-md);
+  padding: var(--tb-gutter-sm) var(--tb-gutter-md);
+  border: 1px solid var(--tb-card-border);
+  border-radius: var(--tb-radius);
+}
+.performance-staff-list p {
+  margin: 0;
+  color: var(--tb-on-surface-variant);
+}
+.performance-staff-form {
+  display: grid;
+  gap: var(--tb-gutter-md);
+  max-inline-size: 32rem;
+  justify-items: start;
+}
+.performance-staff-form > * {
   inline-size: 100%;
-  border-collapse: collapse;
 }
-
-.checkin-recent thead {
-  display: table-header-group;
-}
-
-.checkin-recent tbody {
-  display: table-row-group;
-}
-
-.checkin-recent tr {
-  display: table-row;
-}
-
-.checkin-recent th,
-.checkin-recent td {
-  display: table-cell;
-  padding: 0.5rem 0.75rem;
-  text-align: start;
-  white-space: nowrap;
+.performance-staff-form > button {
+  inline-size: auto;
 }

@@ -7,6 +7,7 @@ import {
   revokePerformanceStaff,
   type PerformanceStaff,
 } from '../../api/performanceManagement';
+import { Button, Callout, Card, Field, TextInput } from '../../components/ui';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
 import { useOrganization } from '../../features/organizations/OrganizationProvider';
 
@@ -84,46 +85,44 @@ function StaffAssignments({ id, organizationId }: { id: string; organizationId: 
   }
 
   return (
-    <section className="performance-panel" aria-labelledby={headingId}>
-      <h2 id={headingId}>{t('performances:staff')}</h2>
-      {changeFailed && <p role="alert">{t('performances:saveFailed')}</p>}
-      {listFailed && <p role="alert">{t('performances:staffAssignmentsFailed')}</p>}
-      {directoryFailed && <p role="alert">{t('performances:staffDirectoryFailed')}</p>}
+    <Card title={t('performances:staff')} aria-labelledby={headingId} className="performance-staff">
+      {changeFailed && <Callout tone="danger" role="alert" title={t('performances:saveFailed')} />}
+      {listFailed && (
+        <Callout tone="danger" role="alert" title={t('performances:staffAssignmentsFailed')} />
+      )}
+      {directoryFailed && (
+        <Callout tone="danger" role="alert" title={t('performances:staffDirectoryFailed')} />
+      )}
       {(listFailed || directoryFailed) && (
-        <button
-          type="button"
-          className="button button-secondary"
-          disabled={busy}
-          onClick={() => {
-            setListFailed(false);
-            setDirectoryFailed(false);
-            setRevision((current) => current + 1);
-          }}
-        >
-          {t('performances:refresh')}
-        </button>
+        <div>
+          <Button
+            disabled={busy}
+            onClick={() => {
+              setListFailed(false);
+              setDirectoryFailed(false);
+              setRevision((current) => current + 1);
+            }}
+          >
+            {t('performances:refresh')}
+          </Button>
+        </div>
       )}
       {((!entries && !listFailed) || (!directory && !directoryFailed)) && (
         <p role="status">{t('performances:staffLoading')}</p>
       )}
       {entries?.length ? (
-        <ul className="performance-list">
+        <ul className="performance-staff-list">
           {entries.map((entry) => {
             const staff = staffById.get(entry.staffId);
             return (
-              <li className="performance-show" key={entry.staffId}>
+              <li key={entry.staffId}>
                 <div>
                   <strong>{staff?.fullName ?? t('performances:staffUnavailable')}</strong>
                   {staff && <p>{staff.email}</p>}
                 </div>
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  disabled={busy}
-                  onClick={() => void apply(entry.staffId, false)}
-                >
+                <Button size="sm" disabled={busy} onClick={() => void apply(entry.staffId, false)}>
                   {t('performances:revokeStaff')}
-                </button>
+                </Button>
               </li>
             );
           })}
@@ -132,10 +131,9 @@ function StaffAssignments({ id, organizationId }: { id: string; organizationId: 
       {entries &&
         directory &&
         (available.length ? (
-          <form className="performance-form" onSubmit={submit}>
-            <label>
-              {t('performances:staffSearch')}
-              <input
+          <form className="performance-staff-form" onSubmit={submit}>
+            <Field label={t('performances:staffSearch')}>
+              <TextInput
                 type="search"
                 value={query}
                 disabled={busy}
@@ -144,9 +142,8 @@ function StaffAssignments({ id, organizationId }: { id: string; organizationId: 
                   setSelected('');
                 }}
               />
-            </label>
-            <label>
-              {t('performances:staffAccount')}
+            </Field>
+            <Field label={t('performances:staffAccount')}>
               <WorkspaceSelect
                 label={t('performances:staffAccount')}
                 value={selected}
@@ -160,14 +157,14 @@ function StaffAssignments({ id, organizationId }: { id: string; organizationId: 
                   label: `${fullName} · ${email}`,
                 }))}
               />
-            </label>
-            <button className="button button-primary" disabled={busy || !selected}>
+            </Field>
+            <Button type="submit" variant="primary" disabled={busy || !selected}>
               {t('performances:assignStaff')}
-            </button>
+            </Button>
           </form>
         ) : (
           <p>{t('performances:staffNoCandidates')}</p>
         ))}
-    </section>
+    </Card>
   );
 }

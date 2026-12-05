@@ -1,0 +1,108 @@
+.guest-import-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--tb-gutter-md);
+  margin-block-end: var(--tb-gutter-md);
+}
+.guest-upload-form {
+  display: grid;
+  gap: var(--tb-gutter-md);
+}
+.guest-dropzone {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: var(--tb-gutter-lg);
+  border: 1px dashed var(--tb-input-border);
+  border-radius: var(--tb-radius);
+  background: var(--tb-inset-bg);
+  color: var(--tb-on-surface-variant);
+  text-align: center;
+  cursor: pointer;
+}
+.guest-dropzone.has-file {
+  border-style: solid;
+  border-color: var(--tb-primary);
+  color: var(--tb-on-surface);
+}
+.guest-dropzone input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.guest-dropzone:focus-within {
+  outline: 2px solid var(--tb-focus-ring);
+  outline-offset: 2px;
+}
+.guest-upload-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tb-gutter-md);
+}
+.guest-template-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tb-primary);
+  font-weight: 600;
+}
+.guest-batch-card {
+  display: grid;
+  gap: var(--tb-gutter-sm);
+}
+.guest-batch-card h3 {
+  margin: 0;
+  font-size: var(--tb-text-title-md);
+}
+.guest-batch-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--tb-gutter-sm);
+  color: var(--tb-on-surface-variant);
+}
+.guest-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--tb-gutter-md);
+}
+.guest-filters > .tb-field {
+  min-inline-size: 12rem;
+}
+.guest-log-result {
+  display: grid;
+  gap: 2px;
+}
+.guest-log-result small {
+  color: var(--tb-on-surface-variant);
+}
+.guest-list-card,
+.guest-log-card {
+  display: grid;
+  gap: var(--tb-gutter-md);
+  margin-block-end: var(--tb-gutter-md);
+}
+.guest-list-search {
+  max-inline-size: 28rem;
+}
+.guest-add-form {
+  display: grid;
+  gap: var(--tb-gutter-md);
+}
+.guest-detail-body {
+  display: grid;
+  gap: var(--tb-gutter-md);
+}
+.guest-detail-lead {
+  display: flex;
+  align-items: center;
+  gap: var(--tb-gutter-sm);
+}
+@media (max-width: 800px) {
+  .guest-import-grid {
+    grid-template-columns: 1fr;
+  }
+}

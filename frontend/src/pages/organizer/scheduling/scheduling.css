@@ -68,3 +68,16 @@
   border: 1px solid var(--tb-card-border);
   border-radius: 0.6rem;
 }
+
+.scheduling-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tb-gutter-sm);
+}
+.scheduling-actions:empty {
+  display: none;
+}
+.scheduling-panel {
+  display: grid;
+  gap: var(--tb-gutter-md);
+}
