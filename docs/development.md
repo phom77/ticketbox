@@ -51,6 +51,16 @@ It creates the Riverside Arts and Saigon Live organizations when missing and ele
 
 Known limits: Catalog never stores a sold-out state for a native performance (stock lives in Ticketing, which sends no sold-out signal), so the Sold out badge cannot appear from API-created data; Indie Rooftop Night still sells its whole stock and the gap needs its own change. A release can only open a sale window in the future, so those three events use windows of a few minutes and the run takes about four minutes; the badges then age by themselves, so a stack that is seeded and left alone moves from Live to Ended without any action. Partially created events are not repaired on re-run: remove the volumes (`docker compose down -v`) to start again.
 
+### Bulk seed for UI, pagination and reports
+
+`scripts/seed/bulk.mjs` adds a larger, realistic data set on top of whatever the local stack already holds: 80 buyers (`buyer01@seed.ticketbox.test` to `buyer80@…`), eight organizations with a manager each (`manager@<slug>.seed.ticketbox.test`), and over 70 events across every segment and lifecycle/sales badge with several hundred MOCK-paid, expired and refund-requested orders. All passwords are `password123`.
+
+```sh
+node scripts/seed/bulk.mjs                  # about 10 minutes; --events=N for a smaller run, --no-backdate to skip history
+```
+
+The release flow only opens sales in the future, so the script then moves each seeded performance and its orders back in time directly in the local databases (`docker compose exec`), giving past shows dates up to 120 days ago and on-sale shows weeks of sales history. Order event payloads move with their orders, so order replay still matches. Manager accounts get the ORGANIZER role in the Identity database because activation links go to the local mail sink. Use it on local stacks only. Re-running skips events that already exist; the manifest is kept in `.artifacts/seed/`.
+
 ## Web and scanner
 
 Node.js 24 is used by Docker and CI. The web development server can call the running gateway:
