@@ -21,7 +21,9 @@ public interface OrganizationStore {
         }
     }
 
-    record Member(UUID accountId, Set<OrganizationGrant> grants, boolean active, String email, String fullName, String role) {}
+    /** {@code active} is the account's platform status; {@code membershipActive} is the status in this organization. */
+    record Member(UUID accountId, Set<OrganizationGrant> grants, boolean active, boolean membershipActive, String email,
+                  String fullName, String role) {}
 
     record Invitation(UUID organizationId, UUID accountId, Set<OrganizationGrant> grants,
                       Instant expiresAt, boolean consumed) {}
@@ -42,7 +44,14 @@ public interface OrganizationStore {
 
     List<Member> members(UUID organizationId);
 
+    /** The member's grants whether or not the membership is active; empty when not a member. */
     Set<OrganizationGrant> grants(UUID organizationId, UUID accountId);
+
+    /** The member's grants when the membership is active; empty otherwise. */
+    Set<OrganizationGrant> activeGrants(UUID organizationId, UUID accountId);
+
+    /** Sets the membership status; true when it changed. */
+    boolean setMembershipActive(UUID organizationId, UUID accountId, boolean active);
 
     /** A member's grants with the organization's reporting timezone, read in one query. Null timezone when unknown. */
     record MemberAccess(Set<OrganizationGrant> grants, String reportingTimezone) {}
@@ -50,6 +59,7 @@ public interface OrganizationStore {
     /** Reporting timezone (default applied) of an existing organization; empty when it does not exist. */
     Optional<String> reportingTimezone(UUID organizationId);
 
+    /** Access of an active membership; empty grants when the account is not an active member. */
     MemberAccess memberAccess(UUID organizationId, UUID accountId);
 
     void saveGrants(UUID organizationId, UUID accountId, Set<OrganizationGrant> grants);

@@ -411,7 +411,7 @@ class IdentityIntegrationTest {
     }
 
     @Test
-    void membersWithTheMembersGrantLockAndUnlockOrganizationMembers() throws Exception {
+    void membersWithTheMembersGrantDeactivateMembershipsInTheirOrganizationOnly() throws Exception {
         UUID organizer = accountId("organizer@ticketbox.com");
         String adminToken = login("admin@ticketbox.com");
         String organizerToken = login("organizer@ticketbox.com");
@@ -419,8 +419,11 @@ class IdentityIntegrationTest {
         UUID coordinator = accountId(coordinatorEmail);
         String coordinatorToken = login(coordinatorEmail);
         UUID organization = createOrganization(adminToken, "Member status fixture", organizer);
+        UUID other = createOrganization(adminToken, "Member status other fixture", organizer);
         jdbc.update("INSERT INTO organization_members(organization_id,account_id,grants) VALUES (?,?,ARRAY['EVENTS'])",
                 organization, coordinator);
+        jdbc.update("INSERT INTO organization_members(organization_id,account_id,grants) VALUES (?,?,ARRAY['EVENTS'])",
+                other, coordinator);
         String path = "/api/organizations/{id}/members/{accountId}/status";
 
         mvc.perform(put(path, organization, coordinator).header("Authorization", coordinatorToken)
@@ -430,7 +433,7 @@ class IdentityIntegrationTest {
                         .header("Accept-Language", "en")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"active\":false}"))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("You cannot deactivate your own account"));
+                .andExpect(jsonPath("$.message").value("You cannot deactivate your own membership"));
         mvc.perform(put(path, organization, UUID.randomUUID()).header("Authorization", organizerToken)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"active\":false}"))
                 .andExpect(status().isNotFound());
@@ -443,19 +446,39 @@ class IdentityIntegrationTest {
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/organizations/{id}/members", organization).header("Authorization", organizerToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[?(@.accountId=='" + coordinator + "')].active").value(false));
-        // an admin acting as support may unlock, and is refused when locking the last manager
+                .andExpect(jsonPath("$.data[?(@.accountId=='" + coordinator + "')].membershipActive").value(false))
+                .andExpect(jsonPath("$.data[?(@.accountId=='" + coordinator + "')].active").value(true));
+        // the account, its session and its other memberships are untouched; only this organization denies access
+        assertThat(jdbc.queryForObject("SELECT is_active FROM users WHERE id=?", Boolean.class, coordinator)).isTrue();
+        mvc.perform(get("/internal/split/v1/organization-access/{id}", organization)
+                        .header("X-Service-Token", SERVICE_TOKEN).header("Authorization", coordinatorToken))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/internal/split/v1/organization-access/{id}", other)
+                        .header("X-Service-Token", SERVICE_TOKEN).header("Authorization", coordinatorToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.grants[0]").value("EVENTS"));
+        mvc.perform(get("/api/organizations").header("Authorization", coordinatorToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.id=='" + organization + "')]").isEmpty())
+                .andExpect(jsonPath("$.data[?(@.id=='" + other + "')]").isNotEmpty());
+        mvc.perform(get("/api/organizations/{id}/admission-staff", organization).header("Authorization", coordinatorToken))
+                .andExpect(status().isForbidden());
+
+        // an admin acting as support may reactivate, and is refused when deactivating the last manager
         mvc.perform(put(path, organization, coordinator).header("Authorization", adminToken)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"active\":true}"))
                 .andExpect(status().isNoContent());
+        mvc.perform(get("/internal/split/v1/organization-access/{id}", organization)
+                        .header("X-Service-Token", SERVICE_TOKEN).header("Authorization", coordinatorToken))
+                .andExpect(status().isOk());
         mvc.perform(put(path, organization, organizer).header("Authorization", adminToken)
                         .header("Accept-Language", "en")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"active\":false}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("At least one active member must keep the Members permission"));
-        assertThat(jdbc.queryForObject("""
-                SELECT count(*) FROM organization_audit WHERE organization_id = ? AND action IN ('MEMBER_LOCKED','MEMBER_UNLOCKED')
-                """, Integer.class, organization)).isEqualTo(2);
+        assertThat(jdbc.queryForList("""
+                SELECT action FROM organization_audit WHERE organization_id = ? AND target_id = ? ORDER BY id
+                """, String.class, organization, coordinator))
+                .containsExactly("MEMBERSHIP_DEACTIVATED", "SUPPORT_MEMBERSHIP_REACTIVATED");
     }
 
     private UUID addDirectoryFixtureStaff(boolean active) {

@@ -71,6 +71,7 @@ public class OrganizationService {
         }
         requireActiveAccount(manager);
         store.saveGrants(organization, manager, INITIAL_GRANTS);
+        store.setMembershipActive(organization, manager, true);
         store.invalidateInvitations(organization, manager);
         store.audit(organization, actor, manager, "MANAGER_RECOVERED", INITIAL_GRANTS);
     }
@@ -124,7 +125,7 @@ public class OrganizationService {
             throw forbidden();
         }
         return store.members(organization).stream()
-                .filter(member -> member.active() && User.Role.STAFF.name().equals(member.role())
+                .filter(member -> member.active() && member.membershipActive() && User.Role.STAFF.name().equals(member.role())
                         && member.grants().contains(OrganizationGrant.ADMISSION))
                 .map(member -> new AdmissionStaff(member.accountId(), member.email(), member.fullName()))
                 .sorted(Comparator.comparing(AdmissionStaff::fullName, String.CASE_INSENSITIVE_ORDER)
@@ -142,18 +143,26 @@ public class OrganizationService {
     @Transactional
     public void setMemberActivity(UUID actor, UUID organization, UUID member, boolean active) {
         if (!store.lock(organization) || store.grants(organization, member).isEmpty()) throw notFound();
-        applyMemberActivity(actor, organization, member, active);
+        var account = accounts.findByIdForUpdate(member).filter(user -> user.getRole() == User.Role.ORGANIZER)
+                .orElseThrow(this::notFound);
+        if (account.isActive() != active) {
+            account.changeActivity(active);
+            store.audit(organization, actor, member, active ? "MEMBER_UNLOCKED" : "MEMBER_LOCKED",
+                    store.grants(organization, member));
+        }
     }
 
     /**
-     * Organization-scoped lock or unlock by a member holding MEMBERS (or a platform admin acting as support).
-     * Refuses locking oneself and locking the last active member who can manage members.
+     * Deactivates or reactivates a membership in this organization only, by a member holding MEMBERS (or a platform
+     * admin acting as support). The account and its other memberships are untouched. Refuses deactivating oneself
+     * and the last active member who can manage members; the organization row lock serializes those checks.
      */
     @Transactional
     public void setMemberActivityByManager(UUID actor, UUID organization, UUID member, boolean active) {
         lockAndRequireManager(actor, organization);
         var grants = store.grants(organization, member);
         if (grants.isEmpty()) throw notFound();
+        accounts.findById(member).filter(user -> user.getRole() != User.Role.ADMIN).orElseThrow(this::notFound);
         if (!active) {
             if (actor.equals(member)) {
                 throw new AppException(ErrorCode.SELF_DEACTIVATION, "error.member.self-deactivation");
@@ -163,16 +172,9 @@ public class OrganizationService {
                 throw new AppException(ErrorCode.LAST_MANAGER, "error.member.last-manager");
             }
         }
-        applyMemberActivity(actor, organization, member, active);
-    }
-
-    private void applyMemberActivity(UUID actor, UUID organization, UUID member, boolean active) {
-        var account = accounts.findByIdForUpdate(member).filter(user -> user.getRole() == User.Role.ORGANIZER)
-                .orElseThrow(this::notFound);
-        if (account.isActive() != active) {
-            account.changeActivity(active);
-            store.audit(organization, actor, member, active ? "MEMBER_UNLOCKED" : "MEMBER_LOCKED",
-                    store.grants(organization, member));
+        if (store.setMembershipActive(organization, member, active)) {
+            store.audit(organization, actor, member,
+                    auditAction(actor, organization, active ? "MEMBERSHIP_REACTIVATED" : "MEMBERSHIP_DEACTIVATED"), grants);
         }
     }
 
@@ -192,7 +194,7 @@ public class OrganizationService {
      * callers may hold the organization row lock, which the session's FK would wait on.
      */
     public Set<OrganizationGrant> effectiveGrants(UUID actor, UUID organization) {
-        Set<OrganizationGrant> grants = store.grants(organization, actor);
+        Set<OrganizationGrant> grants = store.activeGrants(organization, actor);
         if (!grants.isEmpty()) return grants;
         return isSupportActor(actor, organization) ? SUPPORT_GRANTS : Set.of();
     }
@@ -326,7 +328,7 @@ public class OrganizationService {
     }
 
     private boolean activeManager(Member member) {
-        return member.active() && "ORGANIZER".equals(member.role())
+        return member.active() && member.membershipActive() && "ORGANIZER".equals(member.role())
                 && member.grants().contains(OrganizationGrant.MEMBERS);
     }
 
