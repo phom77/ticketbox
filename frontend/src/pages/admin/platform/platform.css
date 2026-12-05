@@ -37,7 +37,7 @@
   border-radius: 999px;
   background: var(--surface-2);
   color: var(--cream);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   text-align: center;
 }
 .platform-kpis {
@@ -54,7 +54,7 @@
 }
 .platform-filter-field > span {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .platform-filter-field .workspace-select-trigger,
 .platform-filter-field button {
@@ -85,7 +85,7 @@
 .platform-secondary {
   display: block;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .platform-facts-head {
   display: flex;

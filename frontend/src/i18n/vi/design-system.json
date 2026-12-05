@@ -104,6 +104,7 @@
   "chartLabel": "Doanh thu gộp và hoàn tiền theo tuần (triệu đồng)",
   "chartGross": "Doanh thu gộp",
   "chartRefunds": "Hoàn tiền",
+  "chartRate": "Giá trị đơn trung bình",
   "meterLabel": "Đã bán trên sức chứa",
   "stackedSummary": "MoMo: 1.045 thành công, 34 thất bại, 65 chưa rõ",
   "outcomeOk": "Thành công",

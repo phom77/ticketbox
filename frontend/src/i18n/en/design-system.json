@@ -105,6 +105,7 @@
   "chartLabel": "Weekly gross and refunds (million VND)",
   "chartGross": "Gross sales",
   "chartRefunds": "Refunds",
+  "chartRate": "Average order value",
   "meterLabel": "Sold of capacity",
   "stackedSummary": "MoMo: 1,045 succeeded, 34 failed, 65 unknown",
   "outcomeOk": "Succeeded",

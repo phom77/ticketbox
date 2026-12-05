@@ -36,6 +36,7 @@ import {
   formatPercent,
   integer,
 } from '../../../features/reporting/salesFormat';
+import { formatCompactMoney } from '../../../data/formatters';
 import { defaultGrouping, periodDays } from '../../../features/reporting/salesPeriod';
 import { vndDisplay as vnd } from '../../../features/reporting/useDisplayMoney';
 import { relativeChange } from '../dashboard/relativeChange';
@@ -370,11 +371,12 @@ function TrendBars({ trend, metric }: { trend: SalesTrend; metric: 'sales' | 'ti
         {
           key: metric,
           label,
-          tone: 'primary',
+          tone: sales ? 'chart-1' : 'chart-2',
           values: points.map((point) => (sales ? vnd.convert(point.revenue ?? 0) : point.tickets)),
         },
       ]}
       formatValue={sales ? vnd.formatConverted : integer.format}
+      formatAxis={sales ? (value) => formatCompactMoney(value, vnd.currency) : undefined}
       height={240}
     />
   );
