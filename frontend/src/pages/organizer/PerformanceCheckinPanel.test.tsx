@@ -140,7 +140,7 @@ describe('PerformanceCheckinPanel', () => {
     await flush();
     // 12:00 UTC is 19:00 in Ho Chi Minh City.
     expect(screen.getByText(/7:00:00\s?PM/)).toBeVisible();
-    expect(screen.getByText(/Asia\/Ho_Chi_Minh/)).toBeVisible();
+    expect(screen.getByText(/Asia\/Ho Chi Minh \(UTC\+07:00\)/)).toBeVisible();
     expect(screen.getByText(/^Updated /)).not.toHaveAttribute('aria-live');
     expect(screen.queryByRole('status')).toBeNull();
   });

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
+import { zoneLabel } from '../../features/organizations/timezones';
 import { useTranslation } from 'react-i18next';
 import { Button, Callout, Card, DataTable, DescriptionList, MeterBar } from '../../components/ui';
 import {
@@ -276,7 +277,7 @@ function FigureDetails({
       ) : (
         <p>{t('performance-checkin:updated', { time: format.time(at) })}</p>
       )}
-      <small>{t('performance-checkin:timesIn', { timezone })}</small>
+      <small>{t('performance-checkin:timesIn', { timezone: zoneLabel(timezone) })}</small>
       <div>
         <Button icon={<RefreshCw size={16} aria-hidden />} disabled={disabled} onClick={onRefresh}>
           {t('performance-checkin:refresh')}

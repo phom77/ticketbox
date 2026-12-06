@@ -42,6 +42,7 @@ import {
 } from '../../components/ui';
 import { compactNumber, formatCompactMoney } from '../../data/formatters';
 import { useOrganization } from '../organizations/OrganizationProvider';
+import { zoneLabel } from '../organizations/timezones';
 import { BreakdownTabs } from './BreakdownTabs';
 import { CurrencyNote } from './CurrencyNote';
 import { relativeChange } from './relativeChange';
@@ -373,10 +374,10 @@ function SalesBody({
           {t('operations-reports:salesCaption', {
             from: dayLabel(summary.from),
             to: dayLabel(summary.to),
-            zone: summary.timezone,
+            zone: zoneLabel(summary.timezone),
           })}
           <InfoTip label={t('operations-reports:salesCaptionInfoLabel')}>
-            {t('operations-reports:salesTimezone', { zone: summary.timezone })}
+            {t('operations-reports:salesTimezone', { zone: zoneLabel(summary.timezone) })}
           </InfoTip>
           {canChangeZone && summary.scope.type !== 'PERFORMANCE' ? (
             <Link to="/organizer/settings?section=reporting">

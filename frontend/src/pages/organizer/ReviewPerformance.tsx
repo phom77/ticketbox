@@ -1,4 +1,5 @@
 import { CalendarClock, Send, ShieldCheck } from 'lucide-react';
+import { zoneLabel } from '../../features/organizations/timezones';
 import { useTranslation } from 'react-i18next';
 import type {
   LayoutDraft,
@@ -81,7 +82,7 @@ export function ReviewPerformance({
   const state =
     review?.state === 'RELEASED' && !publication?.ticketingAcknowledged ? 'PENDING' : review?.state;
   const releaseTime = review?.publishAt
-    ? `${formatPerformanceDateTime(review.publishAt, performance.timezone, i18n.resolvedLanguage)} (${performance.timezone})`
+    ? `${formatPerformanceDateTime(review.publishAt, performance.timezone, i18n.resolvedLanguage)} (${zoneLabel(performance.timezone)})`
     : t('scheduling:releaseWhenApproved');
   const release = publishAt ? checkPublishAt(publishAt, performance, Date.now()) : null;
   const releaseError = release && !release.ok ? t(`performances:publishAt_${release.reason}`) : '';
@@ -147,7 +148,7 @@ export function ReviewPerformance({
                 value: format(performance.doorsOpenAt),
                 hidden: !performance.doorsOpenAt,
               },
-              { label: t('performances:timezone'), value: performance.timezone },
+              { label: t('performances:timezone'), value: zoneLabel(performance.timezone) },
             ]}
           />
         </Card>
