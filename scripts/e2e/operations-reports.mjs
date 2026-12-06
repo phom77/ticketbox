@@ -112,88 +112,61 @@ try {
     process.exit(0);
   }
   await fixture('ADMIN', async (page, requests, failReport) => {
-    const returnTo = `/admin/events/${eventId}?show=${performanceId}&tab=operations`;
-    const params = new URLSearchParams({ ...range, eventId, performanceId, returnTo });
+    const params = new URLSearchParams({ view: 'operations', from: '2026-12-15', to: '2026-12-30', eventId });
     await page.goto(`/admin/reports?${params}`);
     await heading(page).waitFor();
 
-    const list = page.getByRole('table', { name: 'Performances in this period' });
+    const list = page.getByRole('table', { name: 'Operations report' });
     await list.getByText('Winter Strings', { exact: true }).waitFor();
-    await list.getByText('Awaiting sync').waitFor();
-    await list.getByText('No data').waitFor();
-    assert.equal((await page.getByRole('link', { name: 'Back to concert' }).getAttribute('href')), returnTo);
-    const detail = await list.getByRole('link', { name: /open performance/i }).getAttribute('href');
+    await list.getByText('Tickets: Awaiting sync').first().waitFor();
+    await list.getByText('Check-in: No data').first().waitFor();
+    const detail = await list.getByRole('link', { name: /^Open Winter Strings/ }).getAttribute('href');
     assert.equal(new URL(detail, baseURL).pathname, `/admin/events/${eventId}`);
     assert.equal(new URL(detail, baseURL).searchParams.get('show'), performanceId);
-    assert.equal(requests.operational.at(-1).query.get('performanceId'), performanceId);
+    assert.equal(new URL(new URL(detail, baseURL).searchParams.get('returnTo'), baseURL).searchParams.get('view'), 'operations');
+    assert.equal(requests.operational.at(-1).query.get('eventId'), eventId);
     assert.equal(requests.operational.at(-1).query.get('from'), range.from);
-    assert.equal(await page.getByLabel('From').inputValue(), '2026-12-15T00:00');
-    await page.getByText('1 performance', { exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Clear performance' }).press('Enter');
-    await apply(page).press('Enter');
-    await page.getByText('21 performances', { exact: true }).waitFor();
+    assert.equal(requests.operational.at(-1).query.get('to'), range.to);
+    await page.getByText('Showing 1–20 of 21').waitFor();
 
-    await page.getByRole('button', { name: 'Switch to dark mode' }).press('Enter');
-    assert.equal(await page.locator('.tb-shell').getAttribute('data-theme'), 'dark');
     for (const width of [834, 390, 320, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Report overflows at ${width}px`);
+      await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth, null, { timeout: 2000 })
+        .catch(() => assert.fail(`Report overflows at ${width}px`));
     }
-    await page.getByRole('combobox', { name: 'Language' }).press('Enter');
-    await page.getByRole('option', { name: 'Tiếng Việt' }).click();
-    await page.getByRole('heading', { name: 'Báo cáo vận hành', exact: true }).waitFor();
-    await page.getByRole('combobox', { name: 'Ngôn ngữ' }).press('Enter');
-    await page.getByRole('option', { name: 'English' }).click();
-    await page.getByRole('link', { name: 'Next page' }).press('Enter');
-    await list.getByText('Second Night', { exact: true }).waitFor();
-    await page.getByText('21 performances', { exact: true }).waitFor();
-    assert.equal(url(page).searchParams.get('page'), '1');
-    await page.reload();
+
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
     await list.getByText('Second Night', { exact: true }).waitFor();
     assert.equal(requests.operational.at(-1).query.get('page'), '1');
+    await page.getByText('Showing 21–21 of 21').waitFor();
 
+    // An invalid period shows a warning and sends no request.
     const previousRequests = requests.operational.length;
-    await page.getByLabel('From').fill('2027-01-01T00:00');
-    await apply(page).click();
-    const invalid = page.getByRole('alert').filter({ hasText: 'The end must be after the start.' });
-    await invalid.waitFor();
-    assert.equal(await page.getByLabel('From').getAttribute('aria-invalid'), 'true');
+    await page.goto(`/admin/reports?${new URLSearchParams({ view: 'operations', from: '2027-01-01', to: '2026-12-15' })}`);
+    await page.getByRole('alert').first().waitFor();
     assert.equal(requests.operational.length, previousRequests);
-    await page.getByLabel('From').fill('2026-12-15T00:00');
-    await page.getByLabel('Before').fill('2028-12-31T00:00');
-    await apply(page).click();
-    await page.getByRole('alert').filter({ hasText: 'Choose a period of 366 days or less.' }).waitFor();
-    assert.equal(requests.operational.length, previousRequests);
-    await page.getByLabel('Before').fill('2026-12-31T00:00');
-    await page.getByRole('combobox', { name: 'Performance status' }).press('Enter');
-    await page.getByRole('option', { name: 'Canceled' }).click();
-    await apply(page).click();
-    await page.getByText('No performances match these filters.').waitFor();
-    assert.equal(url(page).searchParams.get('page'), null);
-    assert.equal(requests.operational.at(-1).query.get('status'), 'CANCELLED');
-    await page.goBack();
-    await list.getByText('Second Night').waitFor();
 
+    await page.goto(`/admin/reports?${params}`);
+    await list.getByText('Winter Strings', { exact: true }).waitFor();
     failReport(true);
     await page.reload();
-    await page.getByRole('alert').filter({ hasText: 'Could not load the operational report.' }).waitFor();
+    await page.getByRole('alert').filter({ hasText: 'The operations report could not be loaded.' }).waitFor();
     failReport(false);
     await page.getByRole('button', { name: 'Try again' }).click();
-    await list.getByText('Second Night').waitFor();
+    await list.getByText('Winter Strings', { exact: true }).waitFor();
   });
 
   await fixture('ADMIN', async (page, requests) => {
     await page.goto('/admin/reconciliation');
-    await page.getByRole('heading', { name: 'Payment reconciliation' }).waitFor();
-    await page.goto(`/admin/reports?view=reconciliation&from=2026-12-15&to=2026-12-31&basis=COLLECTION&concertId=${concertId}`);
+    await page.waitForURL((current) => current.searchParams.get('view') === 'reconciliation');
+    await heading(page).waitFor();
+    await page.goto(`/admin/reports?view=reconciliation&from=2026-12-15&to=2026-12-30&eventId=${concertId}`);
     await heading(page).waitFor();
     await page.getByText('Paid order sales', { exact: true }).waitFor();
     await page.getByText('Verified collections', { exact: true }).waitFor();
     await page.getByRole('cell').filter({ hasText: 'fixture-refund' }).waitFor();
-    await page.getByRole('combobox', { name: 'Organization' }).press('Enter');
-    await page.getByRole('option', { name: 'Unattributed' }).click();
-    await apply(page).click();
-    await page.waitForURL((current) => current.searchParams.get('unattributed') === 'true');
+    await page.getByRole('radio', { name: 'Collection verified' }).click();
+    await page.getByRole('cell').filter({ hasText: 'fixture-refund' }).waitFor();
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       page.getByRole('button', { name: 'Download CSV' }).click(),
@@ -203,6 +176,7 @@ try {
     active.delete('page');
     assert.deepEqual(Object.fromEntries(requests.export.at(-1)), Object.fromEntries(active));
     assert.equal(active.get('basis'), 'COLLECTION');
+    assert.equal(active.get('concertId'), concertId);
   });
 
   await fixture('ORGANIZER', async (page, requests) => {

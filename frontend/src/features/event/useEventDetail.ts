@@ -97,6 +97,7 @@ export function eventModel(event: EventDetails): DetailSource {
         salesSuspended: performance.salesSuspended,
         maxPerAccount: performance.maxPerAccount ?? null,
         legacyConcertId: performance.legacyConcertId,
+        layoutVersion: performance.layoutVersion,
       })),
   };
 }

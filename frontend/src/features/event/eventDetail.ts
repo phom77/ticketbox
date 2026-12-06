@@ -20,6 +20,8 @@ export type DetailDate = {
   maxPerAccount: number | null;
   /** Set when the purchase flow is the legacy concert flow. */
   legacyConcertId: string | null;
+  /** Null when the performance has no seat map (general admission). */
+  layoutVersion?: number | null;
 };
 
 export type EventDetailModel = {
