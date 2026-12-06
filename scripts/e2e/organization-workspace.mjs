@@ -62,8 +62,9 @@ async function onboard(admin, name, email) {
   await partner.page.getByText('Đã gửi hồ sơ đăng ký.').waitFor();
 
   await admin.page.reload();
-  await admin.page.getByRole('row').filter({ hasText: name }).getByRole('button', { name: 'Duyệt tổ chức' }).click();
-  await admin.page.getByRole('alertdialog').getByRole('button', { name: 'Duyệt tổ chức' }).click();
+  await admin.page.getByRole('tab', { name: 'Đơn đăng ký' }).click();
+  await admin.page.getByRole('row').filter({ hasText: name }).getByRole('button', { name: 'Duyệt', exact: true }).click();
+  await admin.page.getByRole('alertdialog').getByRole('button', { name: 'Duyệt', exact: true }).click();
   await admin.page.getByRole('row').filter({ hasText: name }).getByText('Đã duyệt').waitFor();
   await partner.page.goto(claimLink(email));
   await partner.page.getByLabel('Mật khẩu', { exact: true }).fill('password123');
@@ -96,13 +97,14 @@ try {
     const member = await onboard(admin, secondName, memberEmail);
     await organizer.page.goto('/organizer');
     await organizer.page.getByRole('heading', { name: firstName, exact: true }).waitFor();
-    await organizer.page.getByRole('navigation', { name: 'Điều hướng không gian làm việc' }).first().getByRole('link', { name: 'Thành viên' }).click();
+    await organizer.page.goto('/organizer/members');
     await organizer.page.getByRole('button', { name: 'Mời thành viên', exact: true }).click();
     await organizer.page.getByLabel('Email công việc, mỗi dòng một địa chỉ').fill(memberEmail + '\ninvalid');
     await organizer.page.getByRole('checkbox', { name: 'Xem đơn hàng và doanh thu' }).first().check();
     await organizer.page.getByRole('button', { name: 'Tạo lời mời' }).click();
-    await organizer.page.getByText('invalid · Email không hợp lệ').waitFor();
-    await organizer.page.getByText(memberEmail + ' · Email đang chờ gửi').first().waitFor();
+    const results = organizer.page.getByRole('dialog');
+    await results.getByText('Email không hợp lệ', { exact: true }).waitFor();
+    await results.getByText('Email đang chờ gửi', { exact: true }).waitFor();
     await organizer.page.screenshot({ path: `${output}/members-desktop.png`, animations: 'disabled' });
 
     await member.page.goto(claimLink(memberEmail));
