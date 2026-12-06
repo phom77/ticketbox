@@ -134,6 +134,8 @@ class AdminOrderToolsIntegrationTest {
                 .requestAttr(OrganizationAccess.ORGANIZATION, organization)
                 .requestAttr(OrganizationAccess.REPORTING_ZONE, zone);
         String reference = jdbc.queryForObject("SELECT reference_code FROM orders WHERE id=?", String.class, mine.order);
+        jdbc.update("UPDATE orders SET payment_url='https://pay.example/checkout/secret', paid_at=now() WHERE id=?",
+                mine.order);
 
         String page = organizer.perform(request.apply("/api/organizer/manage/orders").param("page", "0").param("size", "5"))
                 .andReturn().getResponse().getContentAsString();
@@ -141,6 +143,12 @@ class AdminOrderToolsIntegrationTest {
         String legacy = organizer.perform(request.apply("/api/organizer/manage/orders")).andReturn().getResponse()
                 .getContentAsString();
         assertThat(legacy).contains(mine.order.toString()).doesNotContain(foreign.order.toString());
+        // Organizers never receive the buyer's checkout link; the detail carries the payment time.
+        assertThat(page).doesNotContain("pay.example");
+        assertThat(legacy).doesNotContain("pay.example");
+        String detail = organizer.perform(request.apply("/api/organizer/manage/orders/" + mine.order)).andReturn()
+                .getResponse().getContentAsString();
+        assertThat(detail).contains("\"paidAt\"", "\"currency\":\"VND\"").doesNotContain("pay.example");
         String byPrefix = organizer.perform(request.apply("/api/organizer/manage/orders").param("q", reference.toLowerCase()))
                 .andReturn().getResponse().getContentAsString();
         assertThat(byPrefix).contains(mine.order.toString());

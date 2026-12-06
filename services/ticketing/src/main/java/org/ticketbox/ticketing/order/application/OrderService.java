@@ -683,7 +683,11 @@ public class OrderService {
         if (!admin && !concertOrderPort.isConcertOwnedBy(order.getConcertId(), requesterId)) {
             throw new AppException(ErrorCode.ORDER_NOT_FOUND, "error.order-not-found");
         }
-        return toOrderResponse(order);
+        OrderResponse response = toOrderResponse(order);
+        if (admin) return response;
+        return response.withAdminFacts(order.getPaidAt(),
+                order.getPaymentProvider() == null ? null : order.getPaymentProvider().name(), order.getUserId())
+                .withoutPaymentUrl();
     }
 
     private OrderResponse toOrderResponse(Order order) {
