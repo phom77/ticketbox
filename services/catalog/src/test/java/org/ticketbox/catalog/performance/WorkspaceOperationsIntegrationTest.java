@@ -125,7 +125,7 @@ class WorkspaceOperationsIntegrationTest {
 
     @Test
     void reportUsesHalfOpenBoundsAndCountsOnlyPublicOpenUnsuspendedSales() throws Exception {
-        admin(5);
+        admin(6);
         UUID event = event(owner, "Boundary performances", FROM);
         UUID startsAtBound = show(event, FROM, "SOLD_OUT", false, true);
         show(event, TO, "ON_SALE", false, true);
