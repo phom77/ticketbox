@@ -39,10 +39,8 @@ export async function submitPerformanceReview(region, request, adminToken, optio
 }
 
 export async function submitReviewFromPage(region) {
-  const release = region.getByLabel(/^Public release time \(/);
-  assert.equal(await release.inputValue(), '');
-  const local = new Date(Date.now() + 7 * 3600000 + 10 * 60000).toISOString().slice(0, 16);
-  await release.fill(local);
+  await region.getByRole('radio', { name: /Release at a scheduled time/ }).check();
+  await region.getByRole('button', { name: 'In 15 minutes', exact: true }).click();
   const response = region.page().waitForResponse((response) =>
     response.url().endsWith('/publication') && response.request().method() === 'POST');
   await region.getByRole('button', { name: 'Submit for review', exact: true }).click();

@@ -176,7 +176,9 @@ export type UsdRate = { vndPerUsd: number; effectiveFrom: string };
 /** The rate in force today, or undefined when the platform has not set one. */
 export async function getUsdRate(signal?: AbortSignal): Promise<UsdRate | undefined> {
   const rate = await apiGet<UsdRate | null>('/api/organizer/exchange-rate/usd', signal);
-  return rate ?? undefined;
+  // With no platform rate set the gateway answers 200 without a data field, which the client unwraps to the
+  // whole envelope; only a body that carries a rate counts.
+  return rate && typeof rate.vndPerUsd === 'number' ? rate : undefined;
 }
 
 export async function exportSalesReport(

@@ -586,7 +586,7 @@ function EventWorkspace({ id }: { id: string }) {
                 released={released}
                 onDirtyChange={setDirty}
                 onBusyChange={setBusy}
-                onReload={() => guard(reloadWorkspace)}
+                onReload={reloadWorkspace}
                 onEventChange={(updated) =>
                   setEvent((previous) => previous && { ...previous, ...updated })
                 }
@@ -613,7 +613,7 @@ function EventWorkspace({ id }: { id: string }) {
                 onSave={openTickets}
                 onDirtyChange={setDirty}
                 onBusyChange={setBusy}
-                onReload={() => guard(reloadWorkspace)}
+                onReload={reloadWorkspace}
               />
             )}
             {active && (activeStep === 'tickets' || activeStep === 'review') && (
@@ -639,7 +639,7 @@ function EventWorkspace({ id }: { id: string }) {
               />
             )}
             {active && !isDraft && !legacyConcert && activeStep !== 'event' && (
-              <PerformanceSalesPanel key={active.id + revision} performance={active} />
+              <PerformanceSalesPanel key={`sales-${active.id}-${revision}`} performance={active} />
             )}
             {active && activeStep === 'guests' && (
               <PerformanceGuests

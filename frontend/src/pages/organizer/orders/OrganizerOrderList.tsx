@@ -31,6 +31,7 @@ import {
   type FilterChip,
 } from '../../../components/ui';
 import { formatMoney } from '../../../data/formatters';
+import { useOrganization } from '../../../features/organizations/OrganizationProvider';
 import { CurrencyNote } from '../../../features/reporting/CurrencyNote';
 import { useDisplayMoney } from '../../../features/reporting/useDisplayMoney';
 import { formatAdminDateTime } from '../../../features/format/adminDateTime';
@@ -49,6 +50,8 @@ type Lookup = (typeof lookups)[number];
 export function OrganizerOrderList() {
   const { t } = useTranslation();
   const toast = useToast();
+  // The event list behind the picker belongs to the Events permission; Finance members only see their orders.
+  const canPickEvent = Boolean(useOrganization()?.selected?.grants.includes('EVENTS'));
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
   const by = (lookups as readonly string[]).includes(params.get('by') ?? '')
@@ -250,11 +253,13 @@ export function OrganizerOrderList() {
             }))}
           />
         </div>
-        <EventPerformancePicker
-          scope="organizer"
-          value={concertId}
-          onChange={(value) => update({ concertId: value || undefined })}
-        />
+        {canPickEvent ? (
+          <EventPerformancePicker
+            scope="organizer"
+            value={concertId}
+            onChange={(value) => update({ concertId: value || undefined })}
+          />
+        ) : null}
         <div className="admin-orders-filter">
           <WorkspaceSelect
             label={t('admin-orders:filterStatus')}

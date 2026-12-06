@@ -106,6 +106,12 @@
   gap: var(--tb-gutter-xs) var(--tb-gutter-sm);
 }
 
+/* Row actions (Open and the overflow menu) stay on one line. */
+.adm-badges-nowrap {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
 /* Events directory */
 .adm-event-cell {
   display: inline-flex;

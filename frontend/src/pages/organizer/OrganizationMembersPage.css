@@ -8,6 +8,7 @@
 .mem-muted {
   display: block;
   color: var(--tb-on-surface-variant);
+  overflow-wrap: anywhere;
 }
 
 .mem-chips {

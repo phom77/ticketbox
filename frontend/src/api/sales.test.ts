@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { InternalAxiosRequestConfig } from 'axios';
 import { api } from './client';
-import { getSalesEventProgress, getSalesSummary } from './sales';
+import { getSalesEventProgress, getSalesSummary, getUsdRate } from './sales';
 
 describe('organizer sales client', () => {
   const requests: InternalAxiosRequestConfig[] = [];
@@ -45,5 +45,28 @@ describe('organizer sales client', () => {
     ).toHaveLength(100);
     expect(await getSalesEventProgress([])).toEqual([]);
     expect(requests).toHaveLength(2);
+  });
+
+  it('treats an answer without a rate as no rate', async () => {
+    api.defaults.adapter = async (config) => ({
+      // The gateway omits null fields, so "no rate set" arrives as an envelope with no data.
+      data: { code: 200, message: 'ok' },
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config,
+    });
+    await expect(getUsdRate()).resolves.toBeUndefined();
+  });
+
+  it('returns the rate when there is one', async () => {
+    api.defaults.adapter = async (config) => ({
+      data: { code: 200, message: 'ok', data: { vndPerUsd: 25000, effectiveFrom: '2026-12-01' } },
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config,
+    });
+    await expect(getUsdRate()).resolves.toEqual({ vndPerUsd: 25000, effectiveFrom: '2026-12-01' });
   });
 });

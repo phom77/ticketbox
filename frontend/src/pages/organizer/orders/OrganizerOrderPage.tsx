@@ -232,6 +232,8 @@ export function OrganizerOrderPage() {
               {
                 label: t('admin-orders:fieldPaid'),
                 value: data.paidAt ? formatAdminDateTime(data.paidAt) : null,
+                // The organizer order API does not return a paid time yet; the payment card carries it.
+                hidden: !data.paidAt,
               },
               {
                 label: t('admin-orders:fieldExpires'),

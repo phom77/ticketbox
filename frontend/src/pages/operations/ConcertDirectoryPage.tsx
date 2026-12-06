@@ -244,7 +244,7 @@ export function ConcertDirectoryPage() {
               interactive: true,
               align: 'end',
               cell: (row) => (
-                <span className="adm-badges">
+                <span className="adm-badges adm-badges-nowrap">
                   <ButtonLink
                     variant="primary"
                     size="sm"

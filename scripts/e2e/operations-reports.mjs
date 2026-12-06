@@ -212,11 +212,11 @@ try {
     assert.equal(requests.finance.at(-1).organization, organizationId);
     await page.getByRole('combobox', { name: 'Active organization' }).press('Enter');
     await page.getByRole('option', { name: 'Finance office' }).click();
-    await page.getByText('No transactions match these filters.').waitFor();
+    await page.getByText('No payment transactions in this period.').waitFor();
     assert.equal(requests.finance.at(-1).organization, financeOrg);
     assert.equal(requests.finance.at(-1).query.get('concertId'), null);
     assert.equal(url(page).searchParams.get('concertId'), null);
-    assert.equal(await page.getByRole('link', { name: 'Operations', exact: true }).count(), 0);
+    assert.equal(await page.getByRole('tab', { name: 'Operations', exact: true }).count(), 0);
     assert.equal(await page.getByRole('combobox', { name: 'Organization', exact: true }).count(), 0);
 
     await page.goto(`/organizer/reports?view=operations&performanceId=${performanceId}`);
@@ -224,7 +224,7 @@ try {
     assert.equal(requests.operational.length, 0);
 
     // The per-concert revenue view was replaced by live Sales (covered by organizer-wave1.mjs and admin-workspace.mjs).
-    await page.getByRole('link', { name: 'Sales', exact: true }).click();
+    await page.getByRole('tab', { name: 'Sales', exact: true }).click();
     await page.waitForURL((current) => current.searchParams.get('view') === 'sales');
   });
   console.log('Operational filters, paging and history, report recovery, finance exports and organization access passed.');
