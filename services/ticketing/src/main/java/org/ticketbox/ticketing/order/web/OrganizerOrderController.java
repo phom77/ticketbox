@@ -56,13 +56,20 @@ public class OrganizerOrderController {
         OffsetDateTime start = from == null ? null : from.atStartOfDay(zone).toOffsetDateTime();
         OffsetDateTime end = to == null ? null : to.plusDays(1).atStartOfDay(zone).toOffsetDateTime();
         if (page != null) {
-            return ResponseEntity.ok(ApiResponse.success(orderService.listAdminOrdersPage(organizationId, concertId,
-                    status, null, null, start, end, q, page, size)));
+            var found = orderService.listAdminOrdersPage(organizationId, concertId, status, null, null, start, end, q,
+                    page, size);
+            return ResponseEntity.ok(ApiResponse.success(new OrderService.AdminOrderPage(
+                    withoutPaymentUrls(found.content()), found.page(), found.size(), found.totalElements(),
+                    found.totalPages())));
         }
         List<OrderResponse> orders = from == null && to == null && (q == null || q.isBlank())
                 ? orderService.listManagedOrders(concertId, status, organizationId, false)
                 : orderService.listAdminOrders(organizationId, concertId, status, null, null, start, end, q);
-        return ResponseEntity.ok(ApiResponse.success(orders));
+        return ResponseEntity.ok(ApiResponse.success(withoutPaymentUrls(orders)));
+    }
+
+    private static List<OrderResponse> withoutPaymentUrls(List<OrderResponse> orders) {
+        return orders.stream().map(OrderResponse::withoutPaymentUrl).toList();
     }
 
     /** The filtered list as CSV (newest first, at most 10,000 rows; {@code X-Export-Truncated} when cut). */
