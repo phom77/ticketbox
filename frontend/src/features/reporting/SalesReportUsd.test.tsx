@@ -96,7 +96,7 @@ describe('Sales report in USD', () => {
     api.getUsdRate.mockResolvedValue(undefined);
     open();
     expect(await screen.findByText(/no exchange rate is set yet/i)).toBeInTheDocument();
-    expect(screen.getByText('₫1,000,000')).toBeInTheDocument();
+    expect(screen.getAllByText('₫1,000,000').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: /export pdf/i }));
     await waitFor(() =>
       expect(api.exportSalesReport).toHaveBeenCalledWith(
@@ -114,13 +114,13 @@ describe('Sales report in USD', () => {
     open();
     expect(await screen.findByText(/could not load the usd exchange rate/i)).toBeInTheDocument();
     expect(screen.queryByText(/no exchange rate is set yet/i)).toBeNull();
-    expect(screen.getByText('₫1,000,000')).toBeInTheDocument();
+    expect(screen.getAllByText('₫1,000,000').length).toBeGreaterThan(0);
   });
 
   it('stays in VND for an organization that kept the default', async () => {
     profiles.getOrganizationProfile.mockResolvedValue({ reportingCurrency: 'VND' });
     open();
-    expect(await screen.findByText('₫1,000,000')).toBeInTheDocument();
+    expect((await screen.findAllByText('₫1,000,000')).length).toBeGreaterThan(0);
     expect(api.getUsdRate).not.toHaveBeenCalled();
   });
 });

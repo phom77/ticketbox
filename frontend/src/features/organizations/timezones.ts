@@ -27,6 +27,13 @@ function offset(zone: string, at: Date) {
   }
 }
 
+/** Readable zone label for display, e.g. "Asia/Ho Chi Minh (UTC+07:00)". */
+export function zoneLabel(zone: string, at = new Date()) {
+  const name = zone.replace(/_/g, ' ');
+  const shift = offset(zone, at);
+  return shift ? `${name} (${shift})` : name;
+}
+
 /** IANA zones with their current UTC offset, so an organizer can recognise their own. */
 export function timezoneOptions(selected?: string, at = new Date()): TimezoneOption[] {
   const supported = (Intl as unknown as { supportedValuesOf?: (key: string) => string[] })

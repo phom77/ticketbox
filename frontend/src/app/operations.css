@@ -119,55 +119,10 @@
 .operations-shell:has(> .operations-sidebar[data-collapsed]) {
   --ops-primary-sidebar-width: var(--ops-rail-width);
 }
-.operations-shell:has(> .operations-concert-sidebar[data-collapsed]) {
-  --ops-concert-sidebar-width: var(--ops-rail-width);
-}
 
 .operations-shell [hidden].operations-sidebar,
 .operations-shell [hidden].operations-concert-sidebar {
   display: none;
-}
-
-.operations-concert-sidebar {
-  position: sticky;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
-  border-inline-end: 1px solid var(--ops-sidebar-line);
-  background: var(--ops-sidebar-bg);
-  color: var(--ops-sidebar-text);
-}
-
-.operations-concert-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  flex: none;
-  box-sizing: border-box;
-  height: var(--ops-header-height);
-  min-height: 0;
-  margin: 0;
-  padding-inline: var(--ops-rail-pad);
-  border-block-end: 1px solid var(--ops-sidebar-line);
-  font-size: 1rem;
-  font-weight: 750;
-}
-
-.operations-concert-context {
-  min-width: 0;
-  padding-block-start: 0.75rem;
-  margin-block-start: 0.5rem;
-  border-block-start: 1px solid var(--ops-sidebar-line);
-}
-
-.operations-concert-context > p {
-  margin: 0 0.75rem 0.4rem;
-  color: var(--ops-sidebar-context);
-  font-size: 0.875rem;
-  font-weight: 700;
-  overflow-wrap: anywhere;
 }
 
 .operations-navigation-drawer {
@@ -211,23 +166,6 @@
   color: var(--ops-sidebar-text);
 }
 
-.operations-navigation-back {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex: none;
-  box-sizing: border-box;
-  height: var(--ops-header-height);
-  min-height: 0;
-  padding-inline: 1rem 3.75rem;
-  border: 0;
-  border-block-end: 1px solid var(--ops-sidebar-line);
-  background: transparent;
-  color: var(--ops-sidebar-text);
-  font-weight: 700;
-  text-align: left;
-}
-
 .operations-shell .operations-brand {
   flex: none;
   flex-direction: row;
@@ -254,29 +192,6 @@
   letter-spacing: 0.035em;
 }
 
-.operations-sidebar-toggle {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: var(--ops-control-height);
-  height: var(--ops-control-height);
-  border: 1px solid var(--ops-sidebar-line);
-  border-radius: var(--ops-control-radius);
-  background: transparent;
-  color: var(--ops-sidebar-text);
-  cursor: pointer;
-}
-
-.operations-shell .operations-sidebar-toggle:hover {
-  background: var(--ops-sidebar-active);
-}
-
-.operations-shell
-  > :is(.operations-sidebar, .operations-concert-sidebar)[data-collapsed]
-  :is(.operations-sidebar-label, .operations-brand .logo > span:last-child) {
-  display: none;
-}
-
 /* Both rails collapse to the same header: one centred toggle in an identical row. */
 .operations-shell > .operations-sidebar[data-collapsed] .operations-brand,
 .operations-shell > .operations-concert-sidebar[data-collapsed] .operations-concert-title {
@@ -285,20 +200,6 @@
 }
 .operations-shell > .operations-sidebar[data-collapsed] .operations-brand-copy {
   display: none;
-}
-
-.operations-shell
-  > :is(.operations-sidebar, .operations-concert-sidebar)[data-collapsed]
-  :is(.operations-nav, .operations-sidebar-footer) {
-  padding-inline: 0.5rem;
-}
-
-.operations-shell
-  > :is(.operations-sidebar, .operations-concert-sidebar)[data-collapsed]
-  :is(.operations-nav a, .operations-nav > button, .operations-sidebar-footer button) {
-  justify-content: center;
-  padding-inline: 0;
-  border-radius: 0.5rem;
 }
 
 .operations-shell .operations-nav {
@@ -319,13 +220,6 @@
   border-radius: 10px;
   background: transparent;
   text-align: start;
-}
-
-.operations-concert-chevron {
-  margin-inline-start: auto;
-}
-.operations-nav > button[aria-expanded='true'] > .operations-concert-chevron {
-  transform: rotate(90deg);
 }
 
 .operations-shell .operations-nav a,
@@ -471,21 +365,6 @@
 }
 .operations-shell .admin-page-actions {
   max-width: 100%;
-}
-
-.operations-shell .admin-inline-stats > div {
-  min-height: 6rem;
-  gap: 0.3rem;
-  padding: 0.85rem 1.1rem;
-}
-.operations-shell .admin-inline-stats span {
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-.operations-shell .admin-inline-stats strong {
-  color: var(--cream);
-  font-size: clamp(1.35rem, 2vw, 1.85rem);
-  font-variant-numeric: tabular-nums;
 }
 
 .operations-shell .admin-table th {
@@ -717,116 +596,16 @@
 }
 
 /* A row of filters: fields share one height and sit on one baseline. */
-.operations-shell .ops-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--ops-space-3) var(--ops-space-4);
-  margin-block: var(--ops-space-4);
-}
-.operations-shell .ops-toolbar > .ops-field {
-  display: grid;
-  gap: var(--ops-space-2);
-  min-width: 0;
-  color: var(--cream);
-  font-size: 0.9rem;
-  font-weight: 650;
-}
-.operations-shell .ops-field-grow {
-  flex: 1 1 22rem;
-}
+
 .operations-shell .ops-field-select {
   flex: 0 1 14rem;
   width: 14rem;
   max-width: 100%;
 }
-.operations-shell .ops-search {
-  position: relative;
-  display: block;
-}
-.operations-shell .ops-search > svg {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0.8rem;
-  height: 100%;
-  color: var(--muted);
-  pointer-events: none;
-}
-.operations-shell .ops-search > input {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: var(--ops-control-height);
-  padding-inline: 2.5rem 0.8rem;
-  border: 1px solid var(--ops-input-line);
-  border-radius: var(--ops-control-radius);
-  background: var(--surface);
-  color: var(--cream);
-  font-size: 0.9375rem;
-}
-.operations-shell .ops-search > input:focus-visible {
-  outline: 2px solid var(--ops-focus-ring);
-  outline-offset: 1px;
-}
 
 /* Segmented filter tabs grouped to the start of the row */
-.operations-shell .ops-segmented {
-  display: flex;
-  width: fit-content;
-  max-width: 100%;
-  justify-self: start;
-  flex-wrap: wrap;
-  gap: var(--ops-space-1);
-  padding: var(--ops-space-1);
-  border: 1px solid var(--line);
-  border-radius: calc(var(--ops-control-radius) + 0.25rem);
-  background: var(--surface-2);
-}
-.operations-shell .ops-segmented > button {
-  min-height: var(--ops-control-height-compact);
-  padding-inline: var(--ops-space-4);
-  border: 0;
-  border-radius: var(--ops-control-radius);
-  background: transparent;
-  color: var(--cream);
-  font-size: 0.9375rem;
-  font-weight: 650;
-  cursor: pointer;
-}
-.operations-shell .ops-segmented > button:hover {
-  background: var(--surface);
-}
-.operations-shell .ops-segmented > button[aria-pressed='true'] {
-  background: var(--coral);
-  color: var(--ops-primary-text);
-}
-.operations-shell .ops-segmented > button:focus-visible {
-  outline: 2px solid var(--ops-focus-ring);
-  outline-offset: 2px;
-}
 
 /* Empty state panel */
-.operations-shell .ops-empty {
-  display: grid;
-  justify-items: center;
-  gap: var(--ops-space-2);
-  padding: var(--ops-space-6) var(--ops-space-5);
-  border: 1px dashed var(--ops-input-line);
-  border-radius: 0.75rem;
-  background: var(--surface);
-  text-align: center;
-}
-.operations-shell .ops-empty > svg {
-  color: var(--muted);
-}
-.operations-shell .ops-empty > :is(h2, p) {
-  margin: 0;
-}
-.operations-shell .ops-empty > h2 {
-  font-size: 1.125rem;
-}
-.operations-shell .ops-empty > p {
-  color: var(--muted);
-}
 
 /* Visually hidden text and file inputs, available on every workspace page */
 .operations-shell .event-visually-hidden {
@@ -842,54 +621,6 @@
 }
 
 /* Support mode: stays visible under the top bar while an admin acts for an organization. */
-.operations-support-banner {
-  position: sticky;
-  top: var(--ops-header-height);
-  z-index: 30;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-  padding: 0.6rem var(--ops-gutter);
-  border-block-end: 1px solid var(--ops-warning-text);
-  background: var(--ops-warning-bg);
-  color: var(--ops-warning-text);
-  font-size: 0.9375rem;
-}
-
-.operations-support-banner > span {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.operations-support-banner strong {
-  overflow-wrap: anywhere;
-}
-
-.operations-support-banner-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-block-size: 2.25rem;
-  padding-inline: 0.75rem;
-  border: 1px solid currentColor;
-  border-radius: 0.5rem;
-  color: inherit;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.operations-support-banner-link:hover {
-  text-decoration: underline;
-}
-
-.operations-support-banner-link:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
 
 .organization-context .workspace-select-searchable {
   grid-auto-flow: column;

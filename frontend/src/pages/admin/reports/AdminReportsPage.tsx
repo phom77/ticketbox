@@ -8,7 +8,7 @@ import { AdminSalesReport } from './AdminSalesReport';
 import { AdminReportFilters } from './adminReportFilters';
 import { AdminReportActions } from './reportActions';
 import { useAdminReportFilters } from './useAdminReportFilters';
-import './adminReports.css';
+import '../../../features/reporting/reports.css';
 
 const views = ['sales', 'events', 'operations', 'reconciliation'] as const;
 type ReportView = (typeof views)[number];
@@ -43,7 +43,7 @@ export function AdminReportsPage() {
         description={t('admin-platform:reports_description')}
         actions={<AdminReportActions />}
       />
-      <div className="admin-reports-tabs">
+      <div className="reports-tabs">
         <Tabs
           label={t('operations-reports:views')}
           idPrefix={TAB_PREFIX}
@@ -62,7 +62,7 @@ export function AdminReportsPage() {
         role="tabpanel"
         id={`${TAB_PREFIX}-${view}`}
         aria-labelledby={`${TAB_PREFIX}-tab-${view}`}
-        className="admin-reports-panel"
+        className="reports-panel"
       >
         {view === 'operations' ? (
           <AdminOperationsReport filters={filters.values} returnTo={`/admin/reports?${params}`} />

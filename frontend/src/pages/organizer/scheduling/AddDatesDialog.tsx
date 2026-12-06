@@ -4,9 +4,10 @@ import { WorkspaceSelect } from '../../../components/WorkspaceSelect';
 import { MultiDatePicker } from '../../../components/date/MultiDatePicker';
 import { addPerformanceDates } from '../../../api/performanceScheduling';
 import type { ManagedPerformance, Venue } from '../../../api/performanceManagement';
-import { resolvePerformanceDateTime } from '../performanceDateTime';
+import { resolvePerformanceDateTime } from '../../../features/performance/performanceDateTime';
 import { formatLanguage } from '../../../i18n';
 import { formatDay } from '../../../components/date/dateMath';
+import { Button, Field, TextInput } from '../../../components/ui';
 import { SchedulingDialog } from './SchedulingDialog';
 import { TimePicker } from './TimePicker';
 
@@ -146,44 +147,37 @@ export function AddDatesDialog({
                   )}
                 />
               </label>
-              <label>
-                {t('scheduling:durationMinutes')}
-                <input
+              <Field label={t('scheduling:durationMinutes')}>
+                <TextInput
                   type="number"
                   min={1}
                   value={duration}
                   onChange={(e) => setDuration(e.target.value)}
                 />
-              </label>
-              <label>
-                {t('scheduling:doorsBefore')}
-                <input
+              </Field>
+              <Field label={t('scheduling:doorsBefore')}>
+                <TextInput
                   type="number"
                   min={0}
                   value={doors}
                   onChange={(e) => setDoors(e.target.value)}
                 />
-              </label>
+              </Field>
             </>
           )}
         </div>
         {error && (
-          <p className="performance-flow-error" role="alert">
+          <p className="tb-field-error" role="alert">
             {error}
           </p>
         )}
         <div className="performance-flow-actions">
-          <button
-            type="button"
-            className="button button-secondary"
-            onClick={onClose}
-            disabled={busy}
-          >
+          <Button onClick={onClose} disabled={busy}>
             {t('scheduling:cancel')}
-          </button>
-          <button className="button button-primary" disabled={busy}>
+          </Button>
+          <Button type="submit" variant="primary" disabled={busy}>
             {busy ? t('scheduling:adding') : t('scheduling:addDatesSubmit', { count: days.length })}
-          </button>
+          </Button>
         </div>
       </form>
     </SchedulingDialog>

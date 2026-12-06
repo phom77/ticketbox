@@ -10,12 +10,16 @@ import {
   type Venue,
 } from '../../api/performanceManagement';
 import { ApiClientError } from '../../api/client';
-import { PerformanceDateTimeField, PerformanceTimeZoneField } from './PerformanceDateTimeField';
+import { Button, Callout, Card, Field, TextInput } from '../../components/ui';
+import {
+  PerformanceDateTimeField,
+  PerformanceTimeZoneField,
+} from '../../features/performance/PerformanceDateTimeField';
 import {
   DEFAULT_PERFORMANCE_TIME_ZONE,
   resolvePerformanceDateTime,
   toPerformanceLocalDateTime,
-} from './performanceDateTime';
+} from '../../features/performance/performanceDateTime';
 
 const dateFields = ['startsAt', 'endsAt', 'doorsOpenAt', 'saleStartAt', 'saleEndAt'] as const;
 type DateField = (typeof dateFields)[number];
@@ -251,283 +255,272 @@ export function PerformanceScheduleForm({
     );
   }
 
+  const summary =
+    error ||
+    shortcutError ||
+    (Object.values(fieldErrors).some(Boolean) ? t('performances:scheduleFixTimes') : '');
   return (
-    <section className="performance-panel performance-flow-panel">
+    <div className="schedule-step">
       {reuseFrom && !performance && (
-        <div className="performance-reuse-venue">
-          <div>
-            <p>
-              {t(
-                reusedVenue ? 'performances:setupReusedVenue' : 'performances:setupReuseVenueHelp',
-              )}
-            </p>
-          </div>
-          {!reusedVenue && (
-            <button
-              type="button"
-              className="button button-secondary"
-              disabled={!venues || busy || Object.values(dates).some(Boolean)}
-              onClick={reuseVenue}
-            >
-              {t('performances:setupReuseVenue')}
-            </button>
+        <Callout
+          tone="info"
+          title={t(
+            reusedVenue ? 'performances:setupReusedVenue' : 'performances:setupReuseVenueHelp',
           )}
-        </div>
+          actions={
+            !reusedVenue && (
+              <Button
+                disabled={!venues || busy || Object.values(dates).some(Boolean)}
+                onClick={reuseVenue}
+              >
+                {t('performances:setupReuseVenue')}
+              </Button>
+            )
+          }
+        />
       )}
+      {venueLoadError && (
+        <Callout
+          tone="danger"
+          role="alert"
+          title={venueLoadError}
+          actions={<Button onClick={onRetryVenues}>{t('performances:refresh')}</Button>}
+        />
+      )}
+      {summary && <Callout tone="danger" role="alert" title={summary} />}
       <form
-        className="performance-venue-editor"
         id={venueFormId}
         ref={venueForm}
         hidden={!addingVenue}
         onSubmit={(submit) => void saveVenue(submit)}
         onChange={() => onDirtyChange(true)}
       >
-        <fieldset className="performance-form" disabled={busy || !addingVenue}>
-          <legend>{t('performances:addVenue')}</legend>
-          <label>
-            {t('performances:venueName')}
-            <input name="venueName" required maxLength={500} />
-          </label>
-          <label>
-            {t('performances:spaceName')}
-            <input name="spaceName" required maxLength={200} />
-          </label>
-          <label className="performance-wide">
-            {t('performances:venueAddress')}
-            <input name="address" required maxLength={1000} />
-          </label>
-          {venueError && (
-            <p className="performance-wide performance-flow-error" role="alert">
-              {venueError}
-            </p>
-          )}
-          <div className="performance-wide performance-options">
-            <button
-              type="button"
-              className="button button-secondary"
-              onClick={() => {
-                venueForm.current?.reset();
-                setAddingVenue(false);
-                setVenueError('');
-                venueToggle.current?.focus();
-              }}
-            >
-              {t('performances:cancel')}
-            </button>
-            <button className="button button-primary">
-              {t(busy ? 'savingChanges' : 'saveVenue')}
-            </button>
-          </div>
-        </fieldset>
+        <Card title={t('performances:addVenue')}>
+          <fieldset className="performance-form schedule-fieldset" disabled={busy || !addingVenue}>
+            <Field label={t('performances:venueName')}>
+              <TextInput name="venueName" required maxLength={500} />
+            </Field>
+            <Field label={t('performances:spaceName')}>
+              <TextInput name="spaceName" required maxLength={200} />
+            </Field>
+            <div className="performance-wide">
+              <Field label={t('performances:venueAddress')}>
+                <TextInput name="address" required maxLength={1000} />
+              </Field>
+            </div>
+            {venueError && (
+              <p className="performance-wide tb-field-error" role="alert">
+                {venueError}
+              </p>
+            )}
+            <div className="performance-wide performance-flow-actions">
+              <Button
+                onClick={() => {
+                  venueForm.current?.reset();
+                  setAddingVenue(false);
+                  setVenueError('');
+                  venueToggle.current?.focus();
+                }}
+              >
+                {t('performances:cancel')}
+              </Button>
+              <Button type="submit" variant="primary">
+                {t(busy ? 'savingChanges' : 'saveVenue')}
+              </Button>
+            </div>
+          </fieldset>
+        </Card>
       </form>
-      {venueLoadError && (
-        <div className="performance-options">
-          <p role="alert">{venueLoadError}</p>
-          <button className="button button-secondary" type="button" onClick={onRetryVenues}>
-            {t('performances:refresh')}
-          </button>
-        </div>
-      )}
       <form
         className="performance-schedule-form"
         onSubmit={(submit) => void saveSchedule(submit)}
         onChange={() => onDirtyChange(true)}
       >
-        <fieldset className="performance-form performance-schedule-section" disabled={busy}>
-          <legend>{t('performances:venueHeading')}</legend>
-          <label>
-            {t('performances:scheduleVenueSpace')}
-            <WorkspaceSelect
-              ref={venueSelect}
-              label={t('performances:scheduleVenueSpace')}
-              value={venueSpaceId}
-              disabled={addingVenue}
-              required
-              invalid={missingVenue}
-              describedBy={missingVenue ? 'schedule-venue-error' : undefined}
-              placeholder={t(venues ? 'chooseVenue' : 'loading')}
-              onChange={(value) => {
-                setVenueSpaceId(value);
-                // A new performance takes the default time zone of its venue until the zone is chosen.
-                const zone = venues?.find((venue) =>
-                  venue.spaces.some((space) => space.id === value),
-                )?.timezone;
-                if (zone && !zoneChosen && !performance) setTimezone(zone);
-                setMissingVenue(false);
-                setReusedVenue(false);
-                onDirtyChange(true);
-              }}
-              options={[
-                ...(performance &&
-                !venues?.some((venue) =>
-                  venue.spaces.some((space) => space.id === performance.venueSpaceId),
-                )
-                  ? [
-                      {
-                        value: performance.venueSpaceId,
-                        label: `${performance.venueName} · ${performance.spaceName}`,
-                      },
-                    ]
-                  : []),
-                ...(venues ?? []).flatMap((venue) =>
-                  venue.spaces.map((space) => ({
-                    value: space.id,
-                    label: `${venue.name} · ${space.name}`,
-                  })),
-                ),
-              ]}
-            />
-            {missingVenue && (
-              <small className="performance-field-error" id="schedule-venue-error">
-                {t('performances:chooseVenue')}
-              </small>
-            )}
-          </label>
-          <div className="performance-zone">
-            <span>{t('scheduling:zoneLabel', { zone: timezone.replace(/_/g, ' ') })}</span>
-            <button
-              type="button"
-              className="button button-secondary"
-              aria-expanded={changingZone}
-              onClick={() => setChangingZone((current) => !current)}
-            >
-              {t('scheduling:changeZone')}
-            </button>
-          </div>
-          {changingZone && (
-            <PerformanceTimeZoneField
-              label={t('performances:timezone')}
-              value={timezone}
-              onChange={(value) => {
-                setTimezone(value);
-                setZoneChosen(true);
-                setFieldErrors({});
-                onDirtyChange(true);
-                setReusedVenue(false);
-                setShortcutError('');
-              }}
-            />
-          )}
-          <div className="performance-wide">
-            <button
-              type="button"
-              className="button button-secondary"
-              disabled={!venues || addingVenue}
-              aria-expanded={addingVenue}
-              aria-controls={venueFormId}
-              ref={venueToggle}
-              onClick={() => {
-                setVenueError('');
-                setAddingVenue(true);
-              }}
-            >
-              <Plus size={17} aria-hidden />
-              {t('performances:addVenue')}
-            </button>
-          </div>
-        </fieldset>
-        <fieldset className="performance-form performance-schedule-section" disabled={busy}>
-          <legend>{t('performances:doorsAndShowTimes')}</legend>
-          {timeField('startsAt', t('performances:scheduleStart'))}
-          <div className="performance-field-chips">
-            {timeField('endsAt', t('performances:scheduleEnd'))}
-            <button
-              type="button"
-              disabled={!dates.startsAt}
-              className="chip-button"
-              onClick={() => setShowRelative('endsAt', 120)}
-            >
-              {t('performances:setupDurationTwoHours')}
-            </button>
-          </div>
-          <div className="performance-field-chips">
-            {timeField('doorsOpenAt', t('performances:doorsOptional'))}
-            <button
-              type="button"
-              disabled={!dates.startsAt}
-              className="chip-button"
-              onClick={() => setShowRelative('doorsOpenAt', -30)}
-            >
-              {t('performances:setupDoorsThirtyMinutes')}
-            </button>
-          </div>
-        </fieldset>
-        <fieldset className="performance-form performance-schedule-section" disabled={busy}>
-          <legend>{t('performances:saleWindowAndLimits')}</legend>
-          <div className="performance-field-chips">
-            {timeField('saleStartAt', t('performances:saleStartAt'))}
-            {!performance && (
-              <button
-                type="button"
-                className="chip-button"
-                onClick={() =>
-                  setTime(
-                    'saleStartAt',
-                    new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString(),
-                  )
-                }
+        <fieldset className="schedule-fieldset" disabled={busy}>
+          <Card title={t('performances:venueHeading')}>
+            <div className="schedule-venue-row">
+              <div className="schedule-venue-select">
+                <span className="tb-field-label">{t('performances:scheduleVenueSpace')}</span>
+                <WorkspaceSelect
+                  ref={venueSelect}
+                  label={t('performances:scheduleVenueSpace')}
+                  value={venueSpaceId}
+                  disabled={addingVenue}
+                  required
+                  invalid={missingVenue}
+                  describedBy={missingVenue ? 'schedule-venue-error' : undefined}
+                  placeholder={t(venues ? 'chooseVenue' : 'loading')}
+                  onChange={(value) => {
+                    setVenueSpaceId(value);
+                    // A new performance takes the default time zone of its venue until the zone is chosen.
+                    const zone = venues?.find((venue) =>
+                      venue.spaces.some((space) => space.id === value),
+                    )?.timezone;
+                    if (zone && !zoneChosen && !performance) setTimezone(zone);
+                    setMissingVenue(false);
+                    setReusedVenue(false);
+                    onDirtyChange(true);
+                  }}
+                  options={[
+                    ...(performance &&
+                    !venues?.some((venue) =>
+                      venue.spaces.some((space) => space.id === performance.venueSpaceId),
+                    )
+                      ? [
+                          {
+                            value: performance.venueSpaceId,
+                            label: `${performance.venueName} · ${performance.spaceName}`,
+                          },
+                        ]
+                      : []),
+                    ...(venues ?? []).flatMap((venue) =>
+                      venue.spaces.map((space) => ({
+                        value: space.id,
+                        label: `${venue.name} · ${space.name}`,
+                      })),
+                    ),
+                  ]}
+                />
+                {missingVenue && (
+                  <small className="tb-field-error" id="schedule-venue-error">
+                    {t('performances:chooseVenue')}
+                  </small>
+                )}
+              </div>
+              <Button
+                disabled={!venues || addingVenue}
+                aria-expanded={addingVenue}
+                aria-controls={venueFormId}
+                ref={venueToggle}
+                icon={<Plus size={17} aria-hidden />}
+                onClick={() => {
+                  setVenueError('');
+                  setAddingVenue(true);
+                }}
               >
-                {t('performances:setupOpenNow')}
-              </button>
+                {t('performances:addVenue')}
+              </Button>
+            </div>
+          </Card>
+          <Card title={t('performances:timezone')}>
+            <div className="performance-zone">
+              <span>{t('scheduling:zoneLabel', { zone: timezone.replace(/_/g, ' ') })}</span>
+              <Button
+                aria-expanded={changingZone}
+                onClick={() => setChangingZone((current) => !current)}
+              >
+                {t('scheduling:changeZone')}
+              </Button>
+            </div>
+            {changingZone && (
+              <PerformanceTimeZoneField
+                label={t('performances:timezone')}
+                value={timezone}
+                onChange={(value) => {
+                  setTimezone(value);
+                  setZoneChosen(true);
+                  setFieldErrors({});
+                  onDirtyChange(true);
+                  setReusedVenue(false);
+                  setShortcutError('');
+                }}
+              />
             )}
-          </div>
-          <div className="performance-field-chips">
-            {timeField('saleEndAt', t('performances:saleEndAt'))}
-            <button
-              type="button"
-              disabled={!dates.startsAt}
-              className="chip-button"
-              onClick={() => setShowRelative('saleEndAt', 0)}
-            >
-              {t('performances:setupCloseAtShow')}
-            </button>
-          </div>
-          <label>
-            {t('performances:maxPerAccount')}
-            <input
-              name="maxPerAccount"
-              type="number"
-              value={maxPerAccount}
-              onChange={(change) => setMaxPerAccount(change.currentTarget.value)}
-              min={1}
-              max={100}
-              required
-            />
-          </label>
-          <label className="performance-wide performance-inline">
-            <input
-              type="checkbox"
-              name="publicVisible"
-              defaultChecked={performance?.publicVisible ?? true}
-            />
-            {t('performances:publicListingAfterPublish')}
-          </label>
-          {performance && (
-            <p className="performance-wide performance-flow-help">
-              {t('performances:scheduleChangeOffersHelp')}
-            </p>
-          )}
+          </Card>
+          <Card title={t('performances:doorsAndShowTimes')}>
+            <div className="schedule-grid">
+              {timeField('startsAt', t('performances:scheduleStart'))}
+              <div className="performance-field-chips">
+                {timeField('endsAt', t('performances:scheduleEnd'))}
+                <button
+                  type="button"
+                  disabled={!dates.startsAt}
+                  className="chip-button"
+                  onClick={() => setShowRelative('endsAt', 120)}
+                >
+                  {t('performances:setupDurationTwoHours')}
+                </button>
+              </div>
+              <div className="performance-field-chips">
+                {timeField('doorsOpenAt', t('performances:doorsOptional'))}
+                <button
+                  type="button"
+                  disabled={!dates.startsAt}
+                  className="chip-button"
+                  onClick={() => setShowRelative('doorsOpenAt', -30)}
+                >
+                  {t('performances:setupDoorsThirtyMinutes')}
+                </button>
+              </div>
+            </div>
+          </Card>
+          <Card title={t('performances:saleWindowAndLimits')}>
+            <div className="schedule-grid">
+              <div className="performance-field-chips">
+                {timeField('saleStartAt', t('performances:saleStartAt'))}
+                {!performance && (
+                  <button
+                    type="button"
+                    className="chip-button"
+                    onClick={() =>
+                      setTime(
+                        'saleStartAt',
+                        new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString(),
+                      )
+                    }
+                  >
+                    {t('performances:setupOpenNow')}
+                  </button>
+                )}
+              </div>
+              <div className="performance-field-chips">
+                {timeField('saleEndAt', t('performances:saleEndAt'))}
+                <button
+                  type="button"
+                  disabled={!dates.startsAt}
+                  className="chip-button"
+                  onClick={() => setShowRelative('saleEndAt', 0)}
+                >
+                  {t('performances:setupCloseAtShow')}
+                </button>
+              </div>
+              <Field label={t('performances:maxPerAccount')}>
+                <TextInput
+                  name="maxPerAccount"
+                  type="number"
+                  value={maxPerAccount}
+                  onChange={(change) => setMaxPerAccount(change.currentTarget.value)}
+                  min={1}
+                  max={100}
+                  required
+                />
+              </Field>
+            </div>
+            <label className="performance-inline schedule-public">
+              <input
+                type="checkbox"
+                name="publicVisible"
+                defaultChecked={performance?.publicVisible ?? true}
+              />
+              {t('performances:publicListingAfterPublish')}
+            </label>
+            {performance && (
+              <p className="performance-flow-help">{t('performances:scheduleChangeOffersHelp')}</p>
+            )}
+          </Card>
         </fieldset>
-        {(error || shortcutError || Object.values(fieldErrors).some(Boolean)) && (
-          <p className="performance-flow-error" role="alert">
-            {error || shortcutError || t('performances:scheduleFixTimes')}
-          </p>
-        )}
-        <div className="performance-flow-actions">
-          {conflict && (
-            <button type="button" className="button button-secondary" onClick={onReload}>
-              {t('performances:reloadDraft')}
-            </button>
-          )}
-          <button
-            className="button button-primary"
+        <div className="performance-flow-actions schedule-actions">
+          {conflict && <Button onClick={onReload}>{t('performances:reloadDraft')}</Button>}
+          <Button
+            type="submit"
+            variant="primary"
+            iconEnd={<ArrowRight size={17} aria-hidden />}
             disabled={busy || addingVenue || (!venues && !performance)}
           >
             {t(busy ? 'savingChanges' : 'saveAndContinue')}
-            <ArrowRight size={17} aria-hidden />
-          </button>
+          </Button>
         </div>
       </form>
-    </section>
+    </div>
   );
 }

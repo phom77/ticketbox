@@ -28,10 +28,10 @@ import {
 import type { FilterChip } from '../../components/ui/FilterBar';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
 import { formatAdminDateTime } from '../../features/format/adminDateTime';
-import { SoldMeter } from './SoldMeter';
+import { SoldMeter } from '../../features/workspace/SoldMeter';
 import { indexUrl } from './performanceOperationsShared';
-import { useAdminResource } from './useAdminResource';
-import './adminDashboardEvents.css';
+import { useAdminResource } from '../../features/workspace/useAdminResource';
+import '../../features/workspace/adminDashboardEvents.css';
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;

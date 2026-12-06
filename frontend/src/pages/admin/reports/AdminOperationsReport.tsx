@@ -93,7 +93,7 @@ export function AdminOperationsReport({
       key: 'event',
       header: t('operations-reports:concert'),
       cell: (row) => (
-        <span className="admin-reports-primary">
+        <span className="reports-primary">
           <strong>{row.title}</strong>
           <small>{[row.venueName, row.spaceName].filter(Boolean).join(' · ')}</small>
         </span>
@@ -123,7 +123,7 @@ export function AdminOperationsReport({
       key: 'sync',
       header: t('admin-platform:ops_sync'),
       cell: (row) => (
-        <span className="admin-reports-primary">
+        <span className="reports-primary">
           <span>
             {t('admin-platform:ops_syncTickets', { state: syncText(row.ticketingAcknowledged) })}
           </span>

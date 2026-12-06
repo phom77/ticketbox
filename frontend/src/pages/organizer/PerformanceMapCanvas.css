@@ -3,7 +3,7 @@
   display: grid;
   gap: 0.65rem;
 }
-.operations-shell[data-theme='dark'] :is(.performance-map-canvas, .performance-assignment-map) {
+.tb-shell[data-theme='dark'] :is(.performance-map-canvas, .performance-assignment-map) {
   --ops-map-section-fill: #233650;
   --ops-map-section-stroke: #84a9e5;
   --ops-map-ga-fill: #193d35;

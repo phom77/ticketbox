@@ -22,7 +22,7 @@ import {
   supportLoader,
   type QueueSummary,
 } from './queueSummaries';
-import './adminDashboardEvents.css';
+import '../../features/workspace/adminDashboardEvents.css';
 
 const count = numberFormatter();
 const REFRESH_MS = 60_000;

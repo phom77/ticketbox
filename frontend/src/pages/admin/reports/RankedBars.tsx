@@ -28,12 +28,12 @@ export function RankedBars({
 }) {
   const top = max ?? Math.max(0, ...items.map((item) => item.value));
   return (
-    <ul className="admin-reports-ranked" aria-label={label}>
+    <ul className="reports-ranked" aria-label={label}>
       {items.map((item, index) => (
         <li key={item.key} data-n={item.tone ? undefined : (index % 6) + 1}>
-          <div className="admin-reports-ranked-row">
-            <span className="admin-reports-ranked-name">{item.label}</span>
-            <span className="admin-reports-ranked-figure">
+          <div className="reports-ranked-row">
+            <span className="reports-ranked-name">{item.label}</span>
+            <span className="reports-ranked-figure">
               <strong>{item.display}</strong>
               {item.secondary ? <small>{item.secondary}</small> : null}
             </span>

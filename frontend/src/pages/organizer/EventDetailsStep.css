@@ -28,14 +28,14 @@
   align-items: center;
   gap: 1.25rem 1.75rem;
   padding: 1rem;
-  border: 2px dashed var(--line);
+  border: 2px dashed var(--tb-card-border);
   border-radius: 0.8rem;
-  background: var(--surface-2);
+  background: var(--tb-inset-bg);
   transition: border-color 0.15s;
 }
 .event-poster-drop[data-dragging] {
-  border-color: var(--coral);
-  background: var(--surface);
+  border-color: var(--tb-primary);
+  background: var(--tb-card-bg);
 }
 .event-poster-side {
   display: grid;
@@ -59,7 +59,7 @@
   flex: 1 1 16rem;
   max-width: 28rem;
   overflow: hidden;
-  border: 1px solid var(--line);
+  border: 1px solid var(--tb-card-border);
   border-radius: 0.65rem;
   cursor: crosshair;
   touch-action: none;
@@ -78,12 +78,12 @@
   transform: translate(-50%, -50%);
   border: 3px solid #fff;
   border-radius: 50%;
-  background: var(--coral);
+  background: var(--tb-primary);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
   cursor: grab;
 }
 .event-bio-filename {
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
   font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
@@ -95,7 +95,7 @@
 }
 
 .event-poster-previews figcaption {
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
   font-size: 0.8125rem;
 }
 
@@ -103,10 +103,10 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  border: 1px solid var(--line);
+  border: 1px solid var(--tb-card-border);
   border-radius: 0.65rem;
-  background: var(--surface-2);
-  color: var(--muted);
+  background: var(--tb-inset-bg);
+  color: var(--tb-on-surface-variant);
 }
 
 .event-poster-frame img {
@@ -155,7 +155,7 @@
 
 .event-poster-actions label.button:focus-within,
 .event-poster-actions:has(input:focus-visible) label.button {
-  outline: 2px solid var(--violet);
+  outline: 2px solid var(--tb-primary);
   outline-offset: 2px;
 }
 
@@ -163,7 +163,7 @@
   display: grid;
   gap: 0.5rem;
   padding: 0.9rem;
-  border: 1px dashed var(--line);
+  border: 1px dashed var(--tb-card-border);
   border-radius: 0.65rem;
 }
 
@@ -172,38 +172,15 @@
   font-size: 1rem;
 }
 
-.event-content-status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.85rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 0.65rem;
-  background: var(--surface-2);
-}
-
-.event-content-status[data-state='CHANGES_REQUESTED'],
-.event-content-status[data-state='REJECTED'] {
-  border-color: var(--coral);
-}
-
-.event-content-status p {
+.event-content-reason {
   margin: 0;
-}
-
-.event-content-status .event-content-reason {
-  flex-basis: 100%;
-  color: var(--cream);
+  color: var(--tb-on-surface);
+  font-weight: 600;
 }
 
 .event-content-live {
   display: grid;
   gap: 0.35rem;
-  padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: 0.65rem;
 }
 
 .event-content-live h3,
@@ -212,7 +189,7 @@
 }
 
 .event-content-live .event-content-excerpt {
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
   white-space: pre-line;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -222,7 +199,7 @@
 
 .event-counter {
   justify-self: end;
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
   font-size: 0.8125rem;
 }
 
@@ -237,19 +214,56 @@
   gap: 1rem;
 }
 
-.legacy-facts {
+/* Event details form: cards in a main column with the poster beside them, following the content width. */
+.event-details-panel {
+  container-type: inline-size;
+}
+
+.performance-flow .performance-flow-panel.event-details-panel {
+  padding: 0;
+}
+
+.event-details-layout {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 0.75rem 1.25rem;
-  margin: 0 0 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tb-gutter-md);
+  align-items: start;
 }
 
-.legacy-facts dt {
-  color: var(--muted);
-  font-size: 0.8125rem;
+.event-details-main,
+.event-details-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-gutter-md);
+  min-width: 0;
 }
 
-.legacy-facts dd {
-  margin: 0;
-  font-weight: 600;
+@container (min-width: 960px) {
+  .event-details-layout {
+    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  }
+
+  .event-details-side {
+    position: sticky;
+    top: var(--tb-gutter-md);
+  }
+}
+
+.event-details-released {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--tb-gutter-md);
+  min-width: 0;
+}
+
+.event-content-versions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tb-gutter-md);
+}
+
+@container (min-width: 720px) {
+  .event-content-versions[data-compare] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

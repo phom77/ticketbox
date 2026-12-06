@@ -12,7 +12,11 @@ import {
   type SalesState,
 } from '../../../api/performanceScheduling';
 import type { ManagedPerformance } from '../../../api/performanceManagement';
-import { formatPerformanceDateTime, resolvePerformanceDateTime } from '../performanceDateTime';
+import {
+  formatPerformanceDateTime,
+  resolvePerformanceDateTime,
+} from '../../../features/performance/performanceDateTime';
+import { Badge, Button, Callout, Card, Field, TextArea } from '../../../components/ui';
 import { SchedulingDialog } from './SchedulingDialog';
 import { AdminConfirmDialog } from '../../../components/admin/AdminConfirmDialog';
 import { formatLanguage } from '../../../i18n';
@@ -82,9 +86,9 @@ export function PerformanceSalesPanel({ performance }: { performance: ManagedPer
 
   if (error)
     return (
-      <section className="performance-panel" aria-label={t('scheduling:salesTitle')}>
-        <p role="alert">{error}</p>
-      </section>
+      <Card title={t('scheduling:salesTitle')} headingLevel={3}>
+        <Callout tone="danger" role="alert" title={error} />
+      </Card>
     );
   if (!state) return <p role="status">{t('scheduling:loading')}</p>;
   if (!live && !organizerPause && !disruptionOpen && !request) return null;
@@ -97,57 +101,54 @@ export function PerformanceSalesPanel({ performance }: { performance: ManagedPer
         ? 'pause_PAUSED'
         : 'salesOpen';
   return (
-    <section className="performance-panel scheduling-panel" aria-label={t('scheduling:salesTitle')}>
-      <h3>{t('scheduling:salesTitle')}</h3>
-      <p>
-        <span className="scheduling-status" role="status">
-          {t(stateKey)}
-        </span>
-      </p>
-      <div className="performance-options">
+    <Card
+      className="scheduling-panel"
+      title={t('scheduling:salesTitle')}
+      headingLevel={3}
+      action={
+        <Badge
+          tone={state.salesSuspended || organizerPause || disruptionOpen ? 'warning' : 'success'}
+        >
+          <span role="status">{t(stateKey)}</span>
+        </Badge>
+      }
+    >
+      <div className="scheduling-actions">
         {live && !state.salesSuspended && !disruptionOpen && (
-          <button
-            type="button"
-            className="button button-secondary"
+          <Button
+            icon={<Pause size={17} aria-hidden />}
             disabled={busy || !state.ticketingAcknowledged || doorsOpen}
             aria-describedby={doorsOpen ? 'sales-doors-closed' : undefined}
             onClick={() => setDialog('pause')}
           >
-            <Pause size={17} aria-hidden="true" />
             {t('scheduling:pauseSales')}
-          </button>
+          </Button>
         )}
         {organizerPause && organizerPause.state !== 'RESUMING' && !disruptionOpen && (
-          <button
-            type="button"
-            className="button button-secondary"
+          <Button
+            icon={<Play size={17} aria-hidden />}
             disabled={busy}
             onClick={() => setDialog('resume')}
           >
-            <Play size={17} aria-hidden="true" />
             {t('scheduling:resumeSales')}
-          </button>
+          </Button>
         )}
         {live && !disruptionOpen && request?.state !== 'REQUESTED' && (
-          <button
-            type="button"
-            className="button button-secondary"
-            disabled={busy}
-            onClick={() => setDialog('request')}
-          >
+          <Button disabled={busy} onClick={() => setDialog('request')}>
             {t('scheduling:requestChange')}
-          </button>
+          </Button>
         )}
       </div>
       {live && !state.salesSuspended && !disruptionOpen && doorsOpen && (
-        <p id="sales-doors-closed" className="performance-field-help">
-          {t('scheduling:pauseClosedAtDoors')}
-        </p>
+        <div id="sales-doors-closed">
+          <Callout tone="info" title={t('scheduling:pauseClosedAtDoors')} />
+        </div>
       )}
       {organizerPause && (
-        <p className="performance-field-help">
-          {t('scheduling:pauseReason', { reason: organizerPause.reason })}
-        </p>
+        <Callout
+          tone="warning"
+          title={t('scheduling:pauseReason', { reason: organizerPause.reason })}
+        />
       )}
       {request && (
         <RequestStatus
@@ -179,27 +180,20 @@ export function PerformanceSalesPanel({ performance }: { performance: ManagedPer
               );
             }}
           >
-            <label>
-              {t('scheduling:reasonLabel')}
-              <textarea
+            <Field label={t('scheduling:reasonLabel')}>
+              <TextArea
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 maxLength={500}
                 required
                 rows={3}
               />
-            </label>
+            </Field>
             <div className="performance-flow-actions">
-              <button
-                type="button"
-                className="button button-secondary"
-                onClick={() => setDialog(null)}
-              >
-                {t('scheduling:cancel')}
-              </button>
-              <button className="button button-primary" disabled={busy || !reason.trim()}>
+              <Button onClick={() => setDialog(null)}>{t('scheduling:cancel')}</Button>
+              <Button type="submit" variant="primary" disabled={busy || !reason.trim()}>
                 {t('scheduling:pauseConfirm')}
-              </button>
+              </Button>
             </div>
           </form>
         </SchedulingDialog>
@@ -232,7 +226,7 @@ export function PerformanceSalesPanel({ performance }: { performance: ManagedPer
           }
         />
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -267,14 +261,9 @@ function RequestStatus({
       )}
       {request.state === 'REQUESTED' && (
         <div className="performance-flow-actions">
-          <button
-            type="button"
-            className="button button-secondary"
-            disabled={busy}
-            onClick={onWithdraw}
-          >
+          <Button disabled={busy} onClick={onWithdraw}>
             {t('scheduling:withdrawRequest')}
-          </button>
+          </Button>
         </div>
       )}
     </div>
@@ -347,16 +336,15 @@ function RequestDialog({
             </label>
           ))}
         </fieldset>
-        <label>
-          {t('scheduling:reasonLabel')}
-          <textarea
+        <Field label={t('scheduling:reasonLabel')}>
+          <TextArea
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             maxLength={1000}
             required
             rows={3}
           />
-        </label>
+        </Field>
         {kind === 'POSTPONE' && (
           <>
             <DateTimePicker
@@ -387,24 +375,15 @@ function RequestDialog({
             {t('scheduling:alsoPause')}
           </label>
         )}
-        <p className="performance-field-help">{t('scheduling:requestNoCommit')}</p>
-        {error && (
-          <p className="performance-flow-error" role="alert">
-            {error}
-          </p>
-        )}
+        <Callout tone="info" title={t('scheduling:requestNoCommit')} />
+        {error && <Callout tone="danger" role="alert" title={error} />}
         <div className="performance-flow-actions">
-          <button
-            type="button"
-            className="button button-secondary"
-            onClick={onClose}
-            disabled={busy}
-          >
+          <Button onClick={onClose} disabled={busy}>
             {t('scheduling:cancel')}
-          </button>
-          <button className="button button-primary" disabled={busy || !reason.trim()}>
+          </Button>
+          <Button type="submit" variant="primary" disabled={busy || !reason.trim()}>
             {t('scheduling:requestSend')}
-          </button>
+          </Button>
         </div>
       </form>
     </SchedulingDialog>

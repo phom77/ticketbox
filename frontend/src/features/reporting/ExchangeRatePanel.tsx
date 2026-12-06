@@ -7,7 +7,6 @@ import { Button, Callout, DataTable, Field, TextInput } from '../../components/u
 import { useToast } from '../../components/feedback/toast-context';
 import { dateFormatter, numberFormatter } from '../../data/formatters';
 import { reportingToday } from './salesPeriod';
-import '../../pages/admin/settings/adminSettings.css';
 
 const day = dateFormatter({ dateStyle: 'medium', timeZone: 'UTC' });
 const rateFormat = numberFormatter({ maximumFractionDigits: 2 });

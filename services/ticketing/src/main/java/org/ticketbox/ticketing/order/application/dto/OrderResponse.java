@@ -37,4 +37,11 @@ public record OrderResponse(
                 items, performanceId, eventId, performanceTitle, performanceVenueName, performanceStartsAt,
                 referenceCode, paidAt, provider, buyerId, CURRENCY);
     }
+
+    /** Organizer responses never carry the buyer's checkout link. */
+    public OrderResponse withoutPaymentUrl() {
+        return new OrderResponse(id, concertId, concertTitle, status, totalAmount, null, expiresAt, createdAt,
+                items, performanceId, eventId, performanceTitle, performanceVenueName, performanceStartsAt,
+                referenceCode, paidAt, provider, buyerId, currency);
+    }
 }

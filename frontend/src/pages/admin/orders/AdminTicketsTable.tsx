@@ -12,8 +12,8 @@ import {
   type DataTableColumn,
 } from '../../../components/ui';
 import { formatAdminDateTime } from '../../../features/format/adminDateTime';
-import { TicketStatusBadge } from './orderLabels';
-import { shortId } from './shortId';
+import { TicketStatusBadge } from '../../../features/orders/orderLabels';
+import { shortId } from '../../../features/orders/shortId';
 
 type OrderTicket = OrderSupportDetails['tickets'][number];
 const statuses = ['VALID', 'USED', 'CANCELLED', 'TRANSFERRED'] as const;

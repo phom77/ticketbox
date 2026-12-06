@@ -1,5 +1,6 @@
 {
   "title": "Organization settings",
+  "description": "Your organization's profile, statement details and reporting preferences.",
   "sections": "Settings sections",
   "loading": "Loading settings…",
   "loadError": "The settings could not be loaded.",
@@ -47,5 +48,7 @@
   "displayCurrency": "Display currency",
   "currencyVnd": "VND (₫)",
   "currencyUsd": "USD ($)",
-  "displayCurrencyHelp": "Reports show amounts in this currency. Stored amounts stay in VND."
+  "displayCurrencyHelp": "Reports show amounts in this currency. Stored amounts stay in VND.",
+  "displayPreferences": "Display preferences",
+  "displayPreferencesHelp": "Your own theme and navigation layout. They are saved in this browser and don't affect other members."
 }

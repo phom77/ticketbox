@@ -34,6 +34,7 @@ import {
 } from './EventDetailParts';
 import './ConcertDetailPage.css';
 import './EventDetail.css';
+import { ButtonLink, Callout } from '../../components/ui';
 
 export function EventDetailPage({ preview = false }: { preview?: boolean }) {
   const { eventId, id } = useParams();
@@ -198,14 +199,27 @@ function EventDetailView({ id, preview }: { id: string; preview: boolean }) {
 
   return (
     <div className="buyer-page page-width ed-page" data-preview={preview || undefined}>
-      <Link className="concert-purchase-back" to={returnPath}>
-        <ArrowLeft size={17} aria-hidden="true" /> {t(preview ? 'backPreview' : 'back')}
-      </Link>
       {preview ? (
-        <p className="buyer-state" data-tone="info">
-          {t(revision ? 'event-detail:previewRevisionBanner' : 'event-detail:previewBanner')}
-        </p>
-      ) : null}
+        <div className="ed-preview-bar">
+          <ButtonLink
+            to={returnPath}
+            variant="ghost"
+            icon={<ArrowLeft size={17} aria-hidden="true" />}
+          >
+            {t('event-detail:backPreview')}
+          </ButtonLink>
+          <Callout
+            tone="info"
+            title={t(
+              revision ? 'event-detail:previewRevisionBanner' : 'event-detail:previewBanner',
+            )}
+          />
+        </div>
+      ) : (
+        <Link className="concert-purchase-back" to={returnPath}>
+          <ArrowLeft size={17} aria-hidden="true" /> {t('event-detail:back')}
+        </Link>
+      )}
 
       <header className="ed-hero">
         {source.posterUrl ? (

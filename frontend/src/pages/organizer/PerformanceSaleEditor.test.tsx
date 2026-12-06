@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { DraftLayout, ManagedPerformance, SaleDraft } from '../../api/performanceManagement';
@@ -148,27 +149,14 @@ describe('PerformanceSaleEditor', () => {
     expect(own).toBeChecked();
   });
 
-  it('opens the actions menu on its first item and moves with the arrow keys', () => {
+  it('opens the row actions menu and closes it after a choice', async () => {
+    const user = userEvent.setup();
     render(<Harness initial={{ version: 1, groups: [pool], offers: [standard] }} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Actions for Standard' }));
-    const items = screen.getAllByRole('menuitem');
-    expect(items[0]).toHaveFocus();
-    const menu = screen.getByRole('menu');
-    fireEvent.keyDown(menu, { key: 'ArrowDown' });
-    expect(items[1]).toHaveFocus();
-    fireEvent.keyDown(menu, { key: 'End' });
-    expect(items[items.length - 1]).toHaveFocus();
-    fireEvent.keyDown(menu, { key: 'Home' });
-    expect(items[0]).toHaveFocus();
-    fireEvent.keyDown(menu, { key: 'Escape' });
-    expect(screen.queryByRole('menu')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Actions for Standard' })).toHaveFocus();
-  });
-
-  it('closes the actions menu when focus leaves it', () => {
-    render(<Harness initial={{ version: 1, groups: [pool], offers: [standard] }} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Actions for Standard' }));
-    fireEvent.blur(screen.getAllByRole('menuitem')[0], { relatedTarget: document.body });
+    const trigger = screen.getByRole('button', { name: 'Actions for Standard' });
+    await user.click(trigger);
+    expect(await screen.findByRole('menuitem', { name: 'Add an early bird' })).toBeVisible();
+    expect(screen.getByRole('menuitem', { name: 'Remove' })).toBeVisible();
+    await user.click(screen.getByRole('menuitem', { name: 'Add an early bird' }));
     expect(screen.queryByRole('menu')).toBeNull();
   });
 

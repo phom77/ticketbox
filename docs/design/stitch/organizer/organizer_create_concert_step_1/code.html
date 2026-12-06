@@ -1,0 +1,407 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Concert — Event Information — TicketBox Organizer</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'chip-green-bg': '#DCF2E4',
+        'chip-green-fg': '#134A2A',
+        'chip-orange-bg': '#FFE5D8',
+        'chip-orange-fg': '#74280A',
+        'chip-teal-bg': '#D4EFF4',
+        'chip-teal-fg': '#0A4553',
+        'chip-violet-bg': '#EBE5FB',
+        'chip-violet-fg': '#38237C',
+        'chip-blue-bg': '#DBE8FB',
+        'chip-blue-fg': '#123A70',
+        'table-header': '#E9EDF5',
+        'row-divider': '#E4E8EF',
+        'control-border': '#8391A7',
+        'inset-bg': '#F3F5F9',
+        'success': '#263500',
+        'on-success': '#FFFFFF',
+        'success-container': '#EAF3D6',
+        'on-success-container': '#263500',
+        'warning': '#5C3400',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#5C3400',
+        'light-primary': '#48496B',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E8E8F4',
+        'light-on-primary-container': '#2C2D4E',
+        'light-secondary': '#134A2A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#DCF2E4',
+        'light-on-secondary-container': '#134A2A',
+        'light-tertiary': '#74280A',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFE5D8',
+        'light-on-tertiary-container': '#74280A',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#690005',
+        'light-background': '#FFFFFF',
+        'light-on-background': '#111827',
+        'light-surface': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F5F9',
+        'light-surface-container': '#E9EDF5',
+        'light-surface-container-high': '#E4E8EF',
+        'light-on-surface': '#111827',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#8391A7',
+        'light-outline-variant': '#D3D9E3',
+        'light-inverse-surface': '#1E293B',
+        'light-inverse-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Mulish"', 'sans-serif'],
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Mulish"', 'sans-serif'],
+        'body': ['"Radio Canada"', 'sans-serif'],
+        'label': ['"Radio Canada"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['17px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@600;700&amp;family=Radio+Canada:wght@400;500;600&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Sticky Opaque White Top Bar (68px tall) -->
+    <header class="sticky top-0 z-30 h-[68px] bg-light-surface-container-lowest border-b border-light-outline-variant px-page-margin flex items-center">
+      <div class="w-full max-w-[1440px] mx-auto flex items-center justify-between gap-4">
+        <a href="#dashboard" class="flex items-center gap-2.5 shrink-0">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-light-primary text-light-on-primary">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">confirmation_number</span>
+          </span>
+          <span class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">TicketBox</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant bg-inset-bg px-2.5 py-0.5 rounded-full border border-light-outline-variant" data-design-text-token="label-sm">Organizer</span>
+        </a>
+
+        <nav aria-label="Organizer navigation" class="hidden xl:flex items-center gap-1.5">
+          <a href="#dashboard" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-inset-bg">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">space_dashboard</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Dashboard</span>
+          </a>
+          <a href="#events" aria-current="page" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-br from-light-primary to-light-primary/90 text-light-on-primary shadow-[0_4px_12px_rgba(72,73,107,0.24)]">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">festival</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Events</span>
+            <span class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums">2</span>
+          </a>
+          <a href="#orders" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-inset-bg">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Orders</span>
+          </a>
+          <a href="#refunds" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-inset-bg">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">currency_exchange</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Refunds</span>
+            <span class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm tabular-nums">3</span>
+          </a>
+          <a href="#reports" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-inset-bg">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">analytics</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Reports</span>
+          </a>
+          <div class="relative">
+            <button id="more-nav-btn" type="button" aria-expanded="false" aria-haspopup="true" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-inset-bg">
+              <span class="font-label text-label-md" data-design-text-token="label-md">More</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="more-nav-menu" class="hidden absolute right-0 mt-2 w-48 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-[0_4px_16px_rgba(15,23,42,0.08)] p-1.5 z-40">
+              <a href="#members" class="flex items-center gap-2.5 px-3 py-2 rounded-md text-light-on-surface hover:bg-inset-bg">
+                <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">group</span>
+                <span class="font-body text-body-sm" data-design-text-token="body-sm">Members</span>
+              </a>
+              <a href="#settings" class="flex items-center gap-2.5 px-3 py-2 rounded-md text-light-on-surface hover:bg-inset-bg">
+                <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">settings</span>
+                <span class="font-body text-body-sm" data-design-text-token="body-sm">Settings</span>
+              </a>
+            </div>
+          </div>
+        </nav>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <button type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-light-surface-container-lowest border border-control-border text-light-on-surface hover:bg-inset-bg">
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">apartment</span>
+            <span class="font-label text-label-md hidden sm:inline" data-design-text-token="label-md">Sóng Nhạc Entertainment</span>
+            <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+          </button>
+          <button type="button" aria-label="Organization settings" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest border border-control-border text-light-on-surface-variant hover:bg-inset-bg">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+          </button>
+          <div class="flex items-center gap-2.5 pl-1 shrink-0">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md">MA</span>
+            <div class="hidden sm:flex flex-col">
+              <span class="font-label text-label-md text-light-on-surface leading-tight" data-design-text-token="label-md">Nguyễn Minh Anh</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant leading-tight" data-design-text-token="body-sm">Organizer</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin py-gutter-xl pb-24">
+      <div class="max-w-[1440px] mx-auto flex flex-col gap-gutter-lg">
+
+        <!-- Back + Title + Pill Stepper -->
+        <div class="flex flex-col gap-3">
+          <a href="#events" class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-on-surface w-fit">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Your events</span>
+          </a>
+          <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Create concert</h1>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md">1. Event information</span>
+            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-inset-bg border border-light-outline-variant text-light-on-surface-variant font-label text-label-md">2. Schedule and venue</span>
+            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-inset-bg border border-light-outline-variant text-light-on-surface-variant font-label text-label-md">3. Tickets and map</span>
+            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-inset-bg border border-light-outline-variant text-light-on-surface-variant font-label text-label-md">4. Review performance</span>
+            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-inset-bg border border-light-outline-variant text-light-on-surface-variant font-label text-label-md">5. Guests</span>
+          </div>
+        </div>
+
+        <!-- 8/4 Two-Column Form Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+          <!-- Left 8 Cols: Stacked Form Cards -->
+          <div class="lg:col-span-8 flex flex-col gap-gutter-lg">
+
+            <!-- Card: Basics -->
+            <section aria-label="Basics" class="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-[0_1px_2px_rgba(15,23,42,0.06),0_2px_8px_rgba(15,23,42,0.05)] p-6 flex flex-col gap-4">
+              <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Basics</h2>
+
+              <div class="flex flex-col gap-1.5">
+                <label for="concert-title" class="font-label text-label-md text-light-on-surface">Title <span class="text-light-error">*</span></label>
+                <input id="concert-title" type="text" value="Hoàng Lan Live in Concert 2027" class="h-10 rounded bg-light-surface-container-lowest border border-control-border text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary">
+              </div>
+
+              <!-- Inline Validation Example -->
+              <div class="rounded-md bg-inset-bg border border-light-outline-variant p-3.5 flex flex-col gap-1.5">
+                <label for="concert-title-error" class="font-label text-label-md text-light-on-surface">Title (validation example) <span class="text-light-error">*</span></label>
+                <input id="concert-title-error" type="text" value placeholder="Enter concert title" class="h-10 rounded bg-light-surface-container-lowest border-2 border-light-error text-body-md text-light-on-surface">
+                <span class="font-body text-body-sm text-light-error" data-design-text-token="body-sm">Enter a concert title.</span>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="flex flex-col gap-1.5">
+                  <label for="category" class="font-label text-label-md text-light-on-surface">Category</label>
+                  <select id="category" class="h-10 rounded bg-light-surface-container-lowest border border-control-border text-body-sm text-light-on-surface focus:border-light-primary focus:ring-light-primary">
+                    <option selected>Concerts</option>
+                    <option>Festivals</option>
+                    <option>Theatre &amp; Arts</option>
+                  </select>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label for="main-genre" class="font-label text-label-md text-light-on-surface">Main genre</label>
+                  <select id="main-genre" class="h-10 rounded bg-light-surface-container-lowest border border-control-border text-body-sm text-light-on-surface focus:border-light-primary focus:ring-light-primary">
+                    <option selected>Ballad</option>
+                    <option>Jazz</option>
+                    <option>Bolero</option>
+                  </select>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Additional genres (max 3)</span>
+                  <div class="min-h-10 px-2.5 py-1.5 rounded bg-light-surface-container-lowest border border-control-border flex flex-wrap items-center gap-1.5">
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">
+                      <span>V-Pop</span>
+                      <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">
+                      <span>Acoustic</span>
+                      <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">A category and a main genre are needed before a performance can be submitted for release.</p>
+            </section>
+
+            <!-- Card: Description and translations -->
+            <section aria-label="Description and translations" class="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-[0_1px_2px_rgba(15,23,42,0.06),0_2px_8px_rgba(15,23,42,0.05)] p-6 flex flex-col gap-4">
+              <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Description and translations</h2>
+              <div class="flex flex-col gap-1.5">
+                <label for="desc-opt" class="font-label text-label-md text-light-on-surface">Description (optional)</label>
+                <textarea id="desc-opt" rows="3" class="rounded bg-light-surface-container-lowest border border-control-border text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary">An intimate evening celebrating 15 years of Hoàng Lan&#39;s signature ballads with a 28-piece acoustic orchestra at Nhà hát Hòa Bình.</textarea>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="rounded-md bg-inset-bg border border-light-outline-variant p-3.5 flex items-center justify-between">
+                  <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">English translation</span>
+                  <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+                </div>
+                <div class="rounded-md bg-inset-bg border border-light-outline-variant p-3.5 flex items-center justify-between">
+                  <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Tiếng Việt translation</span>
+                  <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- Card: Artist biography -->
+            <section aria-label="Artist biography" class="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-[0_1px_2px_rgba(15,23,42,0.06),0_2px_8px_rgba(15,23,42,0.05)] p-6 flex flex-col gap-4">
+              <div class="flex items-center justify-between">
+                <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Artist biography</h2>
+                <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">1,240 of 20,000</span>
+              </div>
+              <textarea aria-label="Artist biography" rows="4" class="rounded bg-light-surface-container-lowest border border-control-border text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary">Hoàng Lan debuted in 2012 in TP. Hồ Chí Minh and has headlined sold-out acoustic concerts across Vietnam. Her 2027 tour pairs classic ballad arrangements with live string ensembles.</textarea>
+
+              <div class="rounded-md bg-inset-bg border border-light-outline-variant p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <span class="font-label text-label-lg text-light-on-surface block" data-design-text-token="label-lg">Draft the biography from a PDF</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant block" data-design-text-token="body-sm">Scanned PDFs without text cannot be read. Save the event first, then you can generate a biography from a PDF here.</span>
+                </div>
+                <button type="button" disabled class="px-4 py-2 rounded-full bg-light-surface-container border border-light-outline-variant font-label text-label-md text-light-on-surface-variant cursor-not-allowed">Choose PDF</button>
+              </div>
+            </section>
+
+            <!-- Card: Buyer information -->
+            <section aria-label="Buyer information" class="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-[0_1px_2px_rgba(15,23,42,0.06),0_2px_8px_rgba(15,23,42,0.05)] p-6 flex flex-col gap-4">
+              <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Buyer information</h2>
+              <div class="flex flex-col gap-2">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Age rating</span>
+                <div class="inline-flex flex-wrap items-center p-1 rounded-full bg-inset-bg border border-light-outline-variant w-fit gap-1">
+                  <button type="button" class="px-3.5 py-1.5 rounded-full text-light-on-surface-variant font-label text-label-md">Not set</button>
+                  <button type="button" class="px-3.5 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md">All ages</button>
+                  <button type="button" class="px-3.5 py-1.5 rounded-full text-light-on-surface-variant font-label text-label-md">13+</button>
+                  <button type="button" class="px-3.5 py-1.5 rounded-full text-light-on-surface-variant font-label text-label-md">16+</button>
+                  <button type="button" class="px-3.5 py-1.5 rounded-full text-light-on-surface-variant font-label text-label-md">18+</button>
+                </div>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                  <label for="refund-policy" class="font-label text-label-md text-light-on-surface">Refund policy</label>
+                  <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">312 of 2,000 characters</span>
+                </div>
+                <textarea id="refund-policy" rows="2" class="rounded bg-light-surface-container-lowest border border-control-border text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary">Buyers may request a full refund up to 24 hours before doors open. Requests after this window are reviewed only if the show is postponed or cancelled.</textarea>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right 4 Cols: Sticky Poster Card -->
+          <aside aria-label="Poster preview" class="lg:col-span-4 lg:sticky lg:top-24 bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-[0_1px_2px_rgba(15,23,42,0.06),0_2px_8px_rgba(15,23,42,0.05)] p-5 flex flex-col gap-4">
+            <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Poster</h2>
+            <div class="rounded-md border border-dashed border-control-border bg-inset-bg p-3 text-center">
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Drop JPEG, PNG or WebP poster</span>
+            </div>
+
+            <div class="flex flex-col gap-3">
+              <div>
+                <span class="font-label text-label-md text-light-on-surface block mb-1.5" data-design-text-token="label-md">Card (3:4)</span>
+                <div class="relative w-40 aspect-[3/4] rounded-md overflow-hidden border border-light-outline-variant">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrChS4h2TsfoXMBVowrNjkeOnk-sQdaBLwNr0gjIdt-VwJ7o7OrPMEHc1o4y1Vy2JKM7x2q_edqZZMgCDGNDBej4Btpy48thKmjXK7nEHDA-f2d3AeeOJFnBuJ-vHWWH2O-W_6zcr359McAHyXDhnKOgY96MNfAgo8nPrkg03YpjCnf7C-NNb5jhrcAT_KvTBnvGq7FMgcUbmeCaKyBhxtZ5BdkMtM0M1BW5coPjVtAVqa0BnhsHtk4lMA" alt="Poster 3:4 preview" class="w-full h-full object-cover">
+                  <span class="w-4 h-4 rounded-full bg-light-surface-container-lowest border-2 border-light-primary absolute left-1/2 top-1/3 -translate-x-1/2 -translate-y-1/2 shadow"></span>
+                </div>
+              </div>
+              <div>
+                <span class="font-label text-label-md text-light-on-surface block mb-1.5" data-design-text-token="label-md">Banner (16:9)</span>
+                <div class="w-full aspect-video rounded-md overflow-hidden border border-light-outline-variant">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrChS4h2TsfoXMBVowrNjkeOnk-sQdaBLwNr0gjIdt-VwJ7o7OrPMEHc1o4y1Vy2JKM7x2q_edqZZMgCDGNDBej4Btpy48thKmjXK7nEHDA-f2d3AeeOJFnBuJ-vHWWH2O-W_6zcr359McAHyXDhnKOgY96MNfAgo8nPrkg03YpjCnf7C-NNb5jhrcAT_KvTBnvGq7FMgcUbmeCaKyBhxtZ5BdkMtM0M1BW5coPjVtAVqa0BnhsHtk4lMA" alt="Poster 16:9 preview" class="w-full h-full object-cover">
+                </div>
+              </div>
+            </div>
+
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Drag the dot to the main subject. Arrow keys also move it.</p>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-row-divider">
+              <button type="button" class="font-label text-label-md text-light-primary hover:underline">Reset to centre</button>
+              <button type="button" class="font-label text-label-md text-light-error hover:underline">Remove poster</button>
+            </div>
+          </aside>
+
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Action Bar -->
+    <footer class="mt-6 bg-light-surface-container-lowest border-t border-light-outline-variant px-page-margin py-4">
+      <div class="max-w-[1440px] mx-auto flex items-center justify-between gap-4">
+        <span class="inline-flex items-center gap-2 font-body text-body-sm text-light-on-surface-variant">
+          <span class="w-2 h-2 rounded-full bg-chip-orange-fg" aria-hidden="true"></span>
+          <span>Unsaved changes</span>
+        </span>
+        <div class="flex items-center gap-2.5">
+          <button type="button" class="px-4 py-2 rounded-full bg-light-surface-container-lowest border border-control-border font-label text-label-md text-light-on-surface hover:bg-inset-bg">Cancel</button>
+          <button type="button" class="px-5 py-2 rounded-full bg-gradient-to-br from-light-primary to-light-primary/90 text-light-on-primary shadow-[0_4px_12px_rgba(72,73,107,0.24)] font-label text-label-lg hover:opacity-95">Save and continue</button>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const moreBtn = document.getElementById('more-nav-btn');
+      const moreMenu = document.getElementById('more-nav-menu');
+      if (moreBtn && moreMenu) {
+        moreBtn.addEventListener('click', function () {
+          const open = !moreMenu.classList.contains('hidden');
+          moreMenu.classList.toggle('hidden', open);
+          moreBtn.setAttribute('aria-expanded', String(!open));
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

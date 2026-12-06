@@ -2,7 +2,7 @@ import { AlertTriangle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, EmptyState } from '../../components/ui';
-import type { Resource } from './useAdminResource';
+import type { Resource } from '../../features/workspace/useAdminResource';
 
 /** Loading and error states of one piece of a workspace page, built from the design-system library. */
 export function ResourceView<T>({

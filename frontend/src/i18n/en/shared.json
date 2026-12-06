@@ -248,5 +248,16 @@
   "supportNoOrganizationBody": "Approve an organizer application first. Then you can open its workspace as TicketBox support.",
   "supportNoOrganizationAction": "Go to organizations",
   "operationsWaiting_one": "{{count}} waiting",
-  "operationsWaiting_other": "{{count}} waiting"
+  "operationsWaiting_other": "{{count}} waiting",
+  "accessGrantTitle": "You don't have access to this section",
+  "accessGrantBody": "{{organization}} has not given you permission to open this section.",
+  "accessAskManager": "Ask a member who manages members in {{organization}} to add this permission for you.",
+  "accessSwitchOrganization": "Or open it in an organization where you have this permission:",
+  "accessReportTitle": "Report access required",
+  "noOrgDescription": "Your account is not a member of an organization yet. Here is how to get access.",
+  "noOrgStepInvite": "Open the invitation link from your email.",
+  "noOrgStepPartner": "Ask TicketBox for a partner link to register your organization.",
+  "noOrgContact": "Contact TicketBox",
+  "noOrgLoadErrorTitle": "Could not load your organizations",
+  "organizerSettingsShortcut": "Organization settings"
 }

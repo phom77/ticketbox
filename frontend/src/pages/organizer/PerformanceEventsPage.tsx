@@ -1,27 +1,8 @@
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Link,
-  useBeforeUnload,
-  useLocation,
-  useNavigate,
-  useParams,
-  useSearchParams,
-} from 'react-router-dom';
-import {
-  ArrowLeft,
-  CalendarClock,
-  Check,
-  Copy,
-  Eye,
-  FileCheck,
-  Info,
-  Plus,
-  Armchair,
-  Trash2,
-  Users,
-} from 'lucide-react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { BarChart3, CalendarClock, Copy, Eye, Plus, Trash2 } from 'lucide-react';
 import {
   deleteDraftEvent,
   deleteDraftPerformance,
@@ -31,8 +12,6 @@ import {
   type ManagedPerformance,
   type Venue,
 } from '../../api/performanceManagement';
-import { ActionMenu } from '../../components/admin/ActionMenu';
-import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
 import { AddDatesDialog } from './scheduling/AddDatesDialog';
 import { ApplyPricingDialog } from './scheduling/ApplyPricingDialog';
 import { DuplicateDialog } from './scheduling/DuplicateDialog';
@@ -40,14 +19,29 @@ import { PerformanceSalesPanel } from './scheduling/PerformanceSalesPanel';
 import { VenueLibraryDialog } from './scheduling/VenueLibraryDialog';
 import { useToast } from '../../components/feedback/toast-context';
 import { performanceTime } from '../../features/performance/format';
-import { performanceStatusKey } from './performanceSetup';
-import { useOperationsConcert } from '../../components/layout/operationsConcertNavigation';
+import { performanceStatusKey, performanceStatusTone } from './performanceSetup';
+import { eventBadges } from './eventWorkspaceStatus';
 import { reportReturnPath } from '../../features/operations/reportReturn';
-import { useAuth } from '../../features/auth/AuthContext';
 import {
+  GrantAccessState,
   RequireOrganizationGrant,
   useOrganization,
 } from '../../features/organizations/OrganizationProvider';
+import {
+  Badge,
+  Button,
+  ButtonLink,
+  Callout,
+  ConfirmDialog,
+  LifecycleBadge,
+  Menu,
+  Page,
+  PageHeader,
+  SalesBadge,
+  Stepper,
+  Thumbnail,
+} from '../../components/ui';
+import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { EventDetailsStep } from './EventDetailsStep';
 import { LegacyConcertSummary } from './LegacyConcertSummary';
 import { PerformanceGuests } from './PerformanceGuests';
@@ -68,13 +62,6 @@ const stepLabels: Record<Step, string> = {
   review: 'performances:step_review',
   guests: 'event-content:stepGuests',
 };
-const stepIcons = {
-  event: Info,
-  schedule: CalendarClock,
-  tickets: Armchair,
-  review: FileCheck,
-  guests: Users,
-};
 
 export function PerformanceEventAccess({ children }: { children: ReactNode }) {
   const organization = useOrganization();
@@ -87,63 +74,13 @@ export function PerformanceEventAccess({ children }: { children: ReactNode }) {
 
 function PerformanceEventAccessHelp() {
   const { t } = useTranslation();
-  const { user } = useAuth();
-  const organization = useOrganization();
-  const navigate = useNavigate();
-  const eligible =
-    organization?.memberships.filter((membership) => membership.grants.includes('EVENTS')) ?? [];
-
   return (
-    <section className="admin-empty-state" aria-labelledby="performance-event-access-title">
-      <h2 id="performance-event-access-title">
-        {t('performances:organizationEventAccessRequired')}
-      </h2>
-      {organization?.error ? (
-        <>
-          <p role="alert">{organization.error}</p>
-          <button
-            type="button"
-            className="admin-secondary-action"
-            onClick={() => void organization.reload()}
-          >
-            {t('performances:refresh')}
-          </button>
-        </>
-      ) : eligible.length > 0 ? (
-        <>
-          <p>{t('performances:chooseEventOrganization')}</p>
-          <div className="forbidden-actions">
-            {eligible.map((membership) => (
-              <button
-                key={membership.id}
-                className="admin-secondary-action"
-                type="button"
-                onClick={() => {
-                  organization?.choose(membership.id);
-                  navigate('/organizer/events');
-                }}
-              >
-                {membership.name}
-              </button>
-            ))}
-          </div>
-        </>
-      ) : (
-        <>
-          <p>{t('performances:organizationEventAccessHelp')}</p>
-          <div className="forbidden-actions">
-            <Link className="admin-secondary-action" to="/organizer">
-              {t('shared:organizationProvider_veTongQuanToChuc')}
-            </Link>
-            {user?.role === 'ADMIN' && (
-              <Link className="admin-secondary-action" to="/admin/organizations">
-                {t('performances:manageOrganizations')}
-              </Link>
-            )}
-          </div>
-        </>
-      )}
-    </section>
+    <GrantAccessState
+      grants={['EVENTS']}
+      title={t('performances:organizationEventAccessRequired')}
+      description={t('performances:organizationEventAccessHelp')}
+      switchTo="/organizer/events"
+    />
   );
 }
 
@@ -151,37 +88,36 @@ export function NewPerformanceEventPage() {
   const { t } = useTranslation('performances');
   const navigate = useNavigate();
   const [dirty, setDirty] = useState(false);
-  useDraftExit(dirty);
-  const [busy, setBusy] = useState(false);
+  const { dialog, skipGuard } = useUnsavedChangesGuard(dirty, {
+    description: t('performances:leaveUnsavedStep'),
+  });
 
   return (
-    <div className="performance-admin performance-flow">
-      <Link
-        className="performance-flow-back"
-        to={listPath}
-        onClick={(click) => {
-          if (busy || (dirty && !window.confirm(t('performances:leaveUnsavedStep'))))
-            click.preventDefault();
-        }}
-      >
-        <ArrowLeft size={17} aria-hidden />
-        {t('performances:eventList')}
-      </Link>
-      <header className="performance-flow-header">
-        <h1>{t('performances:createConcert')}</h1>
-      </header>
-      <FlowSteps step="event" canOpen={(entry) => entry === 'event'} onOpen={() => {}} />
-      <EventDetailsStep
-        released={false}
-        onDirtyChange={setDirty}
-        onBusyChange={setBusy}
-        onEventChange={() => undefined}
-        onCreated={(created) => {
-          setDirty(false);
-          navigate(manageEventPath(created.id), { replace: true });
-        }}
+    <Page>
+      <PageHeader
+        back={{ to: listPath, label: t('performances:eventList') }}
+        title={t('performances:createConcert')}
+        description={t('performances:createConcertDescription')}
       />
-    </div>
+      <Stepper
+        label={t('performances:creationProgress')}
+        current={0}
+        steps={steps.map((entry) => ({ key: entry, label: t(stepLabels[entry]) }))}
+      />
+      <div className="performance-admin performance-flow">
+        <EventDetailsStep
+          released={false}
+          onDirtyChange={setDirty}
+          onBusyChange={() => undefined}
+          onEventChange={() => undefined}
+          onCreated={(created) => {
+            skipGuard();
+            navigate(manageEventPath(created.id), { replace: true });
+          }}
+        />
+      </div>
+      {dialog}
+    </Page>
   );
 }
 
@@ -214,7 +150,16 @@ function EventWorkspace({ id }: { id: string }) {
   const [venueLoadError, setVenueLoadError] = useState('');
   const [venueRetry, setVenueRetry] = useState(0);
   const stageHeading = useRef<HTMLHeadingElement>(null);
-  useDraftExit(dirty);
+  const { dialog: leaveDialog, skipGuard } = useUnsavedChangesGuard(dirty, {
+    description: t('performances:leaveUnsavedStep'),
+    // Back/Forward between steps discards the edits like a stepper click does.
+    guardHistorySearch: true,
+    onLeave: () => {
+      setDirty(false);
+      setRevision((current) => current + 1);
+    },
+  });
+  const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     getManagedEvent(id, controller.signal)
@@ -266,9 +211,14 @@ function EventWorkspace({ id }: { id: string }) {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [step, selectedId, newSchedule]);
 
-  const confirmLeave = useCallback(
-    () => !busy && (!dirty || window.confirm(t('performances:leaveUnsavedStep'))),
-    [busy, dirty, t],
+  /** Runs an in-page action now, or after the organizer confirms leaving unsaved changes. */
+  const guard = useCallback(
+    (action: () => void) => {
+      if (busy) return;
+      if (dirty) setPendingLeave(() => action);
+      else action();
+    },
+    [busy, dirty],
   );
 
   const queryForStep = useCallback(
@@ -292,7 +242,6 @@ function EventWorkspace({ id }: { id: string }) {
   );
 
   function reloadWorkspace() {
-    if (!confirmLeave()) return;
     setDirty(false);
     setError('');
     setEvent(null);
@@ -300,7 +249,6 @@ function EventWorkspace({ id }: { id: string }) {
   }
 
   function switchSchedule(next: string) {
-    if (!confirmLeave()) return;
     setDirty(false);
     setRevision((current) => current + 1);
     setNewSchedule(false);
@@ -308,7 +256,7 @@ function EventWorkspace({ id }: { id: string }) {
   }
 
   function goTo(next: Step) {
-    if (next === activeStep || !confirmLeave()) return;
+    if (next === activeStep) return;
     if (dirty) setRevision((current) => current + 1);
     setDirty(false);
     setStep(next);
@@ -381,51 +329,6 @@ function EventWorkspace({ id }: { id: string }) {
         return Boolean(active && !isDraft && !active.legacyConcertId);
     }
   }
-  const contextualNavigation = useMemo(() => {
-    if (!event) return null;
-    if (legacyConcert)
-      return { title: event.title, eventId: id, performanceId: active?.id, links: [] };
-    const sections: Step[] = ['event'];
-    if (!active || isDraft) sections.push('schedule');
-    if (active) sections.push('tickets', 'review', 'guests');
-    return {
-      title: event.title,
-      eventId: id,
-      performanceId: active?.id,
-      canLeave: confirmLeave,
-      links: sections.map((entry) => ({
-        label: t(stepLabels[entry]),
-        icon: stepIcons[entry],
-        to: manageEventPath(id) + '?' + queryForStep(entry, active?.id),
-        state: location.state,
-        current: entry === activeStep,
-        onClick: (click: React.MouseEvent<HTMLAnchorElement>) => {
-          if (entry !== activeStep) {
-            if (!confirmLeave()) {
-              click.preventDefault();
-              return;
-            }
-            if (dirty) setRevision((current) => current + 1);
-            setDirty(false);
-          }
-        },
-      })),
-    };
-  }, [
-    event,
-    active,
-    activeStep,
-    confirmLeave,
-    dirty,
-    legacyConcert,
-    id,
-    isDraft,
-    location.state,
-    queryForStep,
-    t,
-  ]);
-  useOperationsConcert(contextualNavigation);
-
   async function confirmDelete() {
     if (!event || !deleting) return;
     setBusy(true);
@@ -433,6 +336,7 @@ function EventWorkspace({ id }: { id: string }) {
       if (deleting === 'event') {
         await deleteDraftEvent(id, event.draftVersion);
         setDirty(false);
+        skipGuard();
         toast.success(t('event-content:eventDeleted', { title: event.title }));
         navigate(listPath, { replace: true });
         return;
@@ -442,7 +346,10 @@ function EventWorkspace({ id }: { id: string }) {
       toast.success(t('event-content:draftDeleted'));
       setDeleting(null);
       setDirty(false);
-      setSearchParams(new URLSearchParams({ step: 'tickets' }), { replace: true });
+      const query = new URLSearchParams(searchParams);
+      query.delete('show');
+      query.set('step', 'tickets');
+      setSearchParams(query, { replace: true, state: location.state });
       setEvent(null);
       setRetry((current) => current + 1);
     } catch (failure) {
@@ -453,402 +360,381 @@ function EventWorkspace({ id }: { id: string }) {
     }
   }
 
+  const reportParameters = new URLSearchParams(location.search);
+  reportParameters.delete('returnTo');
+  const reportQuery = new URLSearchParams({
+    returnTo: location.pathname + (reportParameters.size ? '?' + reportParameters : ''),
+    eventId: id,
+    ...(active ? { performanceId: active.id } : {}),
+  });
   const directory = location.state?.directorySearch;
   const reportBack = reportReturnPath(searchParams.get('returnTo'), 'organizer');
   const back =
     reportBack ??
     (typeof directory === 'string' && directory ? listPath + '?' + directory : listPath);
-  return (
-    <div className="performance-admin performance-flow">
-      <Link
-        className="performance-flow-back"
-        to={back}
-        onClick={(click) => {
-          if (!confirmLeave()) click.preventDefault();
-        }}
-      >
-        <ArrowLeft size={17} aria-hidden />
-        {t(reportBack ? 'shared:operationsReports' : 'performances:eventList')}
-      </Link>
-      {!event &&
-        (error ? (
-          <section className="performance-panel">
-            <p role="alert">{error}</p>
-            <button type="button" className="button button-secondary" onClick={reloadWorkspace}>
-              {t('performances:refresh')}
-            </button>
-          </section>
-        ) : (
-          <p role="status">{t('performances:loading')}</p>
-        ))}
-      {event && legacyConcert && active && (
-        <>
-          <header className="performance-flow-header">
-            <h1>{event.title}</h1>
-            <span className="performance-flow-status">{t('event-content:legacyBadge')}</span>
-          </header>
-          <LegacyConcertSummary eventId={id} performance={active} title={event.title} />
-        </>
-      )}
-      {event && !legacyConcert && (
-        <>
-          <header className="performance-flow-header">
-            <h1>{event.title}</h1>
-            {!released && (
-              <span className="performance-flow-status">{t('performances:draftStatus')}</span>
-            )}
-            <div className="performance-header-actions">
-              <Link
-                className="button button-secondary"
+  const backLink = {
+    to: back,
+    label: t(reportBack ? 'shared:operationsReports' : 'performances:eventList'),
+  };
+  const badges = event ? eventBadges(event.performances) : null;
+  const header = (
+    <div className="event-frame-header">
+      {!event ? (
+        <PageHeader back={backLink} title={t('performances:eventWorkspaceTitle')} />
+      ) : legacyConcert ? (
+        <PageHeader
+          variant="entity"
+          back={backLink}
+          media={<Thumbnail src={event.posterUrl} alt="" fallback={event.title} size="lg" />}
+          title={event.title}
+          badges={<Badge>{t('event-content:legacyBadge')}</Badge>}
+        />
+      ) : (
+        <PageHeader
+          variant="entity"
+          back={backLink}
+          media={<Thumbnail src={event.posterUrl} alt="" fallback={event.title} size="lg" />}
+          title={event.title}
+          badges={
+            badges && (
+              <>
+                <LifecycleBadge status={badges.lifecycle} />
+                <SalesBadge status={badges.sales} />
+              </>
+            )
+          }
+          meta={[
+            t('performances:performanceCount', { count: event.performances.length }),
+            active && !newSchedule ? performanceTime(active) : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          actions={
+            <>
+              <ButtonLink
                 to={manageEventPath(id) + '/preview' + (active ? '?performance=' + active.id : '')}
-                onClick={(click) => {
-                  if (!confirmLeave()) click.preventDefault();
-                }}
+                icon={<Eye size={17} aria-hidden="true" />}
               >
-                <Eye size={17} aria-hidden="true" />
                 {t('event-content:preview')}
-              </Link>
-              {allDrafts && (
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  disabled={busy}
-                  onClick={() => setDeleting('event')}
-                >
-                  <Trash2 size={17} aria-hidden="true" />
-                  {t('event-content:deleteEvent')}
-                </button>
-              )}
-            </div>
-          </header>
-          {event.performances.length > 0 && (
-            <section className="performance-flow-context">
-              <label>
-                {t('performances:workingPerformance')}
-                <WorkspaceSelect
-                  label={t('performances:workingPerformance')}
-                  value={newSchedule ? '' : (active?.id ?? '')}
-                  disabled={busy}
-                  onChange={switchSchedule}
-                  options={[
-                    ...(newSchedule
-                      ? [{ value: '', label: t('performances:newPerformance') }]
-                      : []),
-                    ...event.performances.map((entry) => ({
-                      value: entry.id,
-                      label: `${performanceTime(entry)} · ${entry.venueName} · ${t(performanceStatusKey(entry))}`,
-                    })),
-                  ]}
-                />
-              </label>
-              <button
-                type="button"
-                disabled={busy || newSchedule}
-                className="button button-secondary"
-                onClick={() => {
-                  if (!confirmLeave()) return;
-                  setDirty(false);
-                  setRevision((current) => current + 1);
-                  setNewSchedule(true);
-                  setStep('schedule');
-                }}
+              </ButtonLink>
+              <ButtonLink
+                to={'/organizer/reports?' + reportQuery}
+                icon={<BarChart3 size={17} aria-hidden="true" />}
               >
-                <Plus size={17} aria-hidden="true" />
-                {t('performances:addPerformance')}
-              </button>
-              <ActionMenu
-                variant="overflow"
-                label={t('performances:moreActions')}
-                disabled={busy}
-                options={[
-                  {
-                    value: 'add',
-                    label: t('scheduling:addDates'),
-                    icon: <CalendarClock size={17} aria-hidden="true" />,
-                    disabled: !venues,
-                  },
-                  ...(active && !newSchedule
-                    ? [
-                        {
-                          value: 'duplicate',
-                          label: t('scheduling:duplicate'),
-                          icon: <Copy size={17} aria-hidden="true" />,
-                        },
-                      ]
-                    : []),
-                  ...(active && !newSchedule && applyTargets.length > 0
-                    ? [{ value: 'apply', label: t('scheduling:applyPricing') }]
-                    : []),
-                  { value: 'venues', label: t('scheduling:manageVenues'), disabled: !venues },
-                  ...(isDraft && !newSchedule
-                    ? [
-                        {
-                          value: 'delete',
-                          label: t('event-content:deleteDraft'),
-                          icon: <Trash2 size={17} aria-hidden="true" />,
-                          destructive: true,
-                        },
-                      ]
-                    : []),
-                ]}
-                onSelect={(value) => {
-                  if (value === 'delete') setDeleting('performance');
-                  else if (
-                    value === 'add' ||
-                    value === 'duplicate' ||
-                    value === 'apply' ||
-                    value === 'venues'
-                  )
-                    setSchedulingDialog(value);
-                }}
-              />
-            </section>
-          )}
-          <FlowSteps
-            step={activeStep}
-            canOpen={canOpen}
-            onOpen={goTo}
-            completed={completed}
-            busy={busy}
-          />
-          <h2
-            id={activeStep === 'review' ? 'performance-review-heading' : undefined}
-            className="performance-step-heading"
-            ref={stageHeading}
-            tabIndex={-1}
-          >
-            {t(stepLabels[activeStep])}
-          </h2>
-          {activeStep === 'event' && (
-            <EventDetailsStep
-              key={revision}
-              event={event}
-              released={released}
-              onDirtyChange={setDirty}
-              onBusyChange={setBusy}
-              onReload={reloadWorkspace}
-              onEventChange={(updated) =>
-                setEvent((previous) => previous && { ...previous, ...updated })
-              }
-              onSaved={(updated) => {
-                setEvent(updated);
-                setDirty(false);
-                setStep(active && !isDraft ? 'tickets' : 'schedule');
-              }}
-            />
-          )}
-          {activeStep === 'schedule' && (
-            <PerformanceScheduleForm
-              key={(active?.id ?? 'new') + revision}
-              eventId={id}
-              performance={active}
-              reuseFrom={newSchedule ? selected : undefined}
-              venues={venues}
-              venueLoadError={venueLoadError}
-              onRetryVenues={() => {
-                setVenueLoadError('');
-                setVenueRetry((current) => current + 1);
-              }}
-              onVenueCreated={(venue) => setVenues((current) => [...(current ?? []), venue])}
-              onSave={openTickets}
-              onDirtyChange={setDirty}
-              onBusyChange={setBusy}
-              onReload={reloadWorkspace}
-            />
-          )}
-          {active && (activeStep === 'tickets' || activeStep === 'review') && (
-            <PerformanceWorkspace
-              key={active.id + revision}
-              event={event}
-              performance={active}
-              stage={activeStep}
-              venue={venues?.find((venue) =>
-                venue.spaces.some((space) => space.id === active.venueSpaceId),
+                {t('concert-directory:openReport')}
+              </ButtonLink>
+              {allDrafts && (
+                <Menu
+                  appearance="overflow"
+                  label={t('performances:eventActions')}
+                  disabled={busy}
+                  items={[
+                    {
+                      value: 'delete',
+                      label: t('event-content:deleteEvent'),
+                      icon: <Trash2 size={17} aria-hidden="true" />,
+                      destructive: true,
+                    },
+                  ]}
+                  onSelect={() => setDeleting('event')}
+                />
               )}
-              onUpdate={updatePerformance}
-              onDirtyChange={setDirty}
-              onBusyChange={setBusy}
-              onReload={reloadWorkspace}
-              onReview={() => {
-                setDirty(false);
-                setStep('review');
-              }}
-              onEditSchedule={isDraft ? () => goTo('schedule') : undefined}
-              onEditEvent={() => goTo('event')}
-              onEdit={() => setStep('tickets')}
-            />
-          )}
-          {active && !isDraft && !legacyConcert && activeStep !== 'event' && (
-            <PerformanceSalesPanel key={active.id + revision} performance={active} />
-          )}
-          {active && activeStep === 'guests' && (
-            <PerformanceGuests
-              key={active.id}
-              performanceId={active.id}
-              label={`${event.title} · ${performanceTime(active)}`}
-              released={!isDraft}
-              reviewPath={manageEventPath(id) + '?' + queryForStep('review', active.id)}
-            />
-          )}
-          {schedulingDialog === 'add' && venues && (
-            <AddDatesDialog
-              eventId={id}
-              performances={event.performances}
-              venues={venues}
-              defaultSource={active}
-              onClose={() => setSchedulingDialog(null)}
-              onDone={(created) =>
-                afterDatesChanged(
-                  t('scheduling:datesAdded', { count: created.length }),
-                  created[0]?.id,
-                )
-              }
-            />
-          )}
-          {schedulingDialog === 'duplicate' && active && (
-            <DuplicateDialog
-              performance={active}
-              onClose={() => setSchedulingDialog(null)}
-              onDone={(copy) => afterDatesChanged(t('scheduling:duplicated'), copy.id)}
-            />
-          )}
-          {schedulingDialog === 'apply' && active && (
-            <ApplyPricingDialog
-              source={active}
-              candidates={applyTargets}
-              onClose={() => setSchedulingDialog(null)}
-              onDone={(count) => afterDatesChanged(t('scheduling:pricingApplied', { count }))}
-            />
-          )}
-          {schedulingDialog === 'venues' && venues && (
-            <VenueLibraryDialog
-              venues={venues}
-              onClose={() => setSchedulingDialog(null)}
-              onChange={(venue) =>
-                setVenues((current) =>
-                  (current ?? []).some((entry) => entry.id === venue.id)
-                    ? (current ?? []).map((entry) => (entry.id === venue.id ? venue : entry))
-                    : [...(current ?? []), venue],
-                )
-              }
-            />
-          )}
-          {deleting && (
-            <AdminConfirmDialog
-              title={t(
-                deleting === 'event'
-                  ? 'event-content:deleteEventTitle'
-                  : 'event-content:deleteDraftTitle',
-              )}
-              description={
-                deleting === 'event'
-                  ? t('event-content:deleteEventDescription', { title: event.title })
-                  : t('event-content:deleteDraftDescription', {
-                      title: event.title,
-                      when: active ? performanceTime(active) : '',
-                    })
-              }
-              confirmLabel={t(
-                deleting === 'event' ? 'event-content:deleteEvent' : 'event-content:deleteDraft',
-              )}
-              loading={busy}
-              onClose={() => setDeleting(null)}
-              onConfirm={() => void confirmDelete()}
-            />
-          )}
-        </>
+            </>
+          }
+        />
       )}
     </div>
   );
-}
 
-function FlowSteps({
-  step,
-  canOpen,
-  onOpen,
-  completed,
-  busy,
-}: {
-  step: Step;
-  canOpen: (step: Step) => boolean;
-  onOpen: (step: Step) => void;
-  completed?: (step: Step) => boolean;
-  busy?: boolean;
-}) {
-  const { t } = useTranslation('performances');
-  const current = useRef<HTMLLIElement>(null);
-  useEffect(() => {
-    // On narrow screens the row scrolls; keep the current step in view.
-    current.current?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
-  }, [step]);
   return (
-    <nav className="performance-flow-progress" aria-label={t('performances:creationProgress')}>
-      <ol className="performance-flow-steps">
-        {steps.map((entry, index) => {
-          const isCurrent = entry === step;
-          const done = completed?.(entry) && !isCurrent;
-          const state = done
-            ? 'performances:setupProgressComplete'
-            : isCurrent
-              ? 'performances:setupProgressCurrent'
-              : 'performances:setupProgressPending';
-          const label = (
-            <>
-              <span className="performance-flow-step-index" aria-hidden="true">
-                {done ? <Check size={14} /> : index + 1}
-              </span>
-              <span className="performance-flow-step-label">{t(stepLabels[entry])}</span>
-              <small
-                className="performance-visually-hidden"
-                id={`performance-task-status-${entry}`}
+    <Page>
+      <div className="performance-admin performance-flow">
+        {header}
+        {!event &&
+          (error ? (
+            <Callout
+              tone="danger"
+              role="alert"
+              title={error}
+              actions={
+                <Button onClick={() => guard(reloadWorkspace)}>{t('performances:refresh')}</Button>
+              }
+            />
+          ) : (
+            <p role="status" className="performance-flow-help">
+              {t('performances:loading')}
+            </p>
+          ))}
+        {event && legacyConcert && active && (
+          <LegacyConcertSummary eventId={id} performance={active} title={event.title} />
+        )}
+        {event && !legacyConcert && (
+          <>
+            {event.performances.length > 0 && (
+              <section
+                className="event-context-bar"
+                aria-label={t('performances:workingPerformance')}
               >
-                {t(state)}
-              </small>
-            </>
-          );
-          return (
-            <li
-              key={entry}
-              ref={isCurrent ? current : undefined}
-              data-state={done ? 'done' : isCurrent ? 'current' : 'todo'}
+                <div className="event-context-select">
+                  <span className="event-context-label">
+                    {t('performances:workingPerformance')}
+                  </span>
+                  <WorkspaceSelect
+                    label={t('performances:workingPerformance')}
+                    value={newSchedule ? '' : (active?.id ?? '')}
+                    disabled={busy}
+                    onChange={(next) => guard(() => switchSchedule(next))}
+                    options={[
+                      ...(newSchedule
+                        ? [{ value: '', label: t('performances:newPerformance') }]
+                        : []),
+                      ...event.performances.map((entry) => ({
+                        value: entry.id,
+                        label: `${performanceTime(entry)} · ${entry.venueName} · ${t(performanceStatusKey(entry))}`,
+                      })),
+                    ]}
+                  />
+                  {active && !newSchedule && (
+                    <Badge tone={performanceStatusTone(active)}>
+                      {t(performanceStatusKey(active))}
+                    </Badge>
+                  )}
+                </div>
+                <div className="event-context-actions">
+                  <Button
+                    disabled={busy || newSchedule}
+                    icon={<Plus size={17} aria-hidden="true" />}
+                    onClick={() =>
+                      guard(() => {
+                        setDirty(false);
+                        setRevision((current) => current + 1);
+                        setNewSchedule(true);
+                        setStep('schedule');
+                      })
+                    }
+                  >
+                    {t('performances:addPerformance')}
+                  </Button>
+                  <Menu
+                    appearance="overflow"
+                    label={t('performances:moreActions')}
+                    disabled={busy}
+                    items={[
+                      {
+                        value: 'add',
+                        label: t('scheduling:addDates'),
+                        icon: <CalendarClock size={17} aria-hidden="true" />,
+                        disabled: !venues,
+                      },
+                      ...(active && !newSchedule
+                        ? [
+                            {
+                              value: 'duplicate',
+                              label: t('scheduling:duplicate'),
+                              icon: <Copy size={17} aria-hidden="true" />,
+                            },
+                          ]
+                        : []),
+                      ...(active && !newSchedule && applyTargets.length > 0
+                        ? [{ value: 'apply', label: t('scheduling:applyPricing') }]
+                        : []),
+                      { value: 'venues', label: t('scheduling:manageVenues'), disabled: !venues },
+                      ...(isDraft && !newSchedule
+                        ? [
+                            {
+                              value: 'delete',
+                              label: t('event-content:deleteDraft'),
+                              icon: <Trash2 size={17} aria-hidden="true" />,
+                              destructive: true,
+                            },
+                          ]
+                        : []),
+                    ]}
+                    onSelect={(value) => {
+                      if (value === 'delete') setDeleting('performance');
+                      else setSchedulingDialog(value as 'add' | 'duplicate' | 'apply' | 'venues');
+                    }}
+                  />
+                </div>
+              </section>
+            )}
+            <div className="event-stepper">
+              <Stepper
+                label={t('performances:creationProgress')}
+                steps={steps.map((entry) => ({ key: entry, label: t(stepLabels[entry]) }))}
+                current={steps.indexOf(activeStep)}
+                isDone={(index) => completed(steps[index])}
+                canSelect={(index) => canOpen(steps[index]) && !busy}
+                onSelect={(index) => {
+                  const next = steps[index];
+                  guard(() => goTo(next));
+                }}
+              />
+            </div>
+            <h2
+              id={activeStep === 'review' ? 'performance-review-heading' : undefined}
+              className="performance-step-heading"
+              ref={stageHeading}
+              tabIndex={-1}
             >
-              {canOpen(entry) && !isCurrent ? (
-                <button
-                  type="button"
-                  className="performance-flow-step"
-                  aria-label={t(stepLabels[entry])}
-                  aria-describedby={`performance-task-status-${entry}`}
-                  disabled={busy}
-                  onClick={() => onOpen(entry)}
-                >
-                  {label}
-                </button>
-              ) : (
-                <span
-                  className="performance-flow-step"
-                  aria-current={isCurrent ? 'step' : undefined}
-                  aria-describedby={`performance-task-status-${entry}`}
-                >
-                  {label}
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-    </nav>
-  );
-}
-
-function useDraftExit(dirty: boolean) {
-  useBeforeUnload(
-    useCallback(
-      (event) => {
-        if (!dirty) return;
-        event.preventDefault();
-        event.returnValue = true;
-      },
-      [dirty],
-    ),
+              {t(stepLabels[activeStep])}
+            </h2>
+            {activeStep === 'event' && (
+              <EventDetailsStep
+                key={revision}
+                event={event}
+                released={released}
+                onDirtyChange={setDirty}
+                onBusyChange={setBusy}
+                onReload={reloadWorkspace}
+                onEventChange={(updated) =>
+                  setEvent((previous) => previous && { ...previous, ...updated })
+                }
+                onSaved={(updated) => {
+                  setEvent(updated);
+                  setDirty(false);
+                  setStep(active && !isDraft ? 'tickets' : 'schedule');
+                }}
+              />
+            )}
+            {activeStep === 'schedule' && (
+              <PerformanceScheduleForm
+                key={(active?.id ?? 'new') + revision}
+                eventId={id}
+                performance={active}
+                reuseFrom={newSchedule ? selected : undefined}
+                venues={venues}
+                venueLoadError={venueLoadError}
+                onRetryVenues={() => {
+                  setVenueLoadError('');
+                  setVenueRetry((current) => current + 1);
+                }}
+                onVenueCreated={(venue) => setVenues((current) => [...(current ?? []), venue])}
+                onSave={openTickets}
+                onDirtyChange={setDirty}
+                onBusyChange={setBusy}
+                onReload={reloadWorkspace}
+              />
+            )}
+            {active && (activeStep === 'tickets' || activeStep === 'review') && (
+              <PerformanceWorkspace
+                key={active.id + revision}
+                event={event}
+                performance={active}
+                stage={activeStep}
+                venue={venues?.find((venue) =>
+                  venue.spaces.some((space) => space.id === active.venueSpaceId),
+                )}
+                onUpdate={updatePerformance}
+                onDirtyChange={setDirty}
+                onBusyChange={setBusy}
+                onReload={() => guard(reloadWorkspace)}
+                onReview={() => {
+                  setDirty(false);
+                  setStep('review');
+                }}
+                onEditSchedule={isDraft ? () => guard(() => goTo('schedule')) : undefined}
+                onEditEvent={() => guard(() => goTo('event'))}
+                onEdit={() => setStep('tickets')}
+              />
+            )}
+            {active && !isDraft && !legacyConcert && activeStep !== 'event' && (
+              <PerformanceSalesPanel key={`sales-${active.id}-${revision}`} performance={active} />
+            )}
+            {active && activeStep === 'guests' && (
+              <PerformanceGuests
+                key={active.id}
+                performanceId={active.id}
+                label={`${event.title} · ${performanceTime(active)}`}
+                released={!isDraft}
+                reviewPath={manageEventPath(id) + '?' + queryForStep('review', active.id)}
+              />
+            )}
+            {schedulingDialog === 'add' && venues && (
+              <AddDatesDialog
+                eventId={id}
+                performances={event.performances}
+                venues={venues}
+                defaultSource={active}
+                onClose={() => setSchedulingDialog(null)}
+                onDone={(created) =>
+                  afterDatesChanged(
+                    t('scheduling:datesAdded', { count: created.length }),
+                    created[0]?.id,
+                  )
+                }
+              />
+            )}
+            {schedulingDialog === 'duplicate' && active && (
+              <DuplicateDialog
+                performance={active}
+                onClose={() => setSchedulingDialog(null)}
+                onDone={(copy) => afterDatesChanged(t('scheduling:duplicated'), copy.id)}
+              />
+            )}
+            {schedulingDialog === 'apply' && active && (
+              <ApplyPricingDialog
+                source={active}
+                candidates={applyTargets}
+                onClose={() => setSchedulingDialog(null)}
+                onDone={(count) => afterDatesChanged(t('scheduling:pricingApplied', { count }))}
+              />
+            )}
+            {schedulingDialog === 'venues' && venues && (
+              <VenueLibraryDialog
+                venues={venues}
+                onClose={() => setSchedulingDialog(null)}
+                onChange={(venue) =>
+                  setVenues((current) =>
+                    (current ?? []).some((entry) => entry.id === venue.id)
+                      ? (current ?? []).map((entry) => (entry.id === venue.id ? venue : entry))
+                      : [...(current ?? []), venue],
+                  )
+                }
+              />
+            )}
+            {deleting && (
+              <ConfirmDialog
+                title={t(
+                  deleting === 'event'
+                    ? 'event-content:deleteEventTitle'
+                    : 'event-content:deleteDraftTitle',
+                )}
+                description={
+                  deleting === 'event'
+                    ? t('event-content:deleteEventDescription', { title: event.title })
+                    : t('event-content:deleteDraftDescription', {
+                        title: event.title,
+                        when: active ? performanceTime(active) : '',
+                      })
+                }
+                confirmLabel={t(
+                  deleting === 'event' ? 'event-content:deleteEvent' : 'event-content:deleteDraft',
+                )}
+                loading={busy}
+                onClose={() => setDeleting(null)}
+                onConfirm={() => void confirmDelete()}
+              />
+            )}
+          </>
+        )}
+      </div>
+      {pendingLeave && (
+        <ConfirmDialog
+          title={t('performances:leaveUnsavedTitle')}
+          description={t('performances:leaveUnsavedStep')}
+          confirmLabel={t('ui:unsaved_leave')}
+          cancelLabel={t('ui:unsaved_stay')}
+          onClose={() => setPendingLeave(null)}
+          onConfirm={() => {
+            const action = pendingLeave;
+            setPendingLeave(null);
+            setDirty(false);
+            action();
+          }}
+        />
+      )}
+      {leaveDialog}
+    </Page>
   );
 }

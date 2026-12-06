@@ -6,7 +6,7 @@ import {
   getPerformanceTimeZones,
   resolvePerformanceDateTime,
   toPerformanceLocalDateTime,
-} from '../src/pages/organizer/performanceDateTime.ts';
+} from '../src/features/performance/performanceDateTime.ts';
 
 test('schedules and reopens a concert at Vietnam wall time', () => {
   const local = '2027-06-20T19:30';

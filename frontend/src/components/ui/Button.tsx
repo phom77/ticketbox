@@ -1,5 +1,5 @@
 import { Loader2 } from 'lucide-react';
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { Link, type LinkProps } from 'react-router-dom';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'warning' | 'ghost';
@@ -21,21 +21,28 @@ function classes(variant: ButtonVariant, size: ButtonSize, extra?: string) {
 }
 
 /** The one button. Primary for the main action of a view, secondary for the rest, danger/warning as tonal pills. */
-export function Button({
-  variant = 'secondary',
-  size = 'md',
-  icon,
-  iconEnd,
-  loading = false,
-  disabled,
-  className,
-  children,
-  type = 'button',
-  ...props
-}: Look & { loading?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
+export const Button = forwardRef<
+  HTMLButtonElement,
+  Look & { loading?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>
+>(function Button(
+  {
+    variant = 'secondary',
+    size = 'md',
+    icon,
+    iconEnd,
+    loading = false,
+    disabled,
+    className,
+    children,
+    type = 'button',
+    ...props
+  },
+  ref,
+) {
   return (
     <button
       {...props}
+      ref={ref}
       type={type}
       className={classes(variant, size, className)}
       disabled={disabled || loading}
@@ -46,7 +53,7 @@ export function Button({
       {iconEnd}
     </button>
   );
-}
+});
 
 /** A link that looks like a button, for navigation actions such as "Create event". */
 export function ButtonLink({

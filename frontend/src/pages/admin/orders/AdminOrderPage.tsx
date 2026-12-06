@@ -33,46 +33,19 @@ import { formatMoney } from '../../../data/formatters';
 import { formatAdminDateTime } from '../../../features/format/adminDateTime';
 import { paymentProviderLabel } from '../../../features/format/adminLabels';
 import { OrderRefundActions } from '../OrderRefundActions';
+import { SectionState } from '../../../features/orders/SectionState';
 import { AdminTicketsTable } from './AdminTicketsTable';
-import { DeliveryBadge, OrderStatusBadge, PaymentStateBadge } from './orderLabels';
+import {
+  DeliveryBadge,
+  OrderStatusBadge,
+  PaymentStateBadge,
+} from '../../../features/orders/orderLabels';
 import { auditEntries, timelineItems } from './orderTimeline';
-import { useAsync } from './useAsync';
-import './adminOrdersLayout.css';
+import { useAsync } from '../../../features/orders/useAsync';
+import '../../../features/orders/adminOrdersLayout.css';
 
 type Delivery = OrderSupportDetails['delivery'][number];
 type RefundCase = OrderSupportDetails['payment']['cases'][number];
-
-function SectionState({
-  state,
-  onRetry,
-  children,
-}: {
-  state: { status: 'loading' | 'error' | 'ready' };
-  onRetry: () => void;
-  children: React.ReactNode;
-}) {
-  const { t } = useTranslation();
-  if (state.status === 'loading')
-    return (
-      <p className="admin-order-note" role="status">
-        {t('admin-orders:sectionLoading')}
-      </p>
-    );
-  if (state.status === 'error')
-    return (
-      <Callout
-        tone="danger"
-        role="alert"
-        title={t('admin-orders:sectionFailed')}
-        actions={
-          <Button size="sm" onClick={onRetry}>
-            {t('admin-orders:retry')}
-          </Button>
-        }
-      />
-    );
-  return <>{children}</>;
-}
 
 /** Which documented resend failure the response is: 429 too soon, 503 email unavailable, 409 not resendable. */
 function resendFailureKey(failure: unknown) {

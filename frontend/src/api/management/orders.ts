@@ -40,13 +40,21 @@ export function getAdminOrders(
 /** Admin order export: a CSV download of the filtered list, capped at 10,000 rows. */
 export type OrderExport = { blob: Blob; filename: string; truncated: boolean };
 
-export async function exportAdminOrders(
+export function exportAdminOrders(
   params: AdminOrderFilters,
   signal?: AbortSignal,
 ): Promise<OrderExport> {
-  const query = orderQuery(params).toString();
+  return downloadOrderExport('/api/admin/orders/export', orderQuery(params), signal);
+}
+
+async function downloadOrderExport(
+  url: string,
+  params: URLSearchParams,
+  signal?: AbortSignal,
+): Promise<OrderExport> {
+  const query = params.toString();
   const response = await api.get<unknown, { data: Blob; headers: Record<string, unknown> }>(
-    `/api/admin/orders/export${query ? `?${query}` : ''}`,
+    `${url}${query ? `?${query}` : ''}`,
     { signal, responseType: 'blob', includeHeaders: true },
   );
   const headers = response.headers ?? {};
@@ -79,6 +87,46 @@ export function getAdminOrderPage(
   query.set('page', String(page));
   query.set('size', String(size));
   return apiGet<AdminOrderPage>(`/api/admin/orders?${query}`, signal);
+}
+
+/** Organizer order directory filters; the organization comes from the session. Needs FINANCE. */
+export type OrganizerOrderFilters = Pick<
+  AdminOrderFilters,
+  'concertId' | 'status' | 'from' | 'to' | 'q'
+>;
+
+function organizerOrderQuery(params: OrganizerOrderFilters) {
+  const query = new URLSearchParams();
+  for (const key of ['concertId', 'status', 'from', 'to', 'q'] as const) {
+    const value = params[key];
+    if (value) query.set(key, value);
+  }
+  return query;
+}
+
+/** The organizer order list, one page at a time (newest first); `from` and `to` use the organization's reporting zone. */
+export function getOrganizerOrderPage(
+  params: OrganizerOrderFilters,
+  page: number,
+  size: number,
+  signal?: AbortSignal,
+) {
+  const query = organizerOrderQuery(params);
+  query.set('page', String(page));
+  query.set('size', String(size));
+  return apiGet<AdminOrderPage>(`${managementBase('organizer')}/orders?${query}`, signal);
+}
+
+/** Organizer order export (FINANCE): a CSV of the filtered list, capped at 10,000 rows. */
+export function exportOrganizerOrders(
+  params: OrganizerOrderFilters,
+  signal?: AbortSignal,
+): Promise<OrderExport> {
+  return downloadOrderExport(
+    `${managementBase('organizer')}/orders/export`,
+    organizerOrderQuery(params),
+    signal,
+  );
 }
 
 export type OrderSupportLookup = {

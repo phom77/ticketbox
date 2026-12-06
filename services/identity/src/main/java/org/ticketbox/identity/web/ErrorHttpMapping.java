@@ -15,6 +15,7 @@ public final class ErrorHttpMapping {
             case CONFLICT -> HttpStatus.CONFLICT;
             case RESOURCE_NOT_FOUND -> HttpStatus.NOT_FOUND;
             case INTERNAL_SERVER_ERROR -> HttpStatus.INTERNAL_SERVER_ERROR;
+            case SELF_DEACTIVATION, LAST_MANAGER -> HttpStatus.CONFLICT;
             case EMAIL_ALREADY_EXISTS -> HttpStatus.CONFLICT;
             case IMAGE_STORAGE_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
         };

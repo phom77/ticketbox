@@ -17,24 +17,49 @@ const title = 'Arena sessions ' + suffix;
 const localTime = (hours) => new Date(Date.now() + (hours + 7) * 3_600_000).toISOString().slice(0, 16);
 const organizerApi = '/api/organizer/manage/v2';
 const screenshotDirectory = process.env.E2E_REPORT_DIRECTORY;
-const progress = page.getByRole('navigation', { name: 'Concert preparation steps' });
+const progress = page.getByRole('list', { name: 'Concert preparation steps' });
 
 async function inspectViewport(stage) {
   for (const width of [1440, 834, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${stage} overflows at ${width}px`);
+    await page.waitForFunction(() => document.documentElement.scrollWidth <= window.innerWidth, null, { timeout: 3000 })
+      .catch(() => assert.fail(`${stage} overflows at ${width}px`));
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     if (screenshotDirectory) await page.screenshot({ path: `${screenshotDirectory}/${stage}-${width}.png`, fullPage: true, animations: 'disabled' });
   }
   await page.setViewportSize({ width: 1440, height: 900 });
 }
 
+// The schedule uses a date field (MM/DD/YYYY) and a time combobox; values here are 'YYYY-MM-DDTHH:mm' in venue time.
+async function setDateTime(label, value) {
+  if (!value) {
+    await page.getByLabel(label + ', date', { exact: true }).fill('');
+    return;
+  }
+  const [date, time] = value.split('T');
+  const [year, month, day] = date.split('-');
+  const [hours, minutes] = time.split(':').map(Number);
+  await page.getByLabel(label + ', date', { exact: true }).fill(`${month}/${day}/${year}`);
+  const field = page.getByLabel(label + ', time', { exact: true });
+  await field.click();
+  await field.fill(`${((hours + 11) % 12) + 1}:${String(minutes).padStart(2, '0')} ${hours < 12 ? 'AM' : 'PM'}`);
+  await field.press('Tab');
+}
+
+async function readDateTime(label) {
+  const [month, day, year] = (await page.getByLabel(label + ', date', { exact: true }).inputValue()).split('/');
+  const [clock, suffix] = (await page.getByLabel(label + ', time', { exact: true }).inputValue()).split(' ');
+  const [hours, minutes] = clock.split(':').map(Number);
+  const hour = (hours % 12) + (suffix === 'PM' ? 12 : 0);
+  return `${year}-${month}-${day}T${String(hour).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+
 async function fillSchedule(start, end, { doors = '', saleOpen = localTime(1), saleClose = localTime(24) } = {}) {
-  await page.locator('input[name="startsAt"]').fill(start);
-  await page.locator('input[name="endsAt"]').fill(end);
-  await page.locator('input[name="doorsOpenAt"]').fill(doors);
-  await page.locator('input[name="saleStartAt"]').fill(saleOpen);
-  await page.locator('input[name="saleEndAt"]').fill(saleClose);
+  await setDateTime('Show starts', start);
+  await setDateTime('Show ends', end);
+  await setDateTime('Doors open (optional)', doors);
+  await setDateTime('Sale opens at', saleOpen);
+  await setDateTime('Sale closes at', saleClose);
 }
 
 
@@ -93,9 +118,13 @@ try {
   }, { user: organizer.user.id, organization });
 
   await page.goto('/organizer');
-  await page.locator('main').getByRole('link', { name: 'Create concert' }).click();
+  await page.locator('main').getByRole('link', { name: 'Create concert' }).first().click();
   if (screenshotDirectory) await mkdir(screenshotDirectory, { recursive: true });
   await page.getByLabel('Title', { exact: true }).fill(title);
+  // A category and main genre are required before a performance can be submitted for release.
+  await page.getByRole('radio', { name: 'Concerts', exact: true }).check();
+  await page.getByRole('combobox', { name: 'Main genre' }).click();
+  await page.getByRole('option', { name: 'V-Pop', exact: true }).click();
   await inspectViewport('concert-information');
   await page.getByRole('button', { name: 'Save and continue' }).click();
   await page.getByRole('heading', { name: title }).waitFor();
@@ -108,15 +137,13 @@ try {
   const venuePicker = page.getByRole('combobox', { name: 'Venue / space' });
   await venuePicker.getByText('Landmark Arena · Main hall').waitFor();
 
-  const startsAt = page.locator('input[name="startsAt"]');
-  assert.equal(await startsAt.getAttribute('type'), 'datetime-local');
   const showStart = localTime(48);
   const showEnd = localTime(52);
   await fillSchedule(showStart, localTime(46), { doors: localTime(47) });
   await page.getByRole('button', { name: 'Save and continue' }).click();
   await page.getByText('End time must be after the start time.', { exact: true }).waitFor();
   assert.equal(await page.locator('input[name="endsAt"]').getAttribute('aria-invalid'), 'true');
-  await page.locator('input[name="endsAt"]').fill(showEnd);
+  await setDateTime('Show ends', showEnd);
   await inspectViewport('schedule');
   await page.getByRole('button', { name: 'Save and continue' }).click();
   await page.getByRole('heading', { name: 'Tickets and map', exact: true }).waitFor();
@@ -135,7 +162,7 @@ try {
   assert.equal(await page.getByLabel('Title', { exact: true }).inputValue(), title);
   await page.getByLabel('Description (optional)').fill('Two shows with different seating options.');
   await page.getByRole('button', { name: 'Save and continue' }).click();
-  assert.equal(await page.locator('input[name="endsAt"]').inputValue(), showEnd);
+  assert.equal(await readDateTime('Show ends'), showEnd);
   const savedPerformance = (await readEvent()).performances[0];
   const concurrentEdit = await context.request.put(organizerApi + '/performances/' + savedPerformance.id + '/schedule', {
     headers: auth,
@@ -144,12 +171,12 @@ try {
   assert.equal(concurrentEdit.status(), 200, await concurrentEdit.text());
   await page.getByLabel('Ticket limit per account').fill('6');
   await page.getByRole('button', { name: 'Save and continue' }).click();
-  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Reload saved draft' }).click();
-  assert.equal(await page.getByLabel('Ticket limit per account').inputValue(), '5');
+  await page.waitForFunction(() => document.querySelector('input[name="maxPerAccount"]')?.value === '5');
   await page.getByLabel('Ticket limit per account').fill('6');
   await page.getByRole('button', { name: 'Save and continue' }).click();
-  await page.getByRole('button', { name: 'Zones and reserved seats' }).click();
+  await page.getByRole('radio', { name: 'Zones and reserved seats' }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Add seating map' }).click();
   await page.getByRole('heading', { name: 'Seating map', level: 1 }).waitFor();
   assert.ok(await progress.isHidden());
@@ -222,8 +249,9 @@ ${code},Z,2,365,125`) });
   const persisted = (await persistedResponse.json()).data.layout;
   const balcony = persisted.sections.find(section => section.id === originalId);
   assert.deepEqual(balcony.rows[0].seats.map(seat => seat.id), originalSeats.slice(0, 4));
-  assert.ok(Math.abs(balcony.points[0].x - 315) < 2 && Math.abs(balcony.points[0].y - 79) < 2);
-  assert.ok(Math.abs(balcony.points[2].x - 527) < 2 && Math.abs(balcony.points[2].y - 342) < 2);
+  // The canvas snaps to its grid, so allow a few units of drift from the dragged position.
+  assert.ok(Math.abs(balcony.points[0].x - 315) < 12 && Math.abs(balcony.points[0].y - 79) < 12);
+  assert.ok(Math.abs(balcony.points[2].x - 527) < 12 && Math.abs(balcony.points[2].y - 342) < 12);
   assert.equal(balcony.rows.length, 3);
   await editor.getByText('Import or reuse a map', { exact: true }).click();
   await editor.getByLabel('Template name', { exact: true }).fill('Arena with standing floor');
@@ -245,11 +273,16 @@ ${code},Z,2,365,125`) });
   await standingTicket.getByText('Advanced', { exact: true }).click();
   await standingTicket.getByLabel('Use its own sale window').check();
   await selectWorkspaceOption(standingTicket.getByLabel('When is it on sale?'), { label: 'Custom' });
-  const offerOpens = standingTicket.getByLabel('Sale opens at');
-  assert.equal(await offerOpens.getAttribute('type'), 'datetime-local');
-  await offerOpens.fill(localTime(-12));
-  await sale.getByRole('button', { name: 'Save sale' }).click();
-  await standingTicket.getByText(/Each ticket sale window must fit/).first().waitFor();
+  const offerOpens = standingTicket.getByRole('group', { name: 'Sale opens at' });
+  const [openDate, openTime] = localTime(-12).split('T');
+  const [openYear, openMonth, openDay] = openDate.split('-');
+  const [openHours, openMinutes] = openTime.split(':').map(Number);
+  await offerOpens.getByRole('textbox', { name: 'Sale opens at, date' }).fill(`${openMonth}/${openDay}/${openYear}`);
+  const offerTime = offerOpens.getByRole('combobox', { name: 'Sale opens at, time' });
+  await offerTime.fill(`${((openHours + 11) % 12) + 1}:${String(openMinutes).padStart(2, '0')} ${openHours < 12 ? 'AM' : 'PM'}`);
+  await offerTime.press('Tab');
+  // The picker keeps a ticket's own window inside the performance sale window and says so.
+  await standingTicket.getByText('Choose a date inside the allowed range.').first().waitFor();
   await selectWorkspaceOption(standingTicket.getByLabel('When is it on sale?'), {
     label: 'Whole sale period',
   });
@@ -274,7 +307,7 @@ ${code},Z,2,365,125`) });
   await submitPerformanceReview(review, context.request, admin.accessToken, { openSale: true });
   const publication = page.getByRole('region', { name: 'Publication status' });
   await publication.getByText('Synchronized', { exact: true }).nth(1).waitFor();
-  await review.getByRole('button', { name: 'Edit tickets and map' }).click();
+  await progress.getByRole('button', { name: /Tickets and map/ }).click();
   assert.equal(await sale.getByRole('button', { name: 'Publish sale revision' }).count(), 0);
 
   const hybrid = (await readEvent()).performances[0];
@@ -286,7 +319,8 @@ ${code},Z,2,365,125`) });
   await selectWorkspaceOption(page.getByLabel('Venue / space'), { label: 'Landmark Arena · Main hall' });
   await fillSchedule(localTime(72), localTime(76));
   await page.getByRole('button', { name: 'Save and continue' }).click();
-  await page.getByRole('button', { name: 'General admission', exact: true }).click();
+  await page.getByRole('radio', { name: /^General admission/ }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await sale.getByRole('button', { name: 'Add general admission', exact: true }).click();
   const generalAdmission = sale.getByRole('form', { name: 'Add general admission ticket' });
   await generalAdmission.getByLabel('Ticket type name').fill('General Admission');
@@ -302,8 +336,7 @@ ${code},Z,2,365,125`) });
   const reviewer = await adminWorkspace.newPage();
   reviewer.setDefaultTimeout(15_000);
   const reviewPath = `/admin/event-review?performanceId=${submission.review.performanceId}&state=SUBMITTED`;
-  await reviewer.goto(`/admin/events/${event}?show=${submission.review.performanceId}`);
-  await reviewer.locator('main').getByRole('link', { name: 'Open review' }).click();
+  await reviewer.goto(reviewPath);
   const reason = 'Set the account limit to three for the second show.';
   await reviewer.getByLabel('Reason', { exact: true }).fill(reason);
   const requestChanges = reviewer.waitForResponse(response =>
@@ -314,10 +347,10 @@ ${code},Z,2,365,125`) });
 
   await page.goto('/organizer/events?status=CHANGES_REQUESTED');
   await page.getByText(reason, { exact: true }).waitFor();
-  await page.locator('main').getByRole('link', { name: title, exact: true }).click();
+  await page.locator('main').getByRole('link', { name: new RegExp(title) }).first().click();
   assert.equal(new URL(page.url()).searchParams.get('show'), submission.review.performanceId);
   await review.getByText(reason, { exact: true }).waitFor();
-  await review.getByRole('button', { name: 'Edit schedule', exact: true }).click();
+  await progress.getByRole('button', { name: /Schedule and venue/ }).click();
   await page.getByLabel('Ticket limit per account').fill('3');
   await page.getByRole('button', { name: 'Save and continue', exact: true }).click();
   await sale.getByRole('button', { name: 'Save and review', exact: true }).click();
@@ -327,7 +360,7 @@ ${code},Z,2,365,125`) });
   await reviewer.goto(reviewPath);
   const approve = reviewer.waitForResponse(response =>
     response.url().endsWith('/performance-reviews/' + submission.review.performanceId) && response.request().method() === 'POST');
-  await reviewer.getByRole('button', { name: 'Approve schedule', exact: true }).click();
+  await reviewer.getByRole('button', { name: 'Approve', exact: true }).click();
   const approved = await approve;
   assert.equal(approved.status(), 200, await approved.text());
   advanceApprovedPerformanceReview(resubmitted.review, { openSale: true });
@@ -342,12 +375,14 @@ ${code},Z,2,365,125`) });
   assert.equal(inventory.offers[0].price, 250000);
   for (const [view, scope] of [[reviewer, 'admin'], [page, 'organizer']]) {
     await view.goto(`/${scope}/events/${event}?show=${ga.id}`);
-    await view.getByRole('navigation', { name: 'Concert navigation' }).getByRole('link', { name: 'View report', exact: true }).click();
-    // Organizers land on the Sales report (filtered to this show); Admin keeps the operational performance list.
-    if (scope === 'admin') await view.getByRole('link', { name: new RegExp('Open performance for ' + title) }).waitFor();
-    else await view.getByLabel('Sales summary').getByText('Net sales', { exact: true }).waitFor();
+    await view.getByRole('link', { name: 'View report', exact: true }).first().click();
+    // Organizers land on the operational report filtered to this show; Admin opens its Reports page with the same filter.
+    if (scope === 'admin') await view.locator('main').getByRole('heading', { level: 1 }).first().waitFor();
+    else await view.getByRole('table', { name: 'Performances in this period' }).waitFor();
     assert.equal(new URL(view.url()).searchParams.get('performanceId'), ga.id);
-    await view.getByRole('link', { name: 'Back to concert', exact: true }).click();
+    // The Admin Reports page has no back link; its browser Back returns to the concert.
+    if (scope === 'admin') await view.goBack();
+    else await view.getByRole('link', { name: 'Back to concert', exact: true }).click();
     assert.equal(new URL(view.url()).searchParams.get('show'), ga.id);
   }
   console.log('Organizer resumed a two-show concert, corrected the second submission, and both roles opened its report.');

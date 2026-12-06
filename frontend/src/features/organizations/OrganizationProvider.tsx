@@ -11,15 +11,20 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Building2, Mail, LifeBuoy, Lock, UserPlus } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { setRequestOrganization } from '../../api/client';
 import {
   getOrganizationMemberships,
+  organizationGrantLabels,
   type OrganizationGrant,
   type OrganizationMembership,
 } from '../../api/organizations';
+import { useThemePreference } from '../../hooks/useThemePreference';
 import { useAuth } from '../auth/AuthContext';
-import { AuthLayout } from '../../components/layout/AuthLayout';
+import { DetailSkeleton } from '../../components/feedback/Skeleton';
+import { AccessState, Button, ButtonLink } from '../../components/ui';
+import { supportEmail } from './supportEmail';
 
 type OrganizationContextValue = {
   memberships: OrganizationMembership[];
@@ -123,43 +128,201 @@ export function useOrganization() {
   return useContext(OrganizationContext);
 }
 
+/** Centres an access state on a bare page, for the screens that show before the workspace shell exists. */
+function StandaloneAccess({ children }: { children: ReactNode }) {
+  const { theme } = useThemePreference();
+  return (
+    <div className="tb-app tb-standalone" data-theme={theme}>
+      <main>{children}</main>
+    </div>
+  );
+}
+
+/**
+ * Explains a locked section: names the permission(s) needed (any one is enough), says who can grant it, and
+ * offers the organizations where the user already has it. Shared by every guarded route.
+ */
+export function GrantAccessState({
+  grants,
+  title,
+  description,
+  switchTo,
+  backTo = '/organizer',
+}: {
+  grants: OrganizationGrant[];
+  title?: string;
+  description?: ReactNode;
+  /** Where to go after the user picks another organization; by default they stay on the page. */
+  switchTo?: string;
+  /** The "back" link target; null hides it (for example on the overview itself). */
+  backTo?: string | null;
+}) {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const organization = useOrganization();
+  const navigate = useNavigate();
+  const selected = organization?.selected;
+  const eligible =
+    organization?.memberships.filter(
+      (membership) =>
+        membership.id !== selected?.id && grants.some((grant) => membership.grants.includes(grant)),
+    ) ?? [];
+
+  if (organization?.error)
+    return (
+      <AccessState
+        tone="danger"
+        role="alert"
+        icon={<Building2 size={22} />}
+        title={t('shared:noOrgLoadErrorTitle')}
+        description={organization.error}
+        actions={
+          <Button onClick={() => void organization.reload()}>
+            {t('shared:publicationPanel_kiemTraLai')}
+          </Button>
+        }
+      />
+    );
+
+  return (
+    <AccessState
+      icon={<Lock size={22} />}
+      title={title ?? t('shared:accessGrantTitle')}
+      description={
+        description ??
+        (selected
+          ? t('shared:accessGrantBody', { organization: selected.name })
+          : t('shared:organizationProvider_toChucDangChonChuaCapQuyen'))
+      }
+      needs={grants.map((grant) => organizationGrantLabels[grant])}
+      hint={
+        selected && !selected.support
+          ? t('shared:accessAskManager', { organization: selected.name })
+          : undefined
+      }
+      actions={
+        <>
+          {backTo ? (
+            <ButtonLink to={backTo} variant="secondary">
+              {t('shared:organizationProvider_veTongQuanToChuc')}
+            </ButtonLink>
+          ) : null}
+          {user?.role === 'ADMIN' ? (
+            <ButtonLink to="/admin/organizations" variant="secondary">
+              {t('performances:manageOrganizations')}
+            </ButtonLink>
+          ) : null}
+        </>
+      }
+    >
+      {eligible.length > 0 ? (
+        <div className="tb-access-switch">
+          <p>{t('shared:accessSwitchOrganization')}</p>
+          <div className="tb-access-actions">
+            {eligible.map((membership) => (
+              <Button
+                key={membership.id}
+                icon={<Building2 size={16} aria-hidden="true" />}
+                onClick={() => {
+                  organization?.choose(membership.id);
+                  if (switchTo) navigate(switchTo);
+                }}
+              >
+                {membership.name}
+              </Button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </AccessState>
+  );
+}
+
 export function RequireOrganizationMembership({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const organization = useOrganization();
   const { logout, user } = useAuth();
   if (organization?.loading)
     return (
-      <p className="buyer-state" role="status">
-        {t('shared:organizationProvider_dangTaiQuyenCuaToChuc')}
-      </p>
+      <StandaloneAccess>
+        <DetailSkeleton rows={2} label={t('shared:organizationProvider_dangTaiQuyenCuaToChuc')} />
+      </StandaloneAccess>
     );
   if (organization?.selected) return <>{children}</>;
+  const signOut = (
+    <Button
+      onClick={() => {
+        void logout();
+      }}
+    >
+      {t('shared:operationsLayout_dangXuat')}
+    </Button>
+  );
   if (user?.role === 'ADMIN' && !organization?.error)
     return (
-      <AuthLayout title={t('shared:supportNoOrganizationTitle')}>
-        <p>{t('shared:supportNoOrganizationBody')}</p>
-        <Link className="button button-secondary" to="/admin/organizations">
-          {t('shared:supportNoOrganizationAction')}
-        </Link>
-      </AuthLayout>
+      <StandaloneAccess>
+        <AccessState
+          icon={<Building2 size={22} />}
+          title={t('shared:supportNoOrganizationTitle')}
+          description={t('shared:supportNoOrganizationBody')}
+          actions={
+            <ButtonLink variant="primary" to="/admin/organizations">
+              {t('shared:supportNoOrganizationAction')}
+            </ButtonLink>
+          }
+        />
+      </StandaloneAccess>
+    );
+  if (organization?.error)
+    return (
+      <StandaloneAccess>
+        <AccessState
+          tone="danger"
+          role="alert"
+          icon={<Building2 size={22} />}
+          title={t('shared:noOrgLoadErrorTitle')}
+          description={organization.error}
+          actions={
+            <>
+              <Button variant="primary" onClick={() => void organization.reload()}>
+                {t('shared:publicationPanel_kiemTraLai')}
+              </Button>
+              {signOut}
+            </>
+          }
+        />
+      </StandaloneAccess>
     );
   return (
-    <AuthLayout title={t('shared:partnerNoMembership')}>
-      {organization?.error ? <p role="alert">{organization.error}</p> : null}
-      {organization?.error ? (
-        <button className="button button-secondary" onClick={() => void organization.reload()}>
-          {t('shared:publicationPanel_kiemTraLai')}
-        </button>
-      ) : null}
-      <button
-        className="button button-secondary"
-        onClick={() => {
-          void logout();
-        }}
+    <StandaloneAccess>
+      <AccessState
+        icon={<Building2 size={22} />}
+        title={t('shared:partnerNoMembership')}
+        description={t('shared:noOrgDescription')}
+        actions={
+          <>
+            {supportEmail ? (
+              <a className="tb-button tb-button-secondary" href={`mailto:${supportEmail}`}>
+                <Mail size={16} aria-hidden="true" />
+                <span>{t('shared:noOrgContact')}</span>
+              </a>
+            ) : null}
+            {signOut}
+          </>
+        }
       >
-        {t('shared:operationsLayout_dangXuat')}
-      </button>
-    </AuthLayout>
+        <ul className="tb-access-steps">
+          <li>
+            <UserPlus size={18} aria-hidden="true" />
+            {t('shared:noOrgStepInvite')}
+          </li>
+          <li>
+            <LifeBuoy size={18} aria-hidden="true" />
+            {t('shared:noOrgStepPartner')}
+          </li>
+        </ul>
+      </AccessState>
+    </StandaloneAccess>
   );
 }
 
@@ -168,22 +331,20 @@ export function RequireOrganizationGrant({
   children,
   fallback,
 }: {
-  grant: OrganizationGrant;
+  /** The permission that opens the section; a list means any one of them is enough. */
+  grant: OrganizationGrant | OrganizationGrant[];
   children: ReactNode;
   fallback?: ReactNode;
 }) {
-  useTranslation();
+  const { t } = useTranslation();
   const organization = useOrganization();
+  const grants = Array.isArray(grant) ? grant : [grant];
   if (organization?.loading)
-    return <p role="status">{translate('shared:organizationProvider_dangTaiQuyenCuaToChuc')}</p>;
-  if (organization?.selected?.grants.includes(grant)) return <>{children}</>;
+    return (
+      <DetailSkeleton rows={2} label={t('shared:organizationProvider_dangTaiQuyenCuaToChuc')} />
+    );
+  if (grants.some((entry) => organization?.selected?.grants.includes(entry)))
+    return <>{children}</>;
   if (fallback) return <>{fallback}</>;
-  return (
-    <div className="admin-empty-state">
-      <p role="status">{translate('shared:organizationProvider_toChucDangChonChuaCapQuyen')}</p>
-      <Link className="admin-secondary-action" to="/organizer">
-        {translate('shared:organizationProvider_veTongQuanToChuc')}
-      </Link>
-    </div>
-  );
+  return <GrantAccessState grants={grants} />;
 }

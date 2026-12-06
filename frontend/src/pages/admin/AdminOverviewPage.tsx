@@ -7,10 +7,10 @@ import { AdminLifecycle } from './dashboard/AdminLifecycle';
 import { AdminPaymentHealth } from './dashboard/AdminPaymentHealth';
 import { AdminSalesChart } from './dashboard/AdminSalesChart';
 import { AdminStartingSoon } from './dashboard/AdminStartingSoon';
-import { dashboardPeriods, type DashboardPeriod } from './dashboard/dashboardPeriod';
+import { dashboardPeriods, type DashboardPeriod } from '../../features/workspace/dashboardPeriod';
 import { useDashboardData } from './dashboard/useDashboardData';
 import { NeedsActionBoard } from './NeedsActionBoard';
-import './adminDashboardEvents.css';
+import '../../features/workspace/adminDashboardEvents.css';
 
 /**
  * The platform dashboard, laid out to fit one desktop screen: headline numbers, the work waiting for an admin,

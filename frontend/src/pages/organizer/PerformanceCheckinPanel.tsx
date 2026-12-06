@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
+import { zoneLabel } from '../../features/organizations/timezones';
 import { useTranslation } from 'react-i18next';
+import { Button, Callout, Card, DataTable, DescriptionList, MeterBar } from '../../components/ui';
 import {
   getManagedCheckinSummary,
   getPerformanceAdmissions,
@@ -41,7 +44,6 @@ function CheckinFigures({
   timezone: string;
 }) {
   const { t } = useTranslation();
-  const headingId = useId();
   const [figures, setFigures] = useState<Figures | null>(null);
   const [failed, setFailed] = useState(false);
   const [denied, setDenied] = useState(false);
@@ -114,19 +116,28 @@ function CheckinFigures({
     );
 
   return (
-    <section className="performance-panel" aria-labelledby={headingId}>
-      <h2 id={headingId}>{t('performance-checkin:title')}</h2>
-      {denied ? <p role="alert">{t('performance-checkin:accessLost')}</p> : null}
+    <Card
+      as="section"
+      title={t('performance-checkin:title')}
+      aria-label={t('performance-checkin:title')}
+    >
+      {denied ? (
+        <Callout tone="danger" role="alert" title={t('performance-checkin:accessLost')} />
+      ) : null}
       {!figures && !failed && !denied ? (
         <p role="status">{t('performance-checkin:loading')}</p>
       ) : null}
       {failed && !denied ? (
-        <div role="alert">
-          <p>{t('performance-checkin:failed')}</p>
-          <button type="button" className="button button-secondary" onClick={() => void refresh()}>
-            {t('performance-checkin:retry')}
-          </button>
-        </div>
+        <Callout
+          tone="danger"
+          role="alert"
+          title={t('performance-checkin:failed')}
+          actions={
+            <Button size="sm" onClick={() => void refresh()}>
+              {t('performance-checkin:retry')}
+            </Button>
+          }
+        />
       ) : null}
       {figures ? (
         <FigureDetails
@@ -141,7 +152,7 @@ function CheckinFigures({
           disabled={denied}
         />
       ) : null}
-    </section>
+    </Card>
   );
 }
 
@@ -167,103 +178,111 @@ function FigureDetails({
   const total = summary.validTickets + summary.usedTickets;
   const percent = total ? Math.min(100, Math.round((summary.checkedIn / total) * 100)) : 0;
   return (
-    <div data-stale={stale || undefined}>
-      <p>
-        <strong>
-          {t('performance-checkin:admittedOf', {
-            checked: format.number(summary.checkedIn),
-            total: format.number(total),
-          })}
-        </strong>
+    <div className="checkin-figures" data-stale={stale || undefined}>
+      <p className="checkin-headline">
+        {t('performance-checkin:admittedOf', {
+          checked: format.number(summary.checkedIn),
+          total: format.number(total),
+        })}
       </p>
-      <div
-        role="progressbar"
-        aria-label={t('performance-checkin:progress')}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-        className="checkin-progress"
-      >
-        <span style={{ width: `${percent}%` }} />
-      </div>
-      <dl className="publication-status">
-        <div>
-          <dt>{t('performance-checkin:online')}</dt>
-          <dd>{format.number(summary.onlineCheckins)}</dd>
-        </div>
-        <div>
-          <dt>{t('performance-checkin:offline')}</dt>
-          <dd>{format.number(summary.offlineCheckins)}</dd>
-        </div>
-        <div>
-          <dt>{t('performance-checkin:guests')}</dt>
-          <dd>
-            {t('performance-checkin:guestsOf', {
+      <MeterBar
+        value={percent}
+        max={100}
+        label={t('performance-checkin:progress')}
+        valueText={`${percent}%`}
+      />
+      <DescriptionList
+        columns={3}
+        items={[
+          { label: t('performance-checkin:online'), value: format.number(summary.onlineCheckins) },
+          {
+            label: t('performance-checkin:offline'),
+            value: format.number(summary.offlineCheckins),
+          },
+          {
+            label: t('performance-checkin:guests'),
+            value: t('performance-checkin:guestsOf', {
               checked: format.number(summary.guestsCheckedIn),
               total: format.number(summary.guestsTotal),
-            })}
-          </dd>
-        </div>
-      </dl>
+            }),
+          },
+        ]}
+      />
       <small>{t('performance-checkin:guestsNote')}</small>
       <h3>{t('performance-checkin:perGate')}</h3>
       {summary.gates.length ? (
-        <ul className="performance-list">
-          {summary.gates.map((entry) => (
-            <li key={entry.gate ?? '__none'}>
-              {entry.gate ?? t('performance-checkin:noGate')}: {format.number(entry.checkedIn)}
-            </li>
-          ))}
-        </ul>
+        <DataTable
+          caption={t('performance-checkin:perGate')}
+          rows={summary.gates}
+          rowKey={(entry) => entry.gate ?? '__none'}
+          columns={[
+            {
+              key: 'gate',
+              header: t('performance-checkin:colGate'),
+              cell: (entry) => entry.gate ?? t('performance-checkin:noGate'),
+            },
+            {
+              key: 'checkedIn',
+              header: t('performance-checkin:admitted'),
+              numeric: true,
+              cell: (entry) => format.number(entry.checkedIn),
+            },
+          ]}
+        />
       ) : (
         <p>{t('performance-checkin:noGates')}</p>
       )}
       <h3>{t('performance-checkin:recent')}</h3>
       {admissions.length ? (
-        <div className="checkin-recent">
-          <table>
-            <caption className="sr-only">{t('performance-checkin:recentCaption')}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t('performance-checkin:colTime')}</th>
-                <th scope="col">{t('performance-checkin:colGate')}</th>
-                <th scope="col">{t('performance-checkin:colTicket')}</th>
-                <th scope="col">{t('performance-checkin:colType')}</th>
-                <th scope="col">{t('performance-checkin:colStaff')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {admissions.map((row) => (
-                <tr key={row.id}>
-                  <td>{format.time(row.checkedAt)}</td>
-                  <td>{row.gate ?? t('performance-checkin:noGate')}</td>
-                  <td>{row.referenceCode ?? row.ticketId.slice(0, 8)}</td>
-                  <td>{row.ticketTypeName ?? '-'}</td>
-                  <td>{staffName(row.staffId)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          caption={t('performance-checkin:recentCaption')}
+          rows={admissions}
+          rowKey={(row) => row.id}
+          columns={[
+            {
+              key: 'time',
+              header: t('performance-checkin:colTime'),
+              cell: (row) => format.time(row.checkedAt),
+            },
+            {
+              key: 'gate',
+              header: t('performance-checkin:colGate'),
+              cell: (row) => row.gate ?? t('performance-checkin:noGate'),
+            },
+            {
+              key: 'ticket',
+              header: t('performance-checkin:colTicket'),
+              mono: true,
+              cell: (row) => row.referenceCode ?? row.ticketId.slice(0, 8),
+            },
+            {
+              key: 'type',
+              header: t('performance-checkin:colType'),
+              cell: (row) => row.ticketTypeName ?? '-',
+            },
+            {
+              key: 'staff',
+              header: t('performance-checkin:colStaff'),
+              cell: (row) => staffName(row.staffId),
+            },
+          ]}
+        />
       ) : (
         <p>{t('performance-checkin:noRecent')}</p>
       )}
       {/* Not a live region: a routine refresh every 15 seconds must not be announced. A failed
           refresh or lost access is announced by the alert above. */}
-      <p>
-        {stale
-          ? t('performance-checkin:stale', { time: format.time(at) })
-          : t('performance-checkin:updated', { time: format.time(at) })}
-      </p>
-      <small>{t('performance-checkin:timesIn', { timezone })}</small>
-      <button
-        type="button"
-        className="button button-secondary"
-        disabled={disabled}
-        onClick={onRefresh}
-      >
-        {t('performance-checkin:refresh')}
-      </button>
+      {stale ? (
+        <Callout tone="warning" title={t('performance-checkin:stale', { time: format.time(at) })} />
+      ) : (
+        <p>{t('performance-checkin:updated', { time: format.time(at) })}</p>
+      )}
+      <small>{t('performance-checkin:timesIn', { timezone: zoneLabel(timezone) })}</small>
+      <div>
+        <Button icon={<RefreshCw size={16} aria-hidden />} disabled={disabled} onClick={onRefresh}>
+          {t('performance-checkin:refresh')}
+        </Button>
+      </div>
     </div>
   );
 }

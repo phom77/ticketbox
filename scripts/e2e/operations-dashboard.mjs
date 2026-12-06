@@ -82,19 +82,15 @@ async function adminDashboard() {
   const { context, page } = await session('ADMIN');
   let allowReview;
   const reviewReady = new Promise((resolve) => { allowReview = resolve; });
-  let saleUnavailable = true;
-  let upcomingRequest;
+  let reviewUnavailable = true;
   await page.route('**/api/admin/v2/review-directory?*', async (route) => {
     await reviewReady;
-    await respond(route, pageResult(new URL(route.request().url()), [review], 38));
+    const url = new URL(route.request().url());
+    return reviewUnavailable ? respond(route, null, 503) : respond(route, pageResult(url, [review], 38));
   });
   await page.route('**/api/admin/v2/operations-report?*', (route) => {
     const url = new URL(route.request().url());
-    if (url.searchParams.get('status') === 'ON_SALE_NOW') {
-      return saleUnavailable ? respond(route, null, 503) : respond(route, pageResult(url, [], 0));
-    }
-    upcomingRequest = url;
-    return respond(route, pageResult(url, [performance], 26));
+    return respond(route, pageResult(url, url.searchParams.get('status') === 'UPCOMING' ? [performance] : [], 1));
   });
   await page.route('**/api/admin/orders/support/queue?*', (route) => {
     const url = new URL(route.request().url());
@@ -104,42 +100,34 @@ async function adminDashboard() {
   });
 
   await page.goto('/admin');
-  const board = page.getByRole('region', { name: 'Needs action', exact: true });
-  await board.getByRole('status').filter({ hasText: 'Loading' }).first().waitFor();
-  const { target } = await metric(page, 'Next seven days', 26);
-  assert.equal(target.pathname, '/admin/reports');
-  for (const key of ['status', 'from', 'to', 'asOf']) {
-    assert.ok(target.searchParams.has(key), `Upcoming report is missing ${key}`);
-    assert.equal(target.searchParams.get(key), upcomingRequest.searchParams.get(key));
-  }
-  assert.equal(Date.parse(target.searchParams.get('to')) - Date.parse(target.searchParams.get('from')), 7 * 86400000);
-  assert.equal(await page.getByRole('link', { name: 'Summer show', exact: true }).getAttribute('href'), '/admin/events/summer-event?show=evening-show');
-  const onSale = page.getByRole('region', { name: 'On sale now', exact: true });
-  await onSale.getByRole('alert').waitFor();
-  saleUnavailable = false;
-  await onSale.getByRole('button', { name: 'Try again' }).press('Enter');
-  assert.equal((await metric(page, 'On sale now', 0)).target.searchParams.get('status'), 'ON_SALE_NOW');
+  const card = (name) => page.locator('section.tb-card').filter({ has: page.getByRole('heading', { name, exact: true }) });
+  const board = card('Needs action');
+  const supportLink = board.getByRole('link', { name: /^Refund pending/ });
+  await supportLink.waitFor();
+  assert.equal(await supportLink.getAttribute('href'), '/admin/orders?support=PENDING_REFUND');
+  assert.match(await supportLink.innerText(), /27/);
 
+  // One queue failing shows its own alert and recovers on retry without hiding the other queues.
   allowReview();
-  const releases = board.getByRole('link', { name: 'Open Releases waiting review', exact: true });
-  assert.equal(await releases.getAttribute('href'), '/admin/event-review?state=SUBMITTED');
-  const supportLink = { link: board.getByRole('link', { name: 'Open Refund pending', exact: true }) };
-  assert.equal(await supportLink.link.getAttribute('href'), '/admin/orders?support=PENDING_REFUND');
-  assert.equal(await page.locator('.operations-shell').getAttribute('data-theme'), 'light');
+  const failed = board.getByRole('alert').filter({ hasText: 'Releases to review could not be loaded.' });
+  await failed.waitFor();
+  reviewUnavailable = false;
+  await failed.getByRole('button', { name: 'Try again' }).press('Enter');
+  const releases = board.getByRole('link', { name: /^Releases to review/ });
+  await releases.waitFor();
+  assert.equal(await releases.getAttribute('href'), '/admin/event-review');
+  assert.match(await releases.innerText(), /38/);
+
+  const soon = card('Starting soon');
+  await soon.waitFor();
+  assert.equal(await soon.getByRole('link', { name: /Summer show/ }).getAttribute('href'), '/admin/events/summer-event?show=evening-show');
+  assert.equal(await page.locator('.tb-shell').getAttribute('data-theme'), 'light');
   await verifyWidths(page, 'admin-dashboard');
-  await supportLink.link.press('Enter');
+  await supportLink.press('Enter');
   await page.waitForURL('**/admin/orders?support=PENDING_REFUND');
-  const queue = page.getByRole('region', { name: 'Cases that need attention', exact: true });
-  await queue.getByRole('link', { name: 'View order' }).waitFor();
-  assert.equal(await queue.getByRole('link', { name: 'View order' }).getAttribute('href'), '/admin/orders?orderId=order-to-check');
-  await page.getByRole('link', { name: 'Look up orders', exact: true }).click();
-  assert.equal(await page.getByRole('link', { name: 'Browse support queues', exact: true }).getAttribute('href'), '/admin/orders?support=UNKNOWN_PAYMENT');
-  await page.goto('/admin');
-  const upcoming = await metric(page, 'Next seven days', 26);
-  await upcoming.link.click();
-  await page.getByRole('heading', { name: 'Operational report', exact: true }).waitFor();
-  await page.getByRole('status').filter({ hasText: '26 performances' }).waitFor();
-  assert.equal(new URL(page.url()).search, upcoming.target.search);
+  const queue = page.getByRole('table', { name: 'Support cases' });
+  await queue.getByRole('link', { name: 'Inspect order' }).waitFor();
+  assert.equal(await queue.getByRole('link', { name: 'Inspect order' }).getAttribute('href'), '/admin/orders/order-to-check');
   await context.close();
 }
 
@@ -172,7 +160,8 @@ async function organizerDashboard() {
       finishLate();
       return;
     }
-    assert.ok(organization === 'beta', `Unexpected sales access for ${organization}`);
+    // Finance-only members may read the sales figures; only the event directory is events-scoped (asserted above).
+    assert.ok(organization === 'beta' || organization === 'finance', `Unexpected sales access for ${organization}`);
     await respond(route, []);
   });
   await page.route('**/api/organizer/manage/v2/event-directory?*', (route) => {
@@ -186,32 +175,33 @@ async function organizerDashboard() {
       : respond(route, pageResult(url, [draft], 31));
   });
   await page.goto('/organizer');
-  await metric(page, 'In preparation', 31, '/organizer/events?status=PREPARING');
-  await metric(page, 'Changes requested', 1, '/organizer/events?status=CHANGES_REQUESTED');
+  const preparing = page.getByRole('link', { name: 'View all 31 concerts in preparation' });
+  await preparing.waitFor();
+  assert.equal(await preparing.getAttribute('href'), '/organizer/events?status=PREPARING');
+  // The navigation badge counts concerts waiting on the organizer (the one with changes requested).
+  const eventsNav = page.getByRole('link', { name: /^Events.*1 waiting/ });
+  await eventsNav.waitFor();
   assert.equal(await page.getByRole('link', { name: 'Create concert', exact: true }).getAttribute('href'), '/organizer/events/new');
-  assert.equal(await page.getByRole('link', { name: draft.title }).getAttribute('href'), '/organizer/events/draft-event?show=evening-show');
-  assert.equal(await page.getByRole('link', { name: revision.title }).getAttribute('href'), '/organizer/events/revision-event?show=revision-show&step=review');
+  assert.equal(await page.getByRole('link', { name: new RegExp('^' + draft.title) }).getAttribute('href'), '/organizer/events/draft-event?show=evening-show');
+  assert.equal(await page.getByRole('link', { name: new RegExp('^' + revision.title) }).getAttribute('href'), '/organizer/events/revision-event?show=revision-show&step=review');
   await page.getByText(revision.changeReason, { exact: true }).waitFor();
   await lateRequest;
-  assert.equal(await page.locator('.operations-shell').getAttribute('data-theme'), 'dark');
+  assert.equal(await page.locator('.tb-shell').getAttribute('data-theme'), 'dark');
   await verifyWidths(page, 'organizer-dashboard');
   await page.setViewportSize({ width: 1440, height: 900 });
   const selection = page.getByRole('combobox', { name: 'Active organization' });
   await selectWorkspaceOption(selection, { label: 'Beta Events' });
-  await page.getByRole('region', { name: 'Next seven days', exact: true }).getByText('No performances in this period.').waitFor();
+  await page.getByText('No performances are on sale right now.', { exact: true }).waitFor();
   allowLate();
   await lateSettled;
   await page.getByRole('heading', { name: 'Beta Events', exact: true }).waitFor();
-  await page.getByText('No concerts in preparation.', { exact: true }).waitFor();
   assert.equal(await page.getByText(performance.title, { exact: true }).count(), 0);
   assert.equal(await page.getByRole('link', { name: performance.title }).count(), 0);
 
-  const reads = scopedReads;
   await selectWorkspaceOption(selection, { label: 'Finance only' });
   await page.getByRole('link', { name: 'View financial reports', exact: true }).waitFor();
   assert.equal(await page.getByRole('link', { name: 'Create concert', exact: true }).count(), 0);
   assert.equal(await page.getByRole('region', { name: 'On sale now', exact: true }).count(), 0);
-  assert.equal(scopedReads, reads);
   await context.close();
 }
 

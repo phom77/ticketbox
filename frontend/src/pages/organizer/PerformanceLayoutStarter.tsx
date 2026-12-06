@@ -10,6 +10,7 @@ import {
   type StarterSizes,
 } from '../../features/performance/starterLayouts';
 import { numberFormatter } from '../../data/formatters';
+import { Button, Card, Field, OptionCardGroup, TextInput } from '../../components/ui';
 
 const count = numberFormatter({ maximumFractionDigits: 0 });
 
@@ -32,78 +33,66 @@ export function PerformanceLayoutStarter({
   const { t } = useTranslation();
   const [chosen, setChosen] = useState<StarterId | null>(null);
   return (
-    <section className="layout-starter" aria-labelledby="layout-starter-title">
-      <h4 id="layout-starter-title">{t('performance-layout:starterTitle')}</h4>
-      <p>{t('performance-layout:starterHelp')}</p>
-      {templates.length > 0 && (
-        <div>
-          <h5>{t('performance-layout:starterTemplates')}</h5>
-          <ul className="layout-starter-list">
-            {templates.map((template) => (
-              <li key={template.id}>
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  disabled={disabled}
-                  onClick={() => onTemplate(template)}
-                >
-                  {template.name}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      <h5>{t('performance-layout:starterShapes')}</h5>
-      <ul className="layout-starter-list">
-        {starterIds.map((id) => (
-          <li key={id}>
-            <button
-              type="button"
-              className="button button-secondary"
-              aria-pressed={chosen === id}
-              disabled={disabled}
-              onClick={() => setChosen(chosen === id ? null : id)}
-            >
-              <StarterPreview id={id} />
-              <span>
-                <strong>{t(`performance-layout:starter_${id}`)}</strong>
-                <small>{t(`performance-layout:starterHelp_${id}`)}</small>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {chosen && (
-        <StarterForm
-          key={chosen}
-          id={chosen}
-          disabled={disabled}
-          onUse={(layout, summary) => onStarter(layout, summary)}
-        />
-      )}
-      <p>{t('performance-layout:starterGeneric')}</p>
-      <div className="performance-options">
-        {onAdmission && (
-          <button
-            type="button"
-            className="button button-secondary"
-            disabled={disabled}
-            onClick={onAdmission}
-          >
-            {t('performance-layout:starterAdmission')}
-          </button>
+    <div className="layout-starter">
+      <Card
+        title={t('performance-layout:starterTitle')}
+        description={t('performance-layout:starterHelp')}
+      >
+        {templates.length > 0 && (
+          <section aria-labelledby="layout-starter-templates" className="layout-starter-group">
+            <h3 id="layout-starter-templates" className="layout-starter-heading">
+              {t('performance-layout:starterTemplates')}
+            </h3>
+            <ul className="layout-starter-list">
+              {templates.map((template) => (
+                <li key={template.id}>
+                  <Button disabled={disabled} onClick={() => onTemplate(template)}>
+                    {template.name}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
-        <button
-          type="button"
-          className="button button-secondary"
-          disabled={disabled}
-          onClick={onBlank}
-        >
-          {t('performance-layout:starterBlank')}
-        </button>
-      </div>
-    </section>
+        <section aria-labelledby="layout-starter-shapes" className="layout-starter-group">
+          <h3 id="layout-starter-shapes" className="layout-starter-heading">
+            {t('performance-layout:starterShapes')}
+          </h3>
+          <OptionCardGroup
+            label={t('performance-layout:starterShapes')}
+            value={chosen}
+            onChange={setChosen}
+            columns={3}
+            options={starterIds.map((id) => ({
+              value: id,
+              title: t(`performance-layout:starter_${id}`),
+              description: t(`performance-layout:starterHelp_${id}`),
+              icon: <StarterPreview id={id} />,
+              disabled,
+            }))}
+          />
+          {chosen && (
+            <StarterForm
+              key={chosen}
+              id={chosen}
+              disabled={disabled}
+              onUse={(layout, summary) => onStarter(layout, summary)}
+            />
+          )}
+        </section>
+        <p className="layout-starter-note">{t('performance-layout:starterGeneric')}</p>
+        <div className="performance-flow-actions">
+          {onAdmission && (
+            <Button disabled={disabled} onClick={onAdmission}>
+              {t('performance-layout:starterAdmission')}
+            </Button>
+          )}
+          <Button disabled={disabled} onClick={onBlank}>
+            {t('performance-layout:starterBlank')}
+          </Button>
+        </div>
+      </Card>
+    </div>
   );
 }
 
@@ -205,9 +194,8 @@ function StarterForm({
             {t('performance-layout:starterSize_aisle')}
           </label>
         ) : (
-          <label key={field}>
-            {t(`performance-layout:starterSize_${field}`)}
-            <input
+          <Field key={field} label={t(`performance-layout:starterSize_${field}`)}>
+            <TextInput
               type="number"
               min={1}
               step={1}
@@ -215,7 +203,7 @@ function StarterForm({
               aria-invalid={error?.field === field || undefined}
               onChange={(event) => setSizes({ ...sizes, [field]: Number(event.target.value) })}
             />
-          </label>
+          </Field>
         ),
       )}
       <p role={error ? 'alert' : 'status'} className="performance-wide">
@@ -234,10 +222,10 @@ function StarterForm({
               standing: count.format(result.built!.standingCapacity),
             })}
       </p>
-      <div className="performance-wide performance-options">
-        <button className="button button-primary" disabled={disabled || Boolean(error)}>
+      <div className="performance-wide performance-flow-actions">
+        <Button type="submit" disabled={disabled || Boolean(error)} variant="primary">
           {t('performance-layout:starterUse')}
-        </button>
+        </Button>
       </div>
     </form>
   );

@@ -34,8 +34,8 @@ import { formatAdminDateTime } from '../../features/format/adminDateTime';
 import { REASON_MAX_LENGTH } from '../../features/refund/refundRequest';
 import { formatAge } from './queueAge';
 import { ESCALATION_DAYS } from './queueSummaries';
-import './adminDashboardEvents.css';
-import './adminDirectory.css';
+import '../../features/workspace/adminDashboardEvents.css';
+import '../../features/workspace/adminDirectory.css';
 
 type Tab = 'waiting' | 'approved' | 'all';
 const tabs: Array<{ id: Tab; statuses: RefundRequestStatus[]; label: string }> = [

@@ -10,12 +10,12 @@ import {
 import { Badge, Button, ButtonLink, DescriptionList, Field, TextArea } from '../../components/ui';
 import { useToast } from '../../components/feedback/toast-context';
 import { formatLanguage } from '../../i18n';
-import { formatPerformanceDateTime } from '../organizer/performanceDateTime';
+import { formatPerformanceDateTime } from '../../features/performance/performanceDateTime';
 import { ReviewCard, ReviewSection } from './review/ReviewCard';
 import { QueueState } from './review/QueueState';
 import { ReviewWorkspace, type RowSummary } from './review/ReviewWorkspace';
 import type { QueueView } from './review/queueView';
-import { useAdminResource } from './useAdminResource';
+import { useAdminResource } from '../../features/workspace/useAdminResource';
 
 const historyStates: RequestState[] = ['ACCEPTED', 'DECLINED', 'WITHDRAWN'];
 

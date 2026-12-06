@@ -4,7 +4,7 @@ import type { TimelineItem } from '../../../components/ui';
 import { formatAdminDateTime } from '../../../features/format/adminDateTime';
 import { paymentProviderLabel } from '../../../features/format/adminLabels';
 import { formatMoney } from '../../../data/formatters';
-import { shortId } from './shortId';
+import { shortId } from '../../../features/orders/shortId';
 
 const label = (key: string, options?: Record<string, unknown>) =>
   translate(`admin-orders:${key}`, options) as string;
