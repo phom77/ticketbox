@@ -53,19 +53,27 @@ async function run(width) {
     page.setDefaultTimeout(15_000);
     watch(page);
 
-    // Sidebar groups and labels (a drawer on narrow screens).
+    // Workspace navigation: every destination is reachable (a drawer on narrow screens, otherwise the bar with More).
     await page.goto('/admin');
     if (compact) await page.getByRole('button', { name: 'Open navigation' }).click();
-    const scope = compact ? page.getByRole('dialog', { name: 'Management navigation' }) : page;
-    const navigation = scope.getByRole('navigation', { name: 'Management navigation' });
+    const scope = compact ? page.getByRole('dialog', { name: 'Workspace navigation' }) : page;
+    const navigation = scope.getByRole('navigation', { name: 'Workspace navigation' });
     await navigation.waitFor();
-    for (const label of ['Dashboard', 'Orders', 'Support queues', 'Refund requests', 'Reports', 'Organizations',
-      'Users', 'Notifications', 'Settings']) {
-      await navigation.getByRole('link', { name: label, exact: true }).waitFor();
+    const more = navigation.getByRole('button', { name: 'More' });
+    const inBar = [];
+    const overflow = [];
+    for (const label of ['Dashboard', 'Events', 'Reviews', 'Live ops', 'Orders', 'Support', 'Refund requests', 'Reports',
+      'Organizations', 'Users', 'Notifications', 'Settings']) {
+      const link = navigation.getByRole('link', { name: new RegExp('^' + label) }).first();
+      (await link.isVisible() ? inBar : overflow).push(label);
     }
-    await navigation.getByRole('button', { name: 'Events', exact: true }).waitFor();
-    const text = (await navigation.innerText()).toLowerCase();
-    assert.ok(text.includes('platform') && text.indexOf('orders') < text.indexOf('platform'), 'sidebar groups');
+    if (overflow.length) {
+      assert.ok(!compact && (await more.count()), overflow.join(', ') + ' are not in the navigation');
+      await more.click();
+      for (const label of overflow) await page.getByRole('menuitem', { name: new RegExp('^' + label) }).waitFor();
+      await page.keyboard.press('Escape');
+    }
+    assert.ok(inBar.includes('Dashboard') && inBar.includes('Orders'), 'primary destinations are in the bar');
     if (compact) await page.keyboard.press('Escape');
 
     // Retired legacy screens redirect to the events list.
@@ -77,15 +85,14 @@ async function run(width) {
     // Overview "Needs action" board lists waiting queues with counts, or one quiet "All clear" line.
     await page.goto('/admin');
     await page.getByRole('heading', { name: 'Needs action', exact: true }).waitFor();
-    const board = page.getByRole('region', { name: 'Needs action', exact: true });
-    await board.locator('.needs-action-row, .needs-action-quiet').first().waitFor();
-    for (const count of await board.locator('.needs-action-count').allInnerTexts()) assert.match(count, /^[\d,.]+$/);
+    const board = page.locator('section.tb-card').filter({ has: page.getByRole('heading', { name: 'Needs action', exact: true }) });
+    await board.locator('.tb-list-item').first().or(board.getByText('All clear.')).waitFor();
+    for (const count of await board.locator('.tb-list-trailing').allInnerTexts()) assert.match(count, /^[\d,.]+$/);
 
     // Create an event for an approved organization in support mode.
     await page.goto('/admin/events/new');
-    const picker = page.getByRole('combobox', { name: 'Organization', exact: true });
-    await picker.click();
-    await page.getByRole('option', { name, exact: true }).click();
+    await page.getByRole('searchbox', { name: 'Search organizations' }).fill(name);
+    await page.getByRole('button', { name: 'Choose ' + name, exact: true }).click();
     await page.getByRole('button', { name: /Continue in organizer workspace/ }).click();
     await page.waitForURL((url) => url.pathname === '/organizer/events/new');
     const banner = page.getByRole('status').filter({ hasText: 'Acting for ' + name + ' as TicketBox support' });
@@ -112,10 +119,10 @@ async function run(width) {
     });
     assert.equal(sessions.status(), 200);
     assert.ok((await sessions.json()).data.length >= 1, 'support session recorded');
-    await page.goto('/admin/organizations/' + organization.id);
+    await page.goto('/admin/organizations/' + organization.id + '?tab=sessions');
     await page.getByRole('heading', { name: name, exact: true }).waitFor();
-    await page.getByRole('heading', { name: 'Recent support sessions' }).waitFor();
-    await page.getByRole('table').filter({ hasText: 'Last active' }).locator('tbody tr').first().waitFor();
+    await page.getByRole('heading', { name: 'Support sessions', exact: true }).waitFor();
+    await page.getByRole('table', { name: 'Support sessions' }).locator('tbody tr').first().waitFor();
     await noErrors(page, 'Organization detail');
 
     // Platform sales: totals and CSV export.
@@ -140,9 +147,9 @@ async function run(width) {
     await page.goto('/admin/event-review');
     await page.getByRole('heading', { name: 'Review queue', exact: true }).waitFor();
     for (const tab of ['Releases', 'Content changes', 'Schedule requests']) {
-      const button = page.getByRole('group', { name: 'Release queue sections' }).getByRole('button', { name: tab });
+      const button = page.getByRole('radiogroup', { name: 'Review types' }).getByRole('radio', { name: new RegExp('^' + tab) });
       await button.click();
-      await button.and(page.locator('[aria-pressed="true"]')).waitFor();
+      await button.and(page.locator('[aria-checked="true"]')).waitFor();
       await noErrors(page, 'Review queue ' + tab);
     }
 
@@ -182,7 +189,7 @@ async function run(width) {
 try {
   await run(1440);
   await run(390);
-  console.log('Admin sidebar, redirects, needs-action board, support-mode event creation, support sessions, platform sales, queues and organizer isolation passed at 1440 and 390 px.');
+  console.log('Admin navigation, redirects, needs-action board, support-mode event creation, support sessions, platform sales, queues and organizer isolation passed at 1440 and 390 px.');
 } finally {
   await browser.close();
 }
