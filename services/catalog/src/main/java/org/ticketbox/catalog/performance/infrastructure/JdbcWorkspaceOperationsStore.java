@@ -178,6 +178,8 @@ public class JdbcWorkspaceOperationsStore implements WorkspaceOperationsStore {
             where += " AND badge.sales IN ('ON_SALE', 'SOLD_OUT')";
         } else if (filters.status() == ReportStatus.UPCOMING) {
             where += " AND badge.lifecycle IN ('SCHEDULED', 'LIVE')";
+        } else if (filters.status() == ReportStatus.SALES_PAUSED) {
+            where += " AND badge.lifecycle IN ('SCHEDULED', 'LIVE') AND p.sales_suspended";
         } else if (filters.status() != null) {
             where += equals(args, "p.status", "status", filters.status().name());
         }

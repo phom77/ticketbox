@@ -23,17 +23,15 @@ const loadDrafts = (signal: AbortSignal) =>
   getOperationsEvents('organizer', { status: 'PREPARING', size: ROWS }, signal);
 const loadRefunds = (signal: AbortSignal) =>
   getOrganizerRefundRequests(['REQUESTED'], 0, signal, 1).then((page) => page.totalElements);
-/** Upcoming performances whose sales an organizer paused; the report already carries the flag. */
+/** Scheduled or live performances whose sales are paused, with the total from the report. */
 const loadPaused = async (signal: AbortSignal) => {
   const asOf = new Date().toISOString();
   const page = await getOperationsReport(
     'organizer',
-    { status: 'UPCOMING', asOf, from: asOf, size: 100 },
+    { status: 'SALES_PAUSED', asOf, size: ROWS },
     signal,
   );
-  return page.content.filter(
-    (row) => row.salesSuspended && row.lifecycle !== 'ENDED' && row.lifecycle !== 'CANCELLED',
-  );
+  return { rows: page.content, total: page.totalElements };
 };
 
 function Group({ title, count, children }: { title: string; count: number; children: ReactNode }) {
@@ -104,8 +102,12 @@ export function OrganizerNeedsAttention({
     changes[0].status === 'ready' ? (changes[0].data as OperationsPage<OperationsEventRow>) : null;
   const draftsPage =
     drafts[0].status === 'ready' ? (drafts[0].data as OperationsPage<OperationsEventRow>) : null;
-  const pausedRows =
-    paused[0].status === 'ready' ? (paused[0].data as OperationsPerformanceRow[]) : null;
+  const pausedData =
+    paused[0].status === 'ready'
+      ? (paused[0].data as { rows: OperationsPerformanceRow[]; total: number })
+      : null;
+  const pausedRows = pausedData?.rows ?? null;
+  const pausedTotal = pausedData?.total ?? 0;
   const refundCount = refunds[0].status === 'ready' ? (refunds[0].data as number) : 0;
 
   const hasItems =
@@ -164,7 +166,7 @@ export function OrganizerNeedsAttention({
           </Group>
         )}
         {pausedRows && pausedRows.length > 0 && (
-          <Group title={t('operations-dashboard:needsPaused')} count={pausedRows.length}>
+          <Group title={t('operations-dashboard:needsPaused')} count={pausedTotal}>
             <List label={t('operations-dashboard:needsPaused')}>
               {pausedRows.slice(0, ROWS).map((row) => (
                 <ListItem

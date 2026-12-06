@@ -83,7 +83,9 @@ const eventRow = (id: string, title: string, extra = {}) => ({
 const kpiLabels = () =>
   Array.from(document.querySelectorAll('.tb-kpi-label')).map((node) => node.textContent);
 
-function setup(options: { finance?: boolean; previous?: boolean; onSaleFails?: boolean } = {}) {
+function setup(
+  options: { finance?: boolean; previous?: boolean; onSaleFails?: boolean; report?: unknown } = {},
+) {
   const finance = options.finance ?? true;
   api.getSalesSummary.mockResolvedValue(summary(finance, options.previous ?? true));
   api.getSalesTrend.mockResolvedValue({
@@ -115,7 +117,7 @@ function setup(options: { finance?: boolean; previous?: boolean; onSaleFails?: b
       return page([eventRow('e1', 'Any')]);
     },
   );
-  api.getOperationsReport.mockResolvedValue(page([]));
+  api.getOperationsReport.mockResolvedValue(options.report ?? page([]));
   api.getOrganizerRefundRequests.mockResolvedValue(page([], 4));
   api.getOrganizationProfile.mockResolvedValue({
     organizationId: 'org-1',
@@ -183,6 +185,35 @@ describe('organizer dashboard', () => {
       await within(card).findByRole('link', { name: /4 refund requests are waiting/ }),
     ).toHaveAttribute('href', '/organizer/refund-requests');
     expect(within(card).getByRole('link', { name: /Folk Revival/ })).toBeInTheDocument();
+  });
+
+  it('asks the report for paused sales and counts every one, not only the rows shown', async () => {
+    setup({
+      report: page(
+        [
+          {
+            id: 'p-9',
+            eventId: 'e-9',
+            title: 'Rock Night',
+            startsAt: '2026-12-20T12:00:00Z',
+            salesSuspended: true,
+            lifecycle: 'SCHEDULED',
+          },
+        ],
+        42,
+      ),
+    });
+    const card = (await screen.findByRole('heading', { name: 'Needs attention' })).closest(
+      'section',
+    )!;
+    const paused = await within(card).findByRole('link', { name: /Rock Night/ });
+    expect(paused).toHaveAttribute('href', '/organizer/events/e-9?show=p-9&step=tickets');
+    expect(within(card).getByRole('heading', { name: /Sales paused/ })).toHaveTextContent('42');
+    expect(api.getOperationsReport).toHaveBeenCalledWith(
+      'organizer',
+      expect.objectContaining({ status: 'SALES_PAUSED' }),
+      expect.anything(),
+    );
   });
 
   it('shows the setup checklist only while incomplete and hides what the user cannot do', async () => {
