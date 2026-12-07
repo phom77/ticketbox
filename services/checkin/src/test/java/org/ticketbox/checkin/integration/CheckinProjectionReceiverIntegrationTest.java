@@ -185,7 +185,11 @@ SELECT gen_random_uuid(),id,concert_id,gen_random_uuid(),'test-device',now(),fal
     void catalogVersionsDoNotRegressAndAnInvalidTypeRollsBackTheWholeSnapshot() throws Exception {
         UUID id =
                 jdbc.queryForObject(
-                        "SELECT concert_id FROM ticket_types ORDER BY id LIMIT 1", UUID.class);
+                        """
+SELECT t.concert_id FROM ticket_types t JOIN concerts c ON c.id=t.concert_id
+WHERE c.performance_snapshot_version IS NULL ORDER BY t.id LIMIT 1
+""",
+                        UUID.class);
         var first =
                 (ObjectNode)
                         JSON.readTree(
