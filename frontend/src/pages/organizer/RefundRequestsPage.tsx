@@ -11,33 +11,26 @@ import {
   type ManagedRefundRequestPage,
   type RefundRequestStatus,
 } from '../../api/refundRequests';
-import { getSalesSummary, type SalesSummary } from '../../api/sales';
 import { useToast } from '../../components/feedback/toast-context';
 import {
   Badge,
   Button,
   Callout,
-  Card,
   ConfirmDialog,
   DataTable,
   EmptyState,
   Field,
-  formatDateRange,
   Page,
   PageHeader,
   SegmentedControl,
-  StatTile,
   TextArea,
   type BadgeTone,
   type DataTableColumn,
   type SegmentOption,
 } from '../../components/ui';
 import { formatMoney } from '../../data/formatters';
-import { CurrencyNote } from '../../features/reporting/CurrencyNote';
-import { useDisplayMoney } from '../../features/reporting/useDisplayMoney';
 import { formatAdminDateTime } from '../../features/format/adminDateTime';
 import { REASON_MAX_LENGTH } from '../../features/refund/refundRequest';
-import { presetRange } from '../../features/reporting/salesPeriod';
 import '../../features/workspace/adminDashboardEvents.css';
 import '../../features/workspace/adminDirectory.css';
 import '../../features/orders/adminOrdersLayout.css';
@@ -70,7 +63,6 @@ const money = (item: ManagedRefundRequest) => formatMoney(item.amount, item.curr
 
 /** Refund requests of the selected organization's events: approve, or decline with a note. */
 export function RefundRequestsPage() {
-  const display = useDisplayMoney();
   const { t } = useTranslation();
   const toast = useToast();
   const [tab, setTab] = useState<Tab>('waiting');
@@ -84,8 +76,6 @@ export function RefundRequestsPage() {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [counts, setCounts] = useState<Partial<Record<Tab, number>>>({});
-  const [summary, setSummary] = useState<SalesSummary | null>(null);
-  const period = presetRange('last30');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -117,18 +107,6 @@ export function RefundRequestsPage() {
     }
     return () => controller.abort();
   }, [attempt]);
-
-  // What refunds did to sales over the last 30 days; money is omitted without FINANCE.
-  useEffect(() => {
-    const controller = new AbortController();
-    getSalesSummary(period, controller.signal)
-      .then((loaded) => {
-        if (!controller.signal.aborted) setSummary(loaded);
-      })
-      .catch(() => undefined);
-    return () => controller.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt, period.from, period.to]);
 
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
 
@@ -272,7 +250,6 @@ export function RefundRequestsPage() {
     count: counts[item.id],
     countTone: item.id === 'waiting' ? 'warning' : undefined,
   }));
-  const vnd = (amount?: number) => (amount === undefined ? null : display.format(amount));
 
   return (
     <Page>
@@ -280,21 +257,6 @@ export function RefundRequestsPage() {
         title={t('organizer:refundQueue_title')}
         description={t('organizer:refundQueue_intro')}
       />
-      {summary && summary.netSales !== undefined ? (
-        <Card
-          title={t('organizer:refundQueue_effectTitle')}
-          description={t('organizer:refundQueue_effectNote', {
-            period: formatDateRange(period),
-          })}
-        >
-          <div className="admin-orders-stats">
-            <StatTile label={t('organizer:orders_statGross')} value={vnd(summary.grossSales)} />
-            <StatTile label={t('organizer:orders_statRefunds')} value={vnd(summary.refunds)} />
-            <StatTile label={t('organizer:orders_statNet')} value={vnd(summary.netSales)} />
-          </div>
-          <CurrencyNote display={display} />
-        </Card>
-      ) : null}
       <SegmentedControl
         appearance="chips"
         label={t('organizer:refundQueue_filter')}

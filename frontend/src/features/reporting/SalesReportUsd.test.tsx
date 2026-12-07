@@ -77,9 +77,10 @@ describe('Sales report in USD', () => {
     URL.createObjectURL = vi.fn(() => 'blob:x');
     URL.revokeObjectURL = vi.fn();
     open();
-    expect(await screen.findByText('≈ $40.00')).toBeInTheDocument();
-    expect(screen.getByText('≈ $48.00')).toBeInTheDocument();
-    expect(screen.getByRole('note')).toHaveTextContent(/USD at 1 USD = 25,000\.00 VND/);
+    expect((await screen.findAllByText('$40.00')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('$48.00').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/≈/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/1 USD = /)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /export csv/i }));
     await waitFor(() =>
       expect(api.exportSalesReport).toHaveBeenCalledWith(

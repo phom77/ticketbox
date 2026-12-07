@@ -357,6 +357,9 @@ export function AppShell({
   const drawerTrigger = useRef<HTMLButtonElement>(null);
   const barItems = [...navigation, ...promote];
   const secondary = [...promote, ...more];
+  // Rows (sidebar, drawer): promoted items join the main list unless there is a real More group to head.
+  const rowNavigation = more.length ? navigation : barItems;
+  const rowSecondary = more.length ? secondary : [];
   const measureKey = barItems
     .map((item) => `${item.label}:${item.count ?? ''}`)
     .concat(moreLabel)
@@ -478,17 +481,17 @@ export function AppShell({
             <aside className="tb-sidebar">
               <nav aria-label={t('ui:shell_primaryNavigation')}>
                 <ul>
-                  {navigation.map((item) => (
+                  {rowNavigation.map((item) => (
                     <li key={item.key}>
                       <NavEntry item={item} location={location} variant="row" />
                     </li>
                   ))}
                 </ul>
-                {secondary.length ? (
+                {rowSecondary.length ? (
                   <>
                     <p className="tb-sidebar-group">{moreLabel}</p>
                     <ul>
-                      {secondary.map((item) => (
+                      {rowSecondary.map((item) => (
                         <li key={item.key}>
                           <NavEntry item={item} location={location} variant="row" />
                         </li>
@@ -528,17 +531,17 @@ export function AppShell({
             </div>
             <nav aria-label={t('ui:shell_primaryNavigation')}>
               <ul>
-                {navigation.map((item) => (
+                {rowNavigation.map((item) => (
                   <li key={item.key}>
                     <NavEntry item={item} location={location} variant="row" />
                   </li>
                 ))}
               </ul>
-              {secondary.length ? (
+              {rowSecondary.length ? (
                 <>
                   <p className="tb-sidebar-group">{moreLabel}</p>
                   <ul>
-                    {secondary.map((item) => (
+                    {rowSecondary.map((item) => (
                       <li key={item.key}>
                         <NavEntry item={item} location={location} variant="row" />
                       </li>

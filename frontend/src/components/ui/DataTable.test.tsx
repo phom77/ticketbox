@@ -100,4 +100,41 @@ describe('pageWindow', () => {
     expect(pageWindow(0, 1)).toEqual([0]);
     expect(pageWindow(5, 12)).toEqual([0, 'gap', 4, 5, 6, 'gap', 11]);
   });
+
+  it('makes sortable headers buttons that report the next direction and show the current one', () => {
+    const onChange = vi.fn();
+    const sortable = columns.map((column) => ({ ...column, sortable: true }));
+    const { rerender } = render(
+      <MemoryRouter>
+        <DataTable
+          caption="Orders"
+          columns={sortable}
+          rows={rows}
+          rowKey={(row) => row.id}
+          sort={{ key: null, direction: 'desc', onChange }}
+        />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Total' }));
+    expect(onChange).toHaveBeenLastCalledWith({ key: 'total', direction: 'desc' });
+    fireEvent.click(screen.getByRole('button', { name: 'Order' }));
+    expect(onChange).toHaveBeenLastCalledWith({ key: 'ref', direction: 'asc' });
+    rerender(
+      <MemoryRouter>
+        <DataTable
+          caption="Orders"
+          columns={sortable}
+          rows={rows}
+          rowKey={(row) => row.id}
+          sort={{ key: 'total', direction: 'desc', onChange }}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('columnheader', { name: 'Total' })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Total' }));
+    expect(onChange).toHaveBeenLastCalledWith({ key: 'total', direction: 'asc' });
+  });
 });

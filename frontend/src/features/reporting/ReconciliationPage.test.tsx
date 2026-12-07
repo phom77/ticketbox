@@ -65,7 +65,9 @@ describe('Organizer reconciliation', () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     open();
     expect(await screen.findByText('Paid order sales')).toBeInTheDocument();
-    expect(screen.getByText('Processed')).toBeInTheDocument();
+    // A processed payment on a paid order is one "Paid" badge, not two statuses.
+    expect(screen.getByText('Paid')).toBeInTheDocument();
+    expect(screen.queryByText('Processed')).not.toBeInTheDocument();
     expect(screen.getByText('Awaiting sync', { selector: '.tb-stat-label' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Download CSV' }));
     await waitFor(() => expect(api.downloadReconciliation).toHaveBeenCalled());

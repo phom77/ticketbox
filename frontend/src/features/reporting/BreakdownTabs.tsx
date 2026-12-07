@@ -1,8 +1,16 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SalesBreakdownRow } from '../../api/sales';
-import { Badge, Card, DataTable, Tabs, type DataTableColumn } from '../../components/ui';
+import {
+  Badge,
+  Card,
+  DataTable,
+  Tabs,
+  type DataTableColumn,
+  type SortDirection,
+} from '../../components/ui';
 import { formatPercent, integer, startTime } from './salesFormat';
+import { sortBreakdownRows } from './breakdownSort';
 import type { DisplayMoney } from './useDisplayMoney';
 
 export type BreakdownTab = {
@@ -29,12 +37,21 @@ function BreakdownTable({
 }) {
   const { t } = useTranslation();
   const [page, setPage] = useState(0);
-  const shown = tab.rows.slice(page * BREAKDOWN_PAGE_SIZE, (page + 1) * BREAKDOWN_PAGE_SIZE);
+  const [sort, setSort] = useState<{ key: string | null; direction: SortDirection }>({
+    key: null,
+    direction: 'desc',
+  });
+  const ordered = useMemo(
+    () => sortBreakdownRows(tab.rows, sort.key, sort.direction),
+    [tab.rows, sort.key, sort.direction],
+  );
+  const shown = ordered.slice(page * BREAKDOWN_PAGE_SIZE, (page + 1) * BREAKDOWN_PAGE_SIZE);
   const money = (value: number | undefined) => (value === undefined ? '' : display.format(value));
   const columns: DataTableColumn<SalesBreakdownRow>[] = [
     {
       key: 'label',
       header: tab.first,
+      sortable: true,
       cell: (row) => {
         const detail = [
           row.detail,
@@ -59,24 +76,28 @@ function BreakdownTable({
     {
       key: 'sold',
       header: t('operations-reports:salesColSold'),
+      sortable: true,
       numeric: true,
       cell: (row) => integer.format(row.ticketsSold),
     },
     {
       key: 'refunded',
       header: t('operations-reports:salesColRefunded'),
+      sortable: true,
       numeric: true,
       cell: (row) => integer.format(row.ticketsRefunded),
     },
     {
       key: 'net',
       header: t('operations-reports:salesColNet'),
+      sortable: true,
       numeric: true,
       cell: (row) => integer.format(row.netTickets),
     },
     {
       key: 'orders',
       header: t('operations-reports:salesColOrders'),
+      sortable: true,
       numeric: true,
       cell: (row) => integer.format(row.orders),
     },
@@ -85,6 +106,7 @@ function BreakdownTable({
           {
             key: 'sellThrough',
             header: t('operations-reports:salesColSellThrough'),
+            sortable: true,
             numeric: true,
             cell: (row: SalesBreakdownRow) =>
               row.sellThrough === undefined ? '' : formatPercent(row.sellThrough),
@@ -96,18 +118,21 @@ function BreakdownTable({
           {
             key: 'gross',
             header: t('operations-reports:salesColGross'),
+            sortable: true,
             numeric: true,
             cell: (row: SalesBreakdownRow) => money(row.grossSales),
           },
           {
             key: 'refunds',
             header: t('operations-reports:salesColRefunds'),
+            sortable: true,
             numeric: true,
             cell: (row: SalesBreakdownRow) => money(row.refunds),
           },
           {
             key: 'netSales',
             header: t('operations-reports:salesColNetSales'),
+            sortable: true,
             numeric: true,
             cell: (row: SalesBreakdownRow) => money(row.netSales),
           },
@@ -123,6 +148,13 @@ function BreakdownTable({
         `${row.key ?? ''}-${row.performanceId ?? ''}-${row.eventId ?? ''}-${row.label ?? ''}`
       }
       empty={<p>{t('operations-reports:salesEmpty')}</p>}
+      sort={{
+        ...sort,
+        onChange: (next) => {
+          setSort(next);
+          setPage(0);
+        },
+      }}
       pagination={{
         page,
         size: BREAKDOWN_PAGE_SIZE,
@@ -156,19 +188,21 @@ export function BreakdownTabs({
   if (!active) return null;
   return (
     <Card title={label} padding="none" aria-label={label}>
-      <div className="reports-card-tabs">
-        <Tabs
-          label={label}
-          idPrefix={PREFIX}
-          value={active.id}
-          onChange={setSelected}
-          tabs={tabs.map((tab) => ({ value: tab.id, label: tab.label, count: tab.rows.length }))}
-        />
-      </div>
+      {tabs.length > 1 ? (
+        <div className="reports-card-tabs">
+          <Tabs
+            label={label}
+            idPrefix={PREFIX}
+            value={active.id}
+            onChange={setSelected}
+            tabs={tabs.map((tab) => ({ value: tab.id, label: tab.label, count: tab.rows.length }))}
+          />
+        </div>
+      ) : null}
       <div
-        role="tabpanel"
+        role={tabs.length > 1 ? 'tabpanel' : undefined}
         id={`${PREFIX}-${active.id}`}
-        aria-labelledby={`${PREFIX}-tab-${active.id}`}
+        aria-labelledby={tabs.length > 1 ? `${PREFIX}-tab-${active.id}` : undefined}
       >
         <BreakdownTable
           key={active.id}

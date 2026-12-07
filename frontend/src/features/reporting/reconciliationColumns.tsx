@@ -45,18 +45,27 @@ export function useReconciliationColumns(): DataTableColumn<ReconciliationRow>[]
     {
       key: 'payment',
       header: t('admin-platform:recon_colPayment'),
-      cell: (row) => (
-        <span className="reports-primary">
-          <span>
-            <Badge tone={paymentTones[row.paymentState] ?? 'neutral'}>
-              {label('payment', row.paymentState)}
-            </Badge>
+      cell: (row) => {
+        // The usual outcome (payment processed, order paid) is one badge; the order status is shown only
+        // when it tells something the payment state does not.
+        if (row.paymentState === 'SUCCEEDED' && row.orderStatus === 'PAID') {
+          return <Badge tone="success">{label('order', 'PAID')}</Badge>;
+        }
+        return (
+          <span className="reports-primary">
+            <span>
+              <Badge tone={paymentTones[row.paymentState] ?? 'neutral'}>
+                {label('payment', row.paymentState)}
+              </Badge>
+            </span>
+            <small>
+              {row.orderStatus
+                ? t('admin-platform:recon_orderLine', { status: label('order', row.orderStatus) })
+                : t('admin-platform:recon_noOrder')}
+            </small>
           </span>
-          <small>
-            {row.orderStatus ? label('order', row.orderStatus) : t('admin-platform:recon_noOrder')}
-          </small>
-        </span>
-      ),
+        );
+      },
     },
     {
       key: 'started',

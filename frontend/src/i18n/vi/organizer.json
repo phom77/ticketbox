@@ -91,8 +91,6 @@
   "refundQueue_tabFailed": "Thất bại",
   "refundQueue_origin_BUYER": "Do người mua yêu cầu",
   "refundQueue_origin_POSTPONEMENT": "Hoàn tiền do dời lịch",
-  "refundQueue_effectTitle": "Hoàn tiền và doanh số ròng",
-  "refundQueue_effectNote": "30 ngày qua ({{period}}). Các khoản hoàn tiền đã duyệt làm giảm doanh số ròng sau khi được chi trả.",
   "refundQueue_approveTitle": "Duyệt yêu cầu hoàn tiền này?",
   "refundQueue_approveBody": "Duyệt yêu cầu hoàn {{amount}} cho đơn {{order}}? Đội ngũ của chúng tôi sẽ xác nhận khoản hoàn tiền.",
   "refundQueue_approveEffect": "Sau khi hoàn tiền, doanh số ròng giảm {{amount}}.",

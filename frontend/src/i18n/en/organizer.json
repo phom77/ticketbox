@@ -91,8 +91,6 @@
   "refundQueue_tabFailed": "Failed",
   "refundQueue_origin_BUYER": "Requested by the buyer",
   "refundQueue_origin_POSTPONEMENT": "Postponement refund",
-  "refundQueue_effectTitle": "Refunds and net sales",
-  "refundQueue_effectNote": "Last 30 days ({{period}}). Approved refunds reduce net sales once they are paid out.",
   "refundQueue_approveTitle": "Approve this refund request?",
   "refundQueue_approveBody": "Approve the {{amount}} refund request for order {{order}}? Our team confirms the refund.",
   "refundQueue_approveEffect": "Once refunded, net sales fall by {{amount}}.",

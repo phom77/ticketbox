@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getSalesSummary } from '../../api/sales';
-import { ButtonLink, Card, Page, PageHeader, SegmentedControl } from '../../components/ui';
+import { ButtonLink, Page, PageHeader, SegmentedControl } from '../../components/ui';
 import {
   GrantAccessState,
   useOrganization,
@@ -15,13 +15,12 @@ import { OrganizerKpis } from './dashboard/OrganizerKpis';
 import { OrganizerNeedsAttention } from './dashboard/OrganizerNeedsAttention';
 import { OrganizerNextSevenDays, OrganizerOnSale } from './dashboard/OrganizerOnSale';
 import { OrganizerSalesTrend } from './dashboard/OrganizerSalesTrend';
-import { OrganizerSetupChecklist } from './dashboard/OrganizerSetupChecklist';
 import { useSection } from './dashboard/useSection';
 import './dashboard/organizerDashboard.css';
 
 type Grants = { events: boolean; finance: boolean; members: boolean };
 
-function OrganizerDashboard({ id, name, grants }: { id: string; name: string; grants: Grants }) {
+function OrganizerDashboard({ name, grants }: { name: string; grants: Grants }) {
   const { t } = useTranslation('operations-dashboard');
   const [asOf] = useState(() => new Date());
   const [period, setPeriod] = useState<DashboardPeriod>('last7');
@@ -94,38 +93,12 @@ function OrganizerDashboard({ id, name, grants }: { id: string; name: string; gr
             {sales && <OrganizerOnSale />}
           </div>
           <div className="org-dash-side">
-            <OrganizerSetupChecklist
-              organizationId={id}
-              events={grants.events}
-              members={grants.members}
-            />
             {(grants.events || grants.finance) && (
               <OrganizerNeedsAttention events={grants.events} finance={grants.finance} />
             )}
           </div>
         </div>
         {sales && <OrganizerNextSevenDays events={grants.events} />}
-        {(grants.finance || grants.members) && (
-          <Card title={t('operations-dashboard:organizationTools')}>
-            <div className="org-dash-tools">
-              {grants.finance && (
-                <>
-                  <ButtonLink to="/organizer/reports?view=reconciliation">
-                    {t('operations-dashboard:financialReports')}
-                  </ButtonLink>
-                  <ButtonLink to="/organizer/orders">
-                    {t('shared:operationsLayout_donHangVe')}
-                  </ButtonLink>
-                </>
-              )}
-              {grants.members && (
-                <ButtonLink to="/organizer/members">
-                  {t('organizer:organizerOverviewPage_thanhVien')}
-                </ButtonLink>
-              )}
-            </div>
-          </Card>
-        )}
       </div>
     </Page>
   );
@@ -143,7 +116,6 @@ export function OrganizerOverviewPage() {
   return (
     <OrganizerDashboard
       key={selected.id}
-      id={selected.id}
       name={selected.name}
       grants={{
         events: selected.grants.includes('EVENTS'),

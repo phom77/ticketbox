@@ -54,12 +54,6 @@
   color: var(--tb-on-surface-variant);
 }
 
-.org-dash-tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--tb-gutter-sm);
-}
-
 .org-onsale {
   display: flex;
   flex-direction: column;

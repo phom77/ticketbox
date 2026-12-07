@@ -216,10 +216,11 @@ describe('organizer dashboard', () => {
     );
   });
 
-  it('shows the setup checklist only while incomplete and hides what the user cannot do', async () => {
+  it('leaves out the setup checklist and the organization tools card', async () => {
     setup();
-    expect(await screen.findByText('Set up your organization')).toBeInTheDocument();
-    expect(screen.getByText('Invite a team member')).toBeInTheDocument();
+    expect(await screen.findByText('Needs attention')).toBeInTheDocument();
+    expect(screen.queryByText('Set up your organization')).not.toBeInTheDocument();
+    expect(screen.queryByText('Organization tools')).not.toBeInTheDocument();
   });
 
   it('loads sections independently: a failing on-sale list does not hide the rest', async () => {
