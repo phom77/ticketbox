@@ -1,7 +1,7 @@
 # organizer-guest-lists Specification
 
 ## Purpose
-TBD - created by archiving change organizer-workspace-redesign. Update Purpose after archive.
+How organizers manage a performance's guest list: importing from CSV with a downloadable template, adding a single guest, and seeing who has checked in, with Check-in owning the entries and admission decisions.
 
 ## Requirements
 

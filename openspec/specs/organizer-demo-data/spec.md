@@ -1,7 +1,7 @@
 # organizer-demo-data Specification
 
 ## Purpose
-TBD - created by archiving change organizer-workspace-redesign. Update Purpose after archive.
+Seed data for local and isolated stacks that exercises every organizer screen, state and permission combination with realistic database records, so the workspace can be reviewed and tested without hand-made data.
 
 ## Requirements
 

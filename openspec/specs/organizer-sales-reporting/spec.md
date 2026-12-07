@@ -1,7 +1,7 @@
 # organizer-sales-reporting Specification
 
 ## Purpose
-TBD - created by archiving change organizer-workspace-redesign. Update Purpose after archive.
+What organizers see about sales for their organization: summaries with previous-period comparison, per-event sold and capacity progress, trends, breakdowns and exports, scoped to the organization and to the member's grants, with money shown only to members who hold FINANCE.
 
 ## Requirements
 

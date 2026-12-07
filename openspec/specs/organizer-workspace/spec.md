@@ -1,7 +1,7 @@
 # organizer-workspace Specification
 
 ## Purpose
-TBD - created by archiving change organizer-workspace-redesign. Update Purpose after archive.
+The Organizer workspace (`/organizer/*`): its shell, navigation, access states and screens on the shared Admin design system, so organization members can create and run events, handle orders and refunds, read reports and manage their team.
 
 ## Requirements
 
