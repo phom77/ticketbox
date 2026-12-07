@@ -1,57 +1,40 @@
-import { Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { BatchLog } from '../../api/admin';
+import { Button, DescriptionList } from '../../components/ui';
 import { translate } from '../../i18n';
 import { BatchStatus } from './BatchStatus';
 import { isActiveBatch, sourceLabel } from './batchLabels';
 
-export function BatchSnapshot({
-  log,
-  concertName,
-  onOpen,
-}: {
-  log: BatchLog;
-  concertName?: string;
-  onOpen: () => void;
-}) {
+/** The most recent batch: status, counts and a way into its detail. */
+export function BatchSnapshot({ log, onOpen }: { log: BatchLog; onOpen: () => void }) {
   useTranslation();
   return (
-    <div className="guest-batch-snapshot">
-      <div>
+    <div className="guest-batch-card">
+      <div className="guest-batch-heading">
         <BatchStatus status={log.status} />
         <span>{sourceLabel(log.source)}</span>
       </div>
-      {isActiveBatch(log.status) ? (
-        <div
-          className="guest-indeterminate"
-          aria-label={
-            log.status === 'PENDING'
-              ? translate('admin:adminGuestImportsPage_dangChoScheduler')
-              : translate('admin:adminGuestImportsPage_dangXuLy')
-          }
-        >
-          <span />
-        </div>
-      ) : null}
       <h3>{log.fileName ?? translate('admin:adminGuestImportsPage_danhSachKhachMoi')}</h3>
-      <p>{concertName ?? translate('admin:adminGuestImportsPage_concertKhongXacDinh')}</p>
-      <div className="guest-batch-counts">
-        <span>
-          <strong>{log.totalRows}</strong>
-          {translate('admin:adminGuestImportsPage_tongDong')}
-        </span>
-        <span>
-          <strong>{log.successRows}</strong>
-          {translate('admin:adminGuestImportsPage_thanhCong')}
-        </span>
-        <span>
-          <strong>{log.errorRows}</strong>
-          {translate('admin:adminGuestImportsPage_loi_2')}
-        </span>
+      {isActiveBatch(log.status) ? (
+        <p role="status">
+          {log.status === 'PENDING'
+            ? translate('admin:adminGuestImportsPage_dangChoScheduler')
+            : translate('admin:adminGuestImportsPage_dangXuLy')}
+        </p>
+      ) : null}
+      <DescriptionList
+        columns={3}
+        items={[
+          { label: translate('admin:adminGuestImportsPage_tongDong'), value: log.totalRows },
+          { label: translate('admin:adminGuestImportsPage_thanhCong'), value: log.successRows },
+          { label: translate('admin:adminGuestImportsPage_loi_2'), value: log.errorRows },
+        ]}
+      />
+      <div>
+        <Button size="sm" onClick={onOpen}>
+          {translate('admin:adminGuestImportsPage_xemChiTiet_2')}
+        </Button>
       </div>
-      <button type="button" onClick={onOpen}>
-        {translate('admin:adminGuestImportsPage_xemChiTiet_2')} <Eye aria-hidden="true" size={15} />
-      </button>
     </div>
   );
 }

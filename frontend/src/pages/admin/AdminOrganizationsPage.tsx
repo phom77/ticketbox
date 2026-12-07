@@ -30,7 +30,7 @@ import { useToast } from '../../components/feedback/toast-context';
 import { formatMoney, numberFormatter } from '../../data/formatters';
 import { formatAdminDate } from '../../features/format/adminDateTime';
 import { OrganizationApplications } from './OrganizationApplications';
-import './adminDashboardEvents.css';
+import '../../features/workspace/adminDashboardEvents.css';
 
 const integer = numberFormatter();
 const TAB_PREFIX = 'organizations';

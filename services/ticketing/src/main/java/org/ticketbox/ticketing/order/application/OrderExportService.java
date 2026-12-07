@@ -34,9 +34,9 @@ public class OrderExportService {
         this.identity = identity;
     }
 
-    public Export prepare(UUID concertId, String status, UUID buyerId, String provider, OffsetDateTime from,
+    public Export prepare(UUID organizationId, UUID concertId, String status, UUID buyerId, String provider, OffsetDateTime from,
             OffsetDateTime to, String referencePrefix) {
-        AdminOrderExport found = orders.exportAdminOrders(concertId, status, buyerId, provider, from, to,
+        AdminOrderExport found = orders.exportAdminOrders(organizationId, concertId, status, buyerId, provider, from, to,
                 referencePrefix);
         return new Export(found.orders(), found.truncated());
     }

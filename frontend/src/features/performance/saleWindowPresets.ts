@@ -1,7 +1,4 @@
-import {
-  resolvePerformanceDateTime,
-  toPerformanceLocalDateTime,
-} from '../../pages/organizer/performanceDateTime';
+import { resolvePerformanceDateTime, toPerformanceLocalDateTime } from './performanceDateTime';
 
 export const salePresets = ['whole', 'early', 'final', 'later', 'custom'] as const;
 export type SalePreset = (typeof salePresets)[number];

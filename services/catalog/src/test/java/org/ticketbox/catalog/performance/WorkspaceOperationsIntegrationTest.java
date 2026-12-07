@@ -125,12 +125,12 @@ class WorkspaceOperationsIntegrationTest {
 
     @Test
     void reportUsesHalfOpenBoundsAndCountsOnlyPublicOpenUnsuspendedSales() throws Exception {
-        admin(5);
+        admin(6);
         UUID event = event(owner, "Boundary performances", FROM);
         UUID startsAtBound = show(event, FROM, "SOLD_OUT", false, true);
         show(event, TO, "ON_SALE", false, true);
         UUID active = show(event, FROM.plusDays(2), "ON_SALE", false, true);
-        show(event, FROM.plusDays(3), "ON_SALE", true, true);
+        UUID paused = show(event, FROM.plusDays(3), "ON_SALE", true, true);
         show(event, FROM.plusDays(4), "ON_SALE", false, false);
         show(event, FROM.plusDays(5), "DRAFT", false, true);
         show(event, FROM.plusDays(6), "CANCELLED", false, true);
@@ -146,6 +146,11 @@ class WorkspaceOperationsIntegrationTest {
                 .andExpect(jsonPath("$.data.content[0].sales").value("ON_SALE"))
                 .andExpect(jsonPath("$.data.content[0].ticketingAcknowledged").value(true))
                 .andExpect(jsonPath("$.data.content[0].checkinAcknowledged").value(false));
+        mvc.perform(request(report).param("eventId", event.toString()).param("status", "SALES_PAUSED")
+                        .param("from", FROM.toString()).param("to", TO.toString()).param("size", "5"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalElements").value(1))
+                .andExpect(jsonPath("$.data.content[0].id").value(paused.toString()))
+                .andExpect(jsonPath("$.data.content[0].salesSuspended").value(true));
         mvc.perform(request(report).param("from", TO.toString()).param("to", FROM.toString()))
                 .andExpect(status().isBadRequest());
         mvc.perform(request(report).param("from", FROM.toString()).param("to", FROM.plusYears(3).toString()))

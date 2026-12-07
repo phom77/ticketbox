@@ -1,6 +1,5 @@
 import { currency, dateFormatter, numberFormatter } from '../../data/formatters';
 import type { SalesGrouping, SalesTrendBucket } from '../../api/sales';
-import type { TrendPoint } from './TrendChart';
 
 export const integer = numberFormatter();
 /** VND as "₫2,000,000" in English and "2.000.000 ₫" in Vietnamese; the glyph comes from the money font stack. */
@@ -36,15 +35,21 @@ export function bucketLabels(start: string, groupBy: SalesGrouping) {
   };
 }
 
+export type TrendPoint = {
+  key: string;
+  axis: string;
+  label: string;
+  tickets: number;
+  revenue?: number;
+};
+
 export function bucketPoints(buckets: SalesTrendBucket[], groupBy: SalesGrouping): TrendPoint[] {
-  return buckets.map((bucket) => {
-    return {
-      key: bucket.start,
-      ...bucketLabels(bucket.start, groupBy),
-      tickets: bucket.netTickets,
-      revenue: bucket.netSales,
-    };
-  });
+  return buckets.map((bucket) => ({
+    key: bucket.start,
+    ...bucketLabels(bucket.start, groupBy),
+    tickets: bucket.netTickets,
+    revenue: bucket.netSales,
+  }));
 }
 
 const startFormatters = new Map<string, ReturnType<typeof dateFormatter>>();

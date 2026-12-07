@@ -8,7 +8,16 @@ import {
   type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Building2, FileText, ImageUp, LineChart, Trash2, type LucideIcon } from 'lucide-react';
+import {
+  Building2,
+  FileText,
+  ImageUp,
+  LineChart,
+  Lock,
+  Palette,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { ApiClientError } from '../../api/client';
 import {
@@ -24,27 +33,36 @@ import {
   type ReportingCurrency,
 } from '../../api/organizationProfile';
 import { useToast } from '../../components/feedback/toast-context';
+import {
+  Button,
+  Callout,
+  Card,
+  DisplayPreferences,
+  EmptyState,
+  Field,
+  Page,
+  PageHeader,
+  SegmentedControl,
+  TextInput,
+} from '../../components/ui';
 import { useOrganization } from '../../features/organizations/OrganizationProvider';
 import { resetDisplayMoney } from '../../features/reporting/useDisplayMoney';
+import { supportEmail } from '../../features/organizations/supportEmail';
 import { TimezonePicker } from '../../features/organizations/TimezonePicker';
-import './WorkspaceRecords.css';
 import './OrganizationSettingsPage.css';
 
 type Errors = Record<string, string>;
 type Section = 'profile' | 'details' | 'reporting' | 'logo';
-type CardName = 'profile' | 'details' | 'reporting';
+type CardName = 'profile' | 'details' | 'reporting' | 'display';
+type EditableCard = Exclude<CardName, 'display'>;
 const sections: Array<{ id: CardName; label: string; icon: LucideIcon }> = [
   { id: 'profile', label: 'organization-settings:profile', icon: Building2 },
   { id: 'details', label: 'organization-settings:details', icon: FileText },
   { id: 'reporting', label: 'organization-settings:reporting', icon: LineChart },
+  { id: 'display', label: 'organization-settings:displayPreferences', icon: Palette },
 ];
 const headingIdOf = (card: CardName) => `settings-heading-${card}`;
-const cardOf = (section: Section): CardName => (section === 'logo' ? 'profile' : section);
-const configuredEmail = import.meta.env.VITE_SUPPORT_EMAIL?.trim();
-const supportEmail =
-  configuredEmail && /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(configuredEmail)
-    ? configuredEmail
-    : undefined;
+const cardOf = (section: Section): EditableCard => (section === 'logo' ? 'profile' : section);
 
 function imageSide(file: File): Promise<{ width: number; height: number } | undefined> {
   return new Promise((resolve) => {
@@ -75,19 +93,19 @@ export function OrganizationSettingsPage() {
   const [profile, setProfile] = useState<OrganizationProfile>();
   const [failed, setFailed] = useState(false);
   // Only the card that was saved is re-keyed, so unsaved edits in the other cards survive a conflict.
-  const [reloads, setReloads] = useState<Record<CardName, number>>({
+  const [reloads, setReloads] = useState<Record<EditableCard, number>>({
     profile: 0,
     details: 0,
     reporting: 0,
   });
-  const [notice, setNotice] = useState<{ card: CardName; text: string }>();
-  const [dirty, setDirty] = useState<Record<CardName, boolean>>({
+  const [notice, setNotice] = useState<{ card: EditableCard; text: string }>();
+  const [dirty, setDirty] = useState<Record<EditableCard, boolean>>({
     profile: false,
     details: false,
     reporting: false,
   });
   const markDirty = useCallback(
-    (card: CardName) => (value: boolean) =>
+    (card: EditableCard) => (value: boolean) =>
       setDirty((current) => (current[card] === value ? current : { ...current, [card]: value })),
     [],
   );
@@ -165,21 +183,37 @@ export function OrganizationSettingsPage() {
   }
 
   if (!id) return null;
+  const header = (
+    <PageHeader
+      title={t('organization-settings:title')}
+      description={t('organization-settings:description')}
+    />
+  );
   if (failed && !profile) {
     return (
-      <div className="workspace-records">
-        <p role="alert">{t('organization-settings:loadError')}</p>
-        <button className="admin-secondary-action" type="button" onClick={() => void load()}>
-          {t('organization-settings:retry')}
-        </button>
-      </div>
+      <Page>
+        {header}
+        <div role="alert">
+          <EmptyState
+            title={t('organization-settings:loadError')}
+            action={
+              <Button size="sm" onClick={() => void load()}>
+                {t('organization-settings:retry')}
+              </Button>
+            }
+          />
+        </div>
+      </Page>
     );
   }
   if (!profile) {
     return (
-      <div className="workspace-records">
-        <p role="status">{t('organization-settings:loading')}</p>
-      </div>
+      <Page>
+        {header}
+        <Card>
+          <p role="status">{t('organization-settings:loading')}</p>
+        </Card>
+      </Page>
     );
   }
 
@@ -190,45 +224,48 @@ export function OrganizationSettingsPage() {
     reportingTimezone: profile.reportingTimezone,
   };
   const fieldErrors = (section: Section): Errors => (errorSection === section ? errors : {});
+  const panel = (card: CardName, content: ReactNode) => (
+    <div hidden={active !== card} role="region" aria-labelledby={headingIdOf(card)}>
+      {card !== 'display' && notice?.card === card && (
+        <Callout tone="warning" title={notice.text} role="status" />
+      )}
+      {content}
+    </div>
+  );
 
   return (
-    <div className="workspace-records organization-settings">
-      <header className="workspace-records-header">
-        <h1>{t('organization-settings:title')}</h1>
-      </header>
-      <div className="settings-layout">
-        <nav className="settings-nav" aria-label={t('organization-settings:sections')}>
+    <Page>
+      {header}
+      <div className="set-layout">
+        <nav className="set-index" aria-label={t('organization-settings:sections')}>
           {sections.map(({ id: section, label, icon: Icon }) => (
-            <button
-              key={section}
-              type="button"
-              aria-current={active === section ? 'true' : undefined}
-              onClick={() => {
-                if (section !== active) moveFocus.current = true;
-                const next = new URLSearchParams(parameters);
-                next.set('section', section);
-                setParameters(next, { replace: true });
-              }}
-            >
-              <Icon size={18} aria-hidden="true" />
-              {t(label)}
-              {dirty[section] && (
-                <span
-                  className="settings-dirty"
-                  role="img"
-                  aria-label={t('organization-settings:unsavedChanges')}
-                />
-              )}
-            </button>
+            <div key={section}>
+              <button
+                type="button"
+                aria-current={active === section ? 'page' : undefined}
+                onClick={() => {
+                  if (section !== active) moveFocus.current = true;
+                  const next = new URLSearchParams(parameters);
+                  next.set('section', section);
+                  setParameters(next, { replace: true });
+                }}
+              >
+                <Icon size={18} aria-hidden="true" />
+                <span className="set-index-label">{t(label)}</span>
+                {section !== 'display' && dirty[section] && (
+                  <span
+                    className="set-dot"
+                    role="img"
+                    aria-label={t('organization-settings:unsavedChanges')}
+                  />
+                )}
+              </button>
+            </div>
           ))}
         </nav>
-        <div className="settings-panels">
-          <div hidden={active !== 'profile'} role="region" aria-labelledby={headingIdOf('profile')}>
-            {notice?.card === 'profile' && (
-              <p className="admin-notice" role="status">
-                {notice.text}
-              </p>
-            )}
+        <div className="set-content">
+          {panel(
+            'profile',
             <ProfileCard
               key={`profile-${reloads.profile}`}
               profile={profile}
@@ -264,14 +301,10 @@ export function OrganizationSettingsPage() {
                   }
                 />
               }
-            />
-          </div>
-          <div hidden={active !== 'details'} role="region" aria-labelledby={headingIdOf('details')}>
-            {notice?.card === 'details' && (
-              <p className="admin-notice" role="status">
-                {notice.text}
-              </p>
-            )}
+            />,
+          )}
+          {panel(
+            'details',
             <DetailsCard
               key={`details-${reloads.details}`}
               profile={profile}
@@ -281,18 +314,10 @@ export function OrganizationSettingsPage() {
               onSave={(values) =>
                 save('details', () => updateStatementDetails(id, values, profile.version))
               }
-            />
-          </div>
-          <div
-            hidden={active !== 'reporting'}
-            role="region"
-            aria-labelledby={headingIdOf('reporting')}
-          >
-            {notice?.card === 'reporting' && (
-              <p className="admin-notice" role="status">
-                {notice.text}
-              </p>
-            )}
+            />,
+          )}
+          {panel(
+            'reporting',
             <ReportingCard
               key={`reporting-${reloads.reporting}`}
               profile={profile}
@@ -309,46 +334,75 @@ export function OrganizationSettingsPage() {
                   );
                 })
               }
-            />
-          </div>
+            />,
+          )}
+          {panel(
+            'display',
+            <Card
+              title={t('organization-settings:displayPreferences')}
+              description={t('organization-settings:displayPreferencesHelp')}
+              id={headingIdOf('display')}
+              tabIndex={-1}
+            >
+              <DisplayPreferences />
+            </Card>,
+          )}
         </div>
       </div>
-    </div>
+    </Page>
   );
 }
 
-function Card({
+/** A settings card: heading (focus target for the section index), help, read-only note and a form. */
+function SettingsCard({
   card,
   title,
   help,
   readOnlyNote,
   children,
 }: {
-  card: CardName;
+  card: EditableCard;
   title: string;
   help?: string;
   readOnlyNote?: string;
   children: ReactNode;
 }) {
   return (
-    <div className="workspace-records-panel settings-card">
-      <header className="settings-card-header">
-        <h2 id={headingIdOf(card)} tabIndex={-1}>
-          {title}
-        </h2>
-        {help && <p>{help}</p>}
-        {readOnlyNote && (
-          <p className="workspace-records-field-note" data-testid="read-only-note">
-            {readOnlyNote}
-          </p>
-        )}
+    <section className="tb-card">
+      <header className="tb-card-header">
+        <div>
+          <h2 className="tb-card-title" id={headingIdOf(card)} tabIndex={-1}>
+            {title}
+          </h2>
+          {help && <p className="tb-card-description">{help}</p>}
+          {readOnlyNote && (
+            <p className="set-readonly" data-testid="read-only-note">
+              <Lock size={16} aria-hidden="true" />
+              {readOnlyNote}
+            </p>
+          )}
+        </div>
       </header>
       {children}
+    </section>
+  );
+}
+
+function SaveBar({ dirty, busy, label }: { dirty: boolean; busy: boolean; label: string }) {
+  const { t } = useTranslation();
+  return (
+    <div className="set-savebar">
+      <span className="set-dirty" data-dirty={dirty || undefined}>
+        {dirty ? t('organization-settings:unsavedChanges') : ''}
+      </span>
+      <Button type="submit" variant="primary" disabled={busy}>
+        {label}
+      </Button>
     </div>
   );
 }
 
-function Field({
+function TextField({
   label,
   name,
   value,
@@ -369,27 +423,17 @@ function Field({
   maxLength: number;
   hint?: string;
 }) {
-  const errorId = useId();
   return (
-    <label className="workspace-records-field">
-      {label}
-      <input
+    <Field label={label} hint={hint} error={error}>
+      <TextInput
         name={name}
         type={type}
         value={value}
         maxLength={maxLength}
         readOnly={readOnly}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
         onChange={(event) => onChange(event.target.value)}
       />
-      {hint && !error && <small className="workspace-records-field-note">{hint}</small>}
-      {error && (
-        <small id={errorId} role="alert" className="settings-field-error">
-          {error}
-        </small>
-      )}
-    </label>
+    </Field>
   );
 }
 
@@ -423,65 +467,65 @@ function ProfileCard({
     if (!readOnly) onSave({ contactEmail: email, contactPhone: phone, website });
   }
   return (
-    <Card
+    <SettingsCard
       card="profile"
       title={t('organization-settings:profile')}
       readOnlyNote={readOnly ? t('organization-settings:needsMembers') : undefined}
     >
-      <div className="settings-name">
-        <span>{t('organization-settings:displayName')}</span>
-        <strong>{profile.displayName}</strong>
-        <small className="workspace-records-field-note">
-          {t('organization-settings:displayNameHelp')}{' '}
-          {supportEmail && (
-            <a href={`mailto:${supportEmail}?subject=${encodeURIComponent(profile.displayName)}`}>
-              {t('organization-settings:contactTicketBox')}
-            </a>
-          )}
-        </small>
-      </div>
-      {logo}
-      <form className="workspace-records-form settings-form" noValidate onSubmit={submit}>
-        <Field
-          label={t('organization-settings:contactEmail')}
-          name="contactEmail"
-          type="email"
-          value={email}
-          onChange={setEmail}
-          error={errors.contactEmail}
-          readOnly={readOnly}
-          maxLength={254}
-        />
-        <Field
-          label={t('organization-settings:contactPhone')}
-          name="contactPhone"
-          type="tel"
-          value={phone}
-          onChange={setPhone}
-          error={errors.contactPhone}
-          readOnly={readOnly}
-          maxLength={32}
-        />
-        <Field
-          label={t('organization-settings:website')}
-          name="website"
-          type="url"
-          value={website}
-          onChange={setWebsite}
-          error={errors.website}
-          readOnly={readOnly}
-          maxLength={2048}
-          hint={t('organization-settings:websiteHint')}
-        />
-        {!readOnly && (
-          <div className="workspace-records-actions">
-            <button className="admin-primary-action" type="submit" disabled={busy}>
-              {t('organization-settings:saveProfile')}
-            </button>
+      <div className="set-form">
+        <div className="set-name">
+          <span className="tb-field-label">{t('organization-settings:displayName')}</span>
+          <strong>{profile.displayName}</strong>
+          <small className="tb-field-hint">
+            {t('organization-settings:displayNameHelp')}{' '}
+            {supportEmail && (
+              <a href={`mailto:${supportEmail}?subject=${encodeURIComponent(profile.displayName)}`}>
+                {t('organization-settings:contactTicketBox')}
+              </a>
+            )}
+          </small>
+        </div>
+        {logo}
+        <form className="set-form" noValidate onSubmit={submit}>
+          <div className="set-fields">
+            <TextField
+              label={t('organization-settings:contactEmail')}
+              name="contactEmail"
+              type="email"
+              value={email}
+              onChange={setEmail}
+              error={errors.contactEmail}
+              readOnly={readOnly}
+              maxLength={254}
+            />
+            <TextField
+              label={t('organization-settings:contactPhone')}
+              name="contactPhone"
+              type="tel"
+              value={phone}
+              onChange={setPhone}
+              error={errors.contactPhone}
+              readOnly={readOnly}
+              maxLength={32}
+            />
+            <TextField
+              label={t('organization-settings:website')}
+              name="website"
+              type="url"
+              value={website}
+              onChange={setWebsite}
+              error={errors.website}
+              readOnly={readOnly}
+              maxLength={2048}
+              hint={t('organization-settings:websiteHint')}
+            />
           </div>
-        )}
-      </form>
-    </Card>
+          {!readOnly && (
+            <SaveBar dirty={changed} busy={busy} label={t('organization-settings:saveProfile')} />
+          )}
+        </form>
+      </div>
+    </SettingsCard>
   );
 }
 
@@ -514,9 +558,9 @@ function LogoField({
   }
 
   return (
-    <fieldset className="settings-logo" disabled={busy}>
-      <legend>{t('organization-settings:logo')}</legend>
-      <div className="settings-logo-frame" data-empty={!profile.logoUrl || undefined}>
+    <fieldset className="set-logo" disabled={busy}>
+      <legend className="tb-field-label">{t('organization-settings:logo')}</legend>
+      <div className="set-logo-frame" data-empty={!profile.logoUrl || undefined}>
         {profile.logoUrl ? (
           <img
             src={profile.logoUrl}
@@ -526,21 +570,23 @@ function LogoField({
           <ImageUp size={28} aria-hidden />
         )}
       </div>
-      <div className="settings-logo-side">
-        <p className="workspace-records-field-note">{t('organization-settings:logoHelp')}</p>
+      <div className="set-logo-side">
+        <p className="tb-field-hint">{t('organization-settings:logoHelp')}</p>
         {editable && (
-          <div className="workspace-records-actions">
-            <label className="admin-secondary-action" htmlFor={inputId}>
+          <div className="set-logo-actions">
+            <label className="tb-button tb-button-secondary tb-button-sm" htmlFor={inputId}>
               <ImageUp size={16} aria-hidden />
-              {t(
-                profile.logoUrl
-                  ? 'organization-settings:logoReplace'
-                  : 'organization-settings:logoChoose',
-              )}
+              <span>
+                {t(
+                  profile.logoUrl
+                    ? 'organization-settings:logoReplace'
+                    : 'organization-settings:logoChoose',
+                )}
+              </span>
             </label>
             <input
               id={inputId}
-              className="event-visually-hidden"
+              className="sr-only"
               type="file"
               accept={LOGO_TYPES.join(',')}
               onChange={(event) => {
@@ -549,15 +595,14 @@ function LogoField({
               }}
             />
             {profile.logoUrl && (
-              <button type="button" className="admin-secondary-action" onClick={onRemove}>
-                <Trash2 size={16} aria-hidden />
+              <Button size="sm" icon={<Trash2 size={16} aria-hidden />} onClick={onRemove}>
                 {t('organization-settings:logoRemove')}
-              </button>
+              </Button>
             )}
           </div>
         )}
         {problem && (
-          <p role="alert" className="settings-field-error">
+          <p role="alert" className="tb-field-error">
             {problem}
           </p>
         )}
@@ -590,57 +635,55 @@ function DetailsCard({
     billingAddress !== (profile.billingAddress ?? '');
   useEffect(() => onDirty(changed), [changed, onDirty]);
   return (
-    <Card
+    <SettingsCard
       card="details"
       title={t('organization-settings:details')}
       help={t('organization-settings:detailsHelp')}
       readOnlyNote={readOnly ? t('organization-settings:needsMembersOrFinance') : undefined}
     >
       <form
-        className="workspace-records-form settings-form"
+        className="set-form"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
           if (!readOnly) onSave({ legalName, taxCode, billingAddress });
         }}
       >
-        <Field
-          label={t('organization-settings:legalName')}
-          name="legalName"
-          value={legalName}
-          onChange={setLegalName}
-          error={errors.legalName}
-          readOnly={readOnly}
-          maxLength={200}
-        />
-        <Field
-          label={t('organization-settings:taxCode')}
-          name="taxCode"
-          value={taxCode}
-          onChange={setTaxCode}
-          error={errors.taxCode}
-          readOnly={readOnly}
-          maxLength={20}
-          hint={t('organization-settings:taxCodeHint')}
-        />
-        <Field
-          label={t('organization-settings:billingAddress')}
-          name="billingAddress"
-          value={billingAddress}
-          onChange={setBillingAddress}
-          error={errors.billingAddress}
-          readOnly={readOnly}
-          maxLength={500}
-        />
+        <div className="set-fields">
+          <TextField
+            label={t('organization-settings:legalName')}
+            name="legalName"
+            value={legalName}
+            onChange={setLegalName}
+            error={errors.legalName}
+            readOnly={readOnly}
+            maxLength={200}
+          />
+          <TextField
+            label={t('organization-settings:taxCode')}
+            name="taxCode"
+            value={taxCode}
+            onChange={setTaxCode}
+            error={errors.taxCode}
+            readOnly={readOnly}
+            maxLength={20}
+            hint={t('organization-settings:taxCodeHint')}
+          />
+          <TextField
+            label={t('organization-settings:billingAddress')}
+            name="billingAddress"
+            value={billingAddress}
+            onChange={setBillingAddress}
+            error={errors.billingAddress}
+            readOnly={readOnly}
+            maxLength={500}
+          />
+        </div>
         {!readOnly && (
-          <div className="workspace-records-actions">
-            <button className="admin-primary-action" type="submit" disabled={busy}>
-              {t('organization-settings:saveDetails')}
-            </button>
-          </div>
+          <SaveBar dirty={changed} busy={busy} label={t('organization-settings:saveDetails')} />
         )}
       </form>
-    </Card>
+    </SettingsCard>
   );
 }
 
@@ -665,14 +708,14 @@ function ReportingCard({
     zone !== profile.reportingTimezone || currency !== (profile.reportingCurrency ?? 'VND');
   useEffect(() => onDirty(changed), [changed, onDirty]);
   return (
-    <Card
+    <SettingsCard
       card="reporting"
       title={t('organization-settings:reporting')}
       help={t('organization-settings:reportingHelp')}
       readOnlyNote={readOnly ? t('organization-settings:needsMembers') : undefined}
     >
       <form
-        className="workspace-records-form settings-form"
+        className="set-form"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
@@ -686,39 +729,34 @@ function ReportingCard({
           invalid={!!errors.reportingTimezone}
         />
         {errors.reportingTimezone && (
-          <p role="alert" className="settings-field-error">
+          <p role="alert" className="tb-field-error">
             {errors.reportingTimezone}
           </p>
         )}
-        <label className="workspace-records-field">
-          {t('organization-settings:displayCurrency')}
-          <select
-            name="reportingCurrency"
+        <div className="tb-field">
+          <span className="tb-field-label">{t('organization-settings:displayCurrency')}</span>
+          <SegmentedControl<ReportingCurrency>
+            label={t('organization-settings:displayCurrency')}
             value={currency}
-            disabled={readOnly}
-            aria-invalid={errors.reportingCurrency ? true : undefined}
-            onChange={(event) => setCurrency(event.target.value as ReportingCurrency)}
-          >
-            <option value="VND">{t('organization-settings:currencyVnd')}</option>
-            <option value="USD">{t('organization-settings:currencyUsd')}</option>
-          </select>
-          <small className="workspace-records-field-note">
-            {t('organization-settings:displayCurrencyHelp')}
-          </small>
+            onChange={(value) => {
+              if (!readOnly) setCurrency(value);
+            }}
+            options={[
+              { value: 'VND', label: t('organization-settings:currencyVnd'), disabled: readOnly },
+              { value: 'USD', label: t('organization-settings:currencyUsd'), disabled: readOnly },
+            ]}
+          />
+          <p className="tb-field-hint">{t('organization-settings:displayCurrencyHelp')}</p>
           {errors.reportingCurrency && (
-            <small role="alert" className="settings-field-error">
+            <p role="alert" className="tb-field-error">
               {errors.reportingCurrency}
-            </small>
+            </p>
           )}
-        </label>
+        </div>
         {!readOnly && (
-          <div className="workspace-records-actions">
-            <button className="admin-primary-action" type="submit" disabled={busy}>
-              {t('organization-settings:saveReporting')}
-            </button>
-          </div>
+          <SaveBar dirty={changed} busy={busy} label={t('organization-settings:saveReporting')} />
         )}
       </form>
-    </Card>
+    </SettingsCard>
   );
 }

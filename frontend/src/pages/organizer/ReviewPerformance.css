@@ -1,0 +1,70 @@
+.performance-review {
+  display: grid;
+  gap: var(--tb-gutter-md);
+}
+.performance-review-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tb-gutter-md);
+}
+.performance-review-note {
+  margin: var(--tb-gutter-sm) 0 0;
+  color: var(--tb-on-surface-variant);
+}
+.performance-review-offers {
+  display: grid;
+  gap: var(--tb-gutter-sm);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.performance-review-offers li {
+  display: grid;
+  gap: 2px;
+  padding: var(--tb-gutter-sm) var(--tb-gutter-md);
+  border: 1px solid var(--tb-card-border);
+  border-radius: var(--tb-radius);
+  color: var(--tb-on-surface-variant);
+}
+.performance-review-offer-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--tb-gutter-md);
+  color: var(--tb-on-surface);
+}
+.performance-review-issues {
+  display: grid;
+  gap: var(--tb-gutter-sm);
+  padding-inline-start: 1.1rem;
+  margin: 0;
+}
+.performance-release {
+  display: grid;
+  gap: var(--tb-gutter-md);
+}
+.performance-release-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tb-gutter-sm);
+}
+.performance-review-submit {
+  display: flex;
+  justify-content: flex-end;
+}
+@media (max-width: 800px) {
+  .performance-review-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.performance-publication {
+  display: grid;
+  gap: var(--tb-gutter-md);
+}
+.performance-publication-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tb-gutter-sm);
+}
+.performance-publication-actions:empty {
+  display: none;
+}

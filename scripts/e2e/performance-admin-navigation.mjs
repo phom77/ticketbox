@@ -43,26 +43,29 @@ try {
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
   await page.goto('/admin/events');
-  const adminNavigation = page.getByRole('navigation', { name: 'Events navigation' });
-  await adminNavigation.getByRole('link', { name: 'All events', exact: true }).waitFor();
-  await adminNavigation.getByRole('link', { name: 'Create event', exact: true }).click();
+  const adminNavigation = page.getByRole('navigation', { name: 'Workspace navigation' });
+  await adminNavigation.getByRole('link', { name: 'Events', exact: true }).and(adminNavigation.locator('[aria-current="page"]')).waitFor();
+  await page.getByRole('link', { name: 'Create event', exact: true }).first().click();
   await page.waitForURL('**/admin/events/new');
-  await adminNavigation.getByRole('link', { name: 'Review queue', exact: true }).click();
+  await adminNavigation.getByRole('link', { name: /^Reviews/ }).click();
   await page.waitForURL('**/admin/event-review');
-  await adminNavigation.getByRole('link', { name: 'Live operations', exact: true }).click();
+  await adminNavigation.getByRole('link', { name: 'Live ops', exact: true }).click();
   await page.waitForURL('**/admin/performance-operations');
   await page.goBack();
   await page.waitForURL('**/admin/event-review');
-  await adminNavigation.getByRole('link', { name: 'Review queue', exact: true })
+  await adminNavigation.getByRole('link', { name: /^Reviews/ })
     .and(adminNavigation.locator('[aria-current="page"]')).waitFor();
-  await page.getByRole('navigation', { name: 'Management navigation' }).getByRole('link', { name: 'Organizations', exact: true }).click();
+  // Organizations sits in the bar when there is room, otherwise under More.
+  const organizationsLink = adminNavigation.getByRole('link', { name: 'Organizations', exact: true });
+  if (!(await organizationsLink.isVisible())) await adminNavigation.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('link', { name: 'Organizations', exact: true }).or(page.getByRole('menuitem', { name: 'Organizations', exact: true })).first().click();
   await page.waitForURL('**/admin/organizations');
-  await page.getByRole('searchbox', { name: 'Search organizations by name' }).fill(organizationName);
+  await page.getByRole('searchbox', { name: 'Search organizations' }).fill(organizationName);
   await page.locator('main').getByRole('link', { name: organizationName, exact: true }).click();
   await page.waitForURL('**/admin/organizations/' + owner.id);
   await page.locator('main').getByRole('link', { name: 'Create event', exact: true }).click();
   await page.waitForURL('**/admin/events/new?organization=' + owner.id);
-  await page.getByRole('combobox', { name: 'Organization', exact: true }).getByText(organizationName, { exact: true }).waitFor();
+  await page.getByRole('status').filter({ hasText: `The event will belong to ${organizationName}.` }).waitFor();
   await page.getByRole('button', { name: /Continue in organizer workspace/ }).click();
   await page.waitForURL(url => url.pathname === '/organizer/events/new' && !url.search);
 
@@ -71,9 +74,8 @@ try {
     { accountId: organizer.user.id, organizationId: owner.id });
   await page.goto('/organizer/events');
   await page.getByRole('heading', { name: 'Your events', exact: true }).waitFor();
-  const concertNavigation = page.getByRole('navigation', { name: 'Concert navigation' });
   const title = 'Seating event ' + run;
-  await concertNavigation.getByRole('link', { name: 'Create concert' }).click();
+  await page.locator('main').getByRole('link', { name: 'Create concert' }).first().click();
   await page.getByLabel('Title', { exact: true }).fill(title);
   await page.getByRole('button', { name: 'Save and continue' }).click();
   await page.getByRole('heading', { name: title, exact: true }).waitFor();
@@ -82,13 +84,14 @@ try {
   const manage = { token: organizer.accessToken, organization: owner.id };
   const venue = await api('/api/organizer/manage/v2/venues', { name: 'Fixture hall', address: 'Test street', spaceName: 'Hall' }, manage);
   const date = (hours) => new Date(Date.now() + hours * 3_600_000).toISOString();
-  await api('/api/organizer/manage/v2/events/' + eventId + '/performances', {
+  const show = await api('/api/organizer/manage/v2/events/' + eventId + '/performances', {
     venueSpaceId: venue.spaces[0].id, startsAt: date(48), endsAt: date(50), timezone: 'Asia/Ho_Chi_Minh',
     saleStartAt: date(-1), saleEndAt: date(24), maxPerAccount: 4, publicVisible: true,
   }, manage);
-  await page.reload();
-  await page.getByRole('button', { name: 'Reserved seats', exact: true }).click();
-  await page.getByRole('button', { name: 'Add seating map' }).click();
+  await page.goto(`${eventPath}?show=${show.id}&step=tickets`);
+  await page.getByRole('radio', { name: /Reserved seats/ }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: /Add seating map|Open (the )?map/ }).first().click();
   const canvas = page.getByRole('region', { name: 'Venue layout' });
   await canvas.getByText('Import or reuse a map', { exact: true }).click();
   await canvas.getByLabel('Import interactive SVG').waitFor();

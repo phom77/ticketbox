@@ -373,6 +373,73 @@ class SalesLedgerIntegrationTest {
     }
 
     @Test
+    void organizerComparisonUsesTheOrganizationZoneAndHidesMoneyWithoutFinance() throws Exception {
+        var org = UUID.randomUUID();
+        var first = order(org, null, "PAID");
+        var later = order(org, null, "PAID");
+        record(first, PAID.minusDays(20), null);
+        record(later, PAID, null);
+        LocalDate d1 = LocalDate.of(2026, 12, 1), d3 = LocalDate.of(2026, 12, 3);
+        var zone = java.time.ZoneId.of("America/Los_Angeles");
+
+        Summary compared = reports.summary(org, zone, null, null, d1, d3, false, true);
+        assertThat(compared.timezone()).isEqualTo("America/Los_Angeles");
+        assertThat(compared.previous()).isNotNull();
+        assertThat(compared.previous().timezone()).isEqualTo("America/Los_Angeles");
+        assertThat(compared.previous().from()).isEqualTo(LocalDate.of(2026, 11, 28));
+        assertThat(compared.previous().netSales()).isNull();
+        assertThat(compared.previous().grossSales()).isNull();
+        assertThat(reports.summary(org, zone, null, null, d1, d3, true, false).previous()).isNull();
+
+        MockMvc web = MockMvcBuilders.standaloneSetup(context.getBean(SalesReportController.class))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+        java.util.function.Function<String, MockHttpServletRequestBuilder> request = path -> get(path)
+                .requestAttr(OrganizationAccess.ORGANIZATION, org)
+                .requestAttr(OrganizationAccess.GRANTS, java.util.Set.of("EVENTS"))
+                .requestAttr(OrganizationAccess.REPORTING_ZONE, zone);
+        assertThat(status(web, request.apply("/api/organizer/sales/summary?from=2026-12-01&to=2026-12-03&compare=year")))
+                .isEqualTo(400);
+        assertThat(body(web, request.apply("/api/organizer/sales/summary?from=2026-12-01&to=2026-12-03&compare=previous")))
+                .contains("\"previous\"").doesNotContain("grossSales", "netSales");
+    }
+
+    @Test
+    void eventProgressMatchesPerformanceStatusAndIgnoresForeignEvents() throws Exception {
+        var org = UUID.randomUUID();
+        UUID event = UUID.randomUUID();
+        var fixture = order(org, event, "PAID");
+        record(fixture, OffsetDateTime.now().minusHours(1), null);
+        var foreign = order(UUID.randomUUID(), UUID.randomUUID(), "PAID");
+        record(foreign, OffsetDateTime.now().minusHours(1), null);
+
+        var progress = reports.eventProgress(org, List.of(event, UUID.randomUUID(), foreignEvent(foreign)));
+        assertThat(progress).singleElement().satisfies(p -> {
+            assertThat(p.eventId()).isEqualTo(event);
+            assertThat(p.netTickets()).isEqualTo(2);
+            assertThat(p.capacity()).isEqualTo(10);
+            assertThat(p.sellThrough()).isEqualByComparingTo("20.0");
+        });
+        var onSale = reports.onSale(org, OffsetDateTime.now()).stream()
+                .filter(s -> s.eventId().equals(event)).findFirst().orElseThrow();
+        assertThat(onSale.netTickets()).isEqualTo(progress.get(0).netTickets());
+        assertThat(onSale.capacity()).isEqualTo(progress.get(0).capacity());
+
+        MockMvc web = MockMvcBuilders.standaloneSetup(context.getBean(SalesReportController.class))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+        String json = body(web, get("/api/organizer/sales/events/progress?eventIds=" + event + "," + UUID.randomUUID())
+                .requestAttr(OrganizationAccess.ORGANIZATION, org));
+        assertThat(json).contains(event.toString(), "\"netTickets\":2").doesNotContain("grossSales");
+        String many = java.util.stream.IntStream.range(0, 101).mapToObj(i -> UUID.randomUUID().toString())
+                .collect(java.util.stream.Collectors.joining(","));
+        assertThat(status(web, get("/api/organizer/sales/events/progress?eventIds=" + many)
+                .requestAttr(OrganizationAccess.ORGANIZATION, org))).isEqualTo(400);
+    }
+
+    private UUID foreignEvent(Fixture fixture) {
+        return jdbc.queryForObject("SELECT event_id FROM performance_sales WHERE id=?", UUID.class, fixture.concert);
+    }
+
+    @Test
     void sellThroughReportsSoldHeldAndRecentVelocity() {
         var org = UUID.randomUUID();
         var fixture = order(org, UUID.randomUUID(), "PAID");
@@ -448,35 +515,35 @@ class SalesLedgerIntegrationTest {
         var other = order(org, null, "AWAITING_PAYMENT");
         orders.handlePaymentSuccess(paid.order, "MOCK", "pay-" + paid.order);
 
-        var byBuyer = orders.listAdminOrders(null, null, buyer, null, null, null, null);
+        var byBuyer = orders.listAdminOrders(null, null, null, buyer, null, null, null, null);
         assertThat(byBuyer).hasSize(2);
-        var firstPage = orders.listAdminOrdersPage(null, null, buyer, null, null, null, null, 0, 1);
+        var firstPage = orders.listAdminOrdersPage(null, null, null, buyer, null, null, null, null, 0, 1);
         assertThat(firstPage.content()).hasSize(1);
         assertThat(firstPage.totalElements()).isEqualTo(2);
         assertThat(firstPage.totalPages()).isEqualTo(2);
-        assertThat(orders.listAdminOrdersPage(null, null, buyer, null, null, null, null, 1, 1).content())
+        assertThat(orders.listAdminOrdersPage(null, null, null, buyer, null, null, null, null, 1, 1).content())
                 .extracting(o -> o.id()).doesNotContainAnyElementsOf(firstPage.content().stream().map(o -> o.id()).toList());
-        assertThat(orders.listAdminOrdersPage(null, "PAID", buyer, "mock", null, null, null, 0, 20).totalElements())
+        assertThat(orders.listAdminOrdersPage(null, null, "PAID", buyer, "mock", null, null, null, 0, 20).totalElements())
                 .isEqualTo(1);
-        assertThat(orders.listAdminOrders(null, "PAID", buyer, "mock", null, null, null)).singleElement().satisfies(o -> {
+        assertThat(orders.listAdminOrders(null, null, "PAID", buyer, "mock", null, null, null)).singleElement().satisfies(o -> {
             assertThat(o.id()).isEqualTo(paid.order);
             assertThat(o.provider()).isEqualTo("MOCK");
             assertThat(o.buyerId()).isEqualTo(buyer);
             assertThat(o.paidAt()).isNotNull();
         });
-        assertThat(orders.listAdminOrders(null, null, buyer, "VNPAY", null, null, null)).isEmpty();
-        assertThatThrownBy(() -> orders.listAdminOrders(null, "NOPE", null, null, null, null, null))
+        assertThat(orders.listAdminOrders(null, null, null, buyer, "VNPAY", null, null, null)).isEmpty();
+        assertThatThrownBy(() -> orders.listAdminOrders(null, null, "NOPE", null, null, null, null, null))
                 .isInstanceOfSatisfying(AppException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_REQUEST));
-        assertThatThrownBy(() -> orders.listAdminOrdersPage(null, null, null, "PAYPAL", null, null, null, 0, 20))
+        assertThatThrownBy(() -> orders.listAdminOrdersPage(null, null, null, null, "PAYPAL", null, null, null, 0, 20))
                 .isInstanceOfSatisfying(AppException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_REQUEST));
-        assertThat(orders.listAdminOrders(null, null, UUID.randomUUID(), null, null, null, null)).isEmpty();
-        assertThat(orders.listAdminOrders(null, null, buyer, null, OffsetDateTime.now().plusDays(1), null, null)).isEmpty();
+        assertThat(orders.listAdminOrders(null, null, null, UUID.randomUUID(), null, null, null, null)).isEmpty();
+        assertThat(orders.listAdminOrders(null, null, null, buyer, null, OffsetDateTime.now().plusDays(1), null, null)).isEmpty();
         String reference = jdbc.queryForObject("SELECT reference_code FROM orders WHERE id=?", String.class, other.order);
-        assertThat(orders.listAdminOrders(null, null, null, null, null, null, reference.toLowerCase()))
+        assertThat(orders.listAdminOrders(null, null, null, null, null, null, null, reference.toLowerCase()))
                 .extracting(o -> o.id()).containsExactly(other.order);
-        assertThat(orders.listAdminOrders(null, null, buyer, null, null, null, "dh-%")).isEmpty();
+        assertThat(orders.listAdminOrders(null, null, null, buyer, null, null, null, "dh-%")).isEmpty();
         assertThat(orders.getAdminOrderDetail(paid.order).buyerId()).isEqualTo(buyer);
         assertThat(orders.getAdminOrderDetail(paid.order).paidAt()).isNotNull();
         assertThat(orders.getAdminOrderDetail(other.order).provider()).isNull();

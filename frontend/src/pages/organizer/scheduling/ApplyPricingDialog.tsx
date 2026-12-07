@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { applyPricing } from '../../../api/performanceScheduling';
 import type { ManagedPerformance } from '../../../api/performanceManagement';
 import { performanceTime } from '../../../features/performance/format';
+import { Button } from '../../../components/ui';
 import { SchedulingDialog } from './SchedulingDialog';
 
 /** Copies the ticket types and prices of one performance to other draft dates; all targets or none. */
@@ -74,22 +75,17 @@ export function ApplyPricingDialog({
         )}
         <p className="performance-field-help">{t('scheduling:applyWarning')}</p>
         {error && (
-          <p className="performance-flow-error" role="alert">
+          <p className="tb-field-error" role="alert">
             {error}
           </p>
         )}
         <div className="performance-flow-actions">
-          <button
-            type="button"
-            className="button button-secondary"
-            onClick={onClose}
-            disabled={busy}
-          >
+          <Button onClick={onClose} disabled={busy}>
             {t('scheduling:cancel')}
-          </button>
-          <button className="button button-primary" disabled={busy || candidates.length === 0}>
+          </Button>
+          <Button type="submit" variant="primary" disabled={busy || candidates.length === 0}>
             {busy ? t('scheduling:applying') : t('scheduling:applySubmit')}
-          </button>
+          </Button>
         </div>
       </form>
     </SchedulingDialog>

@@ -67,6 +67,7 @@
   "recon_order_PAID": "Đã thanh toán",
   "recon_order_EXPIRED": "Hết hạn",
   "recon_order_CANCELLED": "Đã hủy",
+  "recon_orderLine": "Đơn hàng: {{status}}",
   "trend_latest": "Gần nhất: {{label}}",
   "orgs_title": "Tổ chức",
   "orgs_description": "Các đối tác tạo và bán sự kiện trên TicketBox.",

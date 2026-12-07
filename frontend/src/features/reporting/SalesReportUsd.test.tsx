@@ -77,9 +77,10 @@ describe('Sales report in USD', () => {
     URL.createObjectURL = vi.fn(() => 'blob:x');
     URL.revokeObjectURL = vi.fn();
     open();
-    expect(await screen.findByText('≈ $40.00')).toBeInTheDocument();
-    expect(screen.getByText('≈ $48.00')).toBeInTheDocument();
-    expect(screen.getByRole('note')).toHaveTextContent(/USD at 1 USD = 25,000\.00 VND/);
+    expect((await screen.findAllByText('$40.00')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('$48.00').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/≈/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/1 USD = /)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /export csv/i }));
     await waitFor(() =>
       expect(api.exportSalesReport).toHaveBeenCalledWith(
@@ -96,7 +97,7 @@ describe('Sales report in USD', () => {
     api.getUsdRate.mockResolvedValue(undefined);
     open();
     expect(await screen.findByText(/no exchange rate is set yet/i)).toBeInTheDocument();
-    expect(screen.getByText('₫1,000,000')).toBeInTheDocument();
+    expect(screen.getAllByText('₫1,000,000').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: /export pdf/i }));
     await waitFor(() =>
       expect(api.exportSalesReport).toHaveBeenCalledWith(
@@ -114,13 +115,13 @@ describe('Sales report in USD', () => {
     open();
     expect(await screen.findByText(/could not load the usd exchange rate/i)).toBeInTheDocument();
     expect(screen.queryByText(/no exchange rate is set yet/i)).toBeNull();
-    expect(screen.getByText('₫1,000,000')).toBeInTheDocument();
+    expect(screen.getAllByText('₫1,000,000').length).toBeGreaterThan(0);
   });
 
   it('stays in VND for an organization that kept the default', async () => {
     profiles.getOrganizationProfile.mockResolvedValue({ reportingCurrency: 'VND' });
     open();
-    expect(await screen.findByText('₫1,000,000')).toBeInTheDocument();
+    expect((await screen.findAllByText('₫1,000,000')).length).toBeGreaterThan(0);
     expect(api.getUsdRate).not.toHaveBeenCalled();
   });
 });

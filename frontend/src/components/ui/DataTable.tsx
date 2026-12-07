@@ -1,4 +1,4 @@
-import { SearchX } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, SearchX } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -20,6 +20,19 @@ export type DataTableColumn<T> = {
   interactive?: boolean;
   /** Visually hide the header (for action columns); it stays available to assistive technology. */
   hideHeader?: boolean;
+  /** The header becomes a sort button when the table has `sort`. */
+  sortable?: boolean;
+  /** Direction of the first click on this column; defaults to descending for figures, ascending otherwise. */
+  firstSort?: SortDirection;
+};
+
+export type SortDirection = 'asc' | 'desc';
+
+/** Sorting is done by the caller (all rows, before paging); the table shows the state and reports clicks. */
+export type DataTableSort = {
+  key: string | null;
+  direction: SortDirection;
+  onChange: (next: { key: string; direction: SortDirection }) => void;
 };
 
 export type DataTableSelection<T> = {
@@ -48,6 +61,7 @@ export function DataTable<T>({
   onClearFilters,
   pagination,
   selection,
+  sort,
 }: {
   columns: DataTableColumn<T>[];
   rows: T[];
@@ -63,6 +77,7 @@ export function DataTable<T>({
   onClearFilters?: () => void;
   pagination?: PaginationState;
   selection?: DataTableSelection<T>;
+  sort?: DataTableSort;
 }) {
   const { t } = useTranslation('ui');
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -154,15 +169,46 @@ export function DataTable<T>({
                   />
                 </th>
               ) : null}
-              {columns.map((column) => (
-                <th key={column.key} scope="col" data-align={column.numeric ? 'end' : column.align}>
-                  {column.hideHeader ? (
-                    <span className="sr-only">{column.header}</span>
-                  ) : (
-                    column.header
-                  )}
-                </th>
-              ))}
+              {columns.map((column) => {
+                const sorted = sort && column.sortable && sort.key === column.key;
+                const first = column.firstSort ?? (column.numeric ? 'desc' : 'asc');
+                const SortIcon = sorted
+                  ? sort.direction === 'asc'
+                    ? ArrowUp
+                    : ArrowDown
+                  : ArrowUpDown;
+                return (
+                  <th
+                    key={column.key}
+                    scope="col"
+                    data-align={column.numeric ? 'end' : column.align}
+                    aria-sort={
+                      sorted ? (sort.direction === 'asc' ? 'ascending' : 'descending') : undefined
+                    }
+                  >
+                    {column.hideHeader ? (
+                      <span className="sr-only">{column.header}</span>
+                    ) : sort && column.sortable ? (
+                      <button
+                        type="button"
+                        className="tb-table-sort"
+                        data-active={sorted ? '' : undefined}
+                        onClick={() =>
+                          sort.onChange({
+                            key: column.key,
+                            direction: sorted ? (sort.direction === 'asc' ? 'desc' : 'asc') : first,
+                          })
+                        }
+                      >
+                        {column.header}
+                        <SortIcon size={15} aria-hidden="true" />
+                      </button>
+                    ) : (
+                      column.header
+                    )}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>

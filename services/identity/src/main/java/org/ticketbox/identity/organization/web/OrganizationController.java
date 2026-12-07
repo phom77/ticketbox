@@ -142,6 +142,15 @@ class OrganizationController {
         return ApiResponse.success(null);
     }
 
+    @PutMapping("/api/organizations/{id}/members/{accountId}/status")
+    ResponseEntity<Void> memberActivity(
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
+            @PathVariable UUID id, @PathVariable UUID accountId, @Valid @RequestBody MemberActivity request) {
+        organizations.setMemberActivityByManager(
+                sessions.requireOrganizer(authorization), id, accountId, request.active());
+        return ResponseEntity.noContent().build();
+    }
+
     record Approval(@NotBlank @Size(max = 160) String name, @NotNull UUID initialManagerId) {}
 
     record Manager(UUID accountId, @Email @Size(max = 254) String email) {}

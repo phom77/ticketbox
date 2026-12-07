@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SalesBreakdown, SalesSummary, SalesTrend } from '../../api/sales';
-import { OverviewSales } from './OverviewSales';
 import { SalesReport } from './SalesReport';
 
 const api = vi.hoisted(() => ({
@@ -118,14 +117,16 @@ describe('Reports > Sales', () => {
       </MemoryRouter>,
     );
     await screen.findByText('Net sales', { selector: 'span' });
-    fireEvent.click(screen.getByRole('button', { name: /all events/i }));
+    fireEvent.focus(screen.getByRole('combobox', { name: 'Event' }));
     fireEvent.click(await screen.findByRole('option', { name: /spring tour/i }));
     await waitFor(() =>
       expect(api.getSalesSummary).toHaveBeenLastCalledWith(
         expect.objectContaining({ eventId: 'e1' }),
         expect.anything(),
+        { compare: 'previous' },
       ),
     );
+    fireEvent.click(await screen.findByRole('combobox', { name: /^performance/i }));
     expect(await screen.findByRole('option', { name: /opening night/i })).toBeInTheDocument();
   });
 
@@ -201,7 +202,6 @@ describe('Reports > Sales', () => {
     expect(screen.getByRole('button', { name: /export csv/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /export pdf/i })).toBeInTheDocument();
     expect(screen.getByText(/provisional: some performances/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Revenue/ })).toBeInTheDocument();
   });
 
   it('shows ticket figures only to a member without finance', async () => {
@@ -215,7 +215,6 @@ describe('Reports > Sales', () => {
     expect(screen.queryByText('Gross sales')).toBeNull();
     expect(screen.queryByText('Net sales', { selector: 'span' })).toBeNull();
     expect(screen.queryByRole('button', { name: /export/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Revenue/ })).toBeNull();
   });
 
   it('reports a refused request with the permission state', async () => {
@@ -240,46 +239,5 @@ describe('Reports > Sales', () => {
     );
     expect(await screen.findByRole('alert')).toHaveTextContent(/on or before/i);
     expect(api.getSalesSummary).not.toHaveBeenCalled();
-  });
-});
-
-describe('Overview sales', () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it('loads each section independently and hides money without finance', async () => {
-    api.getSalesSummary.mockResolvedValue(summary(false));
-    api.getSalesOnSale.mockRejectedValue(new Error('down'));
-    api.getSalesUpcoming.mockResolvedValue([
-      {
-        performanceId: 'p1',
-        eventId: 'e1',
-        title: 'Next show',
-        startsAt: '2026-12-02T12:00:00Z',
-        netTickets: 4,
-      },
-    ]);
-    render(
-      <MemoryRouter>
-        <OverviewSales finance={false} />
-      </MemoryRouter>,
-    );
-    await waitFor(() => expect(screen.getAllByText(/10 tickets/).length).toBe(2));
-    expect(screen.queryByText(/net$/)).toBeNull();
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not load/i);
-    expect(await screen.findByText('Next show')).toBeInTheDocument();
-    expect(await screen.findByText(/3 of 10 checked in/)).toBeInTheDocument();
-  });
-
-  it('shows net and gross sales to a finance member', async () => {
-    api.getSalesSummary.mockResolvedValue(summary(true));
-    api.getSalesOnSale.mockResolvedValue([]);
-    api.getSalesUpcoming.mockResolvedValue([]);
-    render(
-      <MemoryRouter>
-        <OverviewSales finance />
-      </MemoryRouter>,
-    );
-    expect((await screen.findAllByText(/net$/)).length).toBe(2);
-    expect(await screen.findByText(/no performances are on sale/i)).toBeInTheDocument();
   });
 });

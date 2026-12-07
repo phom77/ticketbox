@@ -8,7 +8,7 @@ import { formatCompactMoney } from '../../../data/formatters';
 import { formatPercent, integer } from '../../../features/reporting/salesFormat';
 import { vndDisplay } from '../../../features/reporting/useDisplayMoney';
 import type { Slot } from './useDashboardData';
-import { relativeChange } from './relativeChange';
+import { relativeChange } from '../../../features/reporting/relativeChange';
 
 type Figure = {
   value: ReactNode;

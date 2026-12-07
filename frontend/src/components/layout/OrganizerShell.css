@@ -1,0 +1,88 @@
+/* Organizer frame extras: the organization switcher pill, the support banner and the legacy page scope. */
+.tb-org-switch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.tb-org-switch > svg {
+  position: absolute;
+  inset-inline-start: 14px;
+  z-index: 1;
+  color: var(--tb-on-surface-variant);
+  pointer-events: none;
+}
+
+.tb-org-switch .workspace-select-searchable {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--tb-gutter-sm);
+}
+
+.tb-org-switch .workspace-select-search {
+  inline-size: 11rem;
+}
+
+.tb-org-switch .workspace-select-trigger {
+  inline-size: auto;
+  max-inline-size: 15rem;
+  min-block-size: var(--tb-control-height);
+  padding-inline: 40px 14px;
+  border-radius: var(--tb-radius-full);
+}
+
+.tb-org-switch .workspace-select-note {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  font-size: var(--tb-text-body-sm);
+  color: var(--tb-on-surface-variant);
+}
+
+@media (max-width: 1100px) {
+  .tb-org-switch .workspace-select-trigger {
+    max-inline-size: 11rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .tb-org-switch .workspace-select-trigger {
+    max-inline-size: 8rem;
+  }
+  .tb-topbar-end > .tb-icon-button {
+    display: none;
+  }
+  .tb-topbar:has(.tb-org-switch) .tb-brand-name {
+    display: none;
+  }
+  .tb-org-switch .workspace-select-search {
+    display: none;
+  }
+}
+
+.tb-support-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tb-gutter-sm) var(--tb-gutter-md);
+  margin-bottom: var(--tb-gutter-lg);
+  padding: var(--tb-gutter-sm) var(--tb-gutter-md);
+  border-radius: var(--tb-radius-lg);
+  background: var(--tb-tone-warning-bg);
+  color: var(--tb-tone-warning-fg);
+  font-size: var(--tb-text-body-md);
+}
+
+.tb-support-banner > span {
+  display: flex;
+  align-items: center;
+  gap: var(--tb-gutter-sm);
+  min-width: 0;
+}
+
+.tb-support-banner strong {
+  overflow-wrap: anywhere;
+}

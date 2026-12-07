@@ -10,7 +10,7 @@ import org.springframework.data.domain.Pageable;
 public interface WorkspaceOperationsStore {
     /** Lifecycle filters of the event directory; PREPARING is the older alias for draft, in review or changes requested. */
     enum EventStatus { PREPARING, DRAFT, IN_REVIEW, CHANGES_REQUESTED, SCHEDULED, ON_SALE, SOLD_OUT, PAST, CANCELLED }
-    enum ReportStatus { DRAFT, ON_SALE, SOLD_OUT, CANCELLED, COMPLETED, ON_SALE_NOW, UPCOMING }
+    enum ReportStatus { DRAFT, ON_SALE, SOLD_OUT, CANCELLED, COMPLETED, ON_SALE_NOW, UPCOMING, SALES_PAUSED }
     enum ReviewStatus { ALL, SUBMITTED, SCHEDULED, CHANGES_REQUESTED, REJECTED, HELD, RELEASED, MISSED }
     enum ReviewModel { LEGACY, PERFORMANCE }
 

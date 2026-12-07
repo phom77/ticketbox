@@ -28,13 +28,13 @@ import {
 import { allowedGroupings, formatPercent, integer } from '../../../features/reporting/salesFormat';
 import { defaultGrouping, periodDays } from '../../../features/reporting/salesPeriod';
 import { vndDisplay as vnd } from '../../../features/reporting/useDisplayMoney';
-import { relativeChange } from '../dashboard/relativeChange';
-import { BreakdownTabs } from './BreakdownTabs';
+import { relativeChange } from '../../../features/reporting/relativeChange';
+import { BreakdownTabs } from '../../../features/reporting/BreakdownTabs';
 import { TicketShareCard, TopEventsCard } from './SalesInsightCards';
 import { SalesTrendCard } from './SalesTrendCard';
 import { useReportActionsSlot } from './useReportActionsSlot';
 import type { AdminReportFilterValues } from './useAdminReportFilters';
-import './adminReports.css';
+import '../../../features/reporting/reports.css';
 
 type Loaded = {
   key: string;
@@ -177,7 +177,7 @@ export function AdminSalesReport({
   }
 
   return (
-    <div className="admin-reports-body">
+    <div className="reports-body">
       {actionsSlot
         ? createPortal(
             <Button
@@ -219,7 +219,7 @@ export function AdminSalesReport({
         </div>
       ) : (
         <>
-          <div className="admin-reports-kpis" aria-label={t('operations-reports:salesSummary')}>
+          <div className="reports-kpis" aria-label={t('operations-reports:salesSummary')}>
             <KpiCard
               icon={<Banknote size={18} />}
               label={t('operations-reports:salesNet')}
@@ -270,8 +270,8 @@ export function AdminSalesReport({
               />
             ) : null}
           </div>
-          <div className="admin-reports-section-head">
-            <h2 className="admin-reports-section-title">{t('operations-reports:salesTrends')}</h2>
+          <div className="reports-section-head">
+            <h2 className="reports-section-title">{t('operations-reports:salesTrends')}</h2>
             {loaded.summary.provisional ? (
               <Badge tone="info">{t('operations-reports:salesProvisionalRow')}</Badge>
             ) : null}
@@ -285,11 +285,11 @@ export function AdminSalesReport({
               }))}
             />
           </div>
-          <div className="admin-reports-grid">
+          <div className="reports-grid">
             <SalesTrendCard trend={loaded.trend} kind="revenue" />
             <SalesTrendCard trend={loaded.trend} kind="tickets" />
           </div>
-          <div className="admin-reports-grid">
+          <div className="reports-grid">
             <TopEventsCard events={loaded.events.rows} />
             <TicketShareCard
               providers={providerRows}

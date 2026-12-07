@@ -62,8 +62,9 @@ async function onboard(admin, name, email) {
   await partner.page.getByText('Đã gửi hồ sơ đăng ký.').waitFor();
 
   await admin.page.reload();
-  await admin.page.getByRole('row').filter({ hasText: name }).getByRole('button', { name: 'Duyệt tổ chức' }).click();
-  await admin.page.getByRole('alertdialog').getByRole('button', { name: 'Duyệt tổ chức' }).click();
+  await admin.page.getByRole('tab', { name: 'Đơn đăng ký' }).click();
+  await admin.page.getByRole('row').filter({ hasText: name }).getByRole('button', { name: 'Duyệt', exact: true }).click();
+  await admin.page.getByRole('alertdialog').getByRole('button', { name: 'Duyệt', exact: true }).click();
   await admin.page.getByRole('row').filter({ hasText: name }).getByText('Đã duyệt').waitFor();
   await partner.page.goto(claimLink(email));
   await partner.page.getByLabel('Mật khẩu', { exact: true }).fill('password123');
@@ -96,13 +97,14 @@ try {
     const member = await onboard(admin, secondName, memberEmail);
     await organizer.page.goto('/organizer');
     await organizer.page.getByRole('heading', { name: firstName, exact: true }).waitFor();
-    await organizer.page.locator('.operations-nav').getByRole('link', { name: 'Thành viên' }).click();
+    await organizer.page.goto('/organizer/members');
     await organizer.page.getByRole('button', { name: 'Mời thành viên', exact: true }).click();
     await organizer.page.getByLabel('Email công việc, mỗi dòng một địa chỉ').fill(memberEmail + '\ninvalid');
     await organizer.page.getByRole('checkbox', { name: 'Xem đơn hàng và doanh thu' }).first().check();
     await organizer.page.getByRole('button', { name: 'Tạo lời mời' }).click();
-    await organizer.page.getByText('invalid · Email không hợp lệ').waitFor();
-    await organizer.page.getByText(memberEmail + ' · Email đang chờ gửi').first().waitFor();
+    const results = organizer.page.getByRole('dialog');
+    await results.getByText('Email không hợp lệ', { exact: true }).waitFor();
+    await results.getByText('Email đang chờ gửi', { exact: true }).waitFor();
     await organizer.page.screenshot({ path: `${output}/members-desktop.png`, animations: 'disabled' });
 
     await member.page.goto(claimLink(memberEmail));
@@ -112,9 +114,9 @@ try {
     const selection = member.page.getByLabel('Tổ chức đang làm việc');
     await selectWorkspaceOption(selection, { label: firstName });
     await member.page.getByRole('heading', { name: firstName, exact: true }).waitFor();
-    const navigation = member.page.locator('.operations-nav');
-    const concertNavigation = member.page.getByRole('button', { name: 'Concert', exact: true });
-    assert.equal(await concertNavigation.count(), 0);
+    const navigation = member.page.getByRole('navigation', { name: 'Điều hướng không gian làm việc' }).first();
+    const eventsLink = navigation.getByRole('link', { name: 'Sự kiện', exact: true });
+    assert.equal(await eventsLink.count(), 0);
     await navigation.getByRole('link', { name: 'Báo cáo', exact: true }).waitFor();
     await member.page.goto('/organizer/events');
     await member.page.getByText('Cần quyền quản lý sự kiện', { exact: true }).waitFor();
@@ -123,17 +125,14 @@ try {
       await selectWorkspaceOption(selection, { label: secondName });
       await member.page.getByRole('heading', { name: secondName, exact: true }).waitFor();
       if (width <= 1150) await member.page.getByRole('button', { name: 'Mở điều hướng' }).click();
-      await concertNavigation.click();
-      const concerts = member.page.getByRole('navigation', { name: 'Điều hướng concert' });
-      await concerts.getByRole('link', { name: 'Tất cả concert', exact: true }).waitFor();
-      await concerts.getByRole('link', { name: 'Tạo concert', exact: true }).waitFor();
+      await member.page.getByRole('navigation', { name: 'Điều hướng không gian làm việc' }).last().getByRole('link', { name: 'Sự kiện', exact: true }).waitFor();
       if (width <= 1150) await member.page.keyboard.press('Escape');
       await fits(member.page, `Organization workspace at ${width}px`);
       await member.page.screenshot({ path: `${output}/overview-${width}.png`, animations: 'disabled' });
       await selectWorkspaceOption(selection, { label: firstName });
       await member.page.getByRole('heading', { name: firstName, exact: true }).waitFor();
       if (width <= 1150) await member.page.getByRole('button', { name: 'Mở điều hướng' }).click();
-      assert.equal(await concertNavigation.count(), 0);
+      assert.equal(await member.page.getByRole('link', { name: 'Sự kiện', exact: true }).count(), 0);
       if (width <= 1150) await member.page.keyboard.press('Escape');
     }
   } finally {

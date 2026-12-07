@@ -8,40 +8,18 @@ import {
   getReconciliation,
   type ReconciliationFilters,
   type ReconciliationReport,
-  type ReconciliationRow,
 } from '../../../api/reconciliation';
 import { useToast } from '../../../components/feedback/toast-context';
-import {
-  Badge,
-  Button,
-  DataTable,
-  EmptyState,
-  KpiCard,
-  SegmentedControl,
-  type DataTableColumn,
-} from '../../../components/ui';
+import { Button, DataTable, EmptyState, KpiCard, SegmentedControl } from '../../../components/ui';
 import { formatMoney, numberFormatter } from '../../../data/formatters';
 import { formatAdminDateTime } from '../../../features/format/adminDateTime';
-import { paymentProviderLabel } from '../../../features/format/adminLabels';
 import { shiftDate } from '../../../features/reporting/salesPeriod';
+import { useReconciliationColumns } from '../../../features/reporting/reconciliationColumns';
 import { useReportActionsSlot } from './useReportActionsSlot';
 import type { AdminReportFilterValues } from './useAdminReportFilters';
 
 const PAGE_SIZE = 20;
 const integer = numberFormatter();
-const paymentTones: Record<string, 'success' | 'warning' | 'danger' | 'neutral' | 'info'> = {
-  SUCCEEDED: 'success',
-  SETTLEMENT_PENDING: 'info',
-  READY: 'info',
-  CREATED: 'neutral',
-  PROCESSING: 'info',
-  PENDING_REPORT: 'warning',
-  UNKNOWN: 'warning',
-  FAILED: 'danger',
-  RECONCILIATION_REQUIRED: 'danger',
-  REVIEW_REQUIRED: 'warning',
-};
-
 type State = { key: string; report?: ReconciliationReport; error?: 'load' | 'denied' };
 
 /** Reports › Reconciliation for admins, driven by the shared filter bar. */
@@ -115,81 +93,7 @@ export function AdminReconciliationView({ filters }: { filters: AdminReportFilte
     }
   }
 
-  const label = (group: string, value: string | null) =>
-    value
-      ? t(`admin-platform:recon_${group}_${value}`, {
-          defaultValue: t('admin-platform:recon_unknownState'),
-        })
-      : '';
-  const columns: DataTableColumn<ReconciliationRow>[] = [
-    {
-      key: 'order',
-      header: t('admin-platform:recon_colOrder'),
-      cell: (row) => (
-        <span className="admin-reports-primary">
-          <strong>{row.concertTitle ?? t('admin-platform:recon_noEvent')}</strong>
-          {row.referenceCode ? <small>{row.referenceCode}</small> : null}
-          <small>
-            {paymentProviderLabel(row.provider)} ·{' '}
-            {row.transactionId ?? t('admin-platform:recon_noTransaction')}
-          </small>
-        </span>
-      ),
-    },
-    {
-      key: 'payment',
-      header: t('admin-platform:recon_colPayment'),
-      cell: (row) => (
-        <span className="admin-reports-primary">
-          <span>
-            <Badge tone={paymentTones[row.paymentState] ?? 'neutral'}>
-              {label('payment', row.paymentState)}
-            </Badge>
-          </span>
-          <small>
-            {row.orderStatus ? label('order', row.orderStatus) : t('admin-platform:recon_noOrder')}
-          </small>
-        </span>
-      ),
-    },
-    {
-      key: 'started',
-      header: t('admin-platform:recon_colStarted'),
-      cell: (row) => formatAdminDateTime(row.attemptedAt),
-    },
-    {
-      key: 'verified',
-      header: t('admin-platform:recon_colVerified'),
-      cell: (row) => formatAdminDateTime(row.verifiedAt),
-    },
-    {
-      key: 'collected',
-      header: t('admin-platform:recon_colCollected'),
-      numeric: true,
-      cell: (row) => (row.collectedAmount == null ? '—' : formatMoney(row.collectedAmount, 'VND')),
-    },
-    {
-      key: 'refund',
-      header: t('admin-platform:recon_colRefund'),
-      numeric: true,
-      cell: (row) =>
-        row.refundAmount == null ? (
-          t('admin-platform:recon_noRefund')
-        ) : (
-          <span className="admin-reports-primary" data-align="end">
-            <span>{formatMoney(row.refundAmount, 'VND')}</span>
-            {row.refundReference ? <small>{row.refundReference}</small> : null}
-          </span>
-        ),
-    },
-    {
-      key: 'sync',
-      header: t('admin-platform:recon_colSync'),
-      cell: (row) =>
-        row.receivedAt ? formatAdminDateTime(row.receivedAt) : t('operations-reports:awaitingSync'),
-    },
-  ];
-
+  const columns = useReconciliationColumns();
   if (filters.error) return null;
   if (current?.error) {
     return (
@@ -220,8 +124,8 @@ export function AdminReconciliationView({ filters }: { filters: AdminReportFilte
   const report = current?.report;
   return (
     <>
-      <div className="admin-reports-recon-head">
-        <span className="admin-reports-note">{t('admin-platform:recon_basis')}</span>
+      <div className="reports-recon-head">
+        <span className="reports-note">{t('admin-platform:recon_basis')}</span>
         <SegmentedControl
           label={t('admin-platform:recon_basis')}
           value={basis}
@@ -245,7 +149,7 @@ export function AdminReconciliationView({ filters }: { filters: AdminReportFilte
           )
         : null}
       {report ? (
-        <div className="admin-reports-kpis">
+        <div className="reports-kpis">
           <KpiCard
             label={t('admin-platform:recon_transactions')}
             value={integer.format(report.totals.transactions)}

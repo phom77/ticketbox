@@ -457,3 +457,13 @@ div.ed-map > svg {
   font-size: 0.8125rem;
   font-weight: 600;
 }
+
+.ed-preview-bar {
+  display: grid;
+  gap: var(--tb-gutter-sm);
+  justify-items: start;
+  margin-block-end: var(--tb-gutter-md);
+}
+.ed-preview-bar > .tb-callout {
+  inline-size: 100%;
+}

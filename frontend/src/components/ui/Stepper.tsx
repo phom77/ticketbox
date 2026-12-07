@@ -7,18 +7,33 @@ export function Stepper({
   steps,
   current,
   onSelect,
+  isDone,
+  canSelect,
 }: {
   label: string;
   steps: { key: string; label: string }[];
   /** Zero-based index of the current step. */
   current: number;
   onSelect?: (index: number) => void;
+  /** Overrides which steps read as completed (default: every step before the current one). */
+  isDone?: (index: number) => boolean;
+  /** Overrides which other steps can be opened (default: completed steps). */
+  canSelect?: (index: number) => boolean;
 }) {
   const { t } = useTranslation('ui');
   return (
     <ol className="tb-stepper" aria-label={label}>
       {steps.map((step, index) => {
-        const state = index < current ? 'done' : index === current ? 'current' : 'todo';
+        const state =
+          index === current
+            ? 'current'
+            : (isDone ? isDone(index) : index < current)
+              ? 'done'
+              : 'todo';
+        const selectable =
+          Boolean(onSelect) &&
+          index !== current &&
+          (canSelect ? canSelect(index) : state === 'done');
         const content = (
           <>
             <span className="tb-stepper-index" aria-hidden="true">
@@ -34,8 +49,8 @@ export function Stepper({
             data-state={state}
             aria-current={state === 'current' ? 'step' : undefined}
           >
-            {onSelect && state === 'done' ? (
-              <button type="button" onClick={() => onSelect(index)}>
+            {selectable ? (
+              <button type="button" onClick={() => onSelect?.(index)}>
                 {content}
               </button>
             ) : (

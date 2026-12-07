@@ -18,7 +18,7 @@ import { DecisionBar, ReviewCard, ReviewSection, type DecisionAction } from './r
 import type { RowSummary } from './review/ReviewWorkspace';
 import { DetailState, QueueState } from './review/QueueState';
 import { ReviewWorkspace, type DetailResource } from './review/ReviewWorkspace';
-import { useAdminResource } from './useAdminResource';
+import { useAdminResource } from '../../features/workspace/useAdminResource';
 import type { QueueView } from './review/queueView';
 
 const historyStates = ['SCHEDULED', 'CHANGES_REQUESTED', 'REJECTED', 'HELD', 'RELEASED', 'MISSED'];

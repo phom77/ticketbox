@@ -158,7 +158,8 @@ export function TicketList({
 export function VenueMap({ date, svg }: { date: DetailDate; svg: string | null }) {
   const { t } = useTranslation('event-detail');
   const [layout, setLayout] = useState<{ id: string; layout: Layout | null } | null>(null);
-  const performanceId = svg || date.legacyConcertId ? undefined : date.id;
+  const performanceId =
+    svg || date.legacyConcertId || date.layoutVersion === null ? undefined : date.id;
   useEffect(() => {
     if (!performanceId) return;
     const controller = new AbortController();

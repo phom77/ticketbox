@@ -7,8 +7,8 @@ import {
 } from '../../../api/management/insights';
 import { getAdminSalesSummary, type SalesSummary } from '../../../api/sales';
 import { presetRange } from '../../../features/reporting/salesPeriod';
-import { useAdminResource, type Resource } from '../useAdminResource';
-import type { DashboardPeriod } from './dashboardPeriod';
+import { useAdminResource, type Resource } from '../../../features/workspace/useAdminResource';
+import type { DashboardPeriod } from '../../../features/workspace/dashboardPeriod';
 
 const REFRESH_MS = 60_000;
 

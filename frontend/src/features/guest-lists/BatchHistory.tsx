@@ -1,22 +1,18 @@
-import { ChevronLeft, ChevronRight, Eye, FileClock, RefreshCw, RotateCcw } from 'lucide-react';
+import { RefreshCw, RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { BatchLog } from '../../api/admin';
-import type { ConcertDetail } from '../../api/concerts';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
+import { Button, Callout, Card, DataTable, Field } from '../../components/ui';
 import { translate } from '../../i18n';
 import { BatchStatus } from './BatchStatus';
 import { dateTime, duration, sourceLabel, sources, statuses } from './batchLabels';
 import type { useBatchLogs } from './useBatchLogs';
 
-/** Filterable, paged history of guest-list batches. */
+/** Filterable, paged history of the guest-list batches of one performance. */
 export function BatchHistory({
-  concerts,
-  concertNames,
   history,
   openDetail,
 }: {
-  concerts: ConcertDetail[];
-  concertNames: Map<string, string>;
   history: ReturnType<typeof useBatchLogs>;
   openDetail: (log: BatchLog) => void;
 }) {
@@ -27,187 +23,143 @@ export function BatchHistory({
     logsError,
     logsNotFound,
     page,
-    concertFilter,
     statusFilter,
     sourceFilter,
     loadLogs,
     updateFilters,
     clearFilters,
   } = history;
+  const filtered = Boolean(statusFilter || sourceFilter);
   return (
-    <section className="guest-log-section">
-      <div className="guest-log-header">
-        <div>
-          <span>{translate('admin:adminGuestImportsPage_lichSuXuLy')}</span>
-          <h2>{translate('batchImport')}</h2>
-        </div>
-        <button type="button" onClick={() => void loadLogs()} disabled={loadingLogs}>
-          <RefreshCw aria-hidden="true" size={16} />
+    <Card
+      title={translate('batchImport')}
+      headingLevel={3}
+      className="guest-log-card"
+      action={
+        <Button
+          size="sm"
+          icon={<RefreshCw aria-hidden size={16} />}
+          onClick={() => void loadLogs()}
+          disabled={loadingLogs}
+        >
           {translate('admin:adminGuestImportsPage_lamMoi')}
-        </button>
-      </div>
-      <div className="guest-log-filters">
-        <label>
-          <span>{translate('event')}</span>
-          <WorkspaceSelect
-            label={translate('event')}
-            value={concertFilter}
-            onChange={(concertId) => updateFilters({ concertId })}
-            options={[
-              { value: '', label: translate('admin:adminGuestImportsPage_tatCaConcert') },
-              ...concerts.map(({ id, title }) => ({ value: id, label: title })),
-            ]}
-          />
-        </label>
-        <label>
-          <span>{translate('admin:adminGuestImportsPage_trangThai')}</span>
+        </Button>
+      }
+    >
+      <div className="guest-filters">
+        <Field label={translate('admin:adminGuestImportsPage_trangThai')}>
           <WorkspaceSelect
             label={translate('admin:adminGuestImportsPage_trangThai')}
             value={statusFilter}
             options={statuses}
             onChange={(status) => updateFilters({ status })}
           />
-        </label>
-        <label>
-          <span>{translate('admin:adminGuestImportsPage_nguon')}</span>
+        </Field>
+        <Field label={translate('admin:adminGuestImportsPage_nguon')}>
           <WorkspaceSelect
             label={translate('admin:adminGuestImportsPage_nguon')}
             value={sourceFilter}
             options={sources}
             onChange={(source) => updateFilters({ source })}
           />
-        </label>
-        <button
-          type="button"
+        </Field>
+        <Button
+          size="sm"
+          icon={<RotateCcw aria-hidden size={15} />}
           onClick={clearFilters}
-          disabled={!concertFilter && !statusFilter && !sourceFilter && page === 0}
+          disabled={!filtered && page === 0}
         >
-          <RotateCcw aria-hidden="true" size={15} />
           {translate('admin:adminGuestImportsPage_xoaBoLoc')}
-        </button>
+        </Button>
       </div>
-
       {logsNotFound ? (
-        <div className="admin-notice" role="status">
-          <strong>{translate('event-content:guestsNotAvailableTitle')}</strong>{' '}
-          {translate('event-content:guestsNotAvailableBody')}
-        </div>
+        <Callout
+          tone="info"
+          role="status"
+          title={translate('event-content:guestsNotAvailableTitle')}
+          description={translate('event-content:guestsNotAvailableBody')}
+        />
       ) : null}
-      {logsError ? (
-        <div className="admin-notice error" role="alert">
-          {logsError}
-        </div>
-      ) : null}
-      <div className="admin-data-panel">
-        {loadingLogs ? (
-          <div
-            className="admin-row-skeleton"
-            aria-label={translate('admin:adminGuestImportsPage_dangTaiLichSuImport')}
-            aria-live="polite"
-          >
-            {[1, 2, 3, 4].map((item) => (
-              <span key={item} />
-            ))}
-          </div>
-        ) : logs?.content.length ? (
-          <div className="admin-table-wrap">
-            <table className="admin-table guest-log-table">
-              <thead>
-                <tr>
-                  <th>{translate('file')}</th>
-                  <th>{translate('event')}</th>
-                  <th>{translate('admin:adminGuestImportsPage_nguon')}</th>
-                  <th>{translate('admin:adminGuestImportsPage_ketQua')}</th>
-                  <th>{translate('admin:adminGuestImportsPage_batDau')}</th>
-                  <th>
-                    <span className="sr-only">
-                      {translate('admin:adminGuestImportsPage_thaoTac')}
-                    </span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {logs.content.map((log) => (
-                  <tr key={log.id}>
-                    <td>
-                      <strong className="admin-table-primary">
-                        {log.fileName ?? translate('admin:adminGuestImportsPage_khongCoTenFile')}
-                      </strong>
-                    </td>
-                    <td>
-                      <strong className="admin-table-primary">
-                        {concertNames.get(log.concertId ?? '') ??
-                          translate('admin:adminGuestImportsPage_concertKhongXacDinh')}
-                      </strong>
-                    </td>
-                    <td>
-                      <span className="guest-source-label">{sourceLabel(log.source)}</span>
-                    </td>
-                    <td>
-                      <BatchStatus status={log.status} />
-                      <span className="admin-table-secondary">
-                        {log.successRows} {translate('admin:adminGuestImportsPage_thanhCong_2')}{' '}
-                        {log.errorRows} {translate('admin:adminGuestImportsPage_loi')}
-                      </span>
-                    </td>
-                    <td>
-                      <strong className="admin-table-primary">
-                        {dateTime.format(new Date(log.startedAt))}
-                      </strong>
-                      <span className="admin-table-secondary">{duration(log)}</span>
-                    </td>
-                    <td>
-                      <div className="admin-row-actions">
-                        <button
-                          type="button"
-                          aria-label={translate('admin:adminGuestImportsPage_xemChiTiet', {
-                            arg1:
-                              log.fileName ??
-                              translate('admin:adminGuestImportsPage_khongCoTenFile'),
-                          })}
-                          onClick={() => openDetail(log)}
-                        >
-                          <Eye aria-hidden="true" size={16} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="admin-empty-state">
-            <FileClock aria-hidden="true" size={28} />
-            <h2>{translate('admin:adminGuestImportsPage_chuaCoBatchPhuHop')}</h2>
+      {logsError ? <Callout tone="danger" role="alert" title={logsError} /> : null}
+      <DataTable
+        caption={translate('batchImport')}
+        loading={loadingLogs}
+        filtered={filtered}
+        onClearFilters={clearFilters}
+        rows={logs?.content ?? []}
+        rowKey={(log) => log.id}
+        empty={
+          <>
+            <p>
+              <strong>{translate('admin:adminGuestImportsPage_chuaCoBatchPhuHop')}</strong>
+            </p>
             <p>{translate('admin:adminGuestImportsPage_thayDoiBoLocHoacTaiLen')}</p>
-          </div>
-        )}
-      </div>
-
-      {logs && logs.totalPages > 1 ? (
-        <div className="admin-pagination">
-          <span>{translate('pageNumber', { page: logs.number + 1, total: logs.totalPages })}</span>
-          <div>
-            <button
-              type="button"
-              aria-label={translate('admin:adminGuestImportsPage_trangTruoc')}
-              disabled={logs.first}
-              onClick={() => updateFilters({ page: String(page - 1) })}
-            >
-              <ChevronLeft size={17} />
-            </button>
-            <button
-              type="button"
-              aria-label={translate('pageNext')}
-              disabled={logs.last}
-              onClick={() => updateFilters({ page: String(page + 1) })}
-            >
-              <ChevronRight size={17} />
-            </button>
-          </div>
-        </div>
-      ) : null}
-    </section>
+          </>
+        }
+        pagination={
+          logs
+            ? {
+                page: logs.number,
+                size: logs.size,
+                total: logs.totalElements,
+                onPageChange: (next) => updateFilters({ page: String(next) }),
+              }
+            : undefined
+        }
+        columns={[
+          {
+            key: 'file',
+            header: translate('file'),
+            cell: (log) => log.fileName ?? translate('admin:adminGuestImportsPage_khongCoTenFile'),
+          },
+          {
+            key: 'source',
+            header: translate('admin:adminGuestImportsPage_nguon'),
+            cell: (log) => sourceLabel(log.source),
+          },
+          {
+            key: 'result',
+            header: translate('admin:adminGuestImportsPage_ketQua'),
+            cell: (log) => (
+              <span className="guest-log-result">
+                <BatchStatus status={log.status} />
+                <small>
+                  {log.successRows} {translate('admin:adminGuestImportsPage_thanhCong_2')}{' '}
+                  {log.errorRows} {translate('admin:adminGuestImportsPage_loi')}
+                </small>
+              </span>
+            ),
+          },
+          {
+            key: 'started',
+            header: translate('admin:adminGuestImportsPage_batDau'),
+            cell: (log) => (
+              <span className="guest-log-result">
+                {dateTime.format(new Date(log.startedAt))}
+                <small>{duration(log)}</small>
+              </span>
+            ),
+          },
+          {
+            key: 'actions',
+            header: translate('admin:adminGuestImportsPage_thaoTac'),
+            hideHeader: true,
+            interactive: true,
+            align: 'end',
+            cell: (log) => (
+              <Button
+                size="sm"
+                aria-label={translate('admin:adminGuestImportsPage_xemChiTiet', {
+                  arg1: log.fileName ?? translate('admin:adminGuestImportsPage_khongCoTenFile'),
+                })}
+                onClick={() => openDetail(log)}
+              >
+                {translate('admin:adminGuestImportsPage_xemChiTiet_2')}
+              </Button>
+            ),
+          },
+        ]}
+      />
+    </Card>
   );
 }

@@ -4,7 +4,8 @@ import { WorkspaceSelect } from '../../../components/WorkspaceSelect';
 import { ApiClientError } from '../../../api/client';
 import { createVenue, type Venue } from '../../../api/performanceManagement';
 import { addVenueSpace, renameVenueSpace, updateVenue } from '../../../api/performanceScheduling';
-import { PerformanceTimeZoneField } from '../PerformanceDateTimeField';
+import { PerformanceTimeZoneField } from '../../../features/performance/PerformanceDateTimeField';
+import { Button, Field, TextInput } from '../../../components/ui';
 import { SchedulingDialog } from './SchedulingDialog';
 
 /** The organization's venue library: edit a venue, manage its spaces and add venues. */
@@ -116,46 +117,38 @@ function VenueEditor({
   return (
     <section className="scheduling-panel" aria-label={venue.name}>
       <form className="scheduling-form" onSubmit={save}>
-        <label>
-          {t('scheduling:venueName')}
-          <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={500} />
-        </label>
-        <label>
-          {t('scheduling:venueAddress')}
-          <input
+        <Field label={t('scheduling:venueName')}>
+          <TextInput
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            maxLength={500}
+          />
+        </Field>
+        <Field label={t('scheduling:venueAddress')}>
+          <TextInput
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             required
             maxLength={1000}
           />
-        </label>
+        </Field>
         <p className="performance-field-help">{t('scheduling:venueLockHelp')}</p>
-        <label>
-          {t('scheduling:venueCity')}
-          <input value={city} onChange={(e) => setCity(e.target.value)} maxLength={120} />
-        </label>
+        <Field label={t('scheduling:venueCity')}>
+          <TextInput value={city} onChange={(e) => setCity(e.target.value)} maxLength={120} />
+        </Field>
         <PerformanceTimeZoneField
           label={t('scheduling:venueZone')}
           value={timezone}
           onChange={setTimezone}
         />
-        <label>
-          {t('scheduling:capacityHint')}
-          <input
-            type="number"
-            min={1}
-            value={hint}
-            onChange={(e) => setHint(e.target.value)}
-            aria-describedby="capacity-hint-help"
-          />
-          <small id="capacity-hint-help" className="performance-field-help">
-            {t('scheduling:capacityHintHelp')}
-          </small>
-        </label>
+        <Field label={t('scheduling:capacityHint')} hint={t('scheduling:capacityHintHelp')}>
+          <TextInput type="number" min={1} value={hint} onChange={(e) => setHint(e.target.value)} />
+        </Field>
         <div className="performance-flow-actions">
-          <button className="button button-primary" disabled={busy}>
+          <Button type="submit" variant="primary" disabled={busy}>
             {t('scheduling:saveVenue')}
-          </button>
+          </Button>
         </div>
       </form>
       <h3>{t('scheduling:spaces')}</h3>
@@ -180,24 +173,23 @@ function VenueEditor({
           );
         }}
       >
-        <label>
-          {t('scheduling:newSpace')}
-          <input
+        <Field label={t('scheduling:newSpace')}>
+          <TextInput
             value={space}
             onChange={(e) => setSpace(e.target.value)}
             maxLength={200}
             required
           />
-        </label>
+        </Field>
         <div className="performance-flow-actions">
-          <button className="button button-secondary" disabled={busy || !space.trim()}>
+          <Button type="submit" disabled={busy || !space.trim()}>
             {t('scheduling:addSpace')}
-          </button>
+          </Button>
         </div>
       </form>
       {saved && <p role="status">{saved}</p>}
       {error && (
-        <p className="performance-flow-error" role="alert">
+        <p className="tb-field-error" role="alert">
           {error} {inUse && t('scheduling:createNewVenueHint')}
         </p>
       )}
@@ -222,21 +214,18 @@ function SpaceRow({
   const [value, setValue] = useState(name);
   return (
     <li>
-      <label>
-        {t('scheduling:spaceName')}
-        <input value={value} onChange={(e) => setValue(e.target.value)} maxLength={200} />
-      </label>
+      <Field label={t('scheduling:spaceName')}>
+        <TextInput value={value} onChange={(e) => setValue(e.target.value)} maxLength={200} />
+      </Field>
       <div className="performance-flow-actions">
-        <button
-          type="button"
-          className="button button-secondary"
+        <Button
           disabled={busy || !value.trim() || value.trim() === name}
           onClick={() =>
             void run(() => renameVenueSpace(venue.id, id, value), t('scheduling:spaceRenamed'))
           }
         >
           {t('scheduling:renameSpace')}
-        </button>
+        </Button>
       </div>
     </li>
   );
@@ -271,27 +260,24 @@ function NewVenue({ onCreated }: { onCreated: (venue: Venue) => void }) {
     <details>
       <summary>{t('scheduling:newVenue')}</summary>
       <form className="scheduling-form" ref={form} onSubmit={(event) => void submit(event)}>
-        <label>
-          {t('scheduling:venueName')}
-          <input name="name" required maxLength={500} />
-        </label>
-        <label>
-          {t('scheduling:venueAddress')}
-          <input name="address" required maxLength={1000} />
-        </label>
-        <label>
-          {t('scheduling:firstSpace')}
-          <input name="space" required maxLength={200} />
-        </label>
+        <Field label={t('scheduling:venueName')}>
+          <TextInput name="name" required maxLength={500} />
+        </Field>
+        <Field label={t('scheduling:venueAddress')}>
+          <TextInput name="address" required maxLength={1000} />
+        </Field>
+        <Field label={t('scheduling:firstSpace')}>
+          <TextInput name="space" required maxLength={200} />
+        </Field>
         {error && (
-          <p className="performance-flow-error" role="alert">
+          <p className="tb-field-error" role="alert">
             {error}
           </p>
         )}
         <div className="performance-flow-actions">
-          <button className="button button-secondary" disabled={busy}>
+          <Button type="submit" disabled={busy}>
             {t('scheduling:createVenue')}
-          </button>
+          </Button>
         </div>
       </form>
     </details>

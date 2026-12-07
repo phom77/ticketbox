@@ -19,6 +19,7 @@ export function WorkspaceCombobox({
   placeholder,
   noMatchLabel,
   className,
+  onSearch,
 }: {
   label: string;
   value: string;
@@ -27,6 +28,8 @@ export function WorkspaceCombobox({
   placeholder?: string;
   noMatchLabel?: string;
   className?: string;
+  /** Server-side search: called with the typed text (and '' on close); the options are then shown as given. */
+  onSearch?: (term: string) => void;
 }) {
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -36,12 +39,15 @@ export function WorkspaceCombobox({
   const selected = options.find((option) => option.value === value);
   const visible = useMemo(() => {
     const needle = normalize(term.trim());
-    return needle ? options.filter((option) => normalize(option.label).includes(needle)) : options;
-  }, [options, term]);
+    return needle && !onSearch
+      ? options.filter((option) => normalize(option.label).includes(needle))
+      : options;
+  }, [options, term, onSearch]);
 
   function choose(option: WorkspaceSelectOption | undefined) {
     setOpen(false);
     setTerm('');
+    onSearch?.('');
     if (option && !option.disabled && option.value !== value) onChange(option.value);
   }
 
@@ -65,6 +71,7 @@ export function WorkspaceCombobox({
       event.stopPropagation();
       setOpen(false);
       setTerm('');
+      onSearch?.('');
     }
   }
 
@@ -97,9 +104,11 @@ export function WorkspaceCombobox({
           onBlur={() => {
             setOpen(false);
             setTerm('');
+            onSearch?.('');
           }}
           onChange={(event) => {
             setTerm(event.target.value);
+            onSearch?.(event.target.value);
             setActive(0);
             setOpen(true);
           }}

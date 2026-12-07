@@ -8,9 +8,9 @@
   justify-content: space-between;
   gap: 0.75rem 1.25rem;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--tb-card-border);
   border-radius: 0.65rem;
-  background: var(--surface-2, var(--surface));
+  background: var(--tb-inset-bg);
 }
 .ticket-summary-stats {
   display: flex;
@@ -24,7 +24,7 @@
   min-width: 0;
 }
 .ticket-summary-stats dt {
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
   font-size: 0.875rem;
 }
 .ticket-summary-stats dd {
@@ -39,15 +39,15 @@
   gap: 0.65rem;
   min-height: 2.75rem;
   padding: 0.35rem 0.75rem 0.35rem 0.35rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--tb-card-border);
   border-radius: 0.5rem;
-  background: var(--surface);
-  color: var(--cream);
+  background: var(--tb-card-bg);
+  color: var(--tb-on-surface);
   font-weight: 600;
   cursor: pointer;
 }
 .ticket-map-entry:hover:not(:disabled) {
-  border-color: var(--coral);
+  border-color: var(--tb-primary);
 }
 .ticket-map-thumb {
   display: grid;
@@ -55,24 +55,24 @@
   width: 3.5rem;
   height: 2.5rem;
   border-radius: 0.35rem;
-  background: var(--surface-2, var(--ink));
-  color: var(--muted);
+  background: var(--tb-inset-bg);
+  color: var(--tb-on-surface-variant);
 }
 .ticket-map-thumb polygon {
-  fill: color-mix(in srgb, var(--coral) 28%, transparent);
-  stroke: var(--coral);
+  fill: color-mix(in srgb, var(--tb-primary) 28%, transparent);
+  stroke: var(--tb-primary);
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
 .ticket-map-thumb polygon[data-kind='GA'] {
-  fill: color-mix(in srgb, var(--violet) 25%, transparent);
-  stroke: var(--violet);
+  fill: color-mix(in srgb, var(--tb-primary) 25%, transparent);
+  stroke: var(--tb-primary);
 }
 
 .ticket-tabs {
   display: flex;
   gap: 0.25rem;
-  border-block-end: 1px solid var(--line);
+  border-block-end: 1px solid var(--tb-card-border);
 }
 .ticket-tabs button {
   display: inline-flex;
@@ -83,20 +83,20 @@
   border: 0;
   border-block-end: 3px solid transparent;
   background: transparent;
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
   font-weight: 650;
   cursor: pointer;
 }
 .ticket-tabs button[aria-selected='true'] {
-  color: var(--cream);
-  border-block-end-color: var(--coral);
+  color: var(--tb-on-surface);
+  border-block-end-color: var(--tb-primary);
 }
 .ticket-tab-count {
   min-width: 1.35rem;
   padding: 0 0.4rem;
   border-radius: 999px;
-  background: var(--coral);
-  color: var(--ops-primary-text);
+  background: var(--tb-primary);
+  color: var(--tb-on-primary);
   font-size: 0.8125rem;
   text-align: center;
 }
@@ -112,26 +112,16 @@
   display: grid;
   gap: 0.85rem;
 }
-.ticket-section-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-}
-.ticket-section-header h4 {
-  margin: 0 0 0.25rem;
-  font-weight: 700;
-}
+
 .ticket-help summary {
   cursor: pointer;
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
   font-size: 0.9375rem;
 }
 .ticket-help p {
   margin: 0.4rem 0 0;
   max-width: 44rem;
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
 }
 .ticket-toolbar,
 .ticket-form-actions {
@@ -140,8 +130,7 @@
   gap: 0.5rem;
 }
 .ticket-pools .button,
-.ticket-add-form .button,
-.ticket-menu-trigger {
+.ticket-add-form .button {
   min-height: 2.5rem;
   display: inline-flex;
   align-items: center;
@@ -150,7 +139,7 @@
 }
 .ticket-muted {
   margin: 0;
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
   font-size: 0.9375rem;
 }
 .ticket-empty {
@@ -160,28 +149,9 @@
   gap: 0.75rem;
   margin: 0;
   padding: 1rem;
-  border: 1px dashed var(--line);
+  border: 1px dashed var(--tb-card-border);
   border-radius: 0.5rem;
-  color: var(--muted);
-}
-.ticket-success {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  margin: 0;
-  padding: 0.6rem 0.85rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  background: var(--surface-2, var(--surface));
-}
-.ticket-notice {
-  margin: 0;
-  padding: 0.6rem 0.85rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  background: var(--ops-danger-bg, var(--surface));
-  color: var(--ops-danger-text, #a72622);
+  color: var(--tb-on-surface-variant);
 }
 
 .ticket-add-form fieldset {
@@ -191,9 +161,9 @@
   gap: 0.75rem 1rem;
   margin: 0;
   padding: 1rem;
-  border: 1px solid var(--coral);
+  border: 1px solid var(--tb-primary);
   border-radius: 0.65rem;
-  background: var(--surface);
+  background: var(--tb-card-bg);
 }
 .ticket-add-form .ticket-form-actions,
 .ticket-add-form .ticket-check {
@@ -212,9 +182,9 @@
   list-style: none;
 }
 .ticket-pool {
-  border: 1px solid var(--line);
+  border: 1px solid var(--tb-card-border);
   border-radius: 0.75rem;
-  background: var(--surface);
+  background: var(--tb-card-bg);
 }
 .ticket-pool-header {
   border-radius: calc(0.75rem - 1px) calc(0.75rem - 1px) 0 0;
@@ -224,7 +194,7 @@
   justify-content: space-between;
   gap: 0.5rem 1rem;
   padding: 0.6rem 0.85rem;
-  background: var(--surface-2, var(--surface));
+  background: var(--tb-inset-bg);
 }
 .ticket-pool:has(.ticket-pool-body[hidden]) .ticket-pool-header {
   border-radius: calc(0.75rem - 1px);
@@ -238,7 +208,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--cream);
+  color: var(--tb-on-surface);
   text-align: start;
   cursor: pointer;
 }
@@ -252,7 +222,7 @@
   min-width: 0;
 }
 .ticket-pool-title small {
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
   font-size: 0.9375rem;
 }
 .ticket-pool-body {
@@ -289,7 +259,7 @@
   margin-inline-start: auto;
 }
 .ticket-danger {
-  color: var(--ops-danger-text, #a72622);
+  color: var(--tb-error);
 }
 
 .ticket-add-form input:not([type='checkbox']),
@@ -297,10 +267,10 @@
 .ticket-editor input:not([type='checkbox']),
 .ticket-editor textarea {
   min-height: 2.5rem;
-  border: 1px solid var(--ops-input-line, var(--line));
+  border: 1px solid var(--tb-outline);
   border-radius: 0.5rem;
-  background: var(--surface);
-  color: var(--cream);
+  background: var(--tb-card-bg);
+  color: var(--tb-on-surface);
   padding: 0.45rem 0.65rem;
   min-width: 0;
   max-width: 100%;
@@ -310,15 +280,15 @@
   resize: vertical;
 }
 .ticket-editor [aria-invalid='true'] {
-  border-color: var(--ops-danger-text, #a72622);
+  border-color: var(--tb-error);
 }
 .ticket-editor small {
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
   font-size: 0.9375rem;
   font-weight: 400;
 }
 .ticket-editor small[role='alert'] {
-  color: var(--ops-danger-text, #a72622);
+  color: var(--tb-error);
 }
 .ticket-check,
 .ticket-own-window,
@@ -334,17 +304,14 @@
 
 .ticket-row {
   container: ticket-row / inline-size;
-  border: 1px solid var(--line);
+  border: 1px solid var(--tb-card-border);
   border-radius: 0.6rem;
-  background: var(--surface);
+  background: var(--tb-card-bg);
 }
 /* The row is a layout container, so an open menu must rise above the rows that follow. */
-.ticket-row:has(.ticket-menu-popover) {
-  position: relative;
-  z-index: 10;
-}
+
 .ticket-row[data-editing='true'] {
-  border-color: var(--coral);
+  border-color: var(--tb-primary);
 }
 .ticket-row-summary {
   display: grid;
@@ -363,7 +330,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--cream);
+  color: var(--tb-on-surface);
   text-align: start;
   cursor: pointer;
 }
@@ -371,7 +338,7 @@
   overflow-wrap: anywhere;
 }
 .ticket-row-name small {
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
 }
 .ticket-row-price {
   font-variant-numeric: tabular-nums;
@@ -379,7 +346,7 @@
   white-space: nowrap;
 }
 .ticket-row-minimum {
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
   white-space: nowrap;
 }
 .ticket-switch {
@@ -396,7 +363,7 @@
 }
 .ticket-row-editor {
   padding: 0.85rem;
-  border-block-start: 1px solid var(--line);
+  border-block-start: 1px solid var(--tb-card-border);
 }
 .ticket-row-editor[hidden] {
   display: none;
@@ -427,40 +394,6 @@
 }
 .ticket-advanced .ticket-editor-grid {
   margin-block-start: 0.75rem;
-}
-
-.ticket-menu {
-  position: relative;
-}
-.ticket-menu-popover {
-  position: absolute;
-  inset-block-start: calc(100% + 0.25rem);
-  inset-inline-end: 0;
-  z-index: 20;
-  display: grid;
-  min-width: 11rem;
-  padding: 0.25rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  background: var(--surface);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
-}
-.ticket-menu-popover button {
-  min-height: 2.5rem;
-  padding: 0 0.75rem;
-  border: 0;
-  border-radius: 0.35rem;
-  background: transparent;
-  color: var(--cream);
-  text-align: start;
-  cursor: pointer;
-}
-.ticket-menu-popover button:hover,
-.ticket-menu-popover button:focus-visible {
-  background: var(--surface-2, var(--ink));
-}
-.ticket-menu-popover .is-destructive {
-  color: var(--ops-danger-text, #a72622);
 }
 
 .performance-assignment-row {
@@ -496,4 +429,16 @@
   .ticket-pool-settings .ticket-danger {
     margin-inline-start: 0;
   }
+}
+
+.ticket-pane-title,
+.performance-ticket-path-heading h3 {
+  margin: 0;
+  font-family: var(--tb-font-display);
+  font-size: var(--tb-text-title-md);
+  font-weight: 700;
+}
+.ticket-switch input,
+.ticket-check input {
+  accent-color: var(--tb-primary);
 }

@@ -20,7 +20,7 @@ import {
   type PeriodPreset,
 } from '../../../features/reporting/salesPeriod';
 import type { AdminReportFilterValues } from './useAdminReportFilters';
-import './adminReports.css';
+import '../../../features/reporting/reports.css';
 
 /** One filter bar for the Sales, Operations and Reconciliation tabs. Changes apply at once. */
 export function AdminReportFilters({
@@ -105,12 +105,12 @@ export function AdminReportFilters({
   const showCustom = custom || picking || (preset === 'custom' && values.explicitPeriod);
 
   return (
-    <div className="admin-reports-filters">
+    <div className="reports-filters">
       <FilterBar
         chips={showScope ? chips : []}
         onClearAll={() => update({ organizationId: undefined, eventId: undefined })}
       >
-        <div className="admin-reports-period" ref={periodRef}>
+        <div className="reports-period" ref={periodRef}>
           <SegmentedControl
             label={t('operations-reports:salesPeriod')}
             value={showCustom ? 'custom' : preset}
@@ -144,7 +144,7 @@ export function AdminReportFilters({
         />
         {showScope ? (
           <>
-            <label className="admin-reports-field">
+            <label className="reports-field">
               <span>{t('admin-platform:filters_organization')}</span>
               <WorkspaceCombobox
                 label={t('admin-platform:filters_organization')}
@@ -158,7 +158,7 @@ export function AdminReportFilters({
                 ]}
               />
             </label>
-            <label className="admin-reports-field">
+            <label className="reports-field">
               <span>{t('admin-platform:filters_event')}</span>
               <WorkspaceCombobox
                 label={t('admin-platform:filters_event')}
@@ -190,7 +190,7 @@ export function AdminReportFilters({
         />
       ) : null}
       {loadFailed ? (
-        <p className="admin-reports-note" role="status">
+        <p className="reports-note" role="status">
           {t('admin-platform:filters_loadError')}
         </p>
       ) : null}

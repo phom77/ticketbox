@@ -1,21 +1,33 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { AlertTriangle, BarChart3, Copy, Eye, Plus } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, BarChart3, Eye, Search } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useToast } from '../../components/feedback/toast-context';
+import { getOperationsEvents, type OperationsEventRow } from '../../api/operations';
+import { getSalesEventProgress, type SalesEventProgress } from '../../api/sales';
 import {
-  getOperationsEvents,
-  type OperationsEventRow,
-  type OperationsPage,
-} from '../../api/operations';
-import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
+  Badge,
+  Button,
+  ButtonLink,
+  DataTable,
+  EmptyState,
+  FilterBar,
+  LifecycleBadge,
+  Menu,
+  Page,
+  PageHeader,
+  SalesBadge,
+  Thumbnail,
+} from '../../components/ui';
+import type { FilterChip } from '../../components/ui/FilterBar';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
-import { numberFormatter } from '../../data/formatters';
 import { formatAdminDateTime } from '../../features/format/adminDateTime';
 import { eventStatusKey } from '../../features/operations/eventStatus';
-import './ConcertDirectoryPage.css';
-
-const date = { format: (value: Date) => formatAdminDateTime(value) };
-const number = numberFormatter();
+import { DuplicateEventDialog } from './DuplicateEventDialog';
+import { integer } from '../../features/reporting/salesFormat';
+import { SoldMeter } from '../../features/workspace/SoldMeter';
+import { useAdminResource } from '../../features/workspace/useAdminResource';
+import '../../features/workspace/adminDashboardEvents.css';
 
 const statuses = [
   'DRAFT',
@@ -42,241 +54,257 @@ function concertPath(concert: OperationsEventRow) {
 export function ConcertDirectoryPage() {
   const { t } = useTranslation();
   const [parameters, setParameters] = useSearchParams();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const [duplicating, setDuplicating] = useState<OperationsEventRow | null>(null);
   const query = parameters.get('q') ?? '';
   const status = parameters.get('status') ?? '';
   const page = Math.max(0, Math.min(1_000_000, parseInt(parameters.get('page') ?? '', 10) || 0));
-  const [retry, setRetry] = useState(0);
-  const searchKey = JSON.stringify([query, status, page, retry]);
-  const [result, setResult] = useState<{
-    key: string;
-    data?: OperationsPage<OperationsEventRow>;
-    error?: string;
-  }>();
+  const [directory, retry] = useAdminResource(
+    (signal) => getOperationsEvents('organizer', { query: query.trim(), status, page }, signal),
+    JSON.stringify([query, status, page]),
+  );
+  const rows = directory.status === 'ready' ? directory.data.content : [];
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void getOperationsEvents('organizer', { query, status, page }, controller.signal)
-      .then((data) => {
-        if (!controller.signal.aborted) setResult({ key: searchKey, data });
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted)
-          setResult({ key: searchKey, error: error instanceof Error ? error.message : '' });
-      });
-    return () => controller.abort();
-  }, [query, status, page, searchKey]);
+  // One batched call per page of rows; a failure only leaves dashes.
+  const ids = rows.map((row) => row.id).join(',');
+  const [progress] = useAdminResource<Map<string, SalesEventProgress>>(async (signal) => {
+    if (!ids) return new Map();
+    const result = await getSalesEventProgress(ids.split(','), signal);
+    return new Map(result.map((entry) => [entry.eventId, entry]));
+  }, 'progress:' + ids);
 
-  const loaded = result?.key === searchKey ? result : undefined;
-  const listing = loaded?.data;
   const filtered = Boolean(query || status || page);
-  const firstOrganizerConcert = !filtered;
-  const title = t('performances:eventList');
-  const path = '/organizer/events';
 
-  function changeFilter(key: string, value: string) {
+  function change(key: string, value: string) {
     const next = new URLSearchParams(parameters);
     if (value) next.set(key, value);
     else next.delete(key);
     next.delete('page');
-    setParameters(next);
+    setParameters(next, { replace: key === 'q' });
   }
+  const clearAll = () => setParameters({}, { replace: true });
 
-  function applySearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const value = new FormData(event.currentTarget).get('q');
-    changeFilter('q', String(value ?? '').trim());
-  }
+  const chips: FilterChip[] = status
+    ? [
+        {
+          key: 'status',
+          label:
+            status === 'PREPARING' ? t('concert-directory:preparing') : t(eventStatusKey(status)),
+          onRemove: () => change('status', ''),
+        },
+      ]
+    : [];
+  const create = (
+    <ButtonLink
+      variant="primary"
+      to="/organizer/events/new"
+      icon={<Plus size={17} aria-hidden="true" />}
+    >
+      {t('performances:createConcert')}
+    </ButtonLink>
+  );
 
   return (
-    <>
-      <AdminPageHeader
-        title={title}
-        actions={
-          <Link className="admin-primary-action" to="/organizer/events/new">
-            {t('performances:createConcert')}
-          </Link>
-        }
+    <Page>
+      <PageHeader
+        title={t('performances:eventList')}
+        description={t('concert-directory:description')}
+        actions={create}
       />
-      <form
-        className="ops-toolbar concert-directory-filters"
-        role="search"
-        key={query}
-        onSubmit={applySearch}
+      <FilterBar
+        search={{
+          value: query,
+          onChange: (value) => change('q', value.slice(0, 160)),
+          label: t('concert-directory:search'),
+          placeholder: t('concert-directory:searchPlaceholder'),
+        }}
+        chips={chips}
+        onClearAll={clearAll}
       >
-        <div className="concert-directory-search ops-field-grow">
-          <label className="ops-field">
-            {t('concert-directory:search')}
-            <span className="ops-search">
-              <Search size={18} aria-hidden="true" />
-              <input type="search" name="q" defaultValue={query} maxLength={160} />
-            </span>
-          </label>
-          <button className="admin-secondary-action" type="submit">
-            {t('concert-directory:apply')}
-          </button>
-        </div>
-        <div className="ops-field ops-field-select">
-          <span>{t('concert-directory:status')}</span>
-          <WorkspaceSelect
-            label={t('concert-directory:status')}
-            value={status}
-            onChange={(value) => changeFilter('status', value)}
-            options={[
-              { value: '', label: t('concert-directory:allStatuses') },
-              ...(status === 'PREPARING'
-                ? [{ value: 'PREPARING', label: t('concert-directory:preparing') }]
-                : []),
-              ...statuses.map((value) => ({ value, label: t(eventStatusKey(value)) })),
-            ]}
+        <WorkspaceSelect
+          label={t('concert-directory:status')}
+          value={status}
+          onChange={(value) => change('status', value)}
+          options={[
+            { value: '', label: t('concert-directory:allStatuses') },
+            ...(status === 'PREPARING'
+              ? [{ value: 'PREPARING', label: t('concert-directory:preparing') }]
+              : []),
+            ...statuses.map((value) => ({ value, label: t(eventStatusKey(value)) })),
+          ]}
+        />
+      </FilterBar>
+      {directory.status === 'error' ? (
+        <div role="alert">
+          <EmptyState
+            icon={<AlertTriangle size={22} />}
+            title={t('requestFailed')}
+            action={
+              <Button size="sm" onClick={retry}>
+                {t('performances:refresh')}
+              </Button>
+            }
           />
         </div>
-      </form>
-      {!loaded && <p role="status">{t('performances:loading')}</p>}
-      {loaded && !listing && (
-        <section className="admin-empty-state">
-          <p role="alert">{loaded.error || t('requestFailed')}</p>
-          <button
-            className="admin-secondary-action"
-            type="button"
-            onClick={() => setRetry((value) => value + 1)}
-          >
-            {t('performances:refresh')}
-          </button>
-        </section>
-      )}
-      {listing && !listing.content.length && (
-        <section className="admin-empty-state concert-directory-empty">
-          <h2>
-            {t(firstOrganizerConcert ? 'performances:noManagedEvents' : 'concert-directory:empty')}
-          </h2>
-          {firstOrganizerConcert && <p>{t('performances:noManagedEventsHelp')}</p>}
-          {filtered && (
-            <Link className="admin-secondary-action" to={path}>
-              {t('concert-directory:clearFilters')}
-            </Link>
-          )}
-        </section>
-      )}
-      {listing && listing.content.length > 0 && (
-        <div className="admin-table-wrap" role="region" aria-label={title} tabIndex={0}>
-          <table className="admin-table concert-directory-table">
-            <thead>
-              <tr>
-                <th scope="col">{t('concert-directory:name')}</th>
-                <th scope="col">{t('performances:setupNextShowColumn')}</th>
-                <th scope="col">{t('concert-directory:status')}</th>
-                <th scope="col">{t('concert-directory:actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {listing.content.map((concert) => (
-                <tr key={concert.id}>
-                  <td>
-                    <div className="event-row-title">
-                      <span className="event-row-poster" aria-hidden="true">
-                        {concert.posterUrl ? <img src={concert.posterUrl} alt="" /> : null}
-                      </span>
-                      <span>
-                        <Link
-                          className="admin-table-primary"
-                          to={concertPath(concert)}
-                          state={{ directorySearch: parameters.toString() }}
-                        >
-                          {concert.title}
-                        </Link>
-                        <span className="admin-table-secondary">
-                          {t('performances:performanceCount', { count: concert.performanceCount })}
-                        </span>
-                      </span>
-                    </div>
-                  </td>
-                  <td>
-                    {concert.nextStartsAt ? date.format(new Date(concert.nextStartsAt)) : '—'}
-                  </td>
-                  <td>
-                    <strong>{t(eventStatusKey(concert.status))}</strong>
-                    {concert.changesRequested && concert.changeReason && (
-                      <span className="admin-table-secondary">{concert.changeReason}</span>
+      ) : (
+        <DataTable
+          caption={t('performances:eventList')}
+          loading={directory.status === 'loading'}
+          rows={rows}
+          rowKey={(row) => row.id}
+          getRowHref={concertPath}
+          filtered={filtered}
+          onClearFilters={clearAll}
+          empty={
+            <>
+              <p className="tb-empty-title">{t('performances:noManagedEvents')}</p>
+              <p>{t('performances:noManagedEventsHelp')}</p>
+              {create}
+            </>
+          }
+          filteredEmpty={<p>{t('concert-directory:empty')}</p>}
+          pagination={
+            directory.status === 'ready'
+              ? {
+                  page: directory.data.number,
+                  size: directory.data.size || 20,
+                  total: directory.data.totalElements,
+                  onPageChange: (next) => {
+                    const search = new URLSearchParams(parameters);
+                    if (next > 0) search.set('page', String(next));
+                    else search.delete('page');
+                    setParameters(search);
+                  },
+                }
+              : undefined
+          }
+          columns={[
+            {
+              key: 'title',
+              header: t('concert-directory:name'),
+              cell: (row) => (
+                <span className="adm-event-cell">
+                  <Thumbnail src={row.posterUrl} alt="" fallback={row.title} />
+                  <span>
+                    <strong>{row.title}</strong>
+                    <span className="adm-muted adm-block">
+                      {t('performances:performanceCount', { count: row.performanceCount })}
+                    </span>
+                  </span>
+                </span>
+              ),
+            },
+            {
+              key: 'next',
+              header: t('performances:setupNextShowColumn'),
+              mono: true,
+              cell: (row) => formatAdminDateTime(row.nextStartsAt),
+            },
+            {
+              key: 'status',
+              header: t('concert-directory:status'),
+              cell: (row) => (
+                <span className="adm-block">
+                  <span className="adm-badges">
+                    <LifecycleBadge status={row.lifecycle} />
+                    <SalesBadge status={row.sales} />
+                    {row.changesRequested && (
+                      <Badge tone="warning">{t(eventStatusKey('CHANGES_REQUESTED'))}</Badge>
                     )}
-                    {concert.contentChangeInReview && (
-                      <span className="event-status-badge">
-                        {t('concert-directory:contentInReview')}
-                      </span>
+                    {row.contentChangeInReview && (
+                      <Badge tone="info">{t('concert-directory:contentInReview')}</Badge>
                     )}
-                  </td>
-                  <td>
-                    <div className="event-row-actions">
-                      <Link
-                        className="admin-primary-action ops-compact"
-                        to={concertPath(concert)}
-                        state={{ directorySearch: parameters.toString() }}
-                      >
-                        <ArrowRight size={16} aria-hidden="true" />
-                        {t('concert-directory:open')}
-                      </Link>
-                      <Link
-                        className="admin-secondary-action ops-compact"
-                        to={`/organizer/events/${encodeURIComponent(concert.id)}/preview`}
-                      >
-                        <Eye size={16} aria-hidden="true" />
-                        {t('concert-directory:preview')}
-                      </Link>
-                      <Link
-                        className="admin-secondary-action ops-compact"
-                        to={`/organizer/reports?${new URLSearchParams(
-                          concert.legacyConcertId
-                            ? { concertId: concert.legacyConcertId }
-                            : { eventId: concert.id },
-                        )}`}
-                      >
-                        <BarChart3 size={16} aria-hidden="true" />
-                        {t('concert-directory:report')}
-                      </Link>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </span>
+                  {row.changesRequested && row.changeReason && (
+                    <span className="adm-muted adm-block">{row.changeReason}</span>
+                  )}
+                </span>
+              ),
+            },
+            {
+              key: 'sold',
+              header: t('concert-directory:sold'),
+              cell: (row) => {
+                const figures = progress.status === 'ready' ? progress.data.get(row.id) : undefined;
+                if (!figures) return '—';
+                return figures.capacity && figures.capacity > 0 ? (
+                  <SoldMeter sold={figures.netTickets} capacity={figures.capacity} />
+                ) : (
+                  t('operations-dashboard:salesTickets', {
+                    tickets: integer.format(figures.netTickets),
+                  })
+                );
+              },
+            },
+            {
+              key: 'actions',
+              header: t('concert-directory:actions'),
+              hideHeader: true,
+              interactive: true,
+              align: 'end',
+              cell: (row) => (
+                <span className="adm-badges adm-badges-nowrap">
+                  <ButtonLink
+                    variant="primary"
+                    size="sm"
+                    to={concertPath(row)}
+                    state={{ directorySearch: parameters.toString() }}
+                  >
+                    {t('concert-directory:open')}
+                  </ButtonLink>
+                  <Menu<'preview' | 'report' | 'duplicate'>
+                    appearance="overflow"
+                    label={t('concert-directory:actions')}
+                    ariaLabel={t('concert-directory:actionsFor', { title: row.title })}
+                    items={[
+                      {
+                        value: 'preview',
+                        label: t('concert-directory:preview'),
+                        icon: <Eye size={16} aria-hidden="true" />,
+                        to: `/organizer/events/${encodeURIComponent(row.id)}/preview`,
+                      },
+                      {
+                        value: 'report',
+                        label: t('concert-directory:report'),
+                        icon: <BarChart3 size={16} aria-hidden="true" />,
+                        to: `/organizer/reports?${new URLSearchParams(
+                          row.legacyConcertId
+                            ? { concertId: row.legacyConcertId }
+                            : { eventId: row.id },
+                        )}`,
+                      },
+                      ...(row.legacyConcertId
+                        ? []
+                        : [
+                            {
+                              value: 'duplicate' as const,
+                              label: t('concert-directory:duplicate'),
+                              icon: <Copy size={16} aria-hidden="true" />,
+                            },
+                          ]),
+                    ]}
+                    onSelect={(value) => {
+                      if (value === 'duplicate') setDuplicating(row);
+                    }}
+                  />
+                </span>
+              ),
+            },
+          ]}
+        />
       )}
-      {listing && (listing.totalElements > 0 || page > 0) && (
-        <DirectoryPagination path={path} parameters={parameters} page={listing} />
+      {duplicating && (
+        <DuplicateEventDialog
+          source={duplicating}
+          onClose={() => setDuplicating(null)}
+          onDone={(created) => {
+            toast.success(t('concert-directory:duplicateDone', { title: created.title }));
+            setDuplicating(null);
+            navigate('/organizer/events/' + encodeURIComponent(created.id));
+          }}
+        />
       )}
-    </>
-  );
-}
-
-export function DirectoryPagination({
-  path,
-  parameters,
-  page,
-}: {
-  path: string;
-  parameters: URLSearchParams;
-  page: Pick<OperationsPage<unknown>, 'number' | 'totalPages' | 'totalElements'>;
-}) {
-  const { t } = useTranslation();
-  const pageUrl = (number: number) => {
-    const next = new URLSearchParams(parameters);
-    if (number > 0) next.set('page', String(number));
-    else next.delete('page');
-    return next.size ? path + '?' + next : path;
-  };
-
-  return (
-    <nav className="concert-directory-pagination" aria-label={t('concert-directory:pagination')}>
-      <span>{t('concert-directory:results', { total: number.format(page.totalElements) })}</span>
-      {page.number > 0 && (
-        <Link className="admin-secondary-action" to={pageUrl(page.number - 1)}>
-          {t('performances:previous')}
-        </Link>
-      )}
-      {page.number + 1 < page.totalPages && (
-        <Link className="admin-secondary-action" to={pageUrl(page.number + 1)}>
-          {t('performances:next')}
-        </Link>
-      )}
-    </nav>
+    </Page>
   );
 }
