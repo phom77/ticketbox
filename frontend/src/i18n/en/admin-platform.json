@@ -67,6 +67,7 @@
   "recon_order_PAID": "Paid",
   "recon_order_EXPIRED": "Expired",
   "recon_order_CANCELLED": "Cancelled",
+  "recon_orderLine": "Order: {{status}}",
   "trend_latest": "Latest: {{label}}",
   "orgs_title": "Organizations",
   "orgs_description": "Partners who create and sell events on TicketBox.",

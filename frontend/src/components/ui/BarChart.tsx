@@ -41,14 +41,47 @@ function alignedScale(max: number, integers: boolean, intervals: number) {
 /** A tick step that lands on round numbers (1, 2, 2.5, 5 x 10^n). */
 function niceScale(max: number, integers: boolean, intervals = 4) {
   const safeMax = max > 0 ? max : 1;
-  const raw = safeMax / intervals;
-  const magnitude = 10 ** Math.floor(Math.log10(raw));
-  const normal = raw / magnitude;
-  let step =
-    (normal <= 1 ? 1 : normal <= 2 ? 2 : normal <= 2.5 ? 2.5 : normal <= 5 ? 5 : 10) * magnitude;
-  if (integers && step < 1) step = 1;
+  const step = niceStep(safeMax / intervals, integers);
   const count = Math.max(1, Math.ceil(safeMax / step - 1e-9));
   return Array.from({ length: count + 1 }, (_, index) => index * step);
+}
+
+/** A round step (1, 2, 2.5, 5 x 10^n) at least as large as raw. */
+function niceStep(raw: number, integers: boolean) {
+  const safe = raw > 0 ? raw : 1;
+  const magnitude = 10 ** Math.floor(Math.log10(safe));
+  const normal = safe / magnitude;
+  const step =
+    (normal <= 1 ? 1 : normal <= 2 ? 2 : normal <= 2.5 ? 2.5 : normal <= 5 ? 5 : 10) * magnitude;
+  return integers && step < 1 ? 1 : step;
+}
+
+type Extent = { min: number; max: number; integers: boolean };
+
+/**
+ * Ticks for values below zero: both axes get the same number of intervals with zero on the same gridline,
+ * choosing the split that wastes the least height.
+ */
+function signedScales(primary: Extent, secondary: Extent | null, intervals = 4) {
+  let best = { below: 1, primaryStep: 1, secondaryStep: 1, waste: Infinity };
+  for (let below = 1; below < intervals; below += 1) {
+    const above = intervals - below;
+    const stepFor = (extent: Extent) =>
+      niceStep(Math.max(-extent.min / below, extent.max / above), extent.integers);
+    const wasteOf = (extent: Extent, step: number) =>
+      (step * intervals) / (extent.max - extent.min || 1);
+    const primaryStep = stepFor(primary);
+    const secondaryStep = secondary ? stepFor(secondary) : 1;
+    const waste =
+      wasteOf(primary, primaryStep) + (secondary ? wasteOf(secondary, secondaryStep) : 0);
+    if (waste < best.waste) best = { below, primaryStep, secondaryStep, waste };
+  }
+  const ticks = (step: number) =>
+    Array.from({ length: intervals + 1 }, (_, index) => (index - best.below) * step);
+  return {
+    primary: ticks(best.primaryStep),
+    secondary: secondary ? ticks(best.secondaryStep) : [],
+  };
 }
 
 const textWidth = (text: string) => text.length * (FONT * 0.58) + 2;
@@ -112,17 +145,35 @@ export function BarChart({
   const primaryValues = series.filter((entry) => !isSecondary(entry)).flatMap((e) => e.values);
   const secondaryValues = series.filter(isSecondary).flatMap((entry) => entry.values);
   const integers = primaryValues.every((value) => Number.isInteger(value));
-  const ticks = niceScale(Math.max(0, ...primaryValues), integers);
+  const secondaryIntegers = secondaryValues.every((value) => Number.isInteger(value));
+  const signed = [...primaryValues, ...secondaryValues].some((value) => value < 0);
+  let ticks: number[];
+  let secondaryTicks: number[];
+  if (signed) {
+    // A negative value (net tickets after refunds) needs room below zero on both axes.
+    const scales = signedScales(
+      { min: Math.min(0, ...primaryValues), max: Math.max(0, ...primaryValues), integers },
+      secondaryValues.length
+        ? {
+            min: Math.min(0, ...secondaryValues),
+            max: Math.max(0, ...secondaryValues),
+            integers: secondaryIntegers,
+          }
+        : null,
+    );
+    ticks = scales.primary;
+    secondaryTicks = scales.secondary;
+  } else {
+    ticks = niceScale(Math.max(0, ...primaryValues), integers);
+    secondaryTicks = secondaryValues.length
+      ? alignedScale(Math.max(0, ...secondaryValues), secondaryIntegers, ticks.length - 1)
+      : [];
+  }
   const top = ticks[ticks.length - 1];
+  const bottom = ticks[0];
   const shortSecondary = formatSecondaryAxis ?? short;
-  const secondaryTicks = secondaryValues.length
-    ? alignedScale(
-        Math.max(0, ...secondaryValues),
-        secondaryValues.every((value) => Number.isInteger(value)),
-        ticks.length - 1,
-      )
-    : [];
   const secondaryTop = secondaryTicks[secondaryTicks.length - 1] || 1;
+  const secondaryBottom = secondaryTicks[0] ?? 0;
   const left = Math.ceil(Math.max(...ticks.map((tick) => textWidth(short(tick))))) + 14;
   const right = secondaryTicks.length
     ? Math.ceil(Math.max(...secondaryTicks.map((tick) => textWidth(shortSecondary(tick))))) + 14
@@ -132,8 +183,12 @@ export function BarChart({
   const plotWidth = Math.max(80, width - left - right);
   const plotHeight = Math.max(80, height - topPad - bottomPad);
   const baseline = topPad + plotHeight;
-  const yFor = (value: number, entry?: BarSeries) =>
-    baseline - (value / (entry && isSecondary(entry) ? secondaryTop : top)) * plotHeight;
+  const yFor = (value: number, entry?: BarSeries) => {
+    const [high, low] =
+      entry && isSecondary(entry) ? [secondaryTop, secondaryBottom] : [top, bottom];
+    return topPad + ((high - value) / (high - low || 1)) * plotHeight;
+  };
+  const zero = yFor(0);
   const formatOf = (entry: BarSeries) => entry.format ?? formatValue;
   const groupWidth = plotWidth / Math.max(1, categories.length);
   const barSeries = series.filter((entry) => entry.type !== 'line');
@@ -233,7 +288,11 @@ export function BarChart({
               <g key={index}>
                 {barSeries.map((entry, barIndex) => {
                   const value = entry.values[index] ?? 0;
-                  const barHeight = Math.max(value > 0 ? 2 : 0, (value / top) * plotHeight);
+                  const barHeight = Math.max(
+                    value !== 0 ? 2 : 0,
+                    (Math.abs(value) / (top - bottom || 1)) * plotHeight,
+                  );
+                  const y = value >= 0 ? zero - barHeight : zero;
                   const x = start + barIndex * (barWidth + GAP_BETWEEN_BARS);
                   const text = short(value);
                   return (
@@ -242,16 +301,16 @@ export function BarChart({
                         className="tb-chart-bar"
                         data-tone={toneOf(entry)}
                         x={x}
-                        y={baseline - barHeight}
+                        y={y}
                         width={barWidth}
                         height={barHeight}
                         rx={Math.min(5, barWidth / 2)}
                       />
-                      {labelsFit && value > 0 ? (
+                      {labelsFit && value !== 0 ? (
                         <text
                           className="tb-chart-value"
                           x={x + barWidth / 2}
-                          y={baseline - barHeight - 6}
+                          y={value > 0 ? y - 6 : y + barHeight + FONT}
                         >
                           {text}
                         </text>

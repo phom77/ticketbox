@@ -93,14 +93,7 @@ export function OrganizerShell() {
   const promote: ShellNavItem[] = can('MEMBERS')
     ? [{ key: 'members', to: '/organizer/members', icon: Users, label: t('ui:nav_members') }]
     : [];
-  const more: ShellNavItem[] = [
-    {
-      key: 'settings',
-      to: '/organizer/settings',
-      icon: Settings,
-      label: t('shared:operationsSettings'),
-    },
-  ];
+  // Settings lives in the top bar only, so the More menu appears just when Members does not fit.
 
   const pendingSwitch = (location.state as { switchOrganization?: unknown } | null)
     ?.switchOrganization;
@@ -173,7 +166,6 @@ export function OrganizerShell() {
       homeTo="/organizer"
       navigation={navigation}
       promote={promote}
-      more={more}
       moreLabel={t('ui:shell_more')}
       banner={banner}
       utilities={

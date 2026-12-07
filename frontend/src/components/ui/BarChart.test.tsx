@@ -67,4 +67,45 @@ describe('BarChart', () => {
       'Tue, Tickets: 20, Net sales: 4M',
     );
   });
+
+  it('keeps negative values inside the plot, with zero on the same gridline for both axes', () => {
+    const { container } = render(
+      <BarChart
+        label="Sales"
+        categories={['Mon', 'Tue', 'Wed']}
+        height={280}
+        series={[
+          { key: 'net', label: 'Net sales', values: [150, 0, 40] },
+          {
+            key: 'tickets',
+            label: 'Net tickets',
+            type: 'line',
+            axis: 'secondary',
+            values: [6, -4, 2],
+          },
+        ]}
+      />,
+    );
+    const ys = [...container.querySelectorAll('.tb-chart-line circle')].map((circle) =>
+      Number(circle.getAttribute('cy')),
+    );
+    const axis = container.querySelector('.tb-chart-axis');
+    const zero = Number(axis?.getAttribute('y1'));
+    const bottom = Math.max(
+      ...[...container.querySelectorAll('.tb-chart-grid, .tb-chart-axis')].map((line) =>
+        Number(line.getAttribute('y1')),
+      ),
+    );
+    ys.forEach((y) => {
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThanOrEqual(bottom + 0.01);
+    });
+    // Tuesday's -4 tickets sits below the zero line, where the 0-sales bar is.
+    expect(ys[1]).toBeGreaterThan(zero);
+    expect(ys[0]).toBeLessThan(zero);
+    const right = [...container.querySelectorAll('.tb-chart-tick[data-side="end"]')].map(
+      (tick) => tick.textContent,
+    );
+    expect(right.some((label) => label?.startsWith('-'))).toBe(true);
+  });
 });

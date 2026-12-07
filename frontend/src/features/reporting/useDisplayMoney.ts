@@ -14,11 +14,11 @@ export type DisplayMoney = {
   rateMissing: boolean;
   /** USD is chosen but the rate could not be loaded, so amounts stay in VND. */
   rateError: boolean;
-  /** A stored VND amount in the display currency. Converted amounts carry a leading "≈". */
+  /** A stored VND amount in the display currency. */
   format: (vnd: number) => string;
   /** A stored VND amount as a number of display-currency units, for charts. */
   convert: (vnd: number) => number;
-  /** Format an already converted amount, without the "≈" sign. */
+  /** Format an already converted amount. */
   formatConverted: (amount: number) => string;
 };
 
@@ -101,7 +101,7 @@ export function useDisplayMoney(): DisplayMoney {
       rateError: state.chosen === 'USD' && !state.rate && state.rateError,
       convert: (vnd: number) => (rate ? vnd / rate.vndPerUsd : vnd),
       formatConverted: (amount: number) => (rate ? usd.format(amount) : money.format(amount)),
-      format: (vnd: number) => (rate ? `≈ ${usd.format(vnd / rate.vndPerUsd)}` : money.format(vnd)),
+      format: (vnd: number) => (rate ? usd.format(vnd / rate.vndPerUsd) : money.format(vnd)),
     };
   }, [state]);
 }
