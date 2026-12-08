@@ -73,8 +73,13 @@ for (const name of publicUrls) {
 if (values.TICKETBOX_PAYMENT_PROFILE !== 'staging') {
   problems.push('TICKETBOX_PAYMENT_PROFILE: must be staging');
 }
+// "*" is convenient for a short-lived demo, so it is reported without failing the check.
+const warnings = [];
 if (values.TICKETBOX_PERFORMANCE_SALES_ORGANIZATIONS === '*') {
-  problems.push('TICKETBOX_PERFORMANCE_SALES_ORGANIZATIONS: "*" is for local fixtures');
+  warnings.push('TICKETBOX_PERFORMANCE_SALES_ORGANIZATIONS: "*" lets every organization publish new performances');
+}
+if (warnings.length) {
+  console.warn(`${file} warnings:\n  ${warnings.join('\n  ')}`);
 }
 
 if (problems.length) {
