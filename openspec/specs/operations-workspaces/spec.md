@@ -63,18 +63,69 @@ Các URL và lối vào hiện có SHALL tiếp tục mở bản ghi được ph
 
 ### Requirement: Consistent organizer concert creation
 
-Các lối tạo concert chính của Organizer SHALL mở cùng một quy trình có hướng dẫn và giữ khả năng quản lý bản ghi cũ.
+Organizers SHALL create and manage every event through the native event workspace. Legacy concerts SHALL remain visible to organizers as read-only records.
 
 #### Scenario: Organizer starts or resumes concert preparation
-- **WHEN** Organizer có `EVENTS` chọn Tạo concert từ Dashboard hoặc sidebar Concert
-- **THEN** cả hai mở luồng thông tin, suất diễn, vé và sơ đồ, gửi duyệt trong phạm vi tổ chức hiện tại
-- **AND** sau khi lưu và mở lại bản nháp, Organizer thấy phần đã lưu và việc cần làm tiếp.
+
+- **WHEN** an organizer with `EVENTS` chooses Create concert from the dashboard or the Concert sidebar
+- **THEN** both open the guided flow (details, dates and venue, tickets and map, review) in the selected organization
+- **AND** after saving and reopening a draft, the organizer sees what was saved and the next step.
 
 #### Scenario: Organizer opens an existing legacy concert
-- **WHEN** Organizer chọn một concert cũ từ danh sách hoặc URL đã lưu
-- **THEN** bản ghi hiện có và các thao tác được cấp quyền vẫn mở được trong ngữ cảnh Concert của Organizer.
+
+- **WHEN** an organizer opens a legacy concert from the directory or a saved `/organizer/concerts` URL
+- **THEN** the native workspace shows a read-only summary with schedule, venue, ticket types, publication state, guests, orders and reports
+- **AND** the organizer cannot change its details, ticket types or bio, and sees how to ask TicketBox support for a change.
+
+#### Scenario: Organizer calls a legacy write endpoint
+
+- **WHEN** an organizer creates a legacy concert or changes a legacy concert, its ticket types, poster, category or bio through the API
+- **THEN** the request is refused with a read-only message and nothing changes, while platform operators keep their existing legacy tools.
 
 #### Scenario: Admin assists an organization with a concert
-- **WHEN** Admin có quyền dùng chức năng tạo sự kiện hộ
-- **THEN** Admin có thể mở luồng hiện có trong Admin, chọn tổ chức sở hữu rõ ràng và thấy chủ sở hữu sau khi lưu
-- **AND** quy trình ghi nhận người thực hiện, duyệt và phát hành hiện có tiếp tục áp dụng.
+
+- **WHEN** an Admin with the assisted-creation permission creates an event
+- **THEN** the Admin can choose the owning organization explicitly and sees the owner after saving
+- **AND** the existing actor, review and release records still apply.
+
+### Requirement: Organizer event directory
+
+The organizer event directory SHALL let organizers find events by name and lifecycle status and show each event's current state at a glance.
+
+#### Scenario: Filter by status
+
+- **WHEN** the organizer filters by Draft, In review, Changes requested, Scheduled, On sale, Sold out, Past or Cancelled
+- **THEN** the list shows every event of the organization with at least one performance in that status, and the total count matches the filter.
+
+#### Scenario: Read an event row
+
+- **WHEN** the directory lists an event
+- **THEN** the row shows the poster, title, the most urgent performance status, the next date, the number of performances, a badge when a content change is in review, and actions to open, preview and view its report.
+
+### Requirement: Delete draft events and performances
+
+Organizers with `EVENTS` SHALL be able to delete a draft performance, or an event whose performances are all drafts, when nothing about it is under review, scheduled or released. A draft whose last review was held, rejected or returned for changes was never released and has nothing active, so it can be deleted.
+
+#### Scenario: Delete a draft performance
+
+- **WHEN** the organizer confirms deletion of a draft performance that was never released and whose last review, if any, was held, rejected or returned for changes
+- **THEN** the performance and its draft map and tickets are removed, the event remains, map backgrounds only that performance used are removed, and backgrounds or templates still used elsewhere are kept.
+
+#### Scenario: Deletion is not allowed
+
+- **WHEN** the performance or any performance of the event is in review, scheduled, released, legacy-linked, or the caller's version is stale
+- **THEN** nothing is deleted and the organizer sees why and what to do instead.
+
+### Requirement: No legacy concert screens for admins
+
+The admin workspace SHALL NOT offer legacy one-date concert creation or editing. Old legacy admin URLs SHALL redirect to the admin event directory, and legacy-linked events SHALL open in the admin event workspace like native events.
+
+#### Scenario: Saved legacy link
+
+- **WHEN** an admin opens `/admin/concerts/{id}`, `/admin/ticket-types`, `/admin/guests` or `/admin/artist-bio`
+- **THEN** they land on `/admin/events`.
+
+#### Scenario: Legacy write call
+
+- **WHEN** any client calls a removed legacy concert write endpoint
+- **THEN** the request fails as not found or method not allowed and no data changes.

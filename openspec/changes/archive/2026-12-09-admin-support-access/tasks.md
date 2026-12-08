@@ -19,10 +19,10 @@
 
 ## 4. Web
 
-- [ ] 4.1 Membership type `support`; `RequireOrganizationMembership` and `OrganizationProvider` accept it; `?organization=` deep link selects it.
-- [ ] 4.2 Support banner and searchable switcher in organizer mode of `OperationsLayout`; en/vi strings.
-- [ ] 4.3 Unit tests for provider selection, banner visibility and deep link.
+- [x] 4.1 Membership type `support`; `RequireOrganizationMembership` and `OrganizationProvider` accept it; `?organization=` deep link selects it.
+- [x] 4.2 Support banner and searchable switcher in organizer mode of `OperationsLayout`; en/vi strings.
+- [x] 4.3 Unit tests for provider selection, banner visibility and deep link.
 
 ## 5. Verification
 
-- [ ] 5.1 Identity Maven verify and boundary gates; web lint, test and build.
+- [x] 5.1 Identity Maven verify and boundary gates; web lint, test and build.

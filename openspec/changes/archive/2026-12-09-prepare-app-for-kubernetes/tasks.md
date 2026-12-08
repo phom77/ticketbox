@@ -19,7 +19,7 @@
 - [x] 4.4 Replace SockJS with WebSocket, add broker heartbeats, verify the waiting room with two Ticketing replicas
 
 ## 5. Verification
-- [ ] 5.1 `./mvnw -B -ntp clean verify` (or `scripts/mvnw-docker.sh`) and the service boundary gates
+- [x] 5.1 `./mvnw -B -ntp clean verify` (or `scripts/mvnw-docker.sh`) and the service boundary gates
 - [x] 5.2 Web lint, test and build
-- [ ] 5.3 Isolated distributed E2E: `pwsh -File scripts/e2e/run.ps1 -Build`
+- [x] 5.3 Isolated distributed E2E: `pwsh -File scripts/e2e/run.ps1 -Build`
 - [x] 5.4 No released Flyway migration or contract file changed

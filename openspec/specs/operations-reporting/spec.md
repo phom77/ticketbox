@@ -7,27 +7,32 @@ Giúp Admin và Organizer nắm tình hình theo phạm vi được cấp và đ
 
 ### Requirement: Role-specific workspace dashboards
 
-Hệ thống SHALL hiển thị dashboard theo vai trò và cung cấp đích mở chi tiết cho mỗi chỉ số hoặc việc cần xử lý.
+The system SHALL show a dashboard for each role and give every metric or task a destination with its details.
 
 #### Scenario: Admin opens the platform dashboard
-- **WHEN** Admin mở dashboard
-- **THEN** dashboard hiển thị số hồ sơ chờ duyệt, số suất đang mở bán, số suất trong bảy ngày tới và các nhóm đơn cần hỗ trợ
-- **AND** các hồ sơ và vấn đề đang cần xử lý hiển thị đối tượng, trạng thái, thời hạn khi có và thao tác mở chi tiết trong Admin.
+
+- **WHEN** an Admin opens the dashboard
+- **THEN** it shows pending reviews, performances on sale, performances in the next seven days and order groups needing support
+- **AND** each pending item shows its subject, status, deadline when there is one, and an action to open it in Admin.
 
 #### Scenario: Organizer opens the organization dashboard
-- **WHEN** Organizer có quyền `EVENTS` mở dashboard
-- **THEN** dashboard hiển thị concert đang chuẩn bị, hồ sơ cần sửa, suất đang mở bán và suất trong bảy ngày tới của tổ chức đang chọn
-- **AND** Organizer có thể mở ngay bản nháp, yêu cầu chỉnh sửa hoặc suất liên quan, hoặc bắt đầu tạo concert.
+
+- **WHEN** an organizer with `EVENTS` opens the dashboard
+- **THEN** it shows events in preparation, changes requested, tickets sold today and in the last seven days, performances on sale with their sell-through, and performances in the next seven days with check-in progress for the selected organization
+- **AND** a member with `FINANCE` also sees gross and net sales for the same periods
+- **AND** the organizer can open the draft, change request, performance or sales report behind each item, or start creating a concert.
 
 #### Scenario: User opens a dashboard metric
-- **WHEN** người dùng chọn một chỉ số tổng quan
-- **THEN** ứng dụng mở danh sách hoặc báo cáo trong cùng workspace với đúng phạm vi, bộ lọc và kỳ tính của chỉ số đó
-- **AND** số đếm phản ánh toàn bộ kết quả phù hợp, kể cả khi danh sách chia trang.
+
+- **WHEN** a user selects an overview metric
+- **THEN** the list or report opens in the same workspace with the metric's scope, filters and period
+- **AND** counts reflect every matching result, including when the list is paginated.
 
 #### Scenario: One dashboard data source is unavailable
-- **WHEN** một nhóm chỉ số tải lỗi hoặc đang tải
-- **THEN** nhóm đó có trạng thái riêng với cách thử lại khi lỗi và các nhóm đã tải vẫn đọc được
-- **AND** giá trị 0 chỉ hiện khi nguồn dữ liệu xác nhận kết quả bằng 0.
+
+- **WHEN** one group of metrics is loading or fails
+- **THEN** that group has its own state with a retry on error and the other groups stay readable
+- **AND** a value of 0 appears only when the source confirms a zero result.
 
 ### Requirement: Detailed operational reports
 
@@ -51,21 +56,24 @@ Hệ thống SHALL cung cấp báo cáo vận hành có thể lọc, xem từng 
 
 ### Requirement: Financial reports use authorized data
 
-Hệ thống SHALL hiển thị từng báo cáo tài chính theo phạm vi và quyền hiện có, với tên chỉ số, kỳ và mốc tính phù hợp với dữ liệu nguồn.
+The system SHALL show each financial report within the caller's scope and grants, with metric names, periods and reference times that match the source data.
 
 #### Scenario: User reads reconciliation details
-- **WHEN** Admin hoặc Organizer có quyền `FINANCE` mở báo cáo Đối soát
-- **THEN** báo cáo hiển thị doanh số đơn đã thanh toán và tiền thu đã xác minh như hai chỉ số riêng, cùng số giao dịch, trạng thái đồng bộ và dòng hoàn tiền đã ghi nhận khi có
-- **AND** người dùng chọn mốc khởi tạo hoặc mốc xác minh thu, lọc theo concert và kỳ, xem giao dịch phân trang hoặc xuất CSV theo cùng bộ lọc
-- **AND** bộ lọc tổ chức và giao dịch chưa gắn tổ chức chỉ khả dụng cho Admin.
+
+- **WHEN** an Admin or an organizer with `FINANCE` opens the Reconciliation report
+- **THEN** it shows paid order sales and verified collections as separate metrics, with transaction counts, synchronization status and recorded refunds
+- **AND** the user chooses the attempt or verified-collection basis, filters by concert and period, pages through transactions or exports CSV with the same filters
+- **AND** organization filters and transactions without an organization are available only to Admin.
 
 #### Scenario: Organizer views a supported revenue report
-- **WHEN** Organizer có quyền `FINANCE` mở báo cáo Doanh thu cho concert hoàn thành có dữ liệu
-- **THEN** báo cáo hiển thị doanh số vé, xu hướng và hiệu suất theo hạng vé khi nguồn hỗ trợ
-- **AND** giao diện ghi rõ phạm vi áp dụng của bộ lọc kỳ và của tệp CSV hoặc PDF.
+
+- **WHEN** an organizer with `EVENTS` or `FINANCE` opens Reports › Sales for the organization, an event or a performance
+- **THEN** the report shows figures for performances on sale and completed alike, with the period, timezone and provisional state stated
+- **AND** money figures and exports are available only with `FINANCE`.
 
 #### Scenario: User changes organization or loses a grant
-- **WHEN** Organizer đổi tổ chức, mất quyền, hoặc mở một URL báo cáo dành cho quyền khác
-- **THEN** màn hình bỏ dữ liệu và bộ lọc theo concert hoặc suất của tổ chức trước
-- **AND** giao diện và API đọc hoặc xuất dữ liệu áp dụng quyền của tổ chức hiện tại, bao gồm khi mở URL trực tiếp
-- **AND** nếu dữ liệu bị từ chối, người dùng thấy trạng thái quyền và một đường về khu vực họ được phép dùng.
+
+- **WHEN** an organizer switches organization, loses a grant, or opens a report URL meant for another grant
+- **THEN** the screen discards the previous organization's data and event or performance filters
+- **AND** the interface and API apply the current organization's grants to reads and exports, including direct URLs
+- **AND** when data is refused, the user sees the permission state and a route to an allowed area.

@@ -144,3 +144,142 @@ Các màn trong luồng SHALL giữ nội dung và bước hiện tại dễ đ�
 
 - **WHEN** khách dùng bàn phím, màn rộng 320 CSS px hoặc zoom trình duyệt 200%
 - **THEN** nội dung luồng không tràn ngang, focus vẫn thấy được, và phần tóm tắt cố định nếu có không che điều khiển hoặc thông báo.
+
+### Requirement: Tiến trình mua và đồng hồ giữ vé dùng chung
+
+Các bước phòng chờ, chọn vé, thanh toán, kết quả và xác nhận SHALL hiện cùng một tiến trình bốn bước (Chọn ngày → Chọn vé → Thanh toán → Hoàn tất) với bước hiện tại được đánh dấu. Hạn chọn vé và hạn thanh toán SHALL dùng cùng một đồng hồ, hiển thị giờ khi thời gian còn từ một giờ trở lên, cảnh báo khi còn hai phút và chỉ thông báo cảnh báo một lần cho trình đọc màn hình.
+
+#### Scenario: Khách đến bước thanh toán
+
+- **WHEN** khách mở thanh toán cho một đơn đang chờ thanh toán
+- **THEN** tiến trình ghi "Bước 3/4" với Thanh toán là bước hiện tại và đồng hồ hiện thời gian còn lại của đơn.
+
+#### Scenario: Còn hai phút
+
+- **WHEN** đồng hồ của bước hiện tại còn hai phút
+- **THEN** đồng hồ chuyển sang trạng thái cảnh báo và trình đọc màn hình đọc cảnh báo đúng một lần, không đọc từng giây.
+
+#### Scenario: Hết giờ
+
+- **WHEN** đồng hồ về 0
+- **THEN** đồng hồ hiện cùng nhãn hết giờ ở mọi bước, thông báo một lần, và trang vẫn đưa ra hành động tiếp theo hiện hành của bước đó.
+
+#### Scenario: Phòng chờ mở bán sau hơn một giờ
+
+- **WHEN** giờ mở bán còn hơn một giờ
+- **THEN** đếm ngược hiển thị dạng giờ:phút:giây.
+
+### Requirement: Giá trọn gói
+
+Giá hiển thị cho khách SHALL là giá trọn gói. Tổng tiền ở chọn vé, thanh toán và xác nhận SHALL kèm câu "Giá đã gồm mọi khoản phí". Nơi chỉ có mức giá thấp nhất SHALL hiển thị "Từ ₫X". Giao diện SHALL không hiện bảng tách phí.
+
+#### Scenario: Khách xem tổng tiền
+
+- **WHEN** khách xem tổng tạm tính hoặc tổng đơn
+- **THEN** số tiền được định dạng VND theo ngôn ngữ hiện tại và kèm câu giá đã gồm mọi khoản phí.
+
+### Requirement: Kết quả đơn được xác định thống nhất
+
+Khôi phục checkout, trang kết quả thanh toán và trang xác nhận SHALL xác định trạng thái đơn theo cùng một quy tắc từ đơn và trạng thái thanh toán do máy chủ trả về, và dùng cùng nội dung thông báo. Hành vi đã chấp nhận của từng trang SHALL được giữ nguyên.
+
+#### Scenario: Cùng một đơn ở các trang khác nhau
+
+- **WHEN** cùng một đơn được mở ở khôi phục checkout, kết quả thanh toán và xác nhận
+- **THEN** cả ba trang đưa ra cùng kết luận đã thanh toán, đang xác minh, cần đối soát, hết hạn hoặc đã đóng, với cùng tiêu đề và hành động tương ứng.
+
+#### Scenario: Chờ xác nhận thanh toán
+
+- **WHEN** cổng chưa trả kết quả cuối cùng
+- **THEN** trang kết quả kiểm tra lại định kỳ trong giới hạn số lần hiện hành rồi cho khách quay lại đơn hoặc mở lịch sử đơn.
+
+### Requirement: Trang sự kiện cũ dùng cùng guard danh mục
+
+`/concerts/:id` SHALL áp dụng cùng quy tắc vai trò với `/events/:eventId`.
+
+#### Scenario: Nhân viên mở trang sự kiện cũ
+
+- **WHEN** tài khoản không được duyệt danh mục mở `/concerts/:id`
+- **THEN** trang chuyển tài khoản về trang chủ theo vai trò như với `/events/:eventId`.
+
+### Requirement: Thanh toán rõ ràng và xử lý thanh toán thất bại
+
+Trang thanh toán SHALL hiện thông tin nhận vé (email tài khoản, số điện thoại), phương thức thanh toán kèm ghi chú chuyển hướng, điều khoản mua vé khi hệ thống đã cấu hình đường dẫn điều khoản, và tóm tắt đơn có áp phích, sự kiện, ngày giờ, địa điểm, các dòng vé, một tổng tiền đã gồm mọi phí và mã đơn. Khi thanh toán thất bại, trang SHALL theo chính sách một lượt thanh toán mỗi đơn, không hiện điều khiển thử lại trên đơn đó, và việc hủy đơn SHALL cần xác nhận trong hộp thoại.
+
+#### Scenario: Điều khoản được cấu hình
+
+- **WHEN** khách bấm thanh toán mà chưa đồng ý điều khoản và hệ thống có đường dẫn điều khoản
+- **THEN** trang báo cần đồng ý điều khoản và không tạo lượt thanh toán.
+
+#### Scenario: Thanh toán thất bại còn hạn
+
+- **WHEN** máy chủ xác nhận lượt thanh toán của đơn đã thất bại và đơn còn hạn thanh toán
+- **THEN** trang nêu lý do, khóa phương thức và nút thanh toán, giải thích chính sách một lượt thanh toán mỗi đơn và đưa ra nút "Hủy đơn và chọn vé lại" cùng nút kiểm tra trạng thái đơn.
+
+#### Scenario: Khách hủy đơn
+
+- **WHEN** khách chọn hủy đơn đang giữ vé
+- **THEN** hộp thoại xác nhận xuất hiện với tiêu điểm trong hộp thoại, và đơn chỉ bị hủy sau khi khách xác nhận.
+
+### Requirement: Xử lý thanh toán và xác nhận đặt vé có thể mở lại
+
+Trang `/payment/result` SHALL hiện màn hình toàn trang "Đang xác nhận thanh toán" với các bước nhận thanh toán, xác nhận đơn và phát hành vé, rồi chuyển tới xác nhận khi đơn đã thanh toán. Khi đơn cần rà soát hoặc chờ quá lâu, trang SHALL hiện mã đơn, liên hệ hỗ trợ và cho biết khách sẽ nhận email. Trang `/orders/:orderId/confirmation` SHALL tải đơn từ máy chủ theo mã đơn, chỉ xác nhận khi đơn đã thanh toán và hiện vé còn hiệu lực của đơn kèm mã QR.
+
+#### Scenario: Khách mở liên kết xác nhận
+
+- **WHEN** khách đã đăng nhập mở `/orders/:orderId/confirmation` của đơn đã thanh toán
+- **THEN** trang hiện email nhận vé, các vé đã phát hành với mã QR, chỉ đường, tóm tắt đơn và bước tiếp theo mà không cần trạng thái điều hướng.
+
+#### Scenario: Vé chưa phát hành xong
+
+- **WHEN** đơn đã thanh toán nhưng chưa có vé sau vài lần kiểm tra
+- **THEN** trang nói vé đang được phát hành, vé sẽ có trong Vé của tôi và khách sẽ nhận email.
+
+#### Scenario: Đường dẫn xác nhận cũ
+
+- **WHEN** khách mở `/booking-confirmation` kèm mã đơn trong trạng thái điều hướng
+- **THEN** trang chuyển sang `/orders/:orderId/confirmation`.
+
+### Requirement: Unified ticket selection
+
+The buyer SHALL choose tickets on one page for both catalog models at `/events/:eventId/performances/:id/tickets` or, for a legacy concert, `/events/:id/tickets`. The earlier `/seats` routes SHALL redirect, and the waiting room SHALL navigate to the new route on admission.
+
+#### Scenario: Old link
+
+- **WHEN** a buyer opens `/concerts/:id/seats`
+- **THEN** the browser lands on `/events/:id/tickets` and the queue admission is still required.
+
+### Requirement: Accessible map and list
+
+The page SHALL show a map beside an equivalent list on desktop and as Map and List tabs on mobile. Map sections SHALL be keyboard-focusable buttons with accessible names, show availability shading with a legend, support zoom and pan, and open their seats on click or Enter. Filters SHALL cover quantity, price range, ticket type and accessible seats, and the list SHALL sort by lowest price or best seats.
+
+#### Scenario: Keyboard only
+
+- **WHEN** a buyer tabs to a section and presses Enter
+- **THEN** its seats or quantity stepper open and every action is also available from the list.
+
+### Requirement: Hold summary and expiry
+
+The summary SHALL list held items with section, row, seat, ticket type and price, an all-in total and a hold timer that warns two minutes before expiry. On expiry the buyer SHALL return to the waiting room with a message. Leaving SHALL release the hold.
+
+#### Scenario: Hold expires
+
+- **WHEN** the hold timer reaches zero
+- **THEN** the buyer is sent to the waiting room and told the hold expired.
+
+### Requirement: Readable hold errors
+
+Quota, sold-out, version-conflict and rate-limit responses SHALL be shown as translated messages with a next action, never as raw server text.
+
+#### Scenario: Version conflict
+
+- **WHEN** the server answers 409 to a hold change
+- **THEN** availability is refreshed and the buyer is told the seats changed.
+
+### Requirement: Informative waiting room
+
+The waiting room SHALL show the event, people ahead with a progress bar, an estimated wait range, the last update time, one-tab guidance, a pre-sale checklist and the room and queue counts. It SHALL warn about a second tab and offer opt-in sound and browser notification on admission.
+
+#### Scenario: Second tab
+
+- **WHEN** the same show is open in another tab
+- **THEN** the waiting room warns that only one tab per show should stay open.
