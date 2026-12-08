@@ -103,6 +103,19 @@ It covers events in every lifecycle and sales state (draft with and without perf
 
 Like `bulk.mjs`, it uses SQL through `docker compose exec` only for what has no API, and only on local stacks: promoting accounts to the ORGANIZER or ADMIN role, moving schedules, orders and refunds back in time, and reading the id of the refund case that an approved refund request opened. Pass `--project=NAME` (or `TICKETBOX_COMPOSE_PROJECT`, `TICKETBOX_COMPOSE_ENV_FILE`, and `TICKETBOX_COMPOSE_FILES` for extra Compose files) so that the SQL reaches the same Compose project as the base URL; `bulk.mjs` honours `--project` and `TICKETBOX_COMPOSE_PROJECT` too. Re-running skips what exists; a run that failed halfway is not repaired, so remove the volumes and start again. The manifest is written to `.artifacts/seed/organizer-manifest.json`. Known limits: the organization logo needs the logo store (Cloudinary) to be configured, otherwise the upload is skipped with a warning; event posters are not seeded for the same reason; the Sold out badge depends on the known Catalog gap described above.
 
+### File storage
+
+Catalog (artist biography PDFs) and Check-in (guest-list uploads, scheduled imports, archives and error reports) keep files on local disk by default. Replicas need S3-compatible object storage to share files:
+
+| Variable | Meaning |
+| --- | --- |
+| `TICKETBOX_STORAGE_TYPE` | `disk` (default) or `s3` |
+| `TICKETBOX_STORAGE_S3_BUCKET` | Existing bucket, required with `s3`. Both services can share it (`artist-bio/` and `guest-list/` prefixes) |
+| `TICKETBOX_STORAGE_S3_REGION` | Optional; otherwise the AWS default region chain |
+| `TICKETBOX_STORAGE_S3_ENDPOINT` | Optional URL of an S3-compatible server; enables path-style access and defaults the region to `us-east-1` |
+
+Credentials come from the AWS default provider chain (for example EKS Pod Identity). In Compose, set `TICKETBOX_STORAGE_S3_ACCESS_KEY_ID` and `TICKETBOX_STORAGE_S3_SECRET_ACCESS_KEY` for an S3-compatible server; the host's own `AWS_*` variables are not forwarded. In `s3` mode the scheduled guest-list import reads `guest-list/incoming/<concertId>/*.csv`. Files already on disk are not migrated, so switch before accepting uploads.
+
 ## Web and scanner
 
 Node.js 24 is used by Docker and CI. The web development server can call the running gateway:

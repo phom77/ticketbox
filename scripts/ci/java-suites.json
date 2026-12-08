@@ -90,6 +90,9 @@
       },
       "organizer-legacy-guard": {
         "org.ticketbox.catalog.web.security.OrganizerLegacyGuardTest": []
+      },
+      "object-storage": {
+        "org.ticketbox.catalog.artistbio.infrastructure.ArtistPdfObjectStorageTest": []
       }
     }
   },
@@ -134,6 +137,9 @@
       },
       "persistence-mapping": {
         "org.ticketbox.checkin.persistence.CheckinPersistenceIntegrationTest": []
+      },
+      "object-storage": {
+        "org.ticketbox.checkin.guestlist.infrastructure.batch.GuestListObjectStorageIntegrationTest": []
       }
     }
   },
