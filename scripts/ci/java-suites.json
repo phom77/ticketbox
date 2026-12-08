@@ -151,6 +151,11 @@
   "ticketing": {
     "reports": "services/ticketing/target/surefire-reports",
     "requiredGroups": {
+      "waiting-room-socket": {
+        "org.ticketbox.ticketing.queue.web.websocket.WaitingRoomSocketIntegrationTest": [
+          "plainWebSocketReceivesHeartbeatsWhileScheduledJobsAreBusy"
+        ]
+      },
       "health-probes": {
         "org.ticketbox.ticketing.web.HealthProbeIntegrationTest": [
           "anonymousProbesFollowTheDatabaseOnlyForReadiness"

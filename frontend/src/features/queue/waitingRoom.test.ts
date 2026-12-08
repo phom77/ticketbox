@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checklistComplete, etaRange, queueProgress } from './waitingRoom';
+import { checklistComplete, etaRange, queueProgress, queueSocketUrl } from './waitingRoom';
 
 describe('waiting room helpers', () => {
   it('turns an estimate into a minute range', () => {
@@ -15,6 +15,14 @@ describe('waiting room helpers', () => {
     expect(queueProgress(300, 200)).toBe(0);
     expect(queueProgress(null, 200)).toBe(0);
     expect(queueProgress(5, 0)).toBe(0);
+  });
+
+  it('derives the socket address from the API base URL', () => {
+    const page = 'https://tickets.example/events/1/waiting-room?quantity=2';
+    expect(queueSocketUrl('http://localhost:18091', page)).toBe('ws://localhost:18091/ws');
+    expect(queueSocketUrl('https://api.example/', page)).toBe('wss://api.example/ws');
+    expect(queueSocketUrl('/', page)).toBe('wss://tickets.example/ws');
+    expect(queueSocketUrl('', 'http://localhost:18091/')).toBe('ws://localhost:18091/ws');
   });
 
   it('is ready only when signed in, paid-ready and quantity set', () => {

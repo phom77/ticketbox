@@ -106,7 +106,7 @@ Notification commands can carry `orderReference`. Ticket snapshots can carry `re
 
 ## Realtime and callbacks
 
-- STOMP/SockJS endpoint: `/ws`; send the JWT in CONNECT headers.
+- STOMP over WebSocket endpoint: `/ws`; send the JWT in CONNECT headers.
 - Public queue snapshots: `/topic/queue/concerts/{id}`.
 - Private admission updates: `/user/queue/concerts/{id}`.
 - VNPAY callback: `GET /api/payments/webhooks/vnpay`.

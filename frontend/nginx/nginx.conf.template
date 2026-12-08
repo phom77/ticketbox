@@ -16,7 +16,7 @@ http {
     access_log /var/log/nginx/access.log support_safe if=$support_lookup;
     root /usr/share/nginx/html;
     location ~ ^/(internal|actuator)(/|$) { return 404; }
-    location /ws/ {
+    location = /ws {
       set $upstream http://ticketing${UPSTREAM_SUFFIX}:8080;
       proxy_pass $upstream;
       proxy_http_version 1.1;
