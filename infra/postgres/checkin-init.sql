@@ -1,5 +1,8 @@
 
-CREATE USER checkin_runtime PASSWORD 'checkin-runtime-local-only';
+-- The local default applies when RUNTIME_DB_PASSWORD is not set.
+\set runtime_password 'checkin-runtime-local-only'
+\getenv runtime_password RUNTIME_DB_PASSWORD
+CREATE USER checkin_runtime PASSWORD :'runtime_password';
 GRANT CONNECT ON DATABASE ticketbox_checkin TO checkin_runtime;
 GRANT USAGE ON SCHEMA public TO checkin_runtime;
 GRANT CREATE ON SCHEMA public TO checkin_runtime;
