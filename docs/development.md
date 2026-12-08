@@ -39,6 +39,33 @@ docker compose --profile monitoring up -d
 
 Optional monitoring exposes Prometheus at http://localhost:9090 and Grafana at http://localhost:3000. Grafana's local login is `admin` / `ticketbox-local` unless `GRAFANA_PASSWORD` is set. In the default Compose deployment, Prometheus scrapes Ticketing. Payment and Notification metrics have separate authentication requirements.
 
+### Environment files
+
+`.env.dev.example` and `.env.prod.example` are the tracked templates. Copy one to `.env.dev` or `.env.prod`, which stay untracked, and pass it explicitly. Compose then reads that file instead of `.env`; variables already exported in the shell still win.
+
+```sh
+cp .env.dev.example .env.dev
+docker compose --env-file .env.dev up -d --build
+
+cp .env.prod.example .env.prod                    # fill in every empty value
+node scripts/check-env.mjs .env.prod              # names unsafe variables, never prints values
+docker compose --env-file .env.prod -f compose.yaml up -d --build
+```
+
+Run the check before a public deployment: Compose itself falls back to the local default for an empty value. `-f compose.yaml` leaves out the override that publishes database ports. HTTPS is terminated in front of the gateway, not by Compose.
+
+Database and broker passwords (`*_DB_*PASSWORD`, `*_DB_PASSWORD`, `RABBITMQ_PASSWORD`) are applied when a volume is first created. Changing one for an existing volume breaks the connection unless the password is also changed inside PostgreSQL or RabbitMQ.
+
+`DEMO_ACCOUNTS_PASSWORD` (at least 8 characters) makes Identity replace the password of the eight seeded demo accounts at startup. Set it before the first public start, because sessions already issued stay valid. Unsetting it later does not restore `password123`. `scripts/smoke.mjs` signs in with `password123` and so fails against such a stack; `scripts/seed/demo.mjs` run from the host needs `TICKETBOX_DEMO_PASSWORD` set to the same value (the Compose `seed` service does this itself).
+
+VNPAY on a local stack uses `TICKETBOX_PAYMENT_PROFILE=dev` with sandbox credentials and `VNPAY_QUERY_URL` set, since the sandbox cannot call localhost with an IPN.
+
+### Health probes and gateway configuration
+
+Each application answers `/actuator/health/liveness` and `/actuator/health/readiness` on its own port without credentials. Readiness includes the service database; liveness has no dependency checks. The gateway returns 404 for `/actuator`.
+
+The gateway routes live in `frontend/nginx/nginx.conf.template` and are built into the web image, so rebuild it after a change (`docker compose up -d --build gateway`). The container renders the template at start from `NGINX_RESOLVER` (default `127.0.0.11`, Docker DNS) and `UPSTREAM_SUFFIX` (default empty; for Kubernetes, `.<namespace>.svc.cluster.local`).
+
 ### Demo catalogue
 
 A fresh stack has no events. The legacy demo concerts and their orders, tickets and check-in rows were removed by Catalog V28, Ticketing V29 and Check-in V15, and Identity V17 adds the TicketBox house organization (id `00000000-0000-0000-0000-00000000b0c5`). `scripts/seed/demo.mjs` fills the stack with native events through the public and organizer APIs, working as the seeded admin under support access (ADR 0008). It turns on the sales permission of each organization it uses through `PUT /api/admin/organizations/{id}/sales-permission`, so `TICKETBOX_PERFORMANCE_SALES_ORGANIZATIONS` can stay empty:
