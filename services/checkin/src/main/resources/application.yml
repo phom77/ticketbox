@@ -1,4 +1,6 @@
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
   messages:
     fallback-to-system-locale: false
   application:
@@ -36,8 +38,17 @@ split:
   token: ${SPLIT_SERVICE_TOKEN}
   identity-url: ${SPLIT_IDENTITY_URL:http://identity:8080}
   ticketing-url: http://ticketing:8080
+server:
+  shutdown: graceful
 management:
   endpoints:
     web:
       exposure:
         include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db

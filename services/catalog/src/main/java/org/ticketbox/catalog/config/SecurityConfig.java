@@ -98,7 +98,7 @@ public class SecurityConfig {
                         auth ->
                                 auth.requestMatchers(
                                                 "/api/health",
-                                                "/actuator/health",
+                                                "/actuator/health/**",
                                                 "/actuator/prometheus")
                                         .permitAll()
                                         .requestMatchers(

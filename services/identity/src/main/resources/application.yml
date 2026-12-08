@@ -1,4 +1,6 @@
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
   servlet:
     multipart:
       max-file-size: 3MB
@@ -35,8 +37,17 @@ ticketbox:
     allowed-origins: ${APP_ALLOWED_ORIGINS:http://localhost:18091}
 split:
   token: ${SPLIT_SERVICE_TOKEN}
+server:
+  shutdown: graceful
 management:
   endpoints:
     web:
       exposure:
         include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db

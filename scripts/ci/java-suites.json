@@ -2,6 +2,11 @@
   "identity": {
     "reports": "services/identity/target/surefire-reports",
     "requiredGroups": {
+      "health-probes": {
+        "org.ticketbox.identity.web.HealthProbeIntegrationTest": [
+          "anonymousProbesFollowTheDatabaseOnlyForReadiness"
+        ]
+      },
       "accounts-and-contacts": {
         "org.ticketbox.identity.IdentityIntegrationTest": []
       },
@@ -30,6 +35,11 @@
   "catalog": {
     "reports": "services/catalog/target/surefire-reports",
     "requiredGroups": {
+      "health-probes": {
+        "org.ticketbox.catalog.web.HealthProbeIntegrationTest": [
+          "anonymousProbesFollowTheDatabaseOnlyForReadiness"
+        ]
+      },
       "performance-availability": {
         "org.ticketbox.catalog.performance.infrastructure.PerformanceAvailabilityIntegrationTest": []
       },
@@ -83,6 +93,11 @@
   "checkin": {
     "reports": "services/checkin/target/surefire-reports",
     "requiredGroups": {
+      "health-probes": {
+        "org.ticketbox.checkin.web.HealthProbeIntegrationTest": [
+          "anonymousProbesFollowTheDatabaseOnlyForReadiness"
+        ]
+      },
       "admission-replay": {
         "org.ticketbox.checkin.integration.CheckinProjectionReceiverIntegrationTest": [
           "reissuedSnapshotCannotEraseLocalAdmissionAndTerminalStatusesWin"
@@ -122,6 +137,11 @@
   "ticketing": {
     "reports": "services/ticketing/target/surefire-reports",
     "requiredGroups": {
+      "health-probes": {
+        "org.ticketbox.ticketing.web.HealthProbeIntegrationTest": [
+          "anonymousProbesFollowTheDatabaseOnlyForReadiness"
+        ]
+      },
       "performance-availability": {
         "org.ticketbox.ticketing.performance.infrastructure.PerformanceAvailabilitySignalTest": []
       },
