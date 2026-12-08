@@ -45,11 +45,6 @@ async function fixture(queue, mockSocket = true) {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
     const path = url.pathname;
-    if (path === '/ws/info') {
-      return route.fulfill(state.mockSocket
-        ? { json: { websocket: true, cookie_needed: false, origins: ['*:*'], entropy: 1 } }
-        : { status: 503, body: 'Realtime fixture unavailable' });
-    }
     if (!path.startsWith('/api/')) return route.continue();
     const reply = (data, code = 200) => route.fulfill({ status: code, json: { code, data, message: 'Fixture' } });
     if (path === '/api/auth/me') return reply(buyer);
@@ -71,18 +66,17 @@ async function fixture(queue, mockSocket = true) {
     }
     return reply(null, 404);
   });
-  await page.routeWebSocket(/\/ws\/.*\/websocket$/, (socket) => {
+  await page.routeWebSocket(/\/ws$/, (socket) => {
+    if (!state.mockSocket) return socket.close();
     state.socketOpens++;
-    const send = (frame) => socket.send('a' + JSON.stringify([frame]));
-    socket.send('o');
+    const send = (frame) => socket.send(frame);
     socket.onMessage((message) => {
-      for (const frame of JSON.parse(message)) {
-        if (/^(CONNECT|STOMP)\n/.test(frame)) send('CONNECTED\nversion:1.2\nheart-beat:0,0\n\n\0');
-        if (frame.startsWith('SEND') && frame.includes('/app/queue/subscribe')) state.socketSubscriptions++;
-        if (frame.startsWith('DISCONNECT')) {
-          const receipt = frame.match(/receipt:([^\n]+)/)?.[1];
-          if (receipt) send('RECEIPT\nreceipt-id:' + receipt + '\n\n\0');
-        }
+      const frame = String(message);
+      if (/^(CONNECT|STOMP)\n/.test(frame)) send('CONNECTED\nversion:1.2\nheart-beat:0,0\n\n\0');
+      if (frame.startsWith('SEND') && frame.includes('/app/queue/subscribe')) state.socketSubscriptions++;
+      if (frame.startsWith('DISCONNECT')) {
+        const receipt = frame.match(/receipt:([^\n]+)/)?.[1];
+        if (receipt) send('RECEIPT\nreceipt-id:' + receipt + '\n\n\0');
       }
     });
     socket.onClose(() => { state.socketCloses++; });

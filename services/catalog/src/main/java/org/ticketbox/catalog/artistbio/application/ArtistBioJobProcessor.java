@@ -16,7 +16,6 @@ import org.ticketbox.catalog.concert.application.port.ConcertArtistBioPort;
 import org.ticketbox.catalog.concert.application.port.ConcertArtistBioView;
 import org.ticketbox.catalog.performance.application.EventArtistBioPort;
 
-import java.nio.file.Path;
 import java.util.UUID;
 
 @Component
@@ -66,8 +65,7 @@ public class ArtistBioJobProcessor {
         }
 
         try {
-            Path path = fileStorage.requireStoredPath(job.fileUrl());
-            ExtractedPdf extracted = textExtractor.extract(path);
+            ExtractedPdf extracted = textExtractor.extract(fileStorage.read(job.fileUrl()));
             String cleaned =
                     textCleaner.clean(extracted.text(), properties.getMaxInputCharacters());
             if (cleaned.isBlank()) {

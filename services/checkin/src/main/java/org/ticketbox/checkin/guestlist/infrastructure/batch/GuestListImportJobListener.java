@@ -7,11 +7,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.ticketbox.checkin.guestlist.application.port.BatchLogRepository;
+import org.ticketbox.checkin.guestlist.application.port.GuestListFiles;
 import org.ticketbox.checkin.guestlist.application.port.GuestListMessages;
 import org.ticketbox.checkin.guestlist.domain.BatchLog;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -19,12 +18,12 @@ import java.util.UUID;
 public class GuestListImportJobListener implements JobExecutionListener {
 
     private final BatchLogRepository batchLogRepository;
-    private final GuestListFileStorage fileStorage;
+    private final GuestListFiles fileStorage;
     private final GuestListMessages messages;
 
     public GuestListImportJobListener(
             BatchLogRepository batchLogRepository,
-            GuestListFileStorage fileStorage,
+            GuestListFiles fileStorage,
             GuestListMessages messages) {
         this.batchLogRepository = batchLogRepository;
         this.fileStorage = fileStorage;
@@ -43,7 +42,6 @@ public class GuestListImportJobListener implements JobExecutionListener {
 
         UUID batchLogId = UUID.fromString(batchLogValue);
         UUID concertId = UUID.fromString(concertValue);
-        Path filePath = Path.of(filePathValue);
         BatchLog log = batchLogRepository.findById(batchLogId).orElse(null);
         if (log == null) {
             return;
@@ -61,15 +59,15 @@ public class GuestListImportJobListener implements JobExecutionListener {
         }
 
         try {
-            if (Files.exists(filePath)) {
-                Path finalPath =
+            if (fileStorage.exists(filePathValue)) {
+                String finalPath =
                         jobFailed
-                                ? fileStorage.quarantine(filePath, concertId)
+                                ? fileStorage.quarantine(filePathValue, concertId)
                                 : fileStorage.archive(
-                                        filePath,
+                                        filePathValue,
                                         concertId,
                                         log.getStatus() == BatchLog.Status.PARTIAL);
-                log.setFilePath(finalPath.toString());
+                log.setFilePath(finalPath);
             }
         } catch (Exception ex) {
             log.setErrorDetail(

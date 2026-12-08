@@ -1,3 +1,10 @@
+/** The waiting-room socket address for an API base URL that is absolute or relative to the page. */
+export function queueSocketUrl(apiBase: string, pageUrl: string): string {
+  const url = new URL(apiBase.replace(/\/+$/, '') + '/ws', pageUrl);
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  return url.href;
+}
+
 /** Queue presentation helpers. */
 
 /** An honest range around the server estimate, in whole minutes. */

@@ -15,12 +15,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.ticketbox.checkin.application.error.AppException;
 import org.ticketbox.checkin.config.GuestListImportProperties;
 import org.ticketbox.checkin.guestlist.application.port.BatchLogRepository;
+import org.ticketbox.checkin.guestlist.application.port.GuestListFiles;
 import org.ticketbox.checkin.guestlist.domain.BatchLog;
-import org.ticketbox.checkin.guestlist.infrastructure.batch.GuestListFileStorage;
 import org.ticketbox.checkin.guestlist.infrastructure.batch.GuestListJobRunner;
 import org.ticketbox.checkin.support.TestUpload;
 
-import java.nio.file.Path;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,7 +28,7 @@ import java.util.UUID;
 class GuestListImportServiceTest {
 
     @Mock private BatchLogRepository batchLogRepository;
-    @Mock private GuestListFileStorage fileStorage;
+    @Mock private GuestListFiles fileStorage;
     @Mock private GuestListJobRunner jobRunner;
     @Mock private GuestListAccessService accessService;
 
@@ -51,7 +50,7 @@ class GuestListImportServiceTest {
     void queueScheduledUpload_CreatesPendingLogWithoutLaunchingJob() throws Exception {
         UUID concertId = UUID.randomUUID();
         UUID organizerId = UUID.randomUUID();
-        Path incoming = Path.of("incoming", concertId.toString(), "queued-guests.csv");
+        String incoming = "incoming/" + concertId + "/queued-guests.csv";
         TestUpload file = csv();
 
         when(fileStorage.storeScheduledUpload(concertId, file)).thenReturn(incoming);
@@ -67,7 +66,7 @@ class GuestListImportServiceTest {
         assertThat(result.getStatus()).isEqualTo(BatchLog.Status.PENDING);
         assertThat(result.getSource()).isEqualTo(BatchLog.Source.SCHEDULED);
         assertThat(result.getFileName()).isEqualTo("guests.csv");
-        assertThat(result.getFilePath()).isEqualTo(incoming.toString());
+        assertThat(result.getFilePath()).isEqualTo(incoming);
         verify(accessService).requireAccess(concertId, organizerId, false);
         verify(jobRunner, never()).launch(any());
     }
@@ -75,8 +74,8 @@ class GuestListImportServiceTest {
     @Test
     void submitScheduled_ClaimsPendingLogAndLaunchesSameBatch() throws Exception {
         UUID concertId = UUID.randomUUID();
-        Path queued = Path.of("incoming", concertId.toString(), "queued-guests.csv");
-        Path claimed = Path.of("processing", concertId.toString(), "queued-guests.csv");
+        String queued = "incoming/" + concertId + "/queued-guests.csv";
+        String claimed = "processing/" + concertId + "/queued-guests.csv";
         BatchLog pending = pending(concertId, queued, "checksum");
 
         when(fileStorage.size(claimed)).thenReturn(128L);
@@ -90,7 +89,7 @@ class GuestListImportServiceTest {
 
         assertThat(result).isSameAs(pending);
         assertThat(result.getStatus()).isEqualTo(BatchLog.Status.RUNNING);
-        assertThat(result.getFilePath()).isEqualTo(claimed.toString());
+        assertThat(result.getFilePath()).isEqualTo(claimed);
         assertThat(result.getFileName()).isEqualTo("guests.csv");
         verify(jobRunner).launch(pending);
     }
@@ -98,7 +97,7 @@ class GuestListImportServiceTest {
     @Test
     void queueScheduledUpload_DuplicateIsSkippedAndQueuedFileIsDeleted() throws Exception {
         UUID concertId = UUID.randomUUID();
-        Path incoming = Path.of("incoming", concertId.toString(), "duplicate.csv");
+        String incoming = "incoming/" + concertId + "/duplicate.csv";
         BatchLog existing = pending(concertId, incoming, "checksum");
         existing.setStatus(BatchLog.Status.SUCCESS);
         TestUpload file = csv();
@@ -147,14 +146,14 @@ class GuestListImportServiceTest {
                         .getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
-    private BatchLog pending(UUID concertId, Path path, String checksum) {
+    private BatchLog pending(UUID concertId, String path, String checksum) {
         BatchLog log = new BatchLog();
         log.setJobName("GUEST_LIST_IMPORT");
         log.setConcertId(concertId);
         log.setSource(BatchLog.Source.SCHEDULED);
         log.setChecksum(checksum);
         log.setFileName("guests.csv");
-        log.setFilePath(path.toString());
+        log.setFilePath(path);
         log.setStartedAt(OffsetDateTime.now());
         log.setStatus(BatchLog.Status.PENDING);
         return log;

@@ -1,4 +1,5 @@
 # Build outputs and dependencies
+.gradle/
 target/
 out/
 node_modules/
@@ -14,6 +15,8 @@ build/
 .env
 .env.*
 !.env.example
+!.env.dev.example
+!.env.prod.example
 *.local
 application-staging.yml
 *.pem

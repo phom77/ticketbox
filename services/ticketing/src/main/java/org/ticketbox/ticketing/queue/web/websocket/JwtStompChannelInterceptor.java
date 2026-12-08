@@ -30,7 +30,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.ticketbox.ticketing.web.security.BuyerSessions;
 
 /**
- * Authenticates the STOMP CONNECT frame because browsers cannot attach JWT headers to the SockJS
+ * Authenticates the STOMP CONNECT frame because browsers cannot attach JWT headers to the WebSocket
  * handshake.
  */
 @Component

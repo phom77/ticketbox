@@ -39,6 +39,33 @@ docker compose --profile monitoring up -d
 
 Optional monitoring exposes Prometheus at http://localhost:9090 and Grafana at http://localhost:3000. Grafana's local login is `admin` / `ticketbox-local` unless `GRAFANA_PASSWORD` is set. In the default Compose deployment, Prometheus scrapes Ticketing. Payment and Notification metrics have separate authentication requirements.
 
+### Environment files
+
+`.env.dev.example` and `.env.prod.example` are the tracked templates. Copy one to `.env.dev` or `.env.prod`, which stay untracked, and pass it explicitly. Compose then reads that file instead of `.env`; variables already exported in the shell still win.
+
+```sh
+cp .env.dev.example .env.dev
+docker compose --env-file .env.dev up -d --build
+
+cp .env.prod.example .env.prod                    # fill in every empty value
+node scripts/check-env.mjs .env.prod              # names unsafe variables, never prints values
+docker compose --env-file .env.prod -f compose.yaml up -d --build
+```
+
+Run the check before a public deployment: Compose itself falls back to the local default for an empty value. `-f compose.yaml` leaves out the override that publishes database ports. HTTPS is terminated in front of the gateway, not by Compose.
+
+Database and broker passwords (`*_DB_*PASSWORD`, `*_DB_PASSWORD`, `RABBITMQ_PASSWORD`) are applied when a volume is first created. Changing one for an existing volume breaks the connection unless the password is also changed inside PostgreSQL or RabbitMQ.
+
+`DEMO_ACCOUNTS_PASSWORD` (at least 8 characters) makes Identity replace the password of the eight seeded demo accounts at startup. Set it before the first public start, because sessions already issued stay valid. Unsetting it later does not restore `password123`. `scripts/smoke.mjs` signs in with `password123` and so fails against such a stack; `scripts/seed/demo.mjs` run from the host needs `TICKETBOX_DEMO_PASSWORD` set to the same value (the Compose `seed` service does this itself).
+
+VNPAY on a local stack uses `TICKETBOX_PAYMENT_PROFILE=dev` with sandbox credentials and `VNPAY_QUERY_URL` set, since the sandbox cannot call localhost with an IPN.
+
+### Health probes and gateway configuration
+
+Each application answers `/actuator/health/liveness` and `/actuator/health/readiness` on its own port without credentials. Readiness includes the service database; liveness has no dependency checks. The gateway returns 404 for `/actuator`.
+
+The gateway routes live in `frontend/nginx/nginx.conf.template` and are built into the web image, so rebuild it after a change (`docker compose up -d --build gateway`). The container renders the template at start from `NGINX_RESOLVER` (default `127.0.0.11`, Docker DNS) and `UPSTREAM_SUFFIX` (default empty; for Kubernetes, `.<namespace>.svc.cluster.local`).
+
 ### Demo catalogue
 
 A fresh stack has no events. The legacy demo concerts and their orders, tickets and check-in rows were removed by Catalog V28, Ticketing V29 and Check-in V15, and Identity V17 adds the TicketBox house organization (id `00000000-0000-0000-0000-00000000b0c5`). `scripts/seed/demo.mjs` fills the stack with native events through the public and organizer APIs, working as the seeded admin under support access (ADR 0008). It turns on the sales permission of each organization it uses through `PUT /api/admin/organizations/{id}/sales-permission`, so `TICKETBOX_PERFORMANCE_SALES_ORGANIZATIONS` can stay empty:
@@ -75,6 +102,19 @@ Sign in with the password `password123` (`TICKETBOX_DEMO_PASSWORD`): `manager@ho
 It covers events in every lifecycle and sales state (draft with and without performances, in review, changes requested with a reason, a content change in review, scheduled release, on sale, paused with a reason, sold out, sales closed, live, ended, cancelled, a pending postponement request), a five-date event with mixed states, general admission, zones and a reserved-seating map, orders over the last 90 days, refund requests in every reachable status (REQUESTED, APPROVED, REJECTED, WITHDRAWN, REFUNDED, FAILED), settlement statements (issued, re-issued as revision 2, out of date after a refund, and ended performances not yet issued), guest lists with some guests checked in, ticket check-ins at three gates, members for each grant combination and pending email invitations. `--scale=0.5` halves the order counts.
 
 Like `bulk.mjs`, it uses SQL through `docker compose exec` only for what has no API, and only on local stacks: promoting accounts to the ORGANIZER or ADMIN role, moving schedules, orders and refunds back in time, and reading the id of the refund case that an approved refund request opened. Pass `--project=NAME` (or `TICKETBOX_COMPOSE_PROJECT`, `TICKETBOX_COMPOSE_ENV_FILE`, and `TICKETBOX_COMPOSE_FILES` for extra Compose files) so that the SQL reaches the same Compose project as the base URL; `bulk.mjs` honours `--project` and `TICKETBOX_COMPOSE_PROJECT` too. Re-running skips what exists; a run that failed halfway is not repaired, so remove the volumes and start again. The manifest is written to `.artifacts/seed/organizer-manifest.json`. Known limits: the organization logo needs the logo store (Cloudinary) to be configured, otherwise the upload is skipped with a warning; event posters are not seeded for the same reason; the Sold out badge depends on the known Catalog gap described above.
+
+### File storage
+
+Catalog (artist biography PDFs) and Check-in (guest-list uploads, scheduled imports, archives and error reports) keep files on local disk by default. Replicas need S3-compatible object storage to share files:
+
+| Variable | Meaning |
+| --- | --- |
+| `TICKETBOX_STORAGE_TYPE` | `disk` (default) or `s3` |
+| `TICKETBOX_STORAGE_S3_BUCKET` | Existing bucket, required with `s3`. Both services can share it (`artist-bio/` and `guest-list/` prefixes) |
+| `TICKETBOX_STORAGE_S3_REGION` | Optional; otherwise the AWS default region chain |
+| `TICKETBOX_STORAGE_S3_ENDPOINT` | Optional URL of an S3-compatible server; enables path-style access and defaults the region to `us-east-1` |
+
+Credentials come from the AWS default provider chain (for example EKS Pod Identity). In Compose, set `TICKETBOX_STORAGE_S3_ACCESS_KEY_ID` and `TICKETBOX_STORAGE_S3_SECRET_ACCESS_KEY` for an S3-compatible server; the host's own `AWS_*` variables are not forwarded. In `s3` mode the scheduled guest-list import reads `guest-list/incoming/<concertId>/*.csv`. Files already on disk are not migrated, so switch before accepting uploads.
 
 ## Web and scanner
 

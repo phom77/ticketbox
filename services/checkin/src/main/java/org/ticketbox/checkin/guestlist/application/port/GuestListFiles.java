@@ -3,30 +3,44 @@ package org.ticketbox.checkin.guestlist.application.port;
 import org.ticketbox.checkin.application.port.Upload;
 
 import java.io.IOException;
-import java.nio.file.Path;
+import java.io.InputStream;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
+/**
+ * Guest-list CSV files and error reports. A reference is opaque to callers: it is what the batch log
+ * records and what the storage adapter reads back.
+ */
 public interface GuestListFiles {
-    Path incomingRoot();
+    /** A file waiting for the scheduled import. */
+    record IncomingFile(UUID concertId, String reference, String fileName) {}
 
-    Path storeUpload(UUID concertId, Upload file) throws IOException;
+    String storeUpload(UUID concertId, Upload file) throws IOException;
 
-    Path storeScheduledUpload(UUID concertId, Upload file) throws IOException;
+    String storeScheduledUpload(UUID concertId, Upload file) throws IOException;
 
-    Path claimScheduledFile(UUID concertId, Path source) throws IOException;
+    /** CSV files in the incoming area that have been unchanged for the stable age. */
+    List<IncomingFile> stableIncomingFiles(Instant now) throws IOException;
 
-    Path archive(Path source, UUID concertId, boolean partial) throws IOException;
+    /** Moves an incoming file to processing. Fails when another worker already claimed it. */
+    String claimScheduledFile(UUID concertId, String source) throws IOException;
 
-    Path quarantine(Path source, UUID concertId) throws IOException;
+    String archive(String source, UUID concertId, boolean partial) throws IOException;
 
-    void deleteQuietly(Path path);
+    String quarantine(String source, UUID concertId) throws IOException;
 
-    boolean isStableCsv(Path path, Instant now);
+    void deleteQuietly(String reference);
 
-    long size(Path path) throws IOException;
+    boolean exists(String reference) throws IOException;
 
-    String checksum(Path path) throws IOException;
+    InputStream open(String reference) throws IOException;
 
-    Path errorReportPath(UUID concertId, UUID batchLogId, boolean failed) throws IOException;
+    long size(String reference) throws IOException;
+
+    String checksum(String reference) throws IOException;
+
+    /** Returns the reference of the written report. */
+    String writeErrorReport(UUID concertId, UUID batchLogId, boolean failed, byte[] content)
+            throws IOException;
 }

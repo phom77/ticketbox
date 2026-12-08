@@ -12,8 +12,6 @@ services:
         VITE_PRIVACY_URL: ${VITE_PRIVACY_URL:-}
     ports:
     - ${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-18091}:80
-    volumes:
-    - ./infra/nginx/gateway.conf:/etc/nginx/nginx.conf:ro
     depends_on:
     - identity
     - catalog
@@ -30,7 +28,7 @@ services:
     environment:
       PAYMENT_DATABASE_URL: jdbc:postgresql://payment-db:5432/ticketbox_payments
       PAYMENT_DATABASE_USER: payment_owner
-      PAYMENT_DATABASE_PASSWORD: payment-local-only
+      PAYMENT_DATABASE_PASSWORD: ${PAYMENT_DB_PASSWORD:-payment-local-only}
       PAYMENT_SERVICE_TOKEN: ${PAYMENT_SERVICE_TOKEN:-ticketbox-local-payment-service-token-change-before-deploy}
       CORE_API_URL: http://ticketing:8080
       PAYMENT_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:18091}
@@ -60,13 +58,13 @@ services:
     environment:
       NOTIFICATION_DATABASE_URL: jdbc:postgresql://notification-db:5432/ticketbox_notifications
       NOTIFICATION_DATABASE_USER: notification_owner
-      NOTIFICATION_DATABASE_PASSWORD: notification-local-only
+      NOTIFICATION_DATABASE_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-notification-local-only}
       CORE_API_URL: http://ticketing:8080
       NOTIFICATION_SERVICE_TOKEN: ${NOTIFICATION_SERVICE_TOKEN:-ticketbox-local-notification-service-token-change-before-deploy}
       JWT_SECRET: ${JWT_SECRET:-ticketbox-local-demo-secret-at-least-sixty-four-characters-change-before-deploy}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USERNAME: ticketbox_local
-      RABBITMQ_PASSWORD: broker-local-only
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-broker-local-only}
       MAIL_HOST: smtp
       MAIL_PORT: 1025
       PASSWORD_RESET_WEB_ORIGIN: ${APP_PUBLIC_URL:-http://localhost:18091}
@@ -85,7 +83,7 @@ services:
     environment:
       POSTGRES_DB: ticketbox_payments
       POSTGRES_USER: payment_owner
-      POSTGRES_PASSWORD: payment-local-only
+      POSTGRES_PASSWORD: ${PAYMENT_DB_PASSWORD:-payment-local-only}
     volumes:
     - payment_data:/var/lib/postgresql/data
     healthcheck:
@@ -99,7 +97,7 @@ services:
     environment:
       POSTGRES_DB: ticketbox_notifications
       POSTGRES_USER: notification_owner
-      POSTGRES_PASSWORD: notification-local-only
+      POSTGRES_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-notification-local-only}
     volumes:
     - notification_data:/var/lib/postgresql/data
     healthcheck:
@@ -129,7 +127,7 @@ services:
     image: rabbitmq:3-management-alpine
     environment:
       RABBITMQ_DEFAULT_USER: ticketbox_local
-      RABBITMQ_DEFAULT_PASS: broker-local-only
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-broker-local-only}
     volumes:
     - rabbit_data:/var/lib/rabbitmq
     healthcheck:
@@ -181,11 +179,12 @@ services:
     stop_grace_period: 30s
     environment:
       PASSWORD_RESET_KEY: ${PASSWORD_RESET_KEY:-}
+      DEMO_ACCOUNTS_PASSWORD: ${DEMO_ACCOUNTS_PASSWORD:-}
       DATABASE_URL: jdbc:postgresql://identity-db:5432/ticketbox_identity
       DATABASE_USER: identity_runtime
-      DATABASE_PASSWORD: identity-runtime-local-only
+      DATABASE_PASSWORD: ${IDENTITY_DB_RUNTIME_PASSWORD:-identity-runtime-local-only}
       DATABASE_OWNER: identity_owner
-      DATABASE_OWNER_PASSWORD: identity-owner-local-only
+      DATABASE_OWNER_PASSWORD: ${IDENTITY_DB_OWNER_PASSWORD:-identity-owner-local-only}
       JWT_SECRET: ${JWT_SECRET:-ticketbox-local-demo-secret-at-least-sixty-four-characters-change-before-deploy}
       SPLIT_SERVICE_TOKEN: ${SPLIT_SERVICE_TOKEN:-ticketbox-local-split-service-token-change-before-deploy}
       PAYMENT_SERVICE_TOKEN: ${PAYMENT_SERVICE_TOKEN:-ticketbox-local-payment-service-token-change-before-deploy}
@@ -205,7 +204,8 @@ services:
     environment:
       POSTGRES_DB: ticketbox_identity
       POSTGRES_USER: identity_owner
-      POSTGRES_PASSWORD: identity-owner-local-only
+      POSTGRES_PASSWORD: ${IDENTITY_DB_OWNER_PASSWORD:-identity-owner-local-only}
+      RUNTIME_DB_PASSWORD: ${IDENTITY_DB_RUNTIME_PASSWORD:-identity-runtime-local-only}
     volumes:
     - identity_data:/var/lib/postgresql/data
     - ./infra/postgres/identity-init.sql:/docker-entrypoint-initdb.d/10-runtime.sql:ro
@@ -222,12 +222,18 @@ services:
     mem_limit: 1200m
     stop_grace_period: 30s
     environment:
+      TICKETBOX_STORAGE_TYPE: ${TICKETBOX_STORAGE_TYPE:-disk}
+      TICKETBOX_STORAGE_S3_BUCKET: ${TICKETBOX_STORAGE_S3_BUCKET:-}
+      TICKETBOX_STORAGE_S3_REGION: ${TICKETBOX_STORAGE_S3_REGION:-}
+      TICKETBOX_STORAGE_S3_ENDPOINT: ${TICKETBOX_STORAGE_S3_ENDPOINT:-}
+      AWS_ACCESS_KEY_ID: ${TICKETBOX_STORAGE_S3_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${TICKETBOX_STORAGE_S3_SECRET_ACCESS_KEY:-}
       DATABASE_URL: jdbc:postgresql://catalog-db:5432/ticketbox_catalog
       TICKETBOX_PERFORMANCE_SALES_ORGANIZATIONS: ${TICKETBOX_PERFORMANCE_SALES_ORGANIZATIONS:-}
       DATABASE_USER: catalog_runtime
-      DATABASE_PASSWORD: catalog-runtime-local-only
+      DATABASE_PASSWORD: ${CATALOG_DB_RUNTIME_PASSWORD:-catalog-runtime-local-only}
       DATABASE_OWNER: catalog_owner
-      DATABASE_OWNER_PASSWORD: catalog-owner-local-only
+      DATABASE_OWNER_PASSWORD: ${CATALOG_DB_OWNER_PASSWORD:-catalog-owner-local-only}
       JWT_SECRET: ${JWT_SECRET:-ticketbox-local-demo-secret-at-least-sixty-four-characters-change-before-deploy}
       SPLIT_SERVICE_TOKEN: ${SPLIT_SERVICE_TOKEN:-ticketbox-local-split-service-token-change-before-deploy}
       PAYMENT_SERVICE_TOKEN: ${PAYMENT_SERVICE_TOKEN:-ticketbox-local-payment-service-token-change-before-deploy}
@@ -251,7 +257,8 @@ services:
     environment:
       POSTGRES_DB: ticketbox_catalog
       POSTGRES_USER: catalog_owner
-      POSTGRES_PASSWORD: catalog-owner-local-only
+      POSTGRES_PASSWORD: ${CATALOG_DB_OWNER_PASSWORD:-catalog-owner-local-only}
+      RUNTIME_DB_PASSWORD: ${CATALOG_DB_RUNTIME_PASSWORD:-catalog-runtime-local-only}
     volumes:
     - catalog_data:/var/lib/postgresql/data
     - ./infra/postgres/catalog-init.sql:/docker-entrypoint-initdb.d/10-runtime.sql:ro
@@ -271,9 +278,10 @@ services:
       SPRING_PROFILES_ACTIVE: ${TICKETBOX_PAYMENT_PROFILE:-dev}
       DATABASE_URL: jdbc:postgresql://ticketing-db:5432/ticketbox_ticketing
       DATABASE_USER: ticketing_runtime
-      DATABASE_PASSWORD: ticketing-runtime-local-only
+      DATABASE_PASSWORD: ${TICKETING_DB_RUNTIME_PASSWORD:-ticketing-runtime-local-only}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-broker-local-only}
       DATABASE_OWNER: ticketing_owner
-      DATABASE_OWNER_PASSWORD: ticketing-owner-local-only
+      DATABASE_OWNER_PASSWORD: ${TICKETING_DB_OWNER_PASSWORD:-ticketing-owner-local-only}
       JWT_SECRET: ${JWT_SECRET:-ticketbox-local-demo-secret-at-least-sixty-four-characters-change-before-deploy}
       SPLIT_SERVICE_TOKEN: ${SPLIT_SERVICE_TOKEN:-ticketbox-local-split-service-token-change-before-deploy}
       PAYMENT_SERVICE_TOKEN: ${PAYMENT_SERVICE_TOKEN:-ticketbox-local-payment-service-token-change-before-deploy}
@@ -303,7 +311,8 @@ services:
     environment:
       POSTGRES_DB: ticketbox_ticketing
       POSTGRES_USER: ticketing_owner
-      POSTGRES_PASSWORD: ticketing-owner-local-only
+      POSTGRES_PASSWORD: ${TICKETING_DB_OWNER_PASSWORD:-ticketing-owner-local-only}
+      RUNTIME_DB_PASSWORD: ${TICKETING_DB_RUNTIME_PASSWORD:-ticketing-runtime-local-only}
     volumes:
     - ticketing_data:/var/lib/postgresql/data
     - ./infra/postgres/ticketing-init.sql:/docker-entrypoint-initdb.d/10-runtime.sql:ro
@@ -320,11 +329,17 @@ services:
     mem_limit: 1200m
     stop_grace_period: 30s
     environment:
+      TICKETBOX_STORAGE_TYPE: ${TICKETBOX_STORAGE_TYPE:-disk}
+      TICKETBOX_STORAGE_S3_BUCKET: ${TICKETBOX_STORAGE_S3_BUCKET:-}
+      TICKETBOX_STORAGE_S3_REGION: ${TICKETBOX_STORAGE_S3_REGION:-}
+      TICKETBOX_STORAGE_S3_ENDPOINT: ${TICKETBOX_STORAGE_S3_ENDPOINT:-}
+      AWS_ACCESS_KEY_ID: ${TICKETBOX_STORAGE_S3_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${TICKETBOX_STORAGE_S3_SECRET_ACCESS_KEY:-}
       DATABASE_URL: jdbc:postgresql://checkin-db:5432/ticketbox_checkin
       DATABASE_USER: checkin_runtime
-      DATABASE_PASSWORD: checkin-runtime-local-only
+      DATABASE_PASSWORD: ${CHECKIN_DB_RUNTIME_PASSWORD:-checkin-runtime-local-only}
       DATABASE_OWNER: checkin_owner
-      DATABASE_OWNER_PASSWORD: checkin-owner-local-only
+      DATABASE_OWNER_PASSWORD: ${CHECKIN_DB_OWNER_PASSWORD:-checkin-owner-local-only}
       JWT_SECRET: ${JWT_SECRET:-ticketbox-local-demo-secret-at-least-sixty-four-characters-change-before-deploy}
       SPLIT_SERVICE_TOKEN: ${SPLIT_SERVICE_TOKEN:-ticketbox-local-split-service-token-change-before-deploy}
       PAYMENT_SERVICE_TOKEN: ${PAYMENT_SERVICE_TOKEN:-ticketbox-local-payment-service-token-change-before-deploy}
@@ -348,7 +363,8 @@ services:
     environment:
       POSTGRES_DB: ticketbox_checkin
       POSTGRES_USER: checkin_owner
-      POSTGRES_PASSWORD: checkin-owner-local-only
+      POSTGRES_PASSWORD: ${CHECKIN_DB_OWNER_PASSWORD:-checkin-owner-local-only}
+      RUNTIME_DB_PASSWORD: ${CHECKIN_DB_RUNTIME_PASSWORD:-checkin-runtime-local-only}
     volumes:
     - checkin_data:/var/lib/postgresql/data
     - ./infra/postgres/checkin-init.sql:/docker-entrypoint-initdb.d/10-runtime.sql:ro
@@ -369,7 +385,7 @@ services:
     - demo.mjs
     - http://gateway
     environment:
-      TICKETBOX_DEMO_PASSWORD: ${TICKETBOX_DEMO_PASSWORD:-password123}
+      TICKETBOX_DEMO_PASSWORD: ${TICKETBOX_DEMO_PASSWORD:-${DEMO_ACCOUNTS_PASSWORD:-password123}}
     volumes:
     - ./scripts/seed:/seed:ro
     depends_on:

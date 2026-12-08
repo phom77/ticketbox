@@ -2,6 +2,14 @@
   "identity": {
     "reports": "services/identity/target/surefire-reports",
     "requiredGroups": {
+      "demo-accounts": {
+        "org.ticketbox.identity.config.DemoAccountPasswordIntegrationTest": []
+      },
+      "health-probes": {
+        "org.ticketbox.identity.web.HealthProbeIntegrationTest": [
+          "anonymousProbesFollowTheDatabaseOnlyForReadiness"
+        ]
+      },
       "accounts-and-contacts": {
         "org.ticketbox.identity.IdentityIntegrationTest": []
       },
@@ -30,6 +38,16 @@
   "catalog": {
     "reports": "services/catalog/target/surefire-reports",
     "requiredGroups": {
+      "scheduler-locks": {
+        "org.ticketbox.catalog.artistbio.application.ArtistBioRecoveryLockIntegrationTest": [
+          "recoveryIsSkippedWhileAnotherReplicaHoldsTheLock"
+        ]
+      },
+      "health-probes": {
+        "org.ticketbox.catalog.web.HealthProbeIntegrationTest": [
+          "anonymousProbesFollowTheDatabaseOnlyForReadiness"
+        ]
+      },
       "performance-availability": {
         "org.ticketbox.catalog.performance.infrastructure.PerformanceAvailabilityIntegrationTest": []
       },
@@ -77,12 +95,20 @@
       },
       "organizer-legacy-guard": {
         "org.ticketbox.catalog.web.security.OrganizerLegacyGuardTest": []
+      },
+      "object-storage": {
+        "org.ticketbox.catalog.artistbio.infrastructure.ArtistPdfObjectStorageTest": []
       }
     }
   },
   "checkin": {
     "reports": "services/checkin/target/surefire-reports",
     "requiredGroups": {
+      "health-probes": {
+        "org.ticketbox.checkin.web.HealthProbeIntegrationTest": [
+          "anonymousProbesFollowTheDatabaseOnlyForReadiness"
+        ]
+      },
       "admission-replay": {
         "org.ticketbox.checkin.integration.CheckinProjectionReceiverIntegrationTest": [
           "reissuedSnapshotCannotEraseLocalAdmissionAndTerminalStatusesWin"
@@ -116,12 +142,25 @@
       },
       "persistence-mapping": {
         "org.ticketbox.checkin.persistence.CheckinPersistenceIntegrationTest": []
+      },
+      "object-storage": {
+        "org.ticketbox.checkin.guestlist.infrastructure.batch.GuestListObjectStorageIntegrationTest": []
       }
     }
   },
   "ticketing": {
     "reports": "services/ticketing/target/surefire-reports",
     "requiredGroups": {
+      "waiting-room-socket": {
+        "org.ticketbox.ticketing.queue.web.websocket.WaitingRoomSocketIntegrationTest": [
+          "plainWebSocketReceivesHeartbeatsWhileScheduledJobsAreBusy"
+        ]
+      },
+      "health-probes": {
+        "org.ticketbox.ticketing.web.HealthProbeIntegrationTest": [
+          "anonymousProbesFollowTheDatabaseOnlyForReadiness"
+        ]
+      },
       "performance-availability": {
         "org.ticketbox.ticketing.performance.infrastructure.PerformanceAvailabilitySignalTest": []
       },

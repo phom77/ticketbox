@@ -56,7 +56,7 @@
             <h3 id="gateway-title">Nginx chuyển request đến Catalog</h3>
             <p>Trong cấu hình triển khai qua gateway, nhóm đường dẫn <code>/api/concerts</code> được chuyển đến <code>catalog:8080</code>. Khi lần theo một endpoint từ trình duyệt, mở file gateway để tìm service nhận request.</p>
             <dl class="state"><div><dt>Đầu vào</dt><dd>Đường dẫn <code>/api/concerts</code>.</dd></div><div><dt>Đầu ra</dt><dd>Request đến service Catalog.</dd></div></dl>
-            <p class="small"><a href="../../../infra/nginx/gateway.conf#L52">gateway.conf:52–55</a></p>
+            <p class="small"><a href="../../../frontend/nginx/nginx.conf.template#L52">nginx.conf.template:52–55</a></p>
           </section>
           <section class="inspector" id="controller" aria-labelledby="controller-title">
             <p class="transport">Spring MVC → Gọi hàm trong Catalog</p>

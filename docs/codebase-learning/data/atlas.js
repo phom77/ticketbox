@@ -1,6 +1,6 @@
 const atlasData = (() => {
   const compose = (start, end, label) => source('compose.yaml', start, end, label);
-  const gateway = (start, end, label) => source('infra/nginx/gateway.conf', start, end, label);
+  const gateway = (start, end, label) => source('frontend/nginx/nginx.conf.template', start, end, label);
   const ticket = (file, start, end, symbol) => java('ticketing', file, start, end, symbol);
   const catalog = (file, start, end, symbol) => java('catalog', file, start, end, symbol);
   const checkin = (file, start, end, symbol) => java('checkin', file, start, end, symbol);
@@ -42,7 +42,7 @@ const atlasData = (() => {
       source('mobile-scanner/src/api/services/checkin.ts', 45, 65, 'Scanner API calls'),
       source('mobile-scanner/src/database/database.ts', 20, 50, 'Native dataset and scan tables'),
       source('mobile-scanner/src/api/client.ts', 27, 43, 'Staff request routing')),
-    node('gateway', 'Nginx gateway', 'Edge process', 'Serve web assets and route API traffic', 'Built web assets.', '/, /api/, /ws/',
+    node('gateway', 'Nginx gateway', 'Edge process', 'Serve web assets and route API traffic', 'Built web assets.', '/, /api/, /ws',
       'The base gateway serves the React app and routes public traffic to the owning service. Internal paths and actuator are blocked here.',
       compose(3, 16, 'Gateway container'), gateway(9, 50, 'Gateway locations')),
     node('identity', 'Identity', 'Java service', 'Accounts, authentication and roles', 'Own PostgreSQL · users.', '/api/auth, /api/users, /api/admin/users',
@@ -51,7 +51,7 @@ const atlasData = (() => {
     node('catalog', 'Catalog', 'Java service', 'Concert discovery and sale setup', 'Own PostgreSQL · concerts, ticket_types, artist_pdf_jobs and availability projection.', '/api/concerts, /api/admin/ticket-types',
       'Owns sale configuration and supplies versioned snapshots to Ticketing and Check-in. Public browsing reads Catalog views.',
       browse, schema('catalog', 3, 46, 'Artist jobs and concerts'), schema('catalog', 64, 79, 'Ticket types'), compose(209, 253, 'Catalog and database')),
-    node('ticketing', 'Ticketing', 'Java service', 'Waiting room, stock, orders and ticket issuance', 'Own PostgreSQL · ticket_holds, ticket_inventory, orders, tickets. Redis supports waiting-room and shopping-session state.', '/api/reservations, /api/orders, /api/tickets, /ws/',
+    node('ticketing', 'Ticketing', 'Java service', 'Waiting room, stock, orders and ticket issuance', 'Own PostgreSQL · ticket_holds, ticket_inventory, orders, tickets. Redis supports waiting-room and shopping-session state.', '/api/reservations, /api/orders, /api/tickets, /ws',
       'Owns the stock write and the issued ticket. It keeps local Catalog data for purchase decisions and receives verified payment outcomes.',
       hold, wait, ticket('issuance/web/TicketController', 16, 45, 'Ticket API'),
       ticket('order/web/OrderController', 20, 36, 'Order API'), gateway(10, 17, 'WebSocket proxy'), schema('ticketing', 34, 126, 'Order history, guard, holds and inventory'),
@@ -102,7 +102,7 @@ const atlasData = (() => {
     api('payment-route', 'payment', 'Provider callbacks for MoMo and VNPAY.', gateway(26, 29, 'Payment webhook route'), paymentApi),
     api('checkin-route', 'checkin', 'Staff operations and selected organizer/admin check-in routes.', gateway(30, 33, 'Check-in route')),
     api('catalog-route', 'catalog', 'Concert browsing and selected organizer/admin sale-configuration routes.', gateway(42, 45, 'Catalog route')),
-    edge('ticketing-route', 'gateway', 'ticketing', 'HTTP and WebSocket proxy', 'The /api/ fallback handles reservations and orders. /ws/ also routes to Ticketing.',
+    edge('ticketing-route', 'gateway', 'ticketing', 'HTTP and WebSocket proxy', 'The /api/ fallback handles reservations and orders. /ws also routes to Ticketing.',
       gateway(10, 17, 'WebSocket proxy'), gateway(46, 49, 'API fallback'), hold),
     db('identity-db', 'identity', 168, 208), db('catalog-db', 'catalog', 209, 253),
     db('ticketing-db', 'ticketing', 254, 298), db('checkin-db', 'checkin', 299, 343),

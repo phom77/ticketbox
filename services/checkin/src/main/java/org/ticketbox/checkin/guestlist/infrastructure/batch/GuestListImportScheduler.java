@@ -12,12 +12,9 @@ import org.ticketbox.checkin.guestlist.application.GuestListImportService;
 @Component
 public class GuestListImportScheduler {
 
-    private final GuestListFileStorage fileStorage;
     private final GuestListImportService importService;
 
-    public GuestListImportScheduler(
-            GuestListFileStorage fileStorage, GuestListImportService importService) {
-        this.fileStorage = fileStorage;
+    public GuestListImportScheduler(GuestListImportService importService) {
         this.importService = importService;
     }
 

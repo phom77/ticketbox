@@ -53,7 +53,7 @@ const reservationData = (() => {
       'Concert ID, ticket-type ID, quantity 1, bearer JWT and queue access token.', 'POST /api/reservations/concerts/{concertId}/ticket-types/{ticketTypeId}/reserve',
       'Browser', 'Request sent.', '8 available · no hold.', 'Before the Ticketing write transaction.',
       seatSelection, http, source('frontend/src/api/client.ts', 45, 66, 'Attach bearer and unwrap response'),
-      source('infra/nginx/gateway.conf', 42, 49, 'Catalog regex and Ticketing fallback')),
+      source('frontend/nginx/nginx.conf.template', 42, 49, 'Catalog regex and Ticketing fallback')),
     step('step-controller', 'Authenticate and validate', 'Ticketing web adapter', 'Security filter and controller', 'ReservationService.reserve', 'In-process call',
       'Ticketing’s JWT filter establishes the principal and the route requires AUDIENCE. When registered, the purchase limiter consumes Redis rate-limit budget before the controller. The controller validates the body, uses the authenticated user UUID and passes the request to the application service.',
       'Authenticated request and quantity. The body field defaults to 1 in its DTO and has a minimum of 1.', 'A reserve command for the authenticated user.',

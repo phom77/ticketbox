@@ -12,12 +12,10 @@ import org.ticketbox.checkin.guestlist.application.GuestListImportService;
 class GuestListImportSchedulerTest {
 
     @Mock private GuestListImportService importService;
-    @Mock private GuestListFileStorage fileStorage;
 
     @Test
     void importAvailableFiles_DelegatesToService() {
-        GuestListImportScheduler scheduler =
-                new GuestListImportScheduler(fileStorage, importService);
+        GuestListImportScheduler scheduler = new GuestListImportScheduler(importService);
         scheduler.importAvailableFiles();
 
         verify(importService).importAvailableFiles();

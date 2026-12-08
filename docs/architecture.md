@@ -46,7 +46,7 @@ The stock invariant for a normal sale is `total = available + held + allocated`,
 - Email delivery uses owner-fenced database leases. SMTP runs outside database transactions and is at least once: a crash after SMTP acceptance can cause a duplicate email.
 - Payment dispatch/result workers use leases and retries. Uncertain attempts are queried using the original identity instead of creating a new charge.
 - Redis is the queue/session authority, not the stock authority. Redis outages reject purchase mutations. Loss of Redis state invalidates old shopping tokens.
-- Queue admission hints use Redis Pub/Sub across Ticketing replicas. STOMP/SockJS delivers updates; periodic status refresh compensates for missed hints.
+- Queue admission hints use Redis Pub/Sub across Ticketing replicas. STOMP over WebSocket delivers updates; periodic status refresh compensates for missed hints.
 - Check-in atomically marks its local ticket projection used and records the accepted scan. The admission outbox delivers feedback to Ticketing. Offline devices reconcile when syncing and can conflict before that point.
 
 ## Contracts and deployment boundaries

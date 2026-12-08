@@ -1,5 +1,3 @@
 package org.ticketbox.catalog.artistbio.application.port;
 
-import java.nio.file.Path;
-
-public record StoredArtistPdf(Path path, String originalFileName, String checksum) {}
+public record StoredArtistPdf(String reference, String originalFileName, String checksum) {}

@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
-import { Client, type IMessage } from '@stomp/stompjs';
-import SockJS from 'sockjs-client';
+import { Client, TickerStrategy, type IMessage } from '@stomp/stompjs';
 import { Check } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ApiClientError, apiBaseUrl, isRequestCanceled } from '../../api/client';
@@ -24,7 +23,12 @@ import {
   signalAdmission,
   useDuplicateTab,
 } from '../../features/queue/admissionAlert';
-import { checklistComplete, etaRange, queueProgress } from '../../features/queue/waitingRoom';
+import {
+  checklistComplete,
+  etaRange,
+  queueProgress,
+  queueSocketUrl,
+} from '../../features/queue/waitingRoom';
 import { parseQuantity } from '../../features/ticketSelection/selection';
 import { useCountdown } from '../../hooks/useCountdown';
 import { translate } from '../../i18n';
@@ -262,11 +266,13 @@ export function WaitingRoomPage() {
       }
 
       const client = new Client({
-        webSocketFactory: () => new SockJS(apiBaseUrl + '/ws'),
+        brokerURL: queueSocketUrl(apiBaseUrl, window.location.href),
         connectHeaders: { Authorization: 'Bearer ' + token },
         reconnectDelay: 5_000 + Math.random() * 5_000,
         heartbeatIncoming: 10_000,
         heartbeatOutgoing: 10_000,
+        // Background tabs throttle page timers, which would starve the server of heartbeats.
+        heartbeatStrategy: TickerStrategy.Worker,
         onConnect: () => {
           if (signal.aborted || finished || leavingRef.current || stompClient !== client) return;
           setInterrupted(false);
