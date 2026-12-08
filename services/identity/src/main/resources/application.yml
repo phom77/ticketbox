@@ -23,6 +23,8 @@ spring:
       ddl-auto: validate
     open-in-view: false
 ticketbox:
+  demo-accounts:
+    password: ${DEMO_ACCOUNTS_PASSWORD:}
   cloudinary:
     cloud-name: ${CLOUDINARY_CLOUD_NAME:}
     api-key: ${CLOUDINARY_API_KEY:}

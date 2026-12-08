@@ -2,6 +2,9 @@
   "identity": {
     "reports": "services/identity/target/surefire-reports",
     "requiredGroups": {
+      "demo-accounts": {
+        "org.ticketbox.identity.config.DemoAccountPasswordIntegrationTest": []
+      },
       "health-probes": {
         "org.ticketbox.identity.web.HealthProbeIntegrationTest": [
           "anonymousProbesFollowTheDatabaseOnlyForReadiness"

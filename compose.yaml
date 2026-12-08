@@ -179,6 +179,7 @@ services:
     stop_grace_period: 30s
     environment:
       PASSWORD_RESET_KEY: ${PASSWORD_RESET_KEY:-}
+      DEMO_ACCOUNTS_PASSWORD: ${DEMO_ACCOUNTS_PASSWORD:-}
       DATABASE_URL: jdbc:postgresql://identity-db:5432/ticketbox_identity
       DATABASE_USER: identity_runtime
       DATABASE_PASSWORD: ${IDENTITY_DB_RUNTIME_PASSWORD:-identity-runtime-local-only}
@@ -372,7 +373,7 @@ services:
     - demo.mjs
     - http://gateway
     environment:
-      TICKETBOX_DEMO_PASSWORD: ${TICKETBOX_DEMO_PASSWORD:-password123}
+      TICKETBOX_DEMO_PASSWORD: ${TICKETBOX_DEMO_PASSWORD:-${DEMO_ACCOUNTS_PASSWORD:-password123}}
     volumes:
     - ./scripts/seed:/seed:ro
     depends_on:
