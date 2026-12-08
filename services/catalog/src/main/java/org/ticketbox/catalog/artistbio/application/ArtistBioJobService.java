@@ -22,7 +22,6 @@ import org.ticketbox.catalog.concert.application.port.ConcertArtistBioPort;
 import org.ticketbox.catalog.performance.application.EventArtistBioPort;
 import org.ticketbox.catalog.performance.application.EventBioCleanup;
 
-import java.nio.file.Path;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -72,13 +71,7 @@ public class ArtistBioJobService implements EventBioCleanup {
     @Transactional(readOnly = true)
     public Runnable documentsRemoval(UUID eventId) {
         List<String> paths = jobRepository.findByEventId(eventId).stream().map(ArtistPdfJob::getFileUrl).toList();
-        return () -> paths.forEach(path -> {
-            try {
-                fileStorage.deleteQuietly(fileStorage.requireStoredPath(path));
-            } catch (AppException ignored) {
-                // A path outside the storage root is never touched.
-            }
-        });
+        return () -> paths.forEach(fileStorage::deleteQuietly);
     }
 
     @Transactional(readOnly = true)
@@ -122,14 +115,14 @@ public class ArtistBioJobService implements EventBioCleanup {
                                     concertId, stored.checksum(), DEDUPLICATED_STATUSES)
                             .orElse(null);
             if (duplicate != null) {
-                fileStorage.deleteQuietly(stored.path());
+                fileStorage.deleteQuietly(stored.reference());
                 return duplicate;
             }
 
             ArtistPdfJob job =
                     new ArtistPdfJob(
                             concertId,
-                            stored.path().toString(),
+                            stored.reference(),
                             stored.originalFileName(),
                             actorId,
                             stored.checksum());
@@ -137,7 +130,7 @@ public class ArtistBioJobService implements EventBioCleanup {
             eventPublisher.publishEvent(new ArtistBioJobSubmittedEvent(saved.getId()));
             return saved;
         } catch (RuntimeException ex) {
-            fileStorage.deleteQuietly(stored.path());
+            fileStorage.deleteQuietly(stored.reference());
             throw ex;
         }
     }
@@ -155,21 +148,21 @@ public class ArtistBioJobService implements EventBioCleanup {
                                     eventId, stored.checksum(), DEDUPLICATED_STATUSES)
                             .orElse(null);
             if (duplicate != null) {
-                fileStorage.deleteQuietly(stored.path());
+                fileStorage.deleteQuietly(stored.reference());
                 return duplicate;
             }
             ArtistPdfJob saved =
                     jobRepository.save(
                             ArtistPdfJob.forEvent(
                                     eventId,
-                                    stored.path().toString(),
+                                    stored.reference(),
                                     stored.originalFileName(),
                                     actorId,
                                     stored.checksum()));
             eventPublisher.publishEvent(new ArtistBioJobSubmittedEvent(saved.getId()));
             return saved;
         } catch (RuntimeException ex) {
-            fileStorage.deleteQuietly(stored.path());
+            fileStorage.deleteQuietly(stored.reference());
             throw ex;
         }
     }
@@ -208,8 +201,7 @@ public class ArtistBioJobService implements EventBioCleanup {
             throw new AppException(
                     ErrorCode.ARTIST_BIO_JOB_NOT_READY, "error.artist-bio.retry-requires-failure");
         }
-        Path storedPath = fileStorage.requireStoredPath(job.getFileUrl());
-        if (!java.nio.file.Files.isRegularFile(storedPath)) {
+        if (!fileStorage.exists(job.getFileUrl())) {
             throw new AppException(ErrorCode.RESOURCE_NOT_FOUND, "error.artist-bio.pdf-not-found");
         }
         job.resetForRetry();

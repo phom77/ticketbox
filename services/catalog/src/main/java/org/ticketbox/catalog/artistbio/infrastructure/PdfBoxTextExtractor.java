@@ -10,7 +10,6 @@ import org.ticketbox.catalog.artistbio.application.port.ExtractedPdf;
 import org.ticketbox.catalog.config.AiProperties;
 
 import java.io.IOException;
-import java.nio.file.Path;
 
 @Component
 public class PdfBoxTextExtractor
@@ -22,8 +21,8 @@ public class PdfBoxTextExtractor
         this.properties = properties;
     }
 
-    public ExtractedPdf extract(Path path) {
-        try (PDDocument document = Loader.loadPDF(path.toFile())) {
+    public ExtractedPdf extract(byte[] pdf) {
+        try (PDDocument document = Loader.loadPDF(pdf)) {
             if (document.isEncrypted()) {
                 throw new AppException(ErrorCode.INVALID_REQUEST, "error.artist-bio.pdf-encrypted");
             }

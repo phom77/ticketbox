@@ -9,7 +9,7 @@ import java.util.UUID;
 public interface EventBioCleanup {
     /**
      * Reads what the event's bio jobs stored and returns the removal to run after the deletion commits. Documents
-     * outside the storage root are never touched.
+     * outside the artist bio storage are never touched.
      */
     Runnable documentsRemoval(UUID eventId);
 }
