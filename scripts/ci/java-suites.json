@@ -38,6 +38,11 @@
   "catalog": {
     "reports": "services/catalog/target/surefire-reports",
     "requiredGroups": {
+      "scheduler-locks": {
+        "org.ticketbox.catalog.artistbio.application.ArtistBioRecoveryLockIntegrationTest": [
+          "recoveryIsSkippedWhileAnotherReplicaHoldsTheLock"
+        ]
+      },
       "health-probes": {
         "org.ticketbox.catalog.web.HealthProbeIntegrationTest": [
           "anonymousProbesFollowTheDatabaseOnlyForReadiness"
