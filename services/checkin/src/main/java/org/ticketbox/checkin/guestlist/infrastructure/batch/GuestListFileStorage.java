@@ -2,6 +2,9 @@ package org.ticketbox.checkin.guestlist.infrastructure.batch;
 
 import jakarta.annotation.PostConstruct;
 
+import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.ticketbox.checkin.application.port.Upload;
 import org.ticketbox.checkin.config.GuestListImportProperties;
@@ -12,15 +15,20 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.security.DigestInputStream;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
-import java.util.HexFormat;
-import java.util.Locale;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
+/** Keeps guest-list files on local disk. References are absolute paths under the root directory. */
+@Slf4j
 @Component
+@ConditionalOnProperty(
+        prefix = "ticketbox.storage",
+        name = "type",
+        havingValue = "disk",
+        matchIfMissing = true)
 public class GuestListFileStorage
         implements org.ticketbox.checkin.guestlist.application.port.GuestListFiles {
 
@@ -41,24 +49,20 @@ public class GuestListFileStorage
         Files.createDirectories(errorRoot());
     }
 
-    public Path incomingRoot() {
-        return root.resolve("incoming");
-    }
-
-    public Path storeUpload(UUID concertId, Upload file) throws IOException {
+    public String storeUpload(UUID concertId, Upload file) throws IOException {
         Path targetDirectory = safeConcertDirectory(processingRoot(), concertId);
         Files.createDirectories(targetDirectory);
         Path target = targetDirectory.resolve(UUID.randomUUID() + ".csv");
         try (InputStream input = file.getInputStream()) {
             Files.copy(input, target, StandardCopyOption.REPLACE_EXISTING);
         }
-        return target;
+        return target.toString();
     }
 
-    public Path storeScheduledUpload(UUID concertId, Upload file) throws IOException {
+    public String storeScheduledUpload(UUID concertId, Upload file) throws IOException {
         Path targetDirectory = safeConcertDirectory(incomingRoot(), concertId);
         Files.createDirectories(targetDirectory);
-        String safeName = sanitizeFileName(file.getOriginalFilename());
+        String safeName = GuestListNames.sanitize(file.getOriginalFilename());
         String token = UUID.randomUUID().toString();
         Path temporary = targetDirectory.resolve(token + ".uploading");
         Path target = targetDirectory.resolve(token + "-" + safeName);
@@ -66,43 +70,75 @@ public class GuestListFileStorage
             Files.copy(input, temporary, StandardCopyOption.REPLACE_EXISTING);
         }
         try {
-            return atomicMove(temporary, target);
+            return atomicMove(temporary, target).toString();
         } catch (IOException ex) {
             Files.deleteIfExists(temporary);
             throw ex;
         }
     }
 
-    public Path claimScheduledFile(UUID concertId, Path source) throws IOException {
-        Path safeSource = requireUnder(incomingRoot(), source);
-        Path targetDirectory = safeConcertDirectory(processingRoot(), concertId);
-        Files.createDirectories(targetDirectory);
-        String safeName = sanitizeFileName(safeSource.getFileName().toString());
-        Path target = targetDirectory.resolve(UUID.randomUUID() + "-" + safeName);
-        return atomicMove(safeSource, target);
+    public List<IncomingFile> stableIncomingFiles(Instant now) throws IOException {
+        List<IncomingFile> incoming = new ArrayList<>();
+        try (Stream<Path> concertDirectories = Files.list(incomingRoot())) {
+            concertDirectories
+                    .filter(Files::isDirectory)
+                    .forEach(directory -> collectStableFiles(directory, now, incoming));
+        }
+        return incoming;
     }
 
-    public Path archive(Path source, UUID concertId, boolean partial) throws IOException {
+    private void collectStableFiles(Path directory, Instant now, List<IncomingFile> incoming) {
+        UUID concertId;
+        try {
+            concertId = UUID.fromString(directory.getFileName().toString());
+        } catch (IllegalArgumentException ex) {
+            log.warn("Ignoring guest-list directory with invalid concert id: {}", directory);
+            return;
+        }
+        try (Stream<Path> files = Files.list(directory)) {
+            files.filter(path -> isStableCsv(path, now))
+                    .forEach(
+                            path ->
+                                    incoming.add(
+                                            new IncomingFile(
+                                                    concertId,
+                                                    path.toString(),
+                                                    path.getFileName().toString())));
+        } catch (IOException ex) {
+            log.error("Could not scan guest-list directory {}", directory, ex);
+        }
+    }
+
+    public String claimScheduledFile(UUID concertId, String source) throws IOException {
+        Path safeSource = requireUnder(incomingRoot(), Path.of(source));
+        Path targetDirectory = safeConcertDirectory(processingRoot(), concertId);
+        Files.createDirectories(targetDirectory);
+        String safeName = GuestListNames.sanitize(safeSource.getFileName().toString());
+        Path target = targetDirectory.resolve(UUID.randomUUID() + "-" + safeName);
+        return atomicMove(safeSource, target).toString();
+    }
+
+    public String archive(String source, UUID concertId, boolean partial) throws IOException {
         return moveToFinalDirectory(
                 source, partial ? archivePartialRoot() : archiveSuccessRoot(), concertId);
     }
 
-    public Path quarantine(Path source, UUID concertId) throws IOException {
+    public String quarantine(String source, UUID concertId) throws IOException {
         return moveToFinalDirectory(source, errorRoot(), concertId);
     }
 
-    public void deleteQuietly(Path path) {
+    public void deleteQuietly(String reference) {
         try {
-            Files.deleteIfExists(path);
+            Files.deleteIfExists(Path.of(reference));
         } catch (IOException ignored) {
             // Operational cleanup can remove a stale upload later.
         }
     }
 
-    public boolean isStableCsv(Path path, Instant now) {
+    private boolean isStableCsv(Path path, Instant now) {
         try {
             return Files.isRegularFile(path)
-                    && path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".csv")
+                    && GuestListNames.isCsv(path.getFileName().toString())
                     && !Files.getLastModifiedTime(path)
                             .toInstant()
                             .plus(properties.getStableAge())
@@ -112,38 +148,39 @@ public class GuestListFileStorage
         }
     }
 
-    public long size(Path path) throws IOException {
-        return Files.size(path);
+    public boolean exists(String reference) {
+        return Files.exists(Path.of(reference));
     }
 
-    public String checksum(Path path) throws IOException {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            try (InputStream input = Files.newInputStream(path);
-                    DigestInputStream digestInput = new DigestInputStream(input, digest)) {
-                digestInput.transferTo(java.io.OutputStream.nullOutputStream());
-            }
-            return HexFormat.of().formatHex(digest.digest());
-        } catch (NoSuchAlgorithmException ex) {
-            throw new IllegalStateException("SHA-256 is not available", ex);
-        }
+    public InputStream open(String reference) throws IOException {
+        return Files.newInputStream(Path.of(reference));
     }
 
-    public Path errorReportPath(UUID concertId, UUID batchLogId, boolean failed)
-            throws IOException {
+    public long size(String reference) throws IOException {
+        return Files.size(Path.of(reference));
+    }
+
+    public String checksum(String reference) throws IOException {
+        return GuestListNames.sha256(open(reference));
+    }
+
+    public String writeErrorReport(
+            UUID concertId, UUID batchLogId, boolean failed, byte[] content) throws IOException {
         Path directory =
                 safeConcertDirectory(failed ? errorRoot() : archivePartialRoot(), concertId);
         Files.createDirectories(directory);
-        return directory.resolve(batchLogId + "-errors.csv");
+        return Files.write(directory.resolve(batchLogId + "-errors.csv"), content).toString();
     }
 
-    private Path moveToFinalDirectory(Path source, Path destinationRoot, UUID concertId)
+    private String moveToFinalDirectory(String source, Path destinationRoot, UUID concertId)
             throws IOException {
-        Path safeSource = requireUnder(processingRoot(), source);
+        Path safeSource = requireUnder(processingRoot(), Path.of(source));
         Path destinationDirectory = safeConcertDirectory(destinationRoot, concertId);
         Files.createDirectories(destinationDirectory);
         return atomicMove(
-                safeSource, destinationDirectory.resolve(safeSource.getFileName().toString()));
+                        safeSource,
+                        destinationDirectory.resolve(safeSource.getFileName().toString()))
+                .toString();
     }
 
     private Path atomicMove(Path source, Path target) throws IOException {
@@ -167,12 +204,8 @@ public class GuestListFileStorage
         return normalizedPath;
     }
 
-    private String sanitizeFileName(String fileName) {
-        if (fileName == null || fileName.isBlank()) {
-            return "guest-list.csv";
-        }
-        String sanitized = fileName.replaceAll("[^A-Za-z0-9._-]", "_");
-        return sanitized.isBlank() ? "guest-list.csv" : sanitized;
+    private Path incomingRoot() {
+        return root.resolve("incoming");
     }
 
     private Path processingRoot() {

@@ -15,14 +15,12 @@ import org.ticketbox.checkin.guestlist.application.port.GuestListLimits;
 import org.ticketbox.checkin.guestlist.domain.BatchLog;
 
 import java.io.IOException;
-import java.nio.file.Path;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -61,7 +59,7 @@ public class GuestListImportService {
         accessService.requireAccess(concertId, userId, admin);
         validateUpload(file);
 
-        Path stored = null;
+        String stored = null;
         try {
             stored = fileStorage.storeUpload(concertId, file);
             return submit(
@@ -82,7 +80,7 @@ public class GuestListImportService {
         accessService.requireAccess(concertId, userId, false);
         validateUpload(file);
 
-        Path stored = null;
+        String stored = null;
         try {
             stored = fileStorage.storeScheduledUpload(concertId, file);
             String fileName = safeOriginalName(file.getOriginalFilename());
@@ -99,7 +97,7 @@ public class GuestListImportService {
             pending.setSource(BatchLog.Source.SCHEDULED);
             pending.setChecksum(checksum);
             pending.setFileName(fileName);
-            pending.setFilePath(stored.toString());
+            pending.setFilePath(stored);
             pending.setStartedAt(OffsetDateTime.now());
             pending.setStatus(BatchLog.Status.PENDING);
             try {
@@ -118,12 +116,12 @@ public class GuestListImportService {
         }
     }
 
-    public BatchLog submitScheduled(UUID concertId, Path claimedFile, String originalFileName) {
+    public BatchLog submitScheduled(UUID concertId, String claimedFile, String originalFileName) {
         return submitScheduled(concertId, claimedFile, originalFileName, null);
     }
 
     public BatchLog submitScheduled(
-            UUID concertId, Path claimedFile, String originalFileName, Path queuedPath) {
+            UUID concertId, String claimedFile, String originalFileName, String queuedPath) {
         try {
             if (fileStorage.size(claimedFile) > properties.getMaxFileSize().toBytes()) {
                 return rejectScheduled(
@@ -138,11 +136,7 @@ public class GuestListImportService {
                     batchLogRepository.findFirstByConcertIdAndChecksumAndStatusOrderByStartedAtDesc(
                             concertId, checksum, BatchLog.Status.PENDING);
             if (pending.isPresent()
-                    && (queuedPath == null
-                            || Path.of(pending.get().getFilePath())
-                                    .toAbsolutePath()
-                                    .normalize()
-                                    .equals(queuedPath.toAbsolutePath().normalize()))) {
+                    && (queuedPath == null || queuedPath.equals(pending.get().getFilePath()))) {
                 return launchPending(pending.get(), claimedFile);
             }
             return submit(
@@ -161,14 +155,14 @@ public class GuestListImportService {
         }
     }
 
-    private BatchLog submit(UUID concertId, Path file, String fileName, BatchLog.Source source)
+    private BatchLog submit(UUID concertId, String file, String fileName, BatchLog.Source source)
             throws IOException {
         String checksum = fileStorage.checksum(file);
         return submit(concertId, file, fileName, source, checksum);
     }
 
     private BatchLog submit(
-            UUID concertId, Path file, String fileName, BatchLog.Source source, String checksum)
+            UUID concertId, String file, String fileName, BatchLog.Source source, String checksum)
             throws IOException {
         Optional<BatchLog> existing = findDuplicate(concertId, checksum);
         if (existing.isPresent()) {
@@ -185,7 +179,7 @@ public class GuestListImportService {
         log.setSource(source);
         log.setChecksum(checksum);
         log.setFileName(fileName);
-        log.setFilePath(file.toString());
+        log.setFilePath(file);
         log.setStartedAt(OffsetDateTime.now());
         log.setStatus(BatchLog.Status.RUNNING);
 
@@ -204,8 +198,8 @@ public class GuestListImportService {
         return log;
     }
 
-    private BatchLog launchPending(BatchLog pending, Path claimedFile) {
-        pending.setFilePath(claimedFile.toString());
+    private BatchLog launchPending(BatchLog pending, String claimedFile) {
+        pending.setFilePath(claimedFile);
         pending.setStatus(BatchLog.Status.RUNNING);
         BatchLog running = batchLogRepository.saveAndFlush(pending);
         jobRunner.launch(running);
@@ -228,16 +222,16 @@ public class GuestListImportService {
     }
 
     private BatchLog skipScheduled(
-            UUID concertId, Path file, String fileName, String checksum, BatchLog original)
+            UUID concertId, String file, String fileName, String checksum, BatchLog original)
             throws IOException {
-        Path archived = fileStorage.archive(file, concertId, false);
+        String archived = fileStorage.archive(file, concertId, false);
         BatchLog skipped = new BatchLog();
         skipped.setJobName("GUEST_LIST_IMPORT");
         skipped.setConcertId(concertId);
         skipped.setSource(BatchLog.Source.SCHEDULED);
         skipped.setChecksum(checksum);
         skipped.setFileName(fileName);
-        skipped.setFilePath(archived.toString());
+        skipped.setFilePath(archived);
         skipped.setStartedAt(OffsetDateTime.now());
         skipped.setCompletedAt(OffsetDateTime.now());
         skipped.setStatus(BatchLog.Status.SKIPPED);
@@ -246,13 +240,13 @@ public class GuestListImportService {
     }
 
     private BatchLog rejectScheduled(
-            UUID concertId, Path file, String fileName, String reason, Path queuedPath) {
+            UUID concertId, String file, String fileName, String reason, String queuedPath) {
         BatchLog failed =
                 queuedPath == null
                         ? new BatchLog()
                         : batchLogRepository
                                 .findFirstByConcertIdAndFilePathAndStatus(
-                                        concertId, queuedPath.toString(), BatchLog.Status.PENDING)
+                                        concertId, queuedPath, BatchLog.Status.PENDING)
                                 .orElseGet(BatchLog::new);
         if (failed.getJobName() == null) {
             failed.setJobName("GUEST_LIST_IMPORT");
@@ -265,9 +259,9 @@ public class GuestListImportService {
         failed.setStatus(BatchLog.Status.FAILED);
         failed.setErrorDetail(reason);
         try {
-            failed.setFilePath(fileStorage.quarantine(file, concertId).toString());
+            failed.setFilePath(fileStorage.quarantine(file, concertId));
         } catch (IOException ex) {
-            failed.setFilePath(file.toString());
+            failed.setFilePath(file);
             failed.setErrorDetail(
                     reason + "; " + messages.text("guest-import.move-failed", ex.getMessage()));
         }
@@ -303,41 +297,19 @@ public class GuestListImportService {
     }
 
     public void importAvailableFiles() {
-        try (Stream<Path> concertDirectories =
-                java.nio.file.Files.list(fileStorage.incomingRoot())) {
-            concertDirectories
-                    .filter(java.nio.file.Files::isDirectory)
-                    .forEach(this::processConcertDirectory);
+        try {
+            fileStorage.stableIncomingFiles(Instant.now()).forEach(this::claimAndSubmit);
         } catch (IOException ex) {
             log.error("Could not scan guest-list incoming directory", ex);
         }
     }
 
-    private void processConcertDirectory(Path directory) {
-        UUID concertId;
+    private void claimAndSubmit(GuestListFiles.IncomingFile file) {
         try {
-            concertId = UUID.fromString(directory.getFileName().toString());
-        } catch (IllegalArgumentException ex) {
-            log.warn("Ignoring guest-list directory with invalid concert id: {}", directory);
-            return;
-        }
-
-        Instant now = Instant.now();
-        try (Stream<Path> files = java.nio.file.Files.list(directory)) {
-            files.filter(path -> fileStorage.isStableCsv(path, now))
-                    .forEach(path -> claimAndSubmit(concertId, path));
-        } catch (IOException ex) {
-            log.error("Could not scan guest-list directory {}", directory, ex);
-        }
-    }
-
-    private void claimAndSubmit(UUID concertId, Path path) {
-        try {
-            String originalName = path.getFileName().toString();
-            Path claimed = fileStorage.claimScheduledFile(concertId, path);
-            submitScheduled(concertId, claimed, originalName, path);
+            String claimed = fileStorage.claimScheduledFile(file.concertId(), file.reference());
+            submitScheduled(file.concertId(), claimed, file.fileName(), file.reference());
         } catch (Exception ex) {
-            log.error("Could not claim guest-list file {}", path, ex);
+            log.error("Could not claim guest-list file {}", file.reference(), ex);
         }
     }
 }

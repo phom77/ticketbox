@@ -12,20 +12,20 @@ import org.springframework.batch.repeat.RepeatStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.ticketbox.checkin.guestlist.application.port.BatchLogRepository;
+import org.ticketbox.checkin.guestlist.application.port.GuestListFiles;
 import org.ticketbox.checkin.guestlist.application.port.GuestListMessages;
 import org.ticketbox.checkin.guestlist.domain.BatchLog;
 import org.ticketbox.checkin.guestlist.domain.PhoneNormalizer;
 import org.ticketbox.checkin.infrastructure.integration.catalog.LocalConcertProjection;
 
-import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.PushbackInputStream;
 import java.io.Reader;
+import java.io.StringWriter;
+import java.io.Writer;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -42,7 +42,7 @@ public class GuestListImportTasklet implements Tasklet {
     private final BatchLogRepository batchLogRepository;
     private final PhoneNormalizer phoneNormalizer;
     private final LocalConcertProjection concerts;
-    private final GuestListFileStorage fileStorage;
+    private final GuestListFiles fileStorage;
     private final GuestListMessages messages;
 
     public GuestListImportTasklet(
@@ -50,7 +50,7 @@ public class GuestListImportTasklet implements Tasklet {
             BatchLogRepository batchLogRepository,
             PhoneNormalizer phoneNormalizer,
             LocalConcertProjection concerts,
-            GuestListFileStorage fileStorage,
+            GuestListFiles fileStorage,
             GuestListMessages messages) {
         this.jdbcTemplate = jdbcTemplate;
         this.batchLogRepository = batchLogRepository;
@@ -66,7 +66,7 @@ public class GuestListImportTasklet implements Tasklet {
         var parameters = chunkContext.getStepContext().getJobParameters();
         UUID concertId = UUID.fromString((String) parameters.get("concertId"));
         UUID batchLogId = UUID.fromString((String) parameters.get("batchLogId"));
-        Path filePath = Path.of((String) parameters.get("filePath")).toAbsolutePath().normalize();
+        String filePath = (String) parameters.get("filePath");
         String sourceFileName = (String) parameters.get("fileName");
 
         if (!concerts.exists(concertId)) {
@@ -83,11 +83,11 @@ public class GuestListImportTasklet implements Tasklet {
         try {
             totalRows = stageFile(batchLogId, concertId, filePath);
         } catch (GuestListImportException exception) {
-            Path errorReport =
+            String errorReport =
                     writeStructuralErrorReport(batchLogId, concertId, exception.getMessage());
             batchLog.setStatus(BatchLog.Status.FAILED);
             batchLog.setErrorDetail(exception.getMessage());
-            batchLog.setErrorReportPath(errorReport.toString());
+            batchLog.setErrorReportPath(errorReport);
             batchLogRepository.save(batchLog);
             throw exception;
         }
@@ -100,13 +100,13 @@ public class GuestListImportTasklet implements Tasklet {
         int errorRows = totalRows - validRows;
 
         if (validRows == 0) {
-            Path errorReport = writeErrorReport(batchLogId, concertId, true);
+            String errorReport = writeErrorReport(batchLogId, concertId, true);
             batchLog.setTotalRows(totalRows);
             batchLog.setSuccessRows(0);
             batchLog.setErrorRows(errorRows);
             batchLog.setStatus(BatchLog.Status.FAILED);
             batchLog.setErrorDetail(messages.text("guest-import.csv-no-valid-rows"));
-            batchLog.setErrorReportPath(errorReport.toString());
+            batchLog.setErrorReportPath(errorReport);
             jdbcTemplate.update(
                     "DELETE FROM guest_list_staging WHERE batch_log_id = ?", batchLogId);
             batchLogRepository.save(batchLog);
@@ -114,7 +114,7 @@ public class GuestListImportTasklet implements Tasklet {
         }
 
         mergeValidRows(batchLogId, sourceFileName);
-        Path errorReport = errorRows > 0 ? writeErrorReport(batchLogId, concertId, false) : null;
+        String errorReport = errorRows > 0 ? writeErrorReport(batchLogId, concertId, false) : null;
         jdbcTemplate.update("DELETE FROM guest_list_staging WHERE batch_log_id = ?", batchLogId);
 
         batchLog.setTotalRows(totalRows);
@@ -126,13 +126,13 @@ public class GuestListImportTasklet implements Tasklet {
                         ? null
                         : messages.text("guest-import.rows-rejected", Integer.toString(errorRows)));
         if (errorReport != null) {
-            batchLog.setErrorReportPath(errorReport.toString());
+            batchLog.setErrorReportPath(errorReport);
         }
         batchLogRepository.save(batchLog);
         return RepeatStatus.FINISHED;
     }
 
-    private int stageFile(UUID batchLogId, UUID concertId, Path filePath) throws IOException {
+    private int stageFile(UUID batchLogId, UUID concertId, String filePath) throws IOException {
         CSVFormat format =
                 CSVFormat.DEFAULT
                         .builder()
@@ -304,26 +304,19 @@ public class GuestListImportTasklet implements Tasklet {
                 batchLogId);
     }
 
-    private Path writeErrorReport(UUID batchLogId, UUID concertId, boolean failed)
+    private String writeErrorReport(UUID batchLogId, UUID concertId, boolean failed)
             throws IOException {
-        Path reportPath = fileStorage.errorReportPath(concertId, batchLogId, failed);
-        try (BufferedWriter writer = Files.newBufferedWriter(reportPath, StandardCharsets.UTF_8);
-                CSVPrinter printer =
-                        new CSVPrinter(
-                                writer,
-                                CSVFormat.DEFAULT
-                                        .builder()
-                                        .setHeader("row_number", "phone", "error")
-                                        .build())) {
-            List<Map<String, Object>> errors =
-                    jdbcTemplate.queryForList(
-                            """
-                            SELECT row_number, normalized_phone, validation_error
-                            FROM guest_list_staging
-                            WHERE batch_log_id = ? AND validation_error IS NOT NULL
-                            ORDER BY row_number
-                            """,
-                            batchLogId);
+        List<Map<String, Object>> errors =
+                jdbcTemplate.queryForList(
+                        """
+                        SELECT row_number, normalized_phone, validation_error
+                        FROM guest_list_staging
+                        WHERE batch_log_id = ? AND validation_error IS NOT NULL
+                        ORDER BY row_number
+                        """,
+                        batchLogId);
+        StringWriter report = new StringWriter();
+        try (CSVPrinter printer = errorPrinter(report)) {
             for (Map<String, Object> error : errors) {
                 printer.printRecord(
                         error.get("row_number"),
@@ -331,27 +324,33 @@ public class GuestListImportTasklet implements Tasklet {
                         error.get("validation_error"));
             }
         }
-        return reportPath;
+        return storeReport(batchLogId, concertId, failed, report);
     }
 
-    private Path writeStructuralErrorReport(UUID batchLogId, UUID concertId, String error)
+    private String writeStructuralErrorReport(UUID batchLogId, UUID concertId, String error)
             throws IOException {
-        Path reportPath = fileStorage.errorReportPath(concertId, batchLogId, true);
-        try (BufferedWriter writer = Files.newBufferedWriter(reportPath, StandardCharsets.UTF_8);
-                CSVPrinter printer =
-                        new CSVPrinter(
-                                writer,
-                                CSVFormat.DEFAULT
-                                        .builder()
-                                        .setHeader("row_number", "phone", "error")
-                                        .build())) {
+        StringWriter report = new StringWriter();
+        try (CSVPrinter printer = errorPrinter(report)) {
             printer.printRecord(0, "", error);
         }
-        return reportPath;
+        return storeReport(batchLogId, concertId, true, report);
     }
 
-    private Reader bomAwareReader(Path path) throws IOException {
-        InputStream input = Files.newInputStream(path);
+    private CSVPrinter errorPrinter(Writer writer) throws IOException {
+        return new CSVPrinter(
+                writer,
+                CSVFormat.DEFAULT.builder().setHeader("row_number", "phone", "error").build());
+    }
+
+    private String storeReport(
+            UUID batchLogId, UUID concertId, boolean failed, StringWriter report)
+            throws IOException {
+        return fileStorage.writeErrorReport(
+                concertId, batchLogId, failed, report.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private Reader bomAwareReader(String reference) throws IOException {
+        InputStream input = fileStorage.open(reference);
         PushbackInputStream pushback = new PushbackInputStream(input, 3);
         byte[] bom = pushback.readNBytes(3);
         if (!(bom.length == 3
