@@ -1,6 +1,6 @@
 const atlasData = (() => {
   const compose = (start, end, label) => source('compose.yaml', start, end, label);
-  const gateway = (start, end, label) => source('infra/nginx/gateway.conf', start, end, label);
+  const gateway = (start, end, label) => source('frontend/nginx/nginx.conf.template', start, end, label);
   const ticket = (file, start, end, symbol) => java('ticketing', file, start, end, symbol);
   const catalog = (file, start, end, symbol) => java('catalog', file, start, end, symbol);
   const checkin = (file, start, end, symbol) => java('checkin', file, start, end, symbol);

@@ -12,8 +12,6 @@ services:
         VITE_PRIVACY_URL: ${VITE_PRIVACY_URL:-}
     ports:
     - ${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-18091}:80
-    volumes:
-    - ./infra/nginx/gateway.conf:/etc/nginx/nginx.conf:ro
     depends_on:
     - identity
     - catalog
