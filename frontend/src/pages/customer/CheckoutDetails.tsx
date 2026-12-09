@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { dateFormatter } from '../../data/formatters';
-import { PurchaseProgress, type PurchaseStep } from '../../components/audience';
 import { ResultPanel } from '../../components/audience';
 import type { BadgeTone } from '../../components/audience';
 import './PurchaseCheckout.css';
@@ -38,7 +37,6 @@ export function CheckoutStatusPanel({
   body,
   referenceCode,
   announce,
-  step,
   tone = 'info',
   children,
 }: {
@@ -46,8 +44,6 @@ export function CheckoutStatusPanel({
   body: string;
   referenceCode?: string | null;
   announce?: boolean;
-  /** The purchase step this status belongs to, shown as progress above the message. */
-  step?: PurchaseStep;
   tone?: BadgeTone;
   children?: ReactNode;
 }) {
@@ -68,7 +64,6 @@ export function CheckoutStatusPanel({
   );
   return (
     <section className="co-status-page">
-      {step ? <PurchaseProgress current={step} /> : null}
       {announce ? <div role="status">{panel}</div> : panel}
     </section>
   );

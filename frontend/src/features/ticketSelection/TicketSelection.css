@@ -3,9 +3,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--aud-gutter-lg);
-  inline-size: min(100% - 2 * var(--aud-gutter-md), 80rem);
+  inline-size: min(100% - 2 * var(--aud-page-margin), 77rem);
   margin-inline: auto;
-  padding-block-end: var(--aud-section);
+  padding-block: var(--aud-gutter-lg) var(--aud-section);
   color: var(--aud-on-surface);
 }
 .ts-page :is(h1, h2, h3, p) {
@@ -15,11 +15,18 @@
   inline-size: min(100% - 2 * var(--aud-page-margin), 48rem);
   margin: var(--aud-section) auto;
 }
+/* The page heading for assistive technology; the cobalt bar already names the event and step. */
 .ts-title {
-  font-family: var(--aud-font-display);
-  font-size: var(--aud-text-headline-lg-size);
-  line-height: var(--aud-text-headline-lg-line);
-  font-weight: 700;
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+.ts-top {
+  display: flex;
+  margin-block-end: calc(var(--aud-gutter-sm) * -1);
 }
 .ts-toolbar {
   display: flex;
@@ -49,6 +56,11 @@
   outline-offset: 2px;
 }
 
+/* The cobalt bar lines up with the page columns on this page. */
+.aud-shell:has(.ts-page) .aud-bar-inner {
+  max-inline-size: var(--aud-page-max);
+}
+
 /* Layout: map | list on wide screens, tabs below */
 .ts-tabs {
   display: none;
@@ -64,7 +76,7 @@
 }
 .ts-card {
   min-inline-size: 0;
-  padding: var(--aud-gutter-xl);
+  padding: var(--aud-gutter-lg);
   border: 1px solid var(--aud-card-border);
   border-radius: var(--aud-radius);
   background: var(--aud-surface-container-lowest);
@@ -73,7 +85,7 @@
 .ts-map-pane {
   grid-area: map;
   position: sticky;
-  inset-block-start: calc(var(--ts-bar-height, 8rem) + var(--aud-gutter-md));
+  inset-block-start: var(--aud-gutter-md);
 }
 .ts-list-pane {
   grid-area: list;
@@ -95,8 +107,11 @@
 .ts-pane-head h2,
 .ts-summary h2 {
   font-family: var(--aud-font-display);
-  font-size: var(--aud-text-title-md-size);
+  font-size: var(--aud-text-title-lg-size);
+  line-height: var(--aud-text-title-lg-line);
   font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
 }
 .ts-pane-head span {
   color: var(--aud-on-surface-variant);
@@ -109,7 +124,7 @@
     gap: var(--aud-gutter-xs);
     padding: var(--aud-gutter-xs);
     border: 1px solid var(--aud-outline-variant);
-    border-radius: var(--aud-radius-md);
+    border-radius: var(--aud-radius);
     background: var(--aud-surface-container-low);
   }
   .ts-tabs button {
@@ -119,12 +134,14 @@
     background: transparent;
     color: var(--aud-on-surface-variant);
     font: inherit;
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
   }
   .ts-tabs button[aria-selected='true'] {
-    background: var(--aud-primary);
-    color: var(--aud-on-primary);
+    background: var(--aud-surface-container-lowest);
+    box-shadow: inset 0 0 0 1px var(--aud-outline-variant);
+    color: var(--aud-on-surface);
+    font-weight: 700;
   }
   .ts-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -149,7 +166,8 @@
 /* Map */
 .ts-viewport {
   position: relative;
-  border-radius: var(--aud-radius-md);
+  border: 1px solid var(--aud-outline-variant);
+  border-radius: var(--aud-radius);
   background: var(--aud-surface-container-low);
   overflow: hidden;
 }
@@ -182,10 +200,20 @@
   fill: var(--aud-on-primary);
   stroke: none;
 }
+/* The stage is a black bar with a tracked white label. */
 .ts-map-shape {
-  fill: var(--aud-surface-container);
+  fill: var(--aud-hero-dark);
   stroke: var(--aud-outline-variant);
   stroke-width: 0.5;
+}
+.ts-map-shape-label {
+  fill: var(--aud-on-brand);
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  text-anchor: middle;
+  dominant-baseline: central;
+  text-transform: uppercase;
+  pointer-events: none;
 }
 .ts-section {
   cursor: pointer;
@@ -208,8 +236,8 @@
 }
 .ts-section[data-stock='selected'] .ts-section-area,
 .ts-section[data-selected='true'] .ts-section-area {
-  fill: var(--aud-primary);
-  stroke: var(--aud-on-primary);
+  fill: var(--aud-tertiary-container);
+  stroke: var(--aud-primary);
   stroke-width: 2;
 }
 .ts-section:hover .ts-section-area {
@@ -219,31 +247,37 @@
   opacity: 0.45;
 }
 .ts-section-label {
-  fill: var(--aud-on-surface);
-  font-weight: 700;
+  fill: var(--aud-on-success-container);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   text-anchor: middle;
   dominant-baseline: central;
   pointer-events: none;
 }
+.ts-section[data-stock='few'] .ts-section-label {
+  fill: var(--aud-on-warning-container);
+}
+.ts-section[data-stock='sold'] .ts-section-label {
+  fill: var(--aud-on-surface-variant);
+}
 .ts-section[data-stock='selected'] .ts-section-label,
 .ts-section[data-selected='true'] .ts-section-label {
-  fill: var(--aud-on-primary);
+  fill: var(--aud-on-tertiary-container);
 }
 .ts-seat circle {
-  fill: var(--aud-success-container);
-  stroke: var(--aud-success);
-  stroke-width: 0.4;
+  fill: var(--aud-success);
+  stroke: none;
   cursor: pointer;
 }
 .ts-seat[data-state='sold'] circle {
-  fill: var(--aud-surface-container-high);
-  stroke: var(--aud-outline-variant);
+  fill: var(--aud-outline);
   cursor: not-allowed;
 }
 .ts-seat[data-state='selected'] circle {
   fill: var(--aud-primary);
-  stroke: var(--aud-on-primary);
-  stroke-width: 0.8;
+  stroke: var(--aud-on-tertiary-container);
+  stroke-width: 0.6;
 }
 .ts-seat[data-state='pending'] circle {
   fill: var(--aud-surface-container-lowest);
@@ -322,23 +356,22 @@
   align-items: center;
   gap: var(--aud-gutter-xs);
 }
+/* Legend keys are filled dots, as in the mockup. */
 .ts-swatch {
-  display: inline-grid;
-  place-items: center;
-  inline-size: 1.125rem;
-  block-size: 1.125rem;
+  display: inline-block;
+  inline-size: 12px;
+  block-size: 12px;
   border: 2px solid var(--aud-success);
-  border-radius: var(--aud-radius-sm);
-  background: var(--aud-success-container);
+  border-radius: 50%;
+  background: var(--aud-success);
 }
 .ts-swatch[data-kind='few'] {
   border-color: var(--aud-warning);
-  background: var(--aud-warning-container);
+  background: var(--aud-warning);
 }
 .ts-swatch[data-kind='selected'] {
   border-color: var(--aud-primary);
   background: var(--aud-primary);
-  color: var(--aud-on-primary);
 }
 .ts-swatch[data-kind='pending'] {
   border-style: dashed;
@@ -346,14 +379,17 @@
   background: var(--aud-surface-container-lowest);
 }
 .ts-swatch[data-kind='sold'] {
-  border-color: var(--aud-outline-variant);
-  background: var(--aud-surface-container-high);
+  border-color: var(--aud-outline);
+  background: var(--aud-outline);
 }
 .ts-swatch[data-kind='accessible'] {
   border-color: var(--aud-accent-blue);
+  background: var(--aud-surface-container-lowest);
 }
 .ts-swatch[data-kind='restricted'] {
   border-style: dashed;
+  border-color: var(--aud-success);
+  background: var(--aud-surface-container-lowest);
 }
 
 /* List */
@@ -365,17 +401,25 @@
   padding: 0;
   list-style: none;
 }
+/* Offers read as one bordered list with hairline dividers. */
+.ts-rows {
+  gap: 0;
+  border: 1px solid var(--aud-outline-variant);
+  border-radius: var(--aud-radius);
+  overflow: hidden;
+}
 .ts-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--aud-gutter-sm) var(--aud-gutter-md);
   padding: var(--aud-gutter-md);
-  border: 1px solid var(--aud-outline-variant);
-  border-radius: var(--aud-radius-md);
+  background: var(--aud-surface-container-lowest);
+}
+.ts-row + .ts-row {
+  border-block-start: 1px solid var(--aud-outline-variant);
 }
 .ts-row[data-selected='true'] {
-  border-color: var(--aud-primary);
   background: var(--aud-selected-bg);
 }
 .ts-row[data-stock='sold'] {
@@ -393,9 +437,9 @@
   font-size: var(--aud-text-body-sm-size);
 }
 .ts-row-price {
-  font-family: var(--aud-font-display);
+  font-family: var(--aud-font-body);
   font-size: var(--aud-text-title-md-size);
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .ts-row-stock {
@@ -554,12 +598,77 @@
   display: grid;
   gap: var(--aud-gutter-md);
 }
+.ts-summary-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--aud-gutter-xs) var(--aud-gutter-md);
+  padding-block-end: var(--aud-gutter-md);
+  border-block-end: 1px solid var(--aud-divider);
+}
+.ts-summary-head .ts-wanted {
+  color: var(--aud-primary);
+  font-weight: 600;
+}
 .ts-held li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--aud-gutter-sm);
   padding-block: var(--aud-gutter-xs);
+}
+.ts-remove {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 0;
+  border-radius: var(--aud-radius);
+  background: transparent;
+  color: var(--aud-on-surface-variant);
+  cursor: pointer;
+}
+.ts-remove:hover:not(:disabled) {
+  background: var(--aud-hover-bg);
+  color: var(--aud-on-surface);
+}
+.ts-remove:disabled {
+  opacity: var(--aud-disabled-opacity);
+  cursor: default;
+}
+.ts-remove:focus-visible {
+  outline: 3px solid var(--aud-focus-ring);
+  outline-offset: 2px;
+}
+/* Subtotal beside its label, the green action below and a quiet way out. */
+@media (min-width: 768px) {
+  .ts-summary .aud-action-bar-total {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+  }
+  .ts-summary .aud-action-bar-total > strong {
+    grid-column: 2;
+    grid-row: 1;
+    font-family: var(--aud-font-display);
+    font-size: var(--aud-text-headline-sm-size);
+  }
+  .ts-summary .aud-action-bar-total > small {
+    grid-column: 1 / -1;
+  }
+}
+.ts-summary .aud-action-bar-action .aud-button-primary {
+  border-color: var(--aud-success);
+  background: var(--aud-success);
+  color: var(--aud-on-success);
+}
+.ts-summary .aud-action-bar-action .aud-button-primary:hover:not(:disabled) {
+  border-color: var(--aud-on-success-container);
+  background: var(--aud-on-success-container);
+}
+.ts-summary > .aud-button-ghost {
+  justify-self: center;
+  color: var(--aud-on-surface-variant);
 }
 .ts-held li + li {
   border-block-start: 1px solid var(--aud-divider);

@@ -6,6 +6,7 @@ import './purchase.css';
 
 export * from './AuthCard';
 export * from './Badge';
+export * from './BarSlot';
 export * from './BuyerState';
 export * from './Button';
 export * from './Callout';

@@ -383,9 +383,10 @@ export function WaitingRoomPage() {
   return (
     <div className="wr-page">
       <BookingHeader
+        variant="stage"
         title={eventTitleText}
         posterUrl={poster ?? eventDetails?.posterUrl}
-        step="tickets"
+        step="queue"
         meta={
           eventDetails ? (
             <>
@@ -409,238 +410,255 @@ export function WaitingRoomPage() {
         />
       ) : null}
 
-      <div className="wr-grid">
-        <section
-          className="wr-card"
-          aria-labelledby="waiting-purchase-title"
-          data-state={
-            admitted ? 'admitted' : expired || unavailable ? 'closed' : inQueue ? 'queue' : 'room'
-          }
-        >
+      <section
+        className="wr-card"
+        aria-labelledby="waiting-purchase-title"
+        data-state={
+          admitted ? 'admitted' : expired || unavailable ? 'closed' : inQueue ? 'queue' : 'room'
+        }
+      >
+        {admitted || expired || unavailable ? (
           <span className="wr-icon" aria-hidden="true">
             <StatusIcon />
           </span>
-          <div aria-live="polite">
-            <h2 id="waiting-purchase-title" className="wr-title">
-              {t(title)}
-            </h2>
-          </div>
+        ) : null}
+        <div aria-live="polite">
+          <h2 id="waiting-purchase-title" className="wr-title">
+            {t(title)}
+          </h2>
+        </div>
 
-          {expired || unavailable ? (
-            <>
-              <p className="wr-body">
-                {t(
-                  expired
-                    ? 'waitingRoomPage_hayThamGiaLaiDeYeuCau'
-                    : 'waitingRoomPage_queueUnavailable',
-                )}
-              </p>
-              <ButtonLink variant="primary" to={detailsPath}>
-                {t('customer:waitingRoomPage_backToEvent')}
-              </ButtonLink>
-            </>
-          ) : null}
-
-          {joining && !queueStatus && !problem ? (
-            <div
-              className="wr-skeleton"
-              role="status"
-              aria-label={t('customer:waitingRoomPage_dangChuanBiViTriCuaBan')}
-            />
-          ) : null}
-
-          {admitted ? <p className="wr-body">{t('purchase:waitingAdmittedBody')}</p> : null}
-
-          {inRoom && !unavailable ? (
-            <>
-              {roomOpensAt ? <OpeningCountdown opensAt={roomOpensAt} /> : null}
-              {roomOpensAt ? (
-                <p className="wr-meta">
-                  {t('purchase:waitingOpensOn', {
-                    date: eventDateTime.format(new Date(roomOpensAt)),
-                  })}
-                </p>
-              ) : null}
-              <p className="wr-body">{t('customer:waitingRoomPage_viTriCuaBanSeDuocPhan')}</p>
-            </>
-          ) : null}
-
-          {inQueue && !unavailable ? (
-            <>
-              {position != null ? (
-                <dl className="wr-figure">
-                  <dt>
-                    {t(
-                      peopleAhead != null
-                        ? 'waitingRoomPage_nguoiPhiaTruoc'
-                        : 'waitingRoomPage_viTri',
-                    )}
-                  </dt>
-                  <dd>{counts.format(position)}</dd>
-                </dl>
-              ) : null}
-              {position != null && peopleAhead != null ? (
-                <QueueAnnouncer
-                  position={position}
-                  label={t('customer:waitingRoomPage_nguoiPhiaTruoc')}
-                  format={(value) => counts.format(value)}
-                />
-              ) : null}
-              {peopleAhead != null ? (
-                <div
-                  className="wr-progress"
-                  role="progressbar"
-                  aria-label={t('customer:waitingRoomPage_progress')}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(progress * 100)}
-                >
-                  <span style={{ inlineSize: Math.round(progress * 100) + '%' }} />
-                </div>
-              ) : null}
-              <p className="wr-eta">
-                {range === null
-                  ? t('customer:waitingRoomPage_noEstimate')
-                  : t('customer:waitingRoomPage_estimate', {
-                      duration:
-                        range.high <= 1
-                          ? t('customer:waitingRoomPage_khoang1Phut')
-                          : t('customer:waitingRoomPage_etaRange', {
-                              low: counts.format(range.low),
-                              high: counts.format(range.high),
-                            }),
-                    })}
-              </p>
-            </>
-          ) : null}
-
-          {showStatus &&
-          typeof queueStatus?.waitingRoomCount === 'number' &&
-          typeof queueStatus.queueSize === 'number' ? (
-            <p className="wr-meta">
-              {t('customer:waitingRoomPage_roomCount', { count: queueStatus.waitingRoomCount })}
-              {' · '}
-              {t('customer:waitingRoomPage_queueCount', { count: queueStatus.queueSize })}
+        {expired || unavailable ? (
+          <>
+            <p className="wr-body">
+              {t(
+                expired
+                  ? 'waitingRoomPage_hayThamGiaLaiDeYeuCau'
+                  : 'waitingRoomPage_queueUnavailable',
+              )}
             </p>
-          ) : null}
+            <ButtonLink variant="primary" to={detailsPath}>
+              {t('customer:waitingRoomPage_backToEvent')}
+            </ButtonLink>
+          </>
+        ) : null}
 
-          {showStatus && updatedAt ? (
-            <p className="wr-meta">
-              {t('customer:waitingRoomPage_updatedAt', { time: timeFormat.format(updatedAt) })}
-            </p>
-          ) : null}
+        {joining && !queueStatus && !problem ? (
+          <div
+            className="wr-skeleton"
+            role="status"
+            aria-label={t('customer:waitingRoomPage_dangChuanBiViTriCuaBan')}
+          />
+        ) : null}
 
-          {showStatus && (problem || interrupted) ? (
-            <div className="wr-feedback">
-              <Callout
-                tone={canRetry ? 'danger' : 'warning'}
-                role={canRetry ? 'alert' : 'status'}
-                title={t(feedbackTitle)}
-                description={t(feedbackKey)}
+        {admitted ? <p className="wr-body">{t('purchase:waitingAdmittedBody')}</p> : null}
+
+        {inRoom && !unavailable ? (
+          <>
+            {roomOpensAt ? <OpeningCountdown opensAt={roomOpensAt} /> : null}
+            {roomOpensAt ? (
+              <p className="wr-meta">
+                {t('purchase:waitingOpensOn', {
+                  date: eventDateTime.format(new Date(roomOpensAt)),
+                })}
+              </p>
+            ) : null}
+            <p className="wr-body">{t('customer:waitingRoomPage_viTriCuaBanSeDuocPhan')}</p>
+          </>
+        ) : null}
+
+        {inQueue && !unavailable ? (
+          <>
+            {position != null ? (
+              <dl className="wr-figure">
+                <dt>
+                  {t(
+                    peopleAhead != null
+                      ? 'waitingRoomPage_nguoiPhiaTruoc'
+                      : 'waitingRoomPage_viTri',
+                  )}
+                </dt>
+                <dd>{counts.format(position)}</dd>
+              </dl>
+            ) : null}
+            {position != null && peopleAhead != null ? (
+              <QueueAnnouncer
+                position={position}
+                label={t('customer:waitingRoomPage_nguoiPhiaTruoc')}
+                format={(value) => counts.format(value)}
               />
-            </div>
-          ) : null}
-
-          <div className="wr-actions">
-            {canRetry ? (
-              <Button variant="primary" onClick={() => setRetry((key) => key + 1)}>
-                {t('customer:waitingRoomPage_tryAgain')}
-              </Button>
             ) : null}
-            {showStatus && (inQueue || inRoom) ? (
-              <Button
-                icon={<Bell size={16} aria-hidden="true" />}
-                disabled={alerts !== 'off'}
-                onClick={() => void turnOnAlerts()}
+            {peopleAhead != null ? (
+              <div
+                className="wr-progress"
+                role="progressbar"
+                aria-label={t('customer:waitingRoomPage_progress')}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(progress * 100)}
               >
-                {t(
-                  alerts === 'on'
-                    ? 'customer:waitingRoomPage_alertsOn'
-                    : alerts === 'sound-only'
-                      ? 'customer:waitingRoomPage_alertsSoundOnly'
-                      : 'customer:waitingRoomPage_alertsOff',
-                )}
-              </Button>
+                <span
+                  className="wr-progress-fill"
+                  style={{ inlineSize: Math.round(progress * 100) + '%' }}
+                />
+                <span
+                  className="wr-progress-marker"
+                  style={{ insetInlineStart: `calc(${Math.round(progress * 100)}% - 12px)` }}
+                />
+              </div>
             ) : null}
-            {canRetry ? (
-              <ButtonLink to={detailsPath}>{t('customer:waitingRoomPage_backToEvent')}</ButtonLink>
-            ) : showStatus && !admitted ? (
-              <Button variant="ghost" disabled={leaving} onClick={() => void leave()}>
-                {t(leaving ? 'waitingRoomPage_leaving' : 'waitingRoomPage_leaveQueue')}
-              </Button>
-            ) : null}
-          </div>
-        </section>
+            <p className="wr-eta">
+              {range === null
+                ? t('customer:waitingRoomPage_noEstimate')
+                : t('customer:waitingRoomPage_estimate', {
+                    duration:
+                      range.high <= 1
+                        ? t('customer:waitingRoomPage_khoang1Phut')
+                        : t('customer:waitingRoomPage_etaRange', {
+                            low: counts.format(range.low),
+                            high: counts.format(range.high),
+                          }),
+                  })}
+            </p>
+          </>
+        ) : null}
 
-        {showStatus ? (
-          <div className="wr-side">
-            <section className="wr-panel" aria-labelledby="waiting-checklist-title">
-              <h2 id="waiting-checklist-title">{t('customer:waitingRoomPage_checklist')}</h2>
-              <ul className="wr-checklist">
-                <li data-done={checklist.signedIn}>
-                  <Check size={18} aria-hidden="true" />
-                  <span>
-                    {t(
-                      checklist.signedIn
-                        ? 'customer:waitingRoomPage_checkSignedIn'
-                        : 'customer:waitingRoomPage_checkSignedOut',
-                    )}
-                  </span>
-                </li>
-                <li data-done={checklist.paymentReady}>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={paymentReady}
-                      onChange={(event) => setPaymentReady(event.target.checked)}
-                    />
-                    <span>{t('customer:waitingRoomPage_checkPayment')}</span>
-                  </label>
-                </li>
-                <li data-done={quantity >= 1}>
-                  <Check size={18} aria-hidden="true" />
-                  <span>{t('customer:waitingRoomPage_checkQuantity', { count: quantity })}</span>
-                </li>
-              </ul>
-              {checklistComplete(checklist) ? (
-                <p className="wr-ready" role="status">
-                  {t('customer:waitingRoomPage_checklistReady')}
-                </p>
-              ) : null}
-            </section>
+        {showStatus &&
+        typeof queueStatus?.waitingRoomCount === 'number' &&
+        typeof queueStatus.queueSize === 'number' ? (
+          <p className="wr-meta">
+            {t('customer:waitingRoomPage_roomCount', { count: queueStatus.waitingRoomCount })}
+            {' · '}
+            {t('customer:waitingRoomPage_queueCount', { count: queueStatus.queueSize })}
+          </p>
+        ) : null}
 
-            <section className="wr-panel" aria-labelledby="waiting-tips-title">
-              <h2 id="waiting-tips-title">{t('purchase:waitingTipsTitle')}</h2>
-              <ul className="wr-tips">
-                {[
-                  {
-                    Icon: AppWindow,
-                    title: t('purchase:tipOneTabTitle'),
-                    body: t('purchase:tipOneTabBody'),
-                  },
-                  {
-                    Icon: RefreshCwOff,
-                    title: t('purchase:tipNoRefreshTitle'),
-                    body: t('purchase:tipNoRefreshBody'),
-                  },
-                  {
-                    Icon: Bell,
-                    title: t('purchase:tipAlertTitle'),
-                    body: t('purchase:tipAlertBody'),
-                  },
-                ].map(({ Icon, title: tipTitle, body }) => (
-                  <li key={tipTitle}>
-                    <Icon size={18} aria-hidden="true" />
-                    <div>
-                      <strong>{tipTitle}</strong>
-                      <span>{body}</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
+        {showStatus && updatedAt ? (
+          <p className="wr-meta">
+            {t('customer:waitingRoomPage_updatedAt', { time: timeFormat.format(updatedAt) })}
+          </p>
+        ) : null}
+
+        {showStatus && (problem || interrupted) ? (
+          <div className="wr-feedback">
+            <Callout
+              tone={canRetry ? 'danger' : 'warning'}
+              role={canRetry ? 'alert' : 'status'}
+              title={t(feedbackTitle)}
+              description={t(feedbackKey)}
+            />
           </div>
         ) : null}
+
+        <div className="wr-actions">
+          {canRetry ? (
+            <Button variant="primary" onClick={() => setRetry((key) => key + 1)}>
+              {t('customer:waitingRoomPage_tryAgain')}
+            </Button>
+          ) : null}
+          {canRetry ? (
+            <ButtonLink to={detailsPath}>{t('customer:waitingRoomPage_backToEvent')}</ButtonLink>
+          ) : showStatus && !admitted ? (
+            <Button variant="secondary" disabled={leaving} onClick={() => void leave()}>
+              {t(leaving ? 'waitingRoomPage_leaving' : 'waitingRoomPage_leaveQueue')}
+            </Button>
+          ) : null}
+          {showStatus && (inQueue || inRoom) ? (
+            <Button
+              variant="primary"
+              icon={<Bell size={16} aria-hidden="true" />}
+              disabled={alerts !== 'off'}
+              onClick={() => void turnOnAlerts()}
+            >
+              {t(
+                alerts === 'on'
+                  ? 'customer:waitingRoomPage_alertsOn'
+                  : alerts === 'sound-only'
+                    ? 'customer:waitingRoomPage_alertsSoundOnly'
+                    : 'customer:waitingRoomPage_alertsOff',
+              )}
+            </Button>
+          ) : null}
+        </div>
+      </section>
+
+      {showStatus ? (
+        <>
+          <section className="wr-panel" aria-labelledby="waiting-checklist-title">
+            <h2 id="waiting-checklist-title">{t('customer:waitingRoomPage_checklist')}</h2>
+            <ul className="wr-checklist">
+              <li data-done={checklist.signedIn}>
+                <Check size={18} aria-hidden="true" />
+                <span>
+                  {t(
+                    checklist.signedIn
+                      ? 'customer:waitingRoomPage_checkSignedIn'
+                      : 'customer:waitingRoomPage_checkSignedOut',
+                  )}
+                </span>
+              </li>
+              <li data-done={checklist.paymentReady}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={paymentReady}
+                    onChange={(event) => setPaymentReady(event.target.checked)}
+                  />
+                  <span>{t('customer:waitingRoomPage_checkPayment')}</span>
+                </label>
+              </li>
+              <li data-done={quantity >= 1}>
+                <Check size={18} aria-hidden="true" />
+                <span>{t('customer:waitingRoomPage_checkQuantity', { count: quantity })}</span>
+              </li>
+            </ul>
+            {checklistComplete(checklist) ? (
+              <p className="wr-ready" role="status">
+                {t('customer:waitingRoomPage_checklistReady')}
+              </p>
+            ) : null}
+          </section>
+
+          <section className="wr-tips-section" aria-labelledby="waiting-tips-title">
+            <h2 id="waiting-tips-title" className="sr-only">
+              {t('purchase:waitingTipsTitle')}
+            </h2>
+            <ul className="wr-tips">
+              {[
+                {
+                  Icon: AppWindow,
+                  title: t('purchase:tipOneTabTitle'),
+                  body: t('purchase:tipOneTabBody'),
+                },
+                {
+                  Icon: RefreshCwOff,
+                  title: t('purchase:tipNoRefreshTitle'),
+                  body: t('purchase:tipNoRefreshBody'),
+                },
+                {
+                  Icon: Bell,
+                  title: t('purchase:tipAlertTitle'),
+                  body: t('purchase:tipAlertBody'),
+                },
+              ].map(({ Icon, title: tipTitle, body }) => (
+                <li key={tipTitle}>
+                  <Icon size={28} aria-hidden="true" />
+                  <div>
+                    <strong>{tipTitle}</strong>
+                    <span>{body}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      ) : null}
+
+      <div className="wr-strip">
+        <div className="wr-strip-inner">
+          <span className="wr-strip-title">{t('purchase:waitingSeatsTitle')}</span>
+          <span className="wr-strip-note">{t('purchase:waitingSeatsNote')}</span>
+        </div>
       </div>
     </div>
   );
