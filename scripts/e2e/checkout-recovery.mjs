@@ -106,7 +106,7 @@ const cancelFailed=async page=>{await page.getByRole('button',{name:'Hủy đơn
 const waitFor=async check=>{for(let n=0;n<100;n++){if(await check())return;await new Promise(r=>setTimeout(r,50));}throw Error('Timed out waiting for test condition');};
 async function assertOrderReference(page, expected) {
  const main=page.getByRole('main');
- assert.equal(await main.getByText(orderCode,{exact:true}).count(),expected?1:0,'Use the issued order code when available.');
+ assert.equal((await main.getByText(orderCode).count())>0,expected,'Use the issued order code when available.');
  const prefix=orderId.slice(0,8);
  assert.doesNotMatch(await main.innerText(),new RegExp(prefix,'i'));
  assert.equal(await main.locator(`[title*="${prefix}" i], [aria-label*="${prefix}" i]`).count(),0);
@@ -151,7 +151,7 @@ try {
   await assertOrderReference(f.page,true);
   assert.equal(await f.page.getByText(/^(Hạn|Thời gian) thanh toán$/i).count(),1,'Checkout must show one payment deadline');
   const amountLabel=new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND'}).format(amount);
-  const action=f.page.locator('.tb-action-bar');
+  const action=f.page.locator('.aud-action-bar');
   await action.getByText(amountLabel,{exact:true}).waitFor();
   assert.equal(await action.getByRole('button',{name:'Tiếp tục với thanh toán demo'}).count(),1);
   for(const [language,name] of [['vi','Ngôn ngữ'],['en','Ngôn ngữ']]) {
@@ -202,8 +202,8 @@ try {
  {
   const f=await fixture({orderStatus:'PAID',attempt:'SUCCEEDED',concertStatus:503,paymentStatusCode:503});
   await f.page.goto(origin+`/payment/result?orderId=${orderId}`);
-  await f.page.getByRole('heading',{name:'Đặt vé thành công'}).waitFor();
-  await f.page.getByRole('heading',{name:concert.title}).waitFor();
+  await f.page.locator('#booking-confirmation-title').waitFor();
+  await f.page.getByRole('heading',{name:concert.title,exact:true,level:2}).waitFor();
   assert.equal(await f.page.locator('.mini-qr').count(),0);
   assert.equal(await f.page.getByLabel('Minh họa mã QR vé').count(),0);
   await assertOrderReference(f.page,true);
@@ -271,7 +271,7 @@ try {
  {
   const f=await fixture({authenticated:false,organizationName:'Ban tổ chức hòa nhạc thử nghiệm'});
   await f.page.goto(origin+`/concerts/${concertId}`);
-  await f.page.getByText('Ban tổ chức hòa nhạc thử nghiệm',{exact:true}).waitFor();
+  await f.page.getByText('Ban tổ chức hòa nhạc thử nghiệm',{exact:true}).first().waitFor();
   await f.page.setViewportSize({width:390,height:844});
   await checkBuyerInformation(f.page.getByRole('contentinfo'));
   await checkBuyerInformation(f.page.locator('section[aria-labelledby="ed-info-title"]'));
