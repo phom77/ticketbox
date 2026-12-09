@@ -2,12 +2,12 @@
 
 ## Why
 
-Admin and Organizer now share one design system (`--tb-*` tokens, `components/ui`). The buyer pages still use the older buyer theme (`app.css`, `buyer-theme.css`, about 680 hard-coded colours), so the product looks like two. The product owner supplied 20 Stitch buyer mockups and asked for every buyer-facing page, in every state, to be redesigned on real data.
+Admin and Organizer share their own workspace design system. The buyer pages still use the older buyer theme (`app.css`, `buyer-theme.css`, about 680 hard-coded colours), so the product looks like two. The product owner supplied 20 Stitch buyer mockups and asked for every buyer-facing page, in every state, to be redesigned on real data.
 
 ## What Changes
 
 - **Redesign of every buyer route** (home, catalogue, event detail, waiting room, ticket selection, checkout, payment result, confirmation, My tickets, ticket detail, transfer offer, event options, account, order history and detail, notifications, sign-in, registration, password recovery, 404) including loading, empty, error, sold out, paused, expired hold, payment failed, cancelled and postponed states, in light and dark, English and Vietnamese.
-- **One token system.** Buyer pages move onto `--tb-*` and `components/ui`. Missing patterns (ticket pass, result panel, sticky action bar, order summary, poster fallback, auth card) are added to the library first. `buyer-theme.css` and the legacy buyer colour variables are removed.
+- **A distinct Audience visual system.** Buyer pages use `--aud-*` tokens and `src/components/audience`, following the Stitch mockups, and are fully decoupled from the workspace style (`--tb-*`, `components/ui`). Missing patterns (ticket pass, result panel, sticky action bar, order summary, poster fallback, auth card) are built in the Audience library. `buyer-theme.css` and the legacy buyer colour variables are removed.
 - **Real data end to end.** A buyer seed (`scripts/seed/buyer.mjs`) creates every state the pages show. Test fixtures mirror real response shapes.
 - **Two small additive backend changes.** Buyer order responses gain `currency`, `provider` and `paidAt`; every amount a buyer sees carries its currency. Catalog gains a read-only batch endpoint for event summaries so orders, tickets and transfers can show posters.
 - **Mockup content dropped** where the product has no model: fees, saved artists, SMS and on-sale alerts, preferred city, wallet passes, per-ticket gate, the Stagepass brand and all invented names, prices and counts. `docs/design/README.md` records what was kept, adapted or dropped per screen.

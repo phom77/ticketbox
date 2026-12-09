@@ -1,36 +1,38 @@
 # Frontend conventions
 
 > Workspace screens (Admin, Organizer, Staff) follow [DESIGN.md](../DESIGN.md) and the
-> `src/components/ui` library. This file covers the buyer-facing pages.
+> `src/components/ui` library with `--tb-*` tokens. The Audience (buyer) pages are a separate
+> design system, described here. The two never share tokens, components or class names.
 
-Buyer pages use the same `--tb-*` tokens (`src/app/tokens.css`), the `src/components/ui` library and the same light and dark themes as the workspaces. Colours, type, radius, shadows and spacing come from tokens; `npm run lint` fails on a new literal colour (`scripts/check-colors.mjs`, baseline in `scripts/color-baseline.json`). Every string goes through the i18n catalogs (`en` and `vi`), money is formatted in the data's own currency and prices are all-in.
+## Audience design system
 
-## Tokens and type
+The Audience UI follows the Google Stitch mockups (`stitch/audience/*`, renders in `docs/design/screens/audience_*.png`): a black utility strip, a cobalt header with a segmented search bar, 4px corners, uppercase tracked section headings, a dark footer, Inter body text and Plus Jakarta Sans headings.
 
-- Use the `--tb-*` tokens listed in [DESIGN.md](../DESIGN.md): `--tb-surface` for the page, `--tb-card-bg` with `--tb-card-border` for cards, `--tb-inset-bg` for insets, `--tb-primary` for the one primary action, `--tb-on-surface` and `--tb-on-surface-variant` for text, and the `--tb-tone-*` pairs for status.
-- Headings use `--tb-font-display` (Mulish; the `h1`, `h2` and `h3` rule at the end of `app.css` sets it for every page) and body text uses `--tb-font-body` (Radio Canada, which covers Vietnamese). Do not set another face.
-- Minimum text size is 14 px (`--tb-text-body-sm`), including chips and seat tiles. Interactive controls are at least 44 px tall and wide, show a visible focus ring, and wrap instead of overflowing in Vietnamese at 320 px.
-- Legacy buyer names (`--ink`, `--surface`, `--surface-2`, `--line`, `--muted`, `--cream`, `--coral`, `--coral-light`, `--violet`, `--buyer-primary-hover`, `--buyer-warning-*`, `--buyer-danger-*`, `--buyer-success-text`, `--buyer-skeleton*`) remain only as a bridge at the end of `tokens.css` for the workspace and shared stylesheets that still read them. New styles do not use them.
+- **Scope.** `useAudienceSurface` (in `hooks/useThemePreference.ts`) sets `data-surface="audience"` and `data-theme="light|dark"` on `<html>` while a buyer layout is mounted and removes the surface on unmount. Portalled dialogs and toasts inherit the tokens from `<html>`. Workspaces never set the surface.
+- **Tokens.** `src/app/audience.css` holds the `--aud-*` variables, copied from the mockup Tailwind config (light and dark palettes, radii, gutters, type scale), plus derived roles (card, divider, selected, focus ring, skeleton, QR). It is the only buyer file that may contain colour literals (`scripts/check-colors.mjs`). Buyer code uses `var(--aud-*)` only, and the `aud-<scale>` utility classes (for example `aud-headline-lg`).
+- **Fonts.** Self-hosted woff2 in `public/fonts/audience/` (Inter, Plus Jakarta Sans, Spline Sans Mono; latin, latin-ext and vietnamese) with `font-display: swap`. Icons come from `lucide-react`.
+- **Components.** `src/components/audience/` (`import … from 'components/audience'`): `AudButton` classes (`aud-button`, `-primary`, `-secondary`), `EventCard` (`data-variant` standard, hero, row), `OptionCard`, `PageHeader`, `Card`, `ListItem`, `SegmentedControl`, `Callout`, `Badge`, `BuyerState`, `ResultPanel`, `OrderSummary`, `StickyActionBar`, `TicketPass`, `AuthCard`, `PosterFallback`, `Dialog`, and the shell parts `AudUtilityStrip`, `AudMasthead`, `AudHeader`, `AudBar`, `AudFooter`, `AudWordmark` and `AudThemeToggle`. Buyer code must not import `components/ui` or use `--tb-*`, `--buyer-*` or the old legacy variables; check with `grep -rn "components/ui\|--tb-" src/components/audience src/pages/public src/pages/customer`.
+- **Rules.** Minimum text 14px, interactive controls at least 44px with a visible focus ring, no fees (prices are all-in, via `formatPrice`), brand written "ticketbox" in lowercase, all text through the i18n catalogs (`en` and `vi`), light and dark both supported.
 
 ## Pages and shells
 
-- `PublicLayout` is the buyer shell (header search, browse row, account menu, footer) and `AuthLayout` frames sign-in, registration and recovery. Both set `data-theme` on `<html>`. Purchase steps use `BookingHeader` with `PurchaseProgress` and `HoldTimer`.
-- Compose pages from `components/ui`: `EventCard`, `OptionCard`, `PageHeader`, `Card`, `ListItem`, `SegmentedControl`, `Callout`, `Badge`, `BuyerState`, `ResultPanel`, `OrderSummary`, `StickyActionBar`, `TicketPass`, `AuthCard`, `PosterFallback` and `Dialog`. Page stylesheets (`discover.css`, `EventDetail.css`, `wallet.css`, `PurchaseCheckout.css`, `TicketSelection.css`, `WaitingRoomPage.css`) hold only layout that no component covers.
-- One primary action per region. Use `StickyActionBar` for the total and action on narrow purchase screens; it stays in the page flow on short viewports. Announce meaningful state changes, not every timer tick.
+- `PublicLayout` is the buyer shell: utility strip, cobalt header with category navigation, account menu and search, and the dark footer. `AuthLayout` and `BookingHeader` use the minimal `AudBar` (wordmark and title). Purchase steps show `PurchaseProgress` and `HoldTimer`.
+- The page banner (`AudMasthead`) holds the strip and the header; the header sticks to the top while the strip scrolls away and publishes `--public-header-height` for anchors and sticky panels. Booking steps use a plain `div` bar so they have no page banner landmark.
+- One primary action per region. Use `StickyActionBar` for the total and action on narrow purchase screens. Announce meaningful state changes, not every timer tick.
 - Keep empty, filtered-empty and failed requests distinct and give each its next action (`BuyerState`, `ResultPanel`).
 - Discovery: the homepage shows featured and upcoming events; `/events` is the searchable catalogue with the total from Catalog. Language and theme sit in the header from 761 CSS px and inside the account disclosure below that.
 
 ## Buyer shell and shared building blocks
 
-- **Header search.** `HeaderSearch` has three parts: Where (city or venue), When (date presets or a calendar range in a disclosure) and What (the `Find events` combobox). Where and What join into `q`; When writes `date`, `from` and `to`. Suggestions use the ARIA combobox pattern with grouped options (recent searches, events, venues); Escape closes the list before it closes the mobile panel. Do not add filters to the header that Catalog does not apply.
-- **Browse row.** `.public-browse` links to catalogue views Catalog supports. Mark the current view with `aria-current="page"`. It scrolls horizontally on narrow screens.
-- **Theme.** `useThemePreference` holds the device-wide light/dark choice for both layouts; `PublicLayout` and `AuthLayout` set `data-theme` on `<html>` so portals follow it. New buyer styles use `--tb-*` directly and the components in `components/ui` (see the buyer rows in `DESIGN.md`: `TicketPass`, `ResultPanel`, `StickyActionBar`, `OrderSummary`, `PosterFallback`, `AuthCard`). The shared shell, logo, button and field rules that still use legacy class names sit in the last block of `src/app/app.css`.
-- **Purchase progress.** Put `PurchaseProgress` at the top of each purchase step's `.purchase-header` (Choose date → Tickets → Checkout → Done). It renders the `.purchase-step` label "Step n of 4" and marks the current step with `aria-current="step"`. Status pages pass `step` to `CheckoutStatusPanel`.
-- **Hold timer.** Use `HoldTimer` for the one deadline of a step. It formats `h:mm:ss` from one hour, keeps the `role="timer"` silent and announces the warning (2 minutes by default) and expiry once through its status message. Pass `expiredMessage=""` when the page already announces expiry with its own alert and next action.
-- **All-in price.** TicketBox charges no service fees. Format amounts with `formatPrice`, show the lowest price as `PriceFrom` ("From ₫X"), and place `AllInPriceNote` ("Price includes all fees") next to totals. Do not add a fee breakdown.
-- **Loading and states.** Use `CardGridSkeleton`, `DetailSkeleton` or `PanelSkeleton` for first loads; each has one status label and stops animating with reduced motion. Use `BuyerState` (`tone` = `loading`, `empty`, `error`) for messages with an optional next action; errors are alerts.
-- **Event data.** Use `EventView` (`features/event/eventView.ts`) for event context in buyer pages, `purchasePaths` for detail, waiting-room and selection routes, and `loadConcertView` when a legacy order or ticket needs Catalog details. Performance orders and tickets carry their own date and venue.
-- **Order outcome.** Decide what a buyer can do with an order through `resolveOrderOutcome` and poll with `pollOrderOutcome`. Map outcomes to page screens in the page; keep the copy in `customer:orderOutcome_*`.
+- **Header search.** `HeaderSearch` has three parts: Where (city or venue), When (date presets or a calendar range in a disclosure) and What (the `Find events` combobox). Where and What join into `q`; When writes `date`, `from` and `to`. Suggestions use the ARIA combobox pattern with grouped options; Escape closes the list before it closes the mobile panel. Do not add filters to the header that Catalog does not apply.
+- **Browse row.** Category navigation links to catalogue views Catalog supports. Mark the current view with `aria-current="page"`.
+- **Theme.** `useThemePreference` holds the device-wide light/dark choice for both layouts.
+- **Purchase progress.** Put `PurchaseProgress` at the top of each purchase step (Choose date, Tickets, Checkout, Done). It renders "Step n of 4" and marks the current step with `aria-current="step"`.
+- **Hold timer.** Use `HoldTimer` for the one deadline of a step. It keeps the `role="timer"` silent and announces the warning and expiry once.
+- **All-in price.** ticketbox charges no service fees. Format amounts with `formatPrice`, show the lowest price as `PriceFrom` and place `AllInPriceNote` next to totals. Do not add a fee breakdown.
+- **Loading and states.** Use `CardGridSkeleton`, `DetailSkeleton` or `PanelSkeleton` from `components/audience` for first loads and `BuyerState` for messages with an optional next action; errors are alerts. The workspace has its own copy in `components/feedback/Skeleton`.
+- **Event data.** Use `EventView` (`features/event/eventView.ts`) for event context in buyer pages, `purchasePaths` for routes, and `loadConcertView` when a legacy order or ticket needs Catalog details.
+- **Order outcome.** Decide what a buyer can do with an order through `resolveOrderOutcome` and poll with `pollOrderOutcome`. Keep the copy in `customer:orderOutcome_*`.
 - **Not found.** Unknown URLs render `NotFoundPage` inside `PublicLayout`; keep the address and offer the role home and the catalogue.
 
 ## Maintenance

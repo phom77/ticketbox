@@ -263,14 +263,14 @@ two counts have data. Event steps live inside the event page, with no second sid
 
 ## Audience (buyer) redesign
 
-Buyer pages move onto the same tokens and `components/ui` library as Admin and Organizer. The 20 Stitch mockups are in `stitch/audience/<screen>/code.html` (visual references, never run; render with `node scripts/design/render-stitch.mjs audience_<screen>`) and the renders are `screens/audience_*.png`. Specification: `openspec/changes/audience-redesign`. The mockups are inspiration: where they conflict with the real workflow, data, accepted decisions or accessibility, they lose.
+Audience pages follow the Stitch mockups with their own visual system: `--aud-*` tokens (`src/app/audience.css`), `src/components/audience` and self-hosted Inter and Plus Jakarta Sans. They share nothing with the Admin and Organizer workspace style (`--tb-*`, `components/ui`); see `frontend/DESIGN_SYSTEM.md`. The 20 Stitch mockups are in `stitch/audience/<screen>/code.html` (visual references, never run; render with `node scripts/design/render-stitch.mjs audience_<screen>`) and the renders are `screens/audience_*.png`. Specification: `openspec/changes/audience-redesign`. The mockups are inspiration: where they conflict with the real workflow, data, accepted decisions or accessibility, they lose.
 
 ### Dropped everywhere
 
 - **Brand and invented data:** "Stagepass", names, order codes (`SP-2026-…`), prices, counts and urgency. TicketBox shows real data; money uses the data's own currency.
 - **Fees:** "Service Fee", "Order Processing Fee", "Fees" blocks. TicketBox has no fees; prices are all-in.
 - **No product model:** saved artists and on-sale email alerts, SMS alerts, "Preferred city", Add to Wallet (out of scope since U7), per-ticket "Gate", artist card with photo (only `artistBio` text exists), "Queue ID", "Bot detection is live", a "Help" link without a destination.
-- **Style:** all-caps section titles, text under 14px, off-token colours, the Inter face. We keep Mulish headings and Radio Canada body.
+- **Style:** text under 14px (raised to 14px), off-token colours, a `®` after the brand (the brand is written "ticketbox"). The mockup Inter and Plus Jakarta Sans faces are used (self-hosted, with Vietnamese coverage).
 
 ### Per screen (kept / adapted / dropped)
 
@@ -295,9 +295,18 @@ Buyer pages move onto the same tokens and `components/ui` library as Admin and O
 | `not_found` | `*` | Error code, message, two actions | Inside the buyer shell | — |
 | (no mockup) | event options, disruption banners, organizer preview, empty and error variants, dialogs, mobile | — | Composed from the nearest mockup and existing `components/ui` | — |
 
-### Result (cleanup pass)
+### Result (first pass, superseded)
+
+The notes below describe the first pass on the workspace tokens, which the product owner rejected. The Audience foundation replaced those tokens, components and fonts (see the next section); only the per-page behaviour notes still apply.
+
 
 - **Discover and access** (home, catalogue, event detail, auth, notifications, 404): built on `PublicLayout`, `AuthLayout` and `components/ui` as planned. The page stylesheets `HomePage.css` and `ConcertDetailPage.css` were left empty by the rewrite and are deleted; `EventDetail.css` keeps only the poster, ticket-list and info-grid rules the page still uses. At 320 px the auth header lets the language select shrink (it ellipsizes "Tiếng Việt") instead of overflowing.
 - **Purchase** (waiting room, ticket selection, checkout, result, confirmation): uses `BookingHeader` with `PurchaseProgress` and `HoldTimer`, with a Map and List switch and a docked action bar at 390 px. The design fixtures reach checkout at `/checkout?orderId=…`, not `/checkout/:id`.
 - **Wallet and orders:** the ticket pass shows Section, Row and Seat as tiles; below 480 px the Section tile takes the full width and wraps by word, so long names no longer break mid-word.
 - **Cleanup:** `buyer-theme.css` is gone (its remaining rules sit in the last block of `app.css` on `--tb-*` tokens); `app.css` went from 7,074 to about 3,470 lines; colour literals in the baseline went from 950 to 524. The legacy variable bridge in `tokens.css` stays as a smaller set because workspace and shared stylesheets still read it (see `frontend/DESIGN_SYSTEM.md`). Page titles that fell back to Inter now use `--tb-font-display`; text under 14 px in buyer-facing stylesheets was raised to 14 px. The "Organizer preview" fixture mocked an endpoint the native event page no longer calls and now mocks `/api/organizer/manage/v2/events/:id/preview`.
+
+### Foundation (Audience visual system)
+
+- **Adopted from the mockups:** the Tailwind palette (light and dark) as `--aud-*`, 4px corners, black utility strip, cobalt header with segmented Where/When/What search, black hero, uppercase tracked section headings, dark footer, minimal booking bar.
+- **Adapted:** text below 14px raised to 14px; 44px touch targets and visible focus added; language, theme and account sit in the strip and header; search keeps the real filters Catalog applies; icons are `lucide-react` instead of Material Symbols; prices are all-in with no fee lines.
+- **Dropped:** invented data, fees, the "Stagepass" name, features without a product model (see the list above).

@@ -32,3 +32,10 @@
 - [x] 6.1 Remove `buyer-theme.css`, dead `app.css` rules, legacy variables; lower the colour baseline; update e2e fixtures.
 - [ ] 6.2 Web lint, tests, build; Ticketing and Catalog `verify` and boundary gate.
 - [x] 6.3 Full buyer journey on seeded data in an isolated Compose project (anonymous and signed in); screenshots 1440 and 390, light and dark.
+
+## 7. Audience foundation (replaces the workspace-style skin)
+
+- [x] 7.1 Tokens, self-hosted fonts, `components/audience` library, shells re-skinned, workspace coupling removed, docs updated.
+- [ ] 7.2 Re-skin the discover and access pages on the Audience library.
+- [ ] 7.3 Re-skin the purchase, wallet and order pages.
+- [ ] 7.4 Full buyer journey check on a real stack, light and dark, 1440 and 390.
