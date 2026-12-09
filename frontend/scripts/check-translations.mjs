@@ -18,7 +18,12 @@ for (const language of languages) {
   const requiredForms = new Intl.PluralRules(language).resolvedOptions().pluralCategories;
   for (const file of files) {
     const namespace = file.slice(0, -5);
-    const entries = JSON.parse(readFileSync(join(resources, language, file), 'utf8'));
+    const raw = readFileSync(join(resources, language, file), 'utf8');
+    const entries = JSON.parse(raw);
+    // JSON.parse keeps the last of two equal keys without a word, so count the keys in the text too.
+    const written = [...raw.matchAll(/^\s*"((?:[^"\\]|\\.)+)"\s*:/gm)].map((match) => match[1]);
+    const repeated = written.filter((key, index) => written.indexOf(key) !== index);
+    assert(!repeated.length, `${language}/${namespace} repeats keys: ${repeated.join(', ')}`);
     for (const [key, text] of Object.entries(entries)) {
       assert(typeof text === 'string' && text.trim(), `${language}/${namespace}/${key} is empty`);
       const base = key.replace(pluralSuffix, '');

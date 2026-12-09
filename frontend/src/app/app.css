@@ -1881,6 +1881,11 @@ h2,
 h3 {
   font-family: var(--tb-font-display);
 }
+/* Workspace headings keep the tracking and wrapping they had before the buyer cleanup removed the
+   legacy global heading rules; :where keeps the old element-only specificity so classes still win. */
+:where(.tb-shell, .operations-shell) :is(h1, h2, h3) {
+  letter-spacing: -0.035em;
+}
 .button {
   min-height: 46px;
   border-radius: 6px;

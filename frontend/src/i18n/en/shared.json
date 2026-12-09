@@ -120,7 +120,7 @@
   "workspaceRouteFailedBody": "TicketBox may have been updated, or the connection dropped while the page was loading. Reload to open the latest version.",
   "workspaceRouteReload": "Reload page",
   "price_from": "From {{price}}",
-  "price_feesIncluded": "Price includes all fees",
+  "price_feesIncluded": "All-in price, no fees added",
   "skeleton_loading": "Loading",
   "headerSearch_where": "Where",
   "headerSearch_whereName": "Where: city or venue",

@@ -182,12 +182,8 @@
 .concert-card-status[data-sale-state='on-sale'] {
   color: var(--buyer-success-text);
 }
-.concert-card-status[data-sale-state='sold-out'] {
-  border-color: var(--buyer-danger-line);
-  background: var(--buyer-danger-bg);
-  color: var(--buyer-danger-text);
-}
-.concert-card-status[data-sale-state='paused'] {
+/* Same tones as SaleStateBadge and the event page: sold out and paused are warnings, not errors. */
+.concert-card-status:is([data-sale-state='sold-out'], [data-sale-state='paused']) {
   background: var(--buyer-warning-bg);
   color: var(--buyer-warning-text);
 }

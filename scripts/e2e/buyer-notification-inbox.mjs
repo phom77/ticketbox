@@ -128,8 +128,8 @@ try {
   await page.getByRole('heading', { name: payment.subject, exact: true }).first().waitFor();
   assert.equal(await page.getByRole('heading', { name: payment.subject, exact: true }).count(), 1, 'APP and EMAIL counterparts must appear once');
   assert.equal(await page.getByText('Email was created.').count(), 0);
-  assert.equal(await notice(page, payment).getByRole('link', { name: 'My Tickets' }).getAttribute('href'), '/my-tickets');
-  assert.equal(await notice(page, cancellation).getByRole('link', { name: 'My Tickets' }).getAttribute('href'), '/my-tickets');
+  assert.equal(await notice(page, payment).getByRole('link', { name: 'My tickets' }).getAttribute('href'), '/my-tickets');
+  assert.equal(await notice(page, cancellation).getByRole('link', { name: 'My tickets' }).getAttribute('href'), '/my-tickets');
   await page.getByRole('region', { name: 'Earlier' }).getByRole('heading', { name: payment.subject, exact: true }).waitFor();
   assert.equal(await page.getByRole('heading', { name: 'Today', exact: true }).count(), 0, 'Older notices are grouped under Earlier only');
   await unreadBadge(page, 6).waitFor();

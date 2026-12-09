@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Client, TickerStrategy, type IMessage } from '@stomp/stompjs';
 import { AppWindow, Bell, Check, CircleSlash, Clock, RefreshCwOff, Users } from 'lucide-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -479,6 +479,13 @@ export function WaitingRoomPage() {
                   <dd>{counts.format(position)}</dd>
                 </dl>
               ) : null}
+              {position != null && peopleAhead != null ? (
+                <QueueAnnouncer
+                  position={position}
+                  label={t('customer:waitingRoomPage_nguoiPhiaTruoc')}
+                  format={(value) => counts.format(value)}
+                />
+              ) : null}
               {peopleAhead != null ? (
                 <div
                   className="wr-progress"
@@ -639,15 +646,36 @@ export function WaitingRoomPage() {
   );
 }
 
+/** Reads the place in line aloud only when it crosses a threshold, not on every poll. */
+function QueueAnnouncer({
+  position,
+  label,
+  format,
+}: {
+  position: number;
+  label: string;
+  format: (value: number) => string;
+}) {
+  const bucket = [10, 100, 500, 1000].find((limit) => position <= limit) ?? Infinity;
+  const [announced, setAnnounced] = useState<{ bucket: number; text: string } | null>(null);
+  if (announced?.bucket !== bucket) setAnnounced({ bucket, text: label + ': ' + format(position) });
+  return (
+    <p className="sr-only" role="status">
+      {announced?.text}
+    </p>
+  );
+}
+
 function OpeningCountdown({ opensAt }: { opensAt: string }) {
   const { t } = useTranslation('customer');
   const countdown = useCountdown(opensAt);
+  const labelId = useId();
   if (countdown.isExpired) return <p>{t('customer:waitingRoomPage_waitForQueue')}</p>;
 
   return (
     <p className="wr-countdown">
-      <span>{t('customer:waitingRoomPage_moBanVeSau')}</span>
-      <strong role="timer" aria-label={t('customer:waitingRoomPage_moBanVeSau')}>
+      <span id={labelId}>{t('customer:waitingRoomPage_moBanVeSau')}</span>
+      <strong role="timer" aria-labelledby={labelId}>
         {countdown.formatted}
       </strong>
     </p>

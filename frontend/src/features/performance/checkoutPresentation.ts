@@ -11,12 +11,19 @@ export function seatDescription(item: {
   sectionLabel?: string | null;
   rowLabel?: string | null;
   seatLabel?: string | null;
+  /** When the section carries the ticket type's own name, it is not repeated. */
+  ticketTypeName?: string | null;
 }) {
   const seat =
     item.rowLabel && item.seatLabel
       ? translate('performances:seat', { row: item.rowLabel, seat: item.seatLabel })
       : null;
-  return [item.sectionLabel, seat].filter(Boolean).join(' · ');
+  const section =
+    item.sectionLabel?.trim().toLocaleLowerCase() ===
+    item.ticketTypeName?.trim().toLocaleLowerCase()
+      ? null
+      : item.sectionLabel;
+  return [section, seat].filter(Boolean).join(' · ');
 }
 
 export async function checkoutPresentation(
