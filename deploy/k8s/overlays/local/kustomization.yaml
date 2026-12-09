@@ -21,6 +21,8 @@ configMapGenerator:
       - CHECKIN_DATABASE_URL=jdbc:postgresql://checkin-db:5432/ticketbox_checkin
       - PAYMENT_DATABASE_URL=jdbc:postgresql://payment-db:5432/ticketbox_payments
       - NOTIFICATION_DATABASE_URL=jdbc:postgresql://notification-db:5432/ticketbox_notifications
+      - PAYMENT_PROFILE=dev
+      - ARTIST_BIO_AI_PROVIDER=mock
       - REDIS_HOST=redis
       - RABBITMQ_HOST=rabbitmq
       - MAIL_HOST=smtp

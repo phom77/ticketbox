@@ -25,7 +25,7 @@ spec:
             - { name: http, containerPort: 8080 }
           env:
             - { name: JAVA_TOOL_OPTIONS, value: "-Xms128m -Xmx768m" }
-            - { name: SPRING_PROFILES_ACTIVE, valueFrom: { secretKeyRef: { name: ticketbox-env, key: TICKETBOX_PAYMENT_PROFILE, optional: true } } }
+            - { name: SPRING_PROFILES_ACTIVE, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: PAYMENT_PROFILE } } }
             - { name: DATABASE_URL, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: TICKETING_DATABASE_URL } } }
             - { name: DATABASE_USER, value: "ticketing_runtime" }
             - { name: DATABASE_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: TICKETING_DB_RUNTIME_PASSWORD } } }
@@ -39,15 +39,6 @@ spec:
             - { name: PAYMENT_SERVICE_TOKEN, valueFrom: { secretKeyRef: { name: ticketbox-env, key: PAYMENT_SERVICE_TOKEN } } }
             - { name: NOTIFICATION_SERVICE_TOKEN, valueFrom: { secretKeyRef: { name: ticketbox-env, key: NOTIFICATION_SERVICE_TOKEN } } }
             - { name: APP_ALLOWED_ORIGINS, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: APP_ALLOWED_ORIGINS } } }
-            - { name: VNPAY_TMN_CODE, valueFrom: { secretKeyRef: { name: ticketbox-env, key: VNPAY_TMN_CODE, optional: true } } }
-            - { name: VNPAY_HASH_SECRET, valueFrom: { secretKeyRef: { name: ticketbox-env, key: VNPAY_HASH_SECRET, optional: true } } }
-            - { name: VNPAY_PAY_URL, valueFrom: { secretKeyRef: { name: ticketbox-env, key: VNPAY_PAY_URL, optional: true } } }
-            - { name: VNPAY_QUERY_URL, valueFrom: { secretKeyRef: { name: ticketbox-env, key: VNPAY_QUERY_URL, optional: true } } }
-            - { name: VNPAY_RETURN_URL, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: VNPAY_RETURN_URL } } }
-            - { name: VNPAY_IPN_URL, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: VNPAY_IPN_URL } } }
-            - { name: MOMO_PARTNER_CODE, valueFrom: { secretKeyRef: { name: ticketbox-env, key: MOMO_PARTNER_CODE, optional: true } } }
-            - { name: MOMO_ACCESS_KEY, valueFrom: { secretKeyRef: { name: ticketbox-env, key: MOMO_ACCESS_KEY, optional: true } } }
-            - { name: MOMO_SECRET_KEY, valueFrom: { secretKeyRef: { name: ticketbox-env, key: MOMO_SECRET_KEY, optional: true } } }
             - { name: TICKETBOX_QUEUE_ADAPTIVE_ENABLED, valueFrom: { secretKeyRef: { name: ticketbox-env, key: TICKETBOX_QUEUE_ADAPTIVE_ENABLED, optional: true } } }
             - { name: TICKETBOX_QUEUE_ADAPTIVE_PRESENCE_TTL, valueFrom: { secretKeyRef: { name: ticketbox-env, key: TICKETBOX_QUEUE_ADAPTIVE_PRESENCE_TTL, optional: true } } }
             - { name: PURCHASE_GLOBAL_RATE, valueFrom: { secretKeyRef: { name: ticketbox-env, key: PURCHASE_GLOBAL_RATE, optional: true } } }
@@ -82,3 +73,4 @@ spec:
   selector: { app: ticketing }
   ports:
     - { name: http, port: 8080, targetPort: http }
+

@@ -25,7 +25,7 @@ spec:
             - { name: http, containerPort: 8080 }
           env:
             - { name: JAVA_TOOL_OPTIONS, value: "-Xms64m -Xmx512m" }
-            - { name: SPRING_PROFILES_ACTIVE, valueFrom: { secretKeyRef: { name: ticketbox-env, key: TICKETBOX_PAYMENT_PROFILE, optional: true } } }
+            - { name: SPRING_PROFILES_ACTIVE, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: PAYMENT_PROFILE } } }
             - { name: PAYMENT_DATABASE_URL, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: PAYMENT_DATABASE_URL } } }
             - { name: PAYMENT_DATABASE_USER, value: "payment_owner" }
             - { name: PAYMENT_DATABASE_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: PAYMENT_DB_PASSWORD } } }

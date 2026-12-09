@@ -32,8 +32,6 @@ spec:
             - { name: DATABASE_OWNER_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: CHECKIN_DB_OWNER_PASSWORD } } }
             - { name: JWT_SECRET, valueFrom: { secretKeyRef: { name: ticketbox-env, key: JWT_SECRET } } }
             - { name: SPLIT_SERVICE_TOKEN, valueFrom: { secretKeyRef: { name: ticketbox-env, key: SPLIT_SERVICE_TOKEN } } }
-            - { name: PAYMENT_SERVICE_TOKEN, valueFrom: { secretKeyRef: { name: ticketbox-env, key: PAYMENT_SERVICE_TOKEN } } }
-            - { name: NOTIFICATION_SERVICE_TOKEN, valueFrom: { secretKeyRef: { name: ticketbox-env, key: NOTIFICATION_SERVICE_TOKEN } } }
             - { name: APP_ALLOWED_ORIGINS, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: APP_ALLOWED_ORIGINS } } }
             - { name: TICKETBOX_STORAGE_TYPE, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: TICKETBOX_STORAGE_TYPE } } }
             - { name: TICKETBOX_STORAGE_S3_BUCKET, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: TICKETBOX_STORAGE_S3_BUCKET } } }
@@ -69,3 +67,4 @@ spec:
   selector: { app: checkin }
   ports:
     - { name: http, port: 8080, targetPort: http }
+

@@ -32,8 +32,6 @@ spec:
             - { name: DATABASE_OWNER_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: CATALOG_DB_OWNER_PASSWORD } } }
             - { name: JWT_SECRET, valueFrom: { secretKeyRef: { name: ticketbox-env, key: JWT_SECRET } } }
             - { name: SPLIT_SERVICE_TOKEN, valueFrom: { secretKeyRef: { name: ticketbox-env, key: SPLIT_SERVICE_TOKEN } } }
-            - { name: PAYMENT_SERVICE_TOKEN, valueFrom: { secretKeyRef: { name: ticketbox-env, key: PAYMENT_SERVICE_TOKEN } } }
-            - { name: NOTIFICATION_SERVICE_TOKEN, valueFrom: { secretKeyRef: { name: ticketbox-env, key: NOTIFICATION_SERVICE_TOKEN } } }
             - { name: APP_ALLOWED_ORIGINS, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: APP_ALLOWED_ORIGINS } } }
             - { name: TICKETBOX_STORAGE_TYPE, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: TICKETBOX_STORAGE_TYPE } } }
             - { name: TICKETBOX_STORAGE_S3_BUCKET, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: TICKETBOX_STORAGE_S3_BUCKET } } }
@@ -42,7 +40,7 @@ spec:
             - { name: AWS_ACCESS_KEY_ID, valueFrom: { secretKeyRef: { name: ticketbox-storage, key: S3_ACCESS_KEY_ID, optional: true } } }
             - { name: AWS_SECRET_ACCESS_KEY, valueFrom: { secretKeyRef: { name: ticketbox-storage, key: S3_SECRET_ACCESS_KEY, optional: true } } }
             - { name: TICKETBOX_PERFORMANCE_SALES_ORGANIZATIONS, valueFrom: { secretKeyRef: { name: ticketbox-env, key: TICKETBOX_PERFORMANCE_SALES_ORGANIZATIONS, optional: true } } }
-            - { name: ARTIST_BIO_AI_PROVIDER, valueFrom: { secretKeyRef: { name: ticketbox-env, key: ARTIST_BIO_AI_PROVIDER, optional: true } } }
+            - { name: ARTIST_BIO_AI_PROVIDER, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: ARTIST_BIO_AI_PROVIDER } } }
             - { name: ARTIST_BIO_AI_API_KEY, valueFrom: { secretKeyRef: { name: ticketbox-env, key: ARTIST_BIO_AI_API_KEY, optional: true } } }
             - { name: CLOUDINARY_CLOUD_NAME, valueFrom: { secretKeyRef: { name: ticketbox-env, key: CLOUDINARY_CLOUD_NAME, optional: true } } }
             - { name: CLOUDINARY_API_KEY, valueFrom: { secretKeyRef: { name: ticketbox-env, key: CLOUDINARY_API_KEY, optional: true } } }
@@ -75,3 +73,4 @@ spec:
   selector: { app: catalog }
   ports:
     - { name: http, port: 8080, targetPort: http }
+
