@@ -1,58 +1,49 @@
-import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
-import { LanguageSelect } from '../../components/LanguageSelect';
-import { useThemePreference, selectTheme } from '../../hooks/useThemePreference';
+import { ButtonLink, Card, SegmentedControl } from '../../components/ui';
+import { currentLanguage, languages, selectLanguage, type Language } from '../../i18n';
+import { selectTheme, useThemePreference, type Theme } from '../../hooks/useThemePreference';
+import './wallet.css';
 
 export function AccountSecurity() {
   const { t } = useTranslation();
-  const headingId = useId();
   return (
-    <section className="buyer-account-panel" aria-labelledby={headingId}>
-      <h2 id={headingId}>{t('customer:account_security')}</h2>
-      <p>{t('customer:account_securityBody')}</p>
-      <Link className="button button-secondary" to="/forgot-password">
-        {t('customer:account_changePassword')}
-      </Link>
-    </section>
+    <Card title={t('customer:account_security')} description={t('customer:account_securityBody')}>
+      <div className="wl-actions">
+        <ButtonLink to="/forgot-password">{t('customer:account_changePassword')}</ButtonLink>
+      </div>
+    </Card>
   );
 }
 
 export function AccountPreferences() {
   const { t } = useTranslation();
   const { theme } = useThemePreference();
-  const headingId = useId();
-  const languageId = useId();
-  const themeLabelId = useId();
   return (
-    <section className="buyer-account-panel" aria-labelledby={headingId}>
-      <h2 id={headingId}>{t('customer:account_preferences')}</h2>
-      <div className="buyer-account-form">
-        <label>
-          <span id={languageId}>{t('customer:account_language')}</span>
-          <LanguageSelect />
-        </label>
-        <div role="group" aria-labelledby={themeLabelId}>
-          <span id={themeLabelId} className="buyer-account-field-label">
-            {t('customer:account_theme')}
-          </span>
-          <div className="buyer-filters">
-            {(['light', 'dark'] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={theme === value}
-                onClick={() => selectTheme(value)}
-              >
-                {t(
-                  value === 'light' ? 'customer:account_themeLight' : 'customer:account_themeDark',
-                )}
-              </button>
-            ))}
-          </div>
+    <Card title={t('customer:account_preferences')} description={t('wallet:preferences_help')}>
+      <div className="wl-form">
+        <div className="wl-stack">
+          <strong>{t('customer:account_language')}</strong>
+          <SegmentedControl<Language>
+            label={t('customer:account_language')}
+            value={currentLanguage()}
+            onChange={(next) => void selectLanguage(next)}
+            options={languages.map(({ code, name }) => ({ value: code, label: name }))}
+          />
         </div>
+        <div className="wl-stack">
+          <strong>{t('customer:account_theme')}</strong>
+          <SegmentedControl<Theme>
+            label={t('customer:account_theme')}
+            value={theme}
+            onChange={selectTheme}
+            options={[
+              { value: 'light', label: t('customer:account_themeLight') },
+              { value: 'dark', label: t('customer:account_themeDark') },
+            ]}
+          />
+        </div>
+        <p className="wl-muted">{t('customer:account_emailNote')}</p>
       </div>
-      <p className="buyer-account-note">{t('customer:account_emailNote')}</p>
-    </section>
+    </Card>
   );
 }
