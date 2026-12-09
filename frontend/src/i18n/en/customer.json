@@ -279,6 +279,7 @@
   "ticketSelection_ticketCount_other": "{{count}} tickets held",
   "ticketSelection_totalUnavailable": "Total unavailable",
   "ticketSelection_continue": "Continue to checkout",
+  "ticketSelection_backToEventAction": "Back to the event",
   "ticketSelection_leave": "Leave and release tickets",
   "ticketSelection_leaving": "Releasing tickets…",
   "ticketSelection_views": "Tickets view",

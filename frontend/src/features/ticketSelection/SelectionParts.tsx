@@ -181,6 +181,7 @@ export function SelectionSummary({
   onLeave,
   leaving,
   notice,
+  closed,
 }: {
   items: SummaryItem[];
   total: number | null;
@@ -194,8 +195,20 @@ export function SelectionSummary({
   onLeave: () => void;
   leaving: boolean;
   notice?: ReactNode;
+  /** Sales are closed for this show: explain it and offer the way back, with no total or Continue. */
+  closed?: { title: string; body: string; backLabel: string };
 }) {
   const { t } = useTranslation('customer');
+  if (closed && items.length === 0)
+    return (
+      <aside className="ts-summary ts-card" aria-label={t('customer:ticketSelection_summary')}>
+        <h2>{closed.title}</h2>
+        <p className="ts-empty">{closed.body}</p>
+        <Button variant="secondary" disabled={leaving} onClick={onLeave}>
+          {closed.backLabel}
+        </Button>
+      </aside>
+    );
   return (
     <aside
       className="ts-summary ts-card"

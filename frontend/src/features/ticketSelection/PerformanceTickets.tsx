@@ -932,6 +932,15 @@ export function PerformanceTickets({ id, eventId }: { id: string; eventId: strin
           continueDisabled={busy || leaving || hold.items.length === 0}
           onContinue={() => void checkout()}
           onLeave={() => void leave()}
+          closed={
+            performance?.status === 'SOLD_OUT' || performance?.salesSuspended
+              ? {
+                  title: t(emptyCopyFor(0).title),
+                  body: t(emptyCopyFor(0).body),
+                  backLabel: t('customer:ticketSelection_backToEventAction'),
+                }
+              : undefined
+          }
           heldUntil={heldUntil(hold.expiresAt, performance?.timezone, formatLanguage())}
         />
       }

@@ -272,6 +272,7 @@
   "ticketSelection_ticketCount_other": "Đang giữ {{count}} vé",
   "ticketSelection_totalUnavailable": "Chưa tính được tổng tiền",
   "ticketSelection_continue": "Tiếp tục thanh toán",
+  "ticketSelection_backToEventAction": "Quay lại sự kiện",
   "ticketSelection_leave": "Rời đi và nhả vé",
   "ticketSelection_leaving": "Đang nhả vé…",
   "ticketSelection_views": "Cách xem vé",
