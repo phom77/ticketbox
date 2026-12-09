@@ -1,9 +1,9 @@
 import { Maximize2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Badge } from './Badge';
-import { Mono } from './CopyableId';
+import { Mono } from './Mono';
 import type { BadgeTone } from './statusTones';
-import './buyer.css';
+import './blocks.css';
 
 /**
  * A ticket as a card: event, date, venue, the seat, the reference code and a status, with a slot for the
@@ -54,17 +54,17 @@ export function TicketPass({
         ).filter(([, value]) => value)
       : [];
   return (
-    <article className={['tb-ticket-pass', className].filter(Boolean).join(' ')}>
-      <header className="tb-ticket-pass-head">
-        <Heading className="tb-ticket-pass-title">{eventTitle}</Heading>
+    <article className={['aud-ticket-pass', className].filter(Boolean).join(' ')}>
+      <header className="aud-ticket-pass-head">
+        <Heading className="aud-ticket-pass-title">{eventTitle}</Heading>
         <Badge tone={status.tone}>{status.label}</Badge>
       </header>
-      <div className="tb-ticket-pass-meta">
+      <div className="aud-ticket-pass-meta">
         <p>{date}</p>
         <p>{venue}</p>
       </div>
       {seatParts.length ? (
-        <dl className="tb-ticket-pass-seat">
+        <dl className="aud-ticket-pass-seat">
           {seatParts.map(([label, value]) => (
             <div key={label}>
               <dt>{label}</dt>
@@ -73,16 +73,16 @@ export function TicketPass({
           ))}
         </dl>
       ) : null}
-      <div className="tb-ticket-pass-qr-wrap">
-        <div className="tb-ticket-pass-qr">{qr}</div>
+      <div className="aud-ticket-pass-qr-wrap">
+        <div className="aud-ticket-pass-qr">{qr}</div>
         {qrCaption ? <p>{qrCaption}</p> : null}
       </div>
-      <p className="tb-ticket-pass-reference">
+      <p className="aud-ticket-pass-reference">
         <span>{referenceLabel}</span>
         <Mono>{referenceCode}</Mono>
       </p>
       {action ? (
-        <button type="button" className="tb-button tb-button-secondary" onClick={action.onClick}>
+        <button type="button" className="aud-button aud-button-secondary" onClick={action.onClick}>
           <Maximize2 size={16} aria-hidden="true" />
           <span>{action.label}</span>
         </button>

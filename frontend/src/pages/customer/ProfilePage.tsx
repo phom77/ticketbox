@@ -11,8 +11,8 @@ import {
 import { Link, Navigate, NavLink, useSearchParams } from 'react-router-dom';
 import { api, ApiClientError } from '../../api/client';
 import { getMyOrders, type Order, type OrderStatus } from '../../api/orders';
-import { BuyerState } from '../../components/feedback/BuyerState';
-import { PanelSkeleton } from '../../components/feedback/Skeleton';
+import { BuyerState } from '../../components/audience';
+import { PanelSkeleton } from '../../components/audience';
 import {
   Badge,
   Button,
@@ -23,7 +23,7 @@ import {
   PageHeader,
   SegmentedControl,
   TextInput,
-} from '../../components/ui';
+} from '../../components/audience';
 import { dateFormatter } from '../../data/formatters';
 import { formatPrice } from '../../features/price/price';
 import { useAuth, type UserSummary } from '../../features/auth/AuthContext';

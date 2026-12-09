@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button, StickyActionBar } from '../../components/ui';
+import { Button, StickyActionBar } from '../../components/audience';
 import { ArrowRight, Check, Minus, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { AllInPriceNote } from '../price/AllInPrice';

@@ -1,7 +1,7 @@
 import { AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { PosterFallback } from '../../components/ui';
-import type { BadgeTone } from '../../components/ui';
+import { PosterFallback } from '../../components/audience';
+import type { BadgeTone } from '../../components/audience';
 import './wallet.css';
 
 const icons: Record<BadgeTone, typeof Info> = {

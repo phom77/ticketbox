@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, type UserSummary } from '../../features/auth/AuthContext';
-import { Logo } from './PublicLayout';
+import { Logo } from './Logo';
 import { WorkspaceSelect } from '../WorkspaceSelect';
 import { SearchableWorkspaceSelect } from '../SearchableWorkspaceSelect';
 import { WorkspaceRouteBoundary } from './WorkspaceRouteBoundary';

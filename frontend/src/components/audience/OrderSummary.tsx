@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { formatMoney } from '../../data/formatters';
-import './buyer.css';
+import './blocks.css';
 
 export type OrderSummaryLine = {
   id: string;
@@ -42,33 +42,33 @@ export function OrderSummary({
   const Heading = `h${headingLevel}` as 'h2' | 'h3';
   const sum = lines.reduce((acc, line) => acc + line.amount, 0);
   return (
-    <section className={['tb-order-summary', className].filter(Boolean).join(' ')}>
-      <Heading className="tb-order-summary-title">{title}</Heading>
-      <ul className="tb-order-summary-lines">
+    <section className={['aud-order-summary', className].filter(Boolean).join(' ')}>
+      <Heading className="aud-order-summary-title">{title}</Heading>
+      <ul className="aud-order-summary-lines">
         {lines.map((line) => (
           <li key={line.id}>
-            <span className="tb-order-summary-label">
+            <span className="aud-order-summary-label">
               <span>
                 {line.label}
                 {line.quantity && line.quantity > 1 ? <span> × {line.quantity}</span> : null}
               </span>
               {line.detail ? <small>{line.detail}</small> : null}
             </span>
-            <span className="tb-order-summary-amount">{formatMoney(line.amount, currency)}</span>
+            <span className="aud-order-summary-amount">{formatMoney(line.amount, currency)}</span>
           </li>
         ))}
       </ul>
       {subtotalLabel ? (
-        <p className="tb-order-summary-row">
+        <p className="aud-order-summary-row">
           <span>{subtotalLabel}</span>
-          <span className="tb-order-summary-amount">{formatMoney(sum, currency)}</span>
+          <span className="aud-order-summary-amount">{formatMoney(sum, currency)}</span>
         </p>
       ) : null}
-      <p className="tb-order-summary-row tb-order-summary-total">
+      <p className="aud-order-summary-row aud-order-summary-total">
         <span>{totalLabel}</span>
-        <strong className="tb-order-summary-amount">{formatMoney(total ?? sum, currency)}</strong>
+        <strong className="aud-order-summary-amount">{formatMoney(total ?? sum, currency)}</strong>
       </p>
-      {allInNote ? <p className="tb-order-summary-note">{allInNote}</p> : null}
+      {allInNote ? <p className="aud-order-summary-note">{allInNote}</p> : null}
     </section>
   );
 }

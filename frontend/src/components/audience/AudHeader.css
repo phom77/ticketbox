@@ -1,0 +1,219 @@
+/* Audience header, utility strip, minimal bars and footer: the Stitch home, sign-in and checkout chrome. */
+
+.aud-wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--aud-on-primary);
+  font: 800 var(--aud-text-headline-md-size) / var(--aud-text-headline-md-line)
+    var(--aud-font-display);
+  letter-spacing: -0.025em;
+  text-decoration: none;
+  flex: none;
+}
+.aud-wordmark:hover {
+  text-decoration: underline;
+}
+.aud-footer .aud-wordmark {
+  font-size: var(--aud-text-headline-sm-size);
+  min-block-size: 0;
+}
+
+/* Utility strip */
+.aud-strip {
+  background: var(--aud-hero-dark);
+  color: var(--aud-on-primary);
+}
+.aud-strip-inner {
+  box-sizing: border-box;
+  block-size: var(--aud-strip-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aud-gutter-md);
+  max-inline-size: var(--aud-page-max);
+  margin-inline: auto;
+  padding-inline: var(--aud-page-margin);
+}
+.aud-strip-group {
+  display: flex;
+  align-items: center;
+  gap: var(--aud-gutter-md);
+  min-inline-size: 0;
+}
+.aud-strip a,
+.aud-strip .aud-strip-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--aud-on-primary);
+  font: 600 var(--aud-text-label-md-size) / var(--aud-text-label-md-line) var(--aud-font-body);
+  letter-spacing: var(--aud-text-label-md-tracking);
+  text-decoration: none;
+}
+.aud-strip a:hover {
+  text-decoration: underline;
+}
+.aud-theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 0;
+  border-radius: var(--aud-radius);
+  background: transparent;
+  color: var(--aud-on-primary);
+  cursor: pointer;
+}
+.aud-theme-toggle:hover {
+  background: var(--aud-hero-surface);
+}
+.aud-bar .aud-theme-toggle:hover {
+  background: var(--aud-brand-blue-hover);
+}
+
+/* Cobalt header */
+/* The masthead sticks with the strip scrolled out of view: only the cobalt header stays on screen. */
+.aud-masthead {
+  position: sticky;
+  inset-block-start: calc(-1 * var(--aud-strip-height));
+  z-index: 180;
+}
+.aud-header {
+  background: var(--aud-brand-blue);
+  color: var(--aud-on-primary);
+}
+.aud-header-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aud-gutter-md);
+  max-inline-size: var(--aud-page-max);
+  margin-inline: auto;
+  padding: var(--aud-gutter-sm) var(--aud-page-margin) var(--aud-gutter-lg);
+}
+.aud-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aud-gutter-lg);
+}
+.aud-header-start {
+  display: flex;
+  align-items: center;
+  gap: var(--aud-gutter-lg);
+  min-inline-size: 0;
+}
+.aud-header-actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--aud-gutter-md);
+}
+
+/* Minimal bars (sign-in, registration, booking) */
+.aud-bar {
+  background: var(--aud-brand-blue);
+  color: var(--aud-on-primary);
+}
+.aud-bar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aud-gutter-md);
+  max-inline-size: var(--aud-page-max);
+  margin-inline: auto;
+  padding: var(--aud-gutter-xs) var(--aud-page-margin);
+}
+.aud-bar[data-width='checkout'] .aud-bar-inner {
+  max-inline-size: 1140px;
+}
+.aud-bar-title {
+  min-inline-size: 0;
+  font: 700 var(--aud-text-title-lg-size) / var(--aud-text-title-lg-line) var(--aud-font-display);
+  overflow-wrap: anywhere;
+}
+.aud-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--aud-gutter-sm);
+  margin-inline-start: auto;
+}
+html[data-surface='audience'] .aud-bar .language-select,
+html[data-surface='audience'] .aud-strip .language-select {
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  padding: 0 var(--aud-gutter-sm);
+  border: 0;
+  border-radius: var(--aud-radius);
+  background: transparent;
+  color: var(--aud-on-primary);
+  color-scheme: dark;
+  font: 600 var(--aud-text-label-md-size) / var(--aud-text-label-md-line) var(--aud-font-body);
+  letter-spacing: var(--aud-text-label-md-tracking);
+  cursor: pointer;
+}
+.aud-bar .language-select option,
+.aud-strip .language-select option {
+  background: var(--aud-hero-dark);
+  color: var(--aud-on-primary);
+}
+
+/* Footer */
+.aud-footer {
+  margin-block-start: auto;
+  background: var(--aud-hero-dark);
+  color: var(--aud-on-primary);
+}
+.aud-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aud-gutter-lg);
+  max-inline-size: var(--aud-page-max);
+  margin-inline: auto;
+  padding: var(--aud-section) var(--aud-page-margin);
+}
+.aud-footer-brand {
+  display: grid;
+  gap: 6px;
+}
+.aud-footer-brand p {
+  margin: 0;
+  color: var(--aud-on-primary);
+  opacity: 0.8;
+  font: 400 var(--aud-text-body-sm-size) / var(--aud-text-body-sm-line) var(--aud-font-body);
+}
+.aud-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--aud-gutter-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aud-footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--aud-on-primary);
+  font: 400 var(--aud-text-body-sm-size) / var(--aud-text-body-sm-line) var(--aud-font-body);
+  text-decoration: none;
+}
+.aud-footer-links a:hover {
+  text-decoration: underline;
+}
+.aud-footer :focus-visible,
+.aud-strip :focus-visible,
+.aud-header :focus-visible,
+.aud-bar :focus-visible {
+  outline-color: var(--aud-on-primary);
+}
+@media (max-width: 640px) {
+  .aud-strip-inner,
+  .aud-header-inner,
+  .aud-bar-inner,
+  .aud-footer-inner {
+    padding-inline: var(--aud-gutter-md);
+  }
+}

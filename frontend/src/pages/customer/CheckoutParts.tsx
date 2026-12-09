@@ -6,7 +6,7 @@ import { api } from '../../api/client';
 import type { PaymentProvider } from '../../api/orders';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useBuyerLinks } from '../../features/ticket/buyerInformation';
-import { Callout, Card, OptionCardGroup } from '../../components/ui';
+import { Callout, Card, OptionCardGroup } from '../../components/audience';
 
 const providerNames: Record<PaymentProvider, string> = {
   MOCK: 'Demo',

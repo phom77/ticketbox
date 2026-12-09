@@ -23,10 +23,10 @@
   place-items: center;
   inline-size: 2.75rem;
   block-size: 2.75rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--aud-outline-variant);
   border-radius: 999px;
-  background: var(--surface);
-  color: var(--cream);
+  background: var(--aud-surface-container-lowest);
+  color: var(--aud-on-surface);
   cursor: pointer;
 }
 .h-row-buttons button:disabled {
@@ -34,7 +34,7 @@
   cursor: default;
 }
 .h-row-buttons button:not(:disabled):hover {
-  border-color: var(--coral);
+  border-color: var(--aud-primary);
 }
 .h-row-buttons svg {
   inline-size: 1.25rem;
@@ -55,7 +55,7 @@
   scroll-snap-align: start;
 }
 .h-row-track:focus-visible {
-  outline: 2px solid var(--coral);
+  outline: 2px solid var(--aud-primary);
   outline-offset: 2px;
   border-radius: 8px;
 }

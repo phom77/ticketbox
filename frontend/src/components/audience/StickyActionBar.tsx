@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import './buyer.css';
+import './blocks.css';
 
 /**
  * The total and the one primary action of a purchase step. On narrow, tall viewports it docks to the
@@ -24,13 +24,13 @@ export function StickyActionBar({
   className?: string;
 }) {
   return (
-    <div className={['tb-action-bar', className].filter(Boolean).join(' ')}>
-      <div className="tb-action-bar-total">
+    <div className={['aud-action-bar', className].filter(Boolean).join(' ')}>
+      <div className="aud-action-bar-total">
         {label ? <span>{label}</span> : null}
         <strong aria-live="polite">{total}</strong>
         {note ? <small>{note}</small> : null}
       </div>
-      <div className="tb-action-bar-action">{children}</div>
+      <div className="aud-action-bar-action">{children}</div>
     </div>
   );
 }

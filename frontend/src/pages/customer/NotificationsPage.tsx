@@ -22,7 +22,7 @@ import type { PublicLayoutContext } from '../../components/layout/PublicLayout';
 import { dateFormatter } from '../../data/formatters';
 import { useAuth } from '../../features/auth/AuthContext';
 import { groupByDay, notificationDestination } from '../../features/notification/inbox';
-import { Badge, Button, ButtonLink, BuyerState, SegmentedControl } from '../../components/ui';
+import { Badge, Button, ButtonLink, BuyerState, SegmentedControl } from '../../components/audience';
 import '../public/discover.css';
 import './NotificationsPage.css';
 
@@ -284,7 +284,7 @@ function NotificationsInbox() {
                 <RefreshCw
                   size={17}
                   aria-hidden="true"
-                  className={loadingPage === 0 ? 'tb-spin' : undefined}
+                  className={loadingPage === 0 ? 'aud-spin' : undefined}
                 />
               }
               onClick={refresh}
@@ -321,10 +321,10 @@ function NotificationsInbox() {
       {inbox === null && loadingPage !== null ? (
         <div role="status">
           <span className="sr-only">{t('customer:notificationsPage_loading')}</span>
-          <div className="tb-skeleton-rows" aria-hidden="true">
-            <span className="tb-skeleton inbox-skeleton" />
-            <span className="tb-skeleton inbox-skeleton" />
-            <span className="tb-skeleton inbox-skeleton" />
+          <div className="aud-skeleton-rows" aria-hidden="true">
+            <span className="aud-skeleton inbox-skeleton" />
+            <span className="aud-skeleton inbox-skeleton" />
+            <span className="aud-skeleton inbox-skeleton" />
           </div>
         </div>
       ) : null}

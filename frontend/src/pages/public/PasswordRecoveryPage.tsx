@@ -6,7 +6,7 @@ import { ApiClientError, publicApi } from '../../api/client';
 import { AuthError, AuthLayout } from '../../components/layout/AuthLayout';
 import { authReturnPath } from '../../features/auth/authReturn';
 import { clearAuthToken } from '../../features/auth/tokenCookie';
-import { Button, ButtonLink, Callout, Field, TextInput } from '../../components/ui';
+import { Button, ButtonLink, Callout, Field, TextInput } from '../../components/audience';
 import { PasswordInput } from './PasswordInput';
 import './discover.css';
 

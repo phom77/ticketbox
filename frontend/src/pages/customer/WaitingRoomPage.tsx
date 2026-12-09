@@ -32,7 +32,7 @@ import {
 import { parseQuantity } from '../../features/ticketSelection/selection';
 import { useCountdown } from '../../hooks/useCountdown';
 import { translate } from '../../i18n';
-import { Button, ButtonLink, Callout } from '../../components/ui';
+import { Button, ButtonLink, Callout } from '../../components/audience';
 import { useEventPosters } from '../../features/event/useEventPosters';
 import { BookingHeader } from './BookingHeader';
 import { purchasePaths } from '../../features/event/eventView';

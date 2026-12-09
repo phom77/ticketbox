@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { PurchaseProgress, type PurchaseStep } from '../../components/ui/PurchaseProgress';
-import { PosterFallback } from '../../components/ui/PosterFallback';
+import { PurchaseProgress, type PurchaseStep } from '../../components/audience';
+import { PosterFallback } from '../../components/audience';
 import './BookingHeader.css';
 
 /**

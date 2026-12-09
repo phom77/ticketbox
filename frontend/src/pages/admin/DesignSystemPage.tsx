@@ -18,12 +18,10 @@ import { useTranslation } from 'react-i18next';
 import { WorkspaceSelect } from '../../components/WorkspaceSelect';
 import {
   AccessState,
-  AuthCard,
   Badge,
   BarChart,
   Button,
   ButtonLink,
-  BuyerState,
   Callout,
   Card,
   ConfirmDialog,
@@ -47,11 +45,6 @@ import {
   MeterBar,
   OptionCardGroup,
   Mono,
-  OrderSummary,
-  PosterFallback,
-  ResultPanel,
-  StickyActionBar,
-  TicketPass,
   Page,
   PageHeader,
   SalesBadge,
@@ -912,103 +905,6 @@ export function DesignSystemPage() {
         </Section>
         <Section id="ds-preferences" title={t('design-system:sectionPreferences')}>
           <DisplayPreferences />
-        </Section>
-        <Section id="ds-buyer" title={t('design-system:sectionBuyer')}>
-          <div className="ds-buyer-grid">
-            <TicketPass
-              eventTitle={t('design-system:buyerTicketTitle')}
-              date={t('design-system:buyerTicketDate')}
-              venue={t('design-system:buyerTicketVenue')}
-              seat={{ section: 'A', row: '12', seat: '7' }}
-              seatLabels={{
-                section: t('design-system:buyerTicketSection'),
-                row: t('design-system:buyerTicketRow'),
-                seat: t('design-system:buyerTicketSeat'),
-              }}
-              referenceLabel={t('design-system:buyerTicketRef')}
-              referenceCode="TB-7K2M9"
-              status={{ label: t('design-system:buyerTicketStatus'), tone: 'success' }}
-              qr={<Ticket aria-hidden="true" />}
-              qrCaption={t('design-system:buyerTicketCaption')}
-              action={{ label: t('design-system:buyerTicketFullScreen'), onClick: () => undefined }}
-              headingLevel={3}
-            />
-            <div className="ds-stack">
-              <ResultPanel
-                tone="success"
-                headingLevel={3}
-                title={t('design-system:buyerResultTitle')}
-                facts={[
-                  { label: t('design-system:buyerResultOrder'), value: 'TB-7K2M9' },
-                  { label: t('design-system:buyerResultAmount'), value: formatMoney(3500000) },
-                ]}
-                actions={<Button variant="primary">{t('design-system:buyerResultAction')}</Button>}
-              >
-                {t('design-system:buyerResultBody')}
-              </ResultPanel>
-              <ResultPanel
-                tone="danger"
-                headingLevel={3}
-                title={t('design-system:buyerResultFailedTitle')}
-              >
-                {t('design-system:buyerResultFailedBody')}
-              </ResultPanel>
-            </div>
-            <div className="ds-stack">
-              <OrderSummary
-                title={t('design-system:buyerSummaryTitle')}
-                headingLevel={3}
-                lines={[
-                  {
-                    id: 'ga',
-                    label: t('design-system:buyerSummaryGeneral'),
-                    quantity: 2,
-                    amount: 1000000,
-                  },
-                  {
-                    id: 'vip',
-                    label: t('design-system:buyerSummaryVip'),
-                    detail: t('design-system:buyerSummarySeat'),
-                    amount: 2500000,
-                  },
-                ]}
-                subtotalLabel={t('design-system:buyerSummarySubtotal')}
-                totalLabel={t('design-system:buyerSummaryTotal')}
-                allInNote={t('design-system:buyerAllIn')}
-              />
-              <StickyActionBar
-                label={t('design-system:buyerBarLabel')}
-                total={formatMoney(3500000)}
-                note={t('design-system:buyerAllIn')}
-              >
-                <Button variant="primary">{t('design-system:buyerBarAction')}</Button>
-              </StickyActionBar>
-            </div>
-            <div className="ds-stack">
-              <div className="ds-poster-row">
-                {(['A', 'B', 'C'] as const).map((key) => {
-                  const title = t(`design-system:buyerPosterTitle${key}`);
-                  return (
-                    <PosterFallback
-                      key={key}
-                      title={title}
-                      label={t('design-system:buyerPosterLabel', { title })}
-                    />
-                  );
-                })}
-              </div>
-              <BuyerState tone="empty" headingLevel={3} title={t('design-system:buyerStateTitle')}>
-                {t('design-system:buyerStateBody')}
-              </BuyerState>
-              <AuthCard
-                title={t('design-system:buyerAuthTitle')}
-                titleId="ds-auth-title"
-                description={<p>{t('design-system:buyerAuthBody')}</p>}
-              >
-                <Button variant="primary">{t('design-system:buyerAuthAction')}</Button>
-              </AuthCard>
-            </div>
-          </div>
         </Section>
       </div>
 

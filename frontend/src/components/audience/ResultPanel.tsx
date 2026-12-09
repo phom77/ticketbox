@@ -1,7 +1,7 @@
 import { AlertTriangle, CheckCircle2, Inbox, Info, XCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { BadgeTone } from './statusTones';
-import './buyer.css';
+import './blocks.css';
 
 const icons: Record<BadgeTone, typeof Info> = {
   success: CheckCircle2,
@@ -40,23 +40,23 @@ export function ResultPanel({
   const Icon = icons[tone];
   return (
     <section
-      className={['tb-result', className].filter(Boolean).join(' ')}
+      className={['aud-result', className].filter(Boolean).join(' ')}
       data-tone={tone}
       role={tone === 'danger' ? 'alert' : undefined}
     >
-      <span className="tb-result-icon" aria-hidden="true">
+      <span className="aud-result-icon" aria-hidden="true">
         {icon ?? <Icon />}
       </span>
-      <Heading className="tb-result-title">{title}</Heading>
+      <Heading className="aud-result-title">{title}</Heading>
       {children ? (
         typeof children === 'string' ? (
-          <p className="tb-result-body">{children}</p>
+          <p className="aud-result-body">{children}</p>
         ) : (
-          <div className="tb-result-body">{children}</div>
+          <div className="aud-result-body">{children}</div>
         )
       ) : null}
       {facts?.length ? (
-        <dl className="tb-result-facts">
+        <dl className="aud-result-facts">
           {facts.map((fact, index) => (
             <div key={index}>
               <dt>{fact.label}</dt>
@@ -65,7 +65,7 @@ export function ResultPanel({
           ))}
         </dl>
       ) : null}
-      {actions ? <div className="tb-result-actions">{actions}</div> : null}
+      {actions ? <div className="aud-result-actions">{actions}</div> : null}
     </section>
   );
 }

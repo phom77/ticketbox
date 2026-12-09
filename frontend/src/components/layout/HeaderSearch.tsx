@@ -384,7 +384,7 @@ export function HeaderSearch({
             ) : null}
             <button
               type="button"
-              className="button button-secondary header-search-when-done"
+              className="aud-button aud-button-secondary header-search-when-done"
               onClick={() => {
                 setWhenOpen(false);
                 whenButton.current?.focus();

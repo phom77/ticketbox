@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui';
+import { Button } from '../../components/audience';
 import type { DiscoveryFacets } from '../../api/performances';
 import { dateOptions, priceOptions, statusOptions, type DiscoveryFilters } from './filters';
 import {

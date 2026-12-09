@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button } from '../../components/ui';
+import { Button } from '../../components/audience';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiClientError, isRequestCanceled } from '../../api/client';
@@ -12,10 +12,10 @@ import {
   reserveTicket,
 } from '../../api/reservations';
 import { ConcertSeatMap } from '../../components/ConcertSeatMap';
-import { BuyerState } from '../../components/feedback/BuyerState';
-import { PanelSkeleton } from '../../components/feedback/Skeleton';
+import { BuyerState } from '../../components/audience';
+import { PanelSkeleton } from '../../components/audience';
 import { useToast } from '../../components/feedback/toast-context';
-import { HoldTimer } from '../../components/purchase/HoldTimer';
+import { HoldTimer } from '../../components/audience';
 import { dateFormatter } from '../../data/formatters';
 import { formatPrice } from '../price/price';
 import { concertTitle } from '../concert/concertText';

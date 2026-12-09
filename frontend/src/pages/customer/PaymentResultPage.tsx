@@ -4,7 +4,12 @@ import { Check, Loader2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { isRequestCanceled } from '../../api/client';
 import type { Order } from '../../api/orders';
-import { ButtonLink, PurchaseProgress, ResultPanel, type BadgeTone } from '../../components/ui';
+import {
+  ButtonLink,
+  PurchaseProgress,
+  ResultPanel,
+  type BadgeTone,
+} from '../../components/audience';
 import { useBuyerLinks } from '../../features/ticket/buyerInformation';
 import { clearPendingPayment } from '../../features/ticket/checkoutPayment';
 import {
@@ -193,7 +198,7 @@ function PaymentResult({
       <div>
         <ResultPanel
           tone={tone}
-          icon={inProgress ? <Loader2 className="tb-spin" aria-hidden="true" /> : undefined}
+          icon={inProgress ? <Loader2 className="aud-spin" aria-hidden="true" /> : undefined}
           title={t(copy.title)}
           facts={
             verifiedOrder?.referenceCode

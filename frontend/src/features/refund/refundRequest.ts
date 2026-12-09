@@ -5,7 +5,7 @@ import type {
   RefundRequestStatus,
   RefundStage,
 } from '../../api/refundRequests';
-import type { BadgeTone } from '../../components/ui/statusTones';
+import type { BadgeTone } from '../../components/audience';
 
 export const REASON_MAX_LENGTH = 1000;
 

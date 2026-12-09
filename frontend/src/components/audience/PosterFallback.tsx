@@ -1,5 +1,5 @@
 import { Ticket } from 'lucide-react';
-import './buyer.css';
+import './blocks.css';
 
 const tints = ['violet', 'teal', 'orange', 'green', 'blue'] as const;
 
@@ -37,7 +37,7 @@ export function PosterFallback({
 }) {
   return (
     <div
-      className={['tb-poster-fallback', className].filter(Boolean).join(' ')}
+      className={['aud-poster-fallback', className].filter(Boolean).join(' ')}
       data-tint={tints[posterTintIndex(title)]}
       role={label ? 'img' : undefined}
       aria-label={label}

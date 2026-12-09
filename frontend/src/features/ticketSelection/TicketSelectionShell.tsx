@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui';
+import { Button } from '../../components/audience';
 import { BookingHeader } from '../../pages/customer/BookingHeader';
 import './TicketSelection.css';
 

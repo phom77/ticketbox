@@ -1,7 +1,7 @@
 import { translate } from '../../i18n';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Button, Field, TextInput } from '../../components/ui';
+import { Button, Field, TextInput } from '../../components/audience';
 import { PasswordInput } from './PasswordInput';
 import './discover.css';
 import { Link, useLocation, useNavigate } from 'react-router-dom';

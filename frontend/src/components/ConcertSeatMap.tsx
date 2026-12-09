@@ -2,6 +2,7 @@ import { translate } from '../i18n';
 import { useTranslation } from 'react-i18next';
 import DOMPurify from 'dompurify';
 import { useEffect, useMemo, useRef } from 'react';
+import './ConcertSeatMap.css';
 
 const EMPTY_DISABLED_TICKET_TYPES: ReadonlySet<string> = new Set();
 

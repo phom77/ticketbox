@@ -173,6 +173,7 @@ fieldset.performance-form > legend {
   gap: 0.5rem;
 }
 
+.performance-managed-row > div > span,
 .performance-flow-help,
 .performance-field-help {
   color: var(--tb-on-surface-variant);
@@ -250,6 +251,7 @@ fieldset.performance-form > legend {
   font-size: 0.9375rem;
 }
 
+.performance-ticket-type small,
 .performance-sale-window-summary {
   color: var(--tb-on-surface-variant);
   font-size: 0.9375rem;
@@ -281,7 +283,8 @@ fieldset.performance-form > legend {
   align-content: start;
   min-width: 0;
 }
-.chip-button {
+.chip-button,
+.performance-chips > button {
   justify-self: start;
   min-height: 2rem;
   padding: 0.2rem 0.7rem;

@@ -1,5 +1,5 @@
 import type { TicketStatus } from '../../api/tickets';
-import type { BadgeTone } from '../../components/ui/statusTones';
+import type { BadgeTone } from '../../components/audience';
 
 export const ticketStatusKeys = {
   VALID: 'customer:myTicketsPage_hopLe',

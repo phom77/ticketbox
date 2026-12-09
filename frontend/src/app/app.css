@@ -413,21 +413,6 @@ button.back-link {
   gap: 100px;
   padding-block: 110px;
 }
-.buyer-information-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0 14px;
-}
-.buyer-information-links a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--coral);
-  font-size: 0.875rem;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .road {
   position: absolute;
   height: 8px;
@@ -444,51 +429,6 @@ button.back-link {
 }
 .timer.delayed {
   color: var(--coral-light);
-}
-.concert-seat-map {
-  min-height: 570px;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 50% 35%, rgba(143, 122, 255, 0.1), transparent 36%),
-    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  background-size:
-    auto,
-    24px 24px,
-    24px 24px;
-}
-.concert-seat-map svg {
-  width: 100%;
-  height: auto;
-  max-height: 560px;
-}
-.concert-seat-map [data-ticket-type-id] {
-  cursor: pointer;
-  transform-box: fill-box;
-  transform-origin: center;
-  transition:
-    opacity 0.2s ease,
-    filter 0.2s ease,
-    transform 0.2s ease;
-}
-.concert-seat-map [data-ticket-type-id]:hover,
-.concert-seat-map [data-ticket-type-id]:focus-visible,
-.concert-seat-map [data-ticket-type-id].is-selected {
-  filter: brightness(1.35) drop-shadow(0 0 10px rgba(255, 255, 255, 0.2));
-  transform: scale(1.015);
-  outline: none;
-}
-.concert-seat-map [data-ticket-type-id].is-selected path {
-  stroke: var(--cream);
-  stroke-width: 4;
-}
-.concert-seat-map [data-ticket-type-id].is-disabled {
-  cursor: not-allowed;
-  filter: grayscale(1);
-  opacity: 0.28;
 }
 .seat-map-fallback {
   min-height: 570px;
@@ -752,9 +692,7 @@ button.back-link {
 }
 .footer-links a:focus-visible {
   outline-color: currentColor;
-}
-
-/* Operations workspace */
+} /* Operations workspace */
 .operations-shell {
   min-height: 100dvh;
   display: grid;
@@ -1758,9 +1696,7 @@ button.back-link {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-/* Some UI fonts (Arial, Liberation Sans) draw the dong sign as a tiny raised glyph. Use a local font that has a proper one. */
+} /* Some UI fonts (Arial, Liberation Sans) draw the dong sign as a tiny raised glyph. Use a local font that has a proper one. */
 @font-face {
   font-family: 'TicketBox Dong';
   font-weight: 400 500;
@@ -1779,9 +1715,7 @@ button.back-link {
     local('Roboto Bold'), local('Roboto-Bold'), local('DejaVu Sans Bold'), local('DejaVuSans-Bold'),
     local('Helvetica Neue Bold'), local('SF Pro Text Bold'), local('Inter Bold');
   unicode-range: U+20AB;
-}
-
-/* Marketplace refresh — utility-first ticket discovery inspired by leading ticket platforms. */
+} /* Marketplace refresh — utility-first ticket discovery inspired by leading ticket platforms. */
 :root {
   color-scheme: light;
   font-family:
@@ -1880,8 +1814,7 @@ h1,
 h2,
 h3 {
   font-family: var(--tb-font-display);
-}
-/* Workspace headings keep the tracking and wrapping they had before the buyer cleanup removed the
+} /* Workspace headings keep the tracking and wrapping they had before the buyer cleanup removed the
    legacy global heading rules; :where keeps the old element-only specificity so classes still win. */
 :where(.tb-shell, .operations-shell) :is(h1, h2, h3) {
   letter-spacing: -0.035em;
@@ -2422,9 +2355,7 @@ h3 {
   background: transparent;
   color: var(--muted);
   text-align: left;
-}
-
-/* Cohesive operation controls: searchable context picker, action menus and safe interaction states. */
+} /* Cohesive operation controls: searchable context picker, action menus and safe interaction states. */
 .concert-picker {
   position: relative;
   width: min(100%, 720px);
@@ -2757,9 +2688,7 @@ h3 {
 .action-menu-popover > button.is-destructive:focus-visible {
   background: #fff1f0;
   color: #b42318;
-}
-
-/* Keep wide data tables inside their panel instead of widening the whole page. */
+} /* Keep wide data tables inside their panel instead of widening the whole page. */
 .operations-main,
 .operations-content {
   min-width: 0;
@@ -2769,9 +2698,7 @@ h3 {
 .operations-shell {
   max-width: 100vw;
   overflow-x: clip;
-}
-
-/* Keep text readable: hover is a subtle surface change, never a color inversion. */
+} /* Keep text readable: hover is a subtle surface change, never a color inversion. */
 
 .status-badge {
   border: 1px solid transparent;
@@ -2789,17 +2716,11 @@ button:disabled,
 select:disabled,
 input:disabled {
   cursor: not-allowed;
-}
-
-/*
+} /*
  * Contrast guardrails for the light operations theme.  These rules intentionally
  * come last: older dark-theme states must never be allowed to reappear when a
  * row, ticket, or queue card changes state.
- */
-
-/* Waiting room is deliberately dark, so every foreground token is explicit. */
-
-/* Concert Workspace: one operational context for an event instead of scattered selectors. */
+ */ /* Waiting room is deliberately dark, so every foreground token is explicit. */ /* Concert Workspace: one operational context for an event instead of scattered selectors. */
 .staff-guest-checked {
   display: flex;
   align-items: center;
@@ -2835,9 +2756,7 @@ input:disabled {
   .action-menu {
     min-width: 160px;
   }
-}
-
-/* UI stabilization pass: keep overlays, menus, status chips and catalogue cards readable everywhere. */
+} /* UI stabilization pass: keep overlays, menus, status chips and catalogue cards readable everywhere. */
 
 .account-menu,
 .operations-account-menu,
@@ -3115,15 +3034,11 @@ body,
 
 .toast-viewport {
   z-index: 2200;
-}
-
-/* Pages swap in place: an entrance animation flickered and shifted content on fast navigation. */
+} /* Pages swap in place: an entrance animation flickered and shifted content on fast navigation. */
 html {
   scrollbar-gutter: stable;
   scroll-padding-top: calc(var(--public-header-height, 0px) + 1rem);
-}
-
-/* Light-theme tab and panel stabilization: remove dark residue from tab switches. */
+} /* Light-theme tab and panel stabilization: remove dark residue from tab switches. */
 .profile-tabs {
   border-bottom-color: #d9dee8;
 }
@@ -3183,13 +3098,7 @@ html {
   .admin-page-header {
     padding: 20px;
   }
-}
-
-/* Light theme overrides for skeleton loaders to prevent jarring black boxes */
-
-/* Waiting room is an intentional dark-focus surface, independent of the shared light panels. */
-
-/* Operations page system: titles, metrics and controls share one work surface. */
+} /* Light theme overrides for skeleton loaders to prevent jarring black boxes */ /* Waiting room is an intentional dark-focus surface, independent of the shared light panels. */ /* Operations page system: titles, metrics and controls share one work surface. */
 .admin-page-header {
   align-items: center;
   gap: 16px;
@@ -3231,9 +3140,7 @@ html {
   .admin-page-header h1 {
     font-size: 1.625rem;
   }
-}
-
-/* Ticket selection: make progress, live inventory and map states unambiguous. */
+} /* Ticket selection: make progress, live inventory and map states unambiguous. */
 
 .concert-seat-map [data-ticket-type-id],
 .concert-seat-map [data-ticket-type-id] :is(path, polygon, rect) {
@@ -3278,47 +3185,15 @@ html {
   }
 }
 
-.buyer-state {
-  padding: clamp(1rem, 3vw, 1.5rem);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-}
-
 .buyer-state :is(h2, h3, p) {
   margin: 0;
 }
 .buyer-state :is(h2, h3) + p {
   margin-block-start: 0.375rem;
 }
-.buyer-state p {
-  max-inline-size: 68ch;
-  color: var(--muted);
-}
 .buyer-state :is(h2, h3, p) + .button {
   margin-block-start: 0.75rem;
-}
-
-.purchase-step {
-  color: var(--violet);
-  font-size: var(--buyer-meta-size);
-  font-weight: 750;
-}
-
-.purchase-deadline {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.625rem;
-  max-inline-size: 100%;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
-  background: var(--surface-2);
-  font-size: var(--buyer-meta-size);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Use the same dropdown treatment without changing select semantics or form values. */
+} /* Use the same dropdown treatment without changing select semantics or form values. */
 select:not([multiple], [size]) {
   min-block-size: 44px;
   padding: 0.5rem 0.75rem;
@@ -3429,9 +3304,7 @@ select:not([multiple], [size]):disabled {
     flex: none;
     gap: 8px;
   }
-}
-
-/* Shared buyer surface: shell, logo, buttons and form fields follow the shared tokens in both themes. */
+} /* Shared buyer surface: shell, logo, buttons and form fields follow the shared tokens in both themes. */
 :root[data-theme='dark']
   :is(html, body, #root, .site-shell, .auth-route-loading, .profile-loading) {
   background: var(--tb-surface);
@@ -3442,32 +3315,4 @@ select:not([multiple], [size]):disabled {
   border-color: var(--tb-outline-variant);
   background: var(--tb-surface-container-lowest);
   color: var(--tb-on-surface);
-}
-
-:root[data-theme='dark'] .logo {
-  color: var(--tb-on-surface);
-}
-:root[data-theme='dark'] .logo > span:last-child > span {
-  color: var(--tb-primary);
-}
-
-:root[data-theme] .button {
-  border-radius: var(--tb-radius);
-  font-family: var(--tb-font-body);
-  font-weight: 600;
-}
-:root[data-theme] .button-primary {
-  background: var(--tb-primary);
-  color: var(--tb-on-primary);
-}
-:root[data-theme] .button-primary:hover {
-  background: color-mix(in srgb, var(--tb-primary) 88%, var(--tb-on-surface));
-}
-:root[data-theme] .button-secondary {
-  border-color: var(--tb-outline);
-  background: var(--tb-surface-container-lowest);
-  color: var(--tb-on-surface);
-}
-:root[data-theme] .button-secondary:hover {
-  background: var(--tb-surface-container-low);
 }

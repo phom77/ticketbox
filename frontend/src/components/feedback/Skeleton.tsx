@@ -1,18 +1,18 @@
 import { useTranslation } from 'react-i18next';
-import './buyerFeedback.css';
+import './skeleton.css';
 
 /** Placeholder event cards with one status message for assistive technology. */
 export function CardGridSkeleton({ count = 4, label }: { count?: number; label?: string }) {
   const { t } = useTranslation();
   return (
-    <div className="buyer-skeleton-region" role="status">
+    <div className="tb-skeleton-region" role="status">
       <span className="sr-only">{label ?? t('shared:skeleton_loading')}</span>
-      <div className="buyer-skeleton-grid" aria-hidden="true">
+      <div className="tb-skeleton-grid" aria-hidden="true">
         {Array.from({ length: count }, (_, index) => (
-          <div className="buyer-skeleton-card" key={index}>
-            <span className="buyer-skeleton-block buyer-skeleton-media" />
-            <span className="buyer-skeleton-block buyer-skeleton-line" />
-            <span className="buyer-skeleton-block buyer-skeleton-line is-short" />
+          <div className="tb-skeleton-card" key={index}>
+            <span className="tb-skeleton-block tb-skeleton-media" />
+            <span className="tb-skeleton-block tb-skeleton-line" />
+            <span className="tb-skeleton-block tb-skeleton-line is-short" />
           </div>
         ))}
       </div>
@@ -24,15 +24,15 @@ export function CardGridSkeleton({ count = 4, label }: { count?: number; label?:
 export function DetailSkeleton({ rows = 3, label }: { rows?: number; label?: string }) {
   const { t } = useTranslation();
   return (
-    <div className="buyer-skeleton-region buyer-skeleton-detail" role="status">
+    <div className="tb-skeleton-region tb-skeleton-detail" role="status">
       <span className="sr-only">{label ?? t('shared:skeleton_loading')}</span>
       <div aria-hidden="true">
-        <span className="buyer-skeleton-block buyer-skeleton-title" />
-        <span className="buyer-skeleton-block buyer-skeleton-line" />
-        <span className="buyer-skeleton-block buyer-skeleton-line is-short" />
-        <div className="buyer-skeleton-rows">
+        <span className="tb-skeleton-block tb-skeleton-title" />
+        <span className="tb-skeleton-block tb-skeleton-line" />
+        <span className="tb-skeleton-block tb-skeleton-line is-short" />
+        <div className="tb-skeleton-rows">
           {Array.from({ length: rows }, (_, index) => (
-            <span className="buyer-skeleton-block buyer-skeleton-row" key={index} />
+            <span className="tb-skeleton-block tb-skeleton-row" key={index} />
           ))}
         </div>
       </div>
@@ -44,11 +44,11 @@ export function DetailSkeleton({ rows = 3, label }: { rows?: number; label?: str
 export function PanelSkeleton({ rows = 4, label }: { rows?: number; label?: string }) {
   const { t } = useTranslation();
   return (
-    <div className="buyer-skeleton-region buyer-skeleton-panel" role="status">
+    <div className="tb-skeleton-region tb-skeleton-panel" role="status">
       <span className="sr-only">{label ?? t('shared:skeleton_loading')}</span>
-      <div className="buyer-skeleton-rows" aria-hidden="true">
+      <div className="tb-skeleton-rows" aria-hidden="true">
         {Array.from({ length: rows }, (_, index) => (
-          <span className="buyer-skeleton-block buyer-skeleton-row" key={index} />
+          <span className="tb-skeleton-block tb-skeleton-row" key={index} />
         ))}
       </div>
     </div>

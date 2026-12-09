@@ -41,7 +41,7 @@ import {
   HoldTimer,
   OrderSummary,
   StickyActionBar,
-} from '../../components/ui';
+} from '../../components/audience';
 import { BookingHeader } from './BookingHeader';
 import { purchasePaths } from '../../features/event/eventView';
 import { formatPrice } from '../../features/price/price';
