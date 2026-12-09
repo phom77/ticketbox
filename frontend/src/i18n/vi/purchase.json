@@ -1,0 +1,15 @@
+{
+  "waitingProblemPreparing": "Đang chuẩn bị hàng chờ",
+  "waitingProblemReconnecting": "Đang kết nối lại",
+  "waitingProblemAccess": "Đang kiểm tra quyền truy cập",
+  "waitingDuplicateTitle": "Bạn đang mở thêm một tab khác",
+  "waitingAdmittedBody": "Đang chuyển bạn đến bước chọn vé.",
+  "waitingOpensOn": "Mở bán lúc {{date}}",
+  "waitingTipsTitle": "Trong lúc chờ",
+  "tipOneTabTitle": "Mỗi suất một tab",
+  "tipOneTabBody": "Mở cùng một suất diễn trong nhiều tab có thể khiến bạn mất vị trí trong hàng chờ.",
+  "tipNoRefreshTitle": "Đừng tải lại trang",
+  "tipNoRefreshBody": "Hãy giữ trang này mở. Đến lượt bạn, chúng tôi sẽ chuyển bạn sang bước chọn vé.",
+  "tipAlertTitle": "Bật thông báo",
+  "tipAlertBody": "Bật thông báo để nghe tín hiệu khi đến lượt, kể cả khi bạn chuyển sang cửa sổ khác."
+}

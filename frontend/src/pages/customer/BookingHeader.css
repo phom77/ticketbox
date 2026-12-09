@@ -1,0 +1,78 @@
+/* The compact booking header shared by the waiting room, ticket selection and checkout. Tokens only. */
+.booking-header {
+  display: grid;
+  gap: var(--tb-gutter-md);
+  min-inline-size: 0;
+  padding-block: var(--tb-gutter-md);
+}
+.booking-header[data-sticky] {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 40;
+  padding-inline: var(--tb-gutter-md);
+  margin-inline: calc(var(--tb-gutter-md) * -1);
+  border-block-end: 1px solid var(--tb-divider);
+  background: var(--tb-surface-container-lowest);
+  box-shadow: var(--tb-shadow-header);
+}
+.booking-header-back {
+  display: flex;
+  min-inline-size: 0;
+}
+.booking-header-event {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tb-gutter-md);
+  min-inline-size: 0;
+}
+.booking-header-poster {
+  flex: none;
+  display: block;
+  inline-size: 4rem;
+  block-size: 4rem;
+  overflow: hidden;
+  border-radius: var(--tb-radius-md);
+  background: var(--tb-surface-container);
+}
+.booking-header-poster > img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.booking-header-text {
+  flex: 1 1 14rem;
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.booking-header-title {
+  margin: 0;
+  color: var(--tb-on-surface);
+  font-family: var(--tb-font-display);
+  font-size: var(--tb-text-headline-md);
+  line-height: var(--tb-text-headline-md--line-height);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.booking-header-meta {
+  margin: 0;
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-md);
+  overflow-wrap: anywhere;
+}
+.booking-header-timer {
+  flex: none;
+  min-inline-size: 0;
+}
+@media (min-width: 768px) {
+  .booking-header-poster {
+    inline-size: 5rem;
+    block-size: 5rem;
+  }
+  .booking-header-title {
+    font-size: var(--tb-text-headline-lg);
+    line-height: var(--tb-text-headline-lg--line-height);
+  }
+}
