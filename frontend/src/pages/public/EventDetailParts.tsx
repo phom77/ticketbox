@@ -421,7 +421,9 @@ function relatedState(
   now: number,
 ): ConcertSaleState {
   const state = concertSaleState(item, now);
-  return item.salesSuspended && (state === 'on-sale' || state === 'waiting-room') ? 'paused' : state;
+  return item.salesSuspended && (state === 'on-sale' || state === 'waiting-room')
+    ? 'paused'
+    : state;
 }
 
 export function RelatedEvents({ excludeIds }: { excludeIds: string[] }) {

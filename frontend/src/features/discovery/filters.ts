@@ -68,7 +68,8 @@ export type DiscoveryConcert = ConcertSummary & {
 export function discoverySaleState(concert: DiscoveryConcert, now: number): ConcertSaleState {
   const state = concertSaleState(concert, now);
   if (!concert.performance || state === 'cancelled') return state;
-  if (concert.performance.salesSuspended && state !== 'closed' && state !== 'sold-out') return 'paused';
+  if (concert.performance.salesSuspended && state !== 'closed' && state !== 'sold-out')
+    return 'paused';
   return state === 'waiting-room' ? 'upcoming' : state;
 }
 
