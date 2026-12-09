@@ -5,8 +5,18 @@ import type {
   RefundRequestStatus,
   RefundStage,
 } from '../../api/refundRequests';
+import type { BadgeTone } from '../../components/ui/statusTones';
 
 export const REASON_MAX_LENGTH = 1000;
+
+export const refundStatusTones: Record<RefundRequestStatus, BadgeTone> = {
+  REQUESTED: 'info',
+  APPROVED: 'info',
+  REJECTED: 'danger',
+  WITHDRAWN: 'neutral',
+  REFUNDED: 'success',
+  FAILED: 'danger',
+};
 
 /** The steps a request goes through, in order. A declined, withdrawn or failed request ends early. */
 export type RefundStep = {
