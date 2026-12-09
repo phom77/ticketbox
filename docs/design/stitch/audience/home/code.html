@@ -1,0 +1,612 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>stagepass — Find the right concert</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-blue': '#024DDF',
+        'brand-blue-hover': '#0039AB',
+        'hero-dark': '#121212',
+        'hero-surface': '#1F1F1F',
+        'success': '#0E7C3A',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EC',
+        'on-success-container': '#0A5C2B',
+        'warning': '#9A5B00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFF3DC',
+        'on-warning-container': '#6B3F00',
+        'light-primary': '#024DDF',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0039AB',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#595959',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#EBEBEB',
+        'light-on-secondary-container': '#121212',
+        'light-tertiary': '#024DDF',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#E8F0FE',
+        'light-on-tertiary-container': '#00287E',
+        'light-error': '#C92027',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FDECEC',
+        'light-on-error-container': '#8E1116',
+        'light-background': '#FFFFFF',
+        'light-on-background': '#121212',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#EBEBEB',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F6F6F6',
+        'light-surface-container': '#F0F0F0',
+        'light-surface-container-high': '#E6E6E6',
+        'light-surface-container-highest': '#DCDCDC',
+        'light-on-surface': '#121212',
+        'light-surface-variant': '#F6F6F6',
+        'light-on-surface-variant': '#595959',
+        'light-outline': '#767676',
+        'light-outline-variant': '#D9D9D9',
+        'light-inverse-surface': '#121212',
+        'light-inverse-on-surface': '#FFFFFF',
+        'light-inverse-primary': '#668AFF',
+        'dark-primary': '#668AFF',
+        'dark-on-primary': '#00164F',
+        'dark-primary-container': '#024DDF',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#C8C6C5',
+        'dark-on-secondary': '#121212',
+        'dark-secondary-container': '#2C2C2C',
+        'dark-on-secondary-container': '#E2E2E2',
+        'dark-tertiary': '#8FA7FF',
+        'dark-on-tertiary': '#00164F',
+        'dark-tertiary-container': '#00287E',
+        'dark-on-tertiary-container': '#DCE1FF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121414',
+        'dark-on-background': '#F0F1F1',
+        'dark-surface': '#121414',
+        'dark-surface-dim': '#121414',
+        'dark-surface-bright': '#2A2C2D',
+        'dark-surface-container-lowest': '#0C0D0D',
+        'dark-surface-container-low': '#1B1D1E',
+        'dark-surface-container': '#222425',
+        'dark-surface-container-high': '#2C2E30',
+        'dark-surface-container-highest': '#36383A',
+        'dark-on-surface': '#F0F1F1',
+        'dark-surface-variant': '#2C2E30',
+        'dark-on-surface-variant': '#B8BABC',
+        'dark-outline': '#8E9194',
+        'dark-outline-variant': '#383A3C',
+        'dark-inverse-surface': '#F0F1F1',
+        'dark-inverse-on-surface': '#121414',
+        'dark-inverse-primary': '#024DDF',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '6px',
+        'lg': '8px',
+        'xl': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'display-md': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'display-md-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Dark Utility Strip -->
+    <div class="bg-hero-dark text-light-on-primary text-body-sm">
+      <div class="max-w-[1280px] mx-auto px-4 md:px-6 py-1.5 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <button id="lang-toggle" type="button" class="inline-flex items-center gap-1 font-body text-label-md text-light-on-primary hover:underline">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">language</span>
+            <span data-design-text-token="label-md">VN · EN / VI</span>
+          </button>
+        </div>
+        <div class="flex items-center gap-4">
+          <a href="../event-catalogue/EventCatalogue.html" class="hidden sm:inline font-body text-label-md text-light-on-primary hover:underline" data-design-text-token="label-md">Browse Events</a>
+          <a href="#help" class="hidden sm:inline font-body text-label-md text-light-on-primary hover:underline" data-design-text-token="label-md">Help</a>
+          <button id="theme-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle light or dark theme" class="inline-flex items-center justify-center w-7 h-7 rounded bg-hero-surface text-light-on-primary hover:bg-light-primary">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">dark_mode</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Ticketmaster-style Cobalt Blue Header + Segmented Search Bar -->
+    <header class="bg-brand-blue text-light-on-primary">
+      <div class="max-w-[1280px] mx-auto px-4 md:px-6 pt-3 pb-5 flex flex-col gap-4">
+        <div class="flex items-center justify-between gap-6">
+          <div class="flex items-center gap-6 overflow-x-auto">
+            <a href="../home/Home.html" class="font-headline text-headline-md font-extrabold tracking-tight text-light-on-primary shrink-0" data-design-text-token="headline-md">
+              stagepass<span class="text-label-sm align-top ml-0.5">®</span>
+            </a>
+            <nav aria-label="Event categories" class="hidden md:flex items-center gap-5 shrink-0">
+              <a href="../event-catalogue/EventCatalogue.html" class="font-body text-label-lg text-light-on-primary hover:underline" data-design-text-token="label-lg">All Events</a>
+              <a href="../event-catalogue/EventCatalogue.html" class="font-body text-label-lg text-light-on-primary hover:underline" data-design-text-token="label-lg">Concerts</a>
+              <a href="../event-catalogue/EventCatalogue.html" class="font-body text-label-lg text-light-on-primary hover:underline" data-design-text-token="label-lg">Festivals</a>
+              <a href="../event-catalogue/EventCatalogue.html" class="font-body text-label-lg text-light-on-primary hover:underline" data-design-text-token="label-lg">Theater &amp; Arts</a>
+              <a href="../event-catalogue/EventCatalogue.html" class="font-body text-label-lg text-light-on-primary hover:underline" data-design-text-token="label-lg">Classical &amp; Jazz</a>
+              <a href="../event-catalogue/EventCatalogue.html" class="font-body text-label-lg text-light-on-primary hover:underline" data-design-text-token="label-lg">Cities</a>
+            </nav>
+          </div>
+
+          <div class="flex items-center gap-3 shrink-0">
+            <a href="../event-catalogue/EventCatalogue.html" aria-label="Search events" class="md:hidden inline-flex items-center justify-center w-9 h-9 rounded bg-brand-blue-hover text-light-on-primary">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
+            </a>
+            <a href="../sign-in/SignIn.html" class="inline-flex items-center gap-1.5 font-body text-label-lg text-light-on-primary hover:underline">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">account_circle</span>
+              <span data-design-text-token="label-lg">Sign In/Register</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Floating White 3-Segment Search Bar -->
+        <div class="hidden md:block relative max-w-4xl mx-auto w-full">
+          <form action="../event-catalogue/EventCatalogue.html" class="grid grid-cols-12 items-center rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant p-1.5">
+            <!-- Location -->
+            <div class="col-span-3 flex items-center gap-2 px-3 py-1 border-r border-light-outline-variant dark:border-dark-outline-variant">
+              <span class="material-symbols-outlined text-[20px] text-light-primary shrink-0" aria-hidden="true">location_on</span>
+              <div class="flex flex-col min-w-0 w-full">
+                <span class="font-body text-label-md uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">LOCATION</span>
+                <input type="text" placeholder="City or Venue" aria-label="Where: city or venue" class="w-full border-0 bg-transparent p-0 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant focus:ring-0">
+              </div>
+            </div>
+
+            <!-- Dates -->
+            <div class="col-span-3 flex items-center gap-2 px-3 py-1 border-r border-light-outline-variant dark:border-dark-outline-variant">
+              <span class="material-symbols-outlined text-[20px] text-light-primary shrink-0" aria-hidden="true">calendar_today</span>
+              <div class="flex flex-col min-w-0 w-full">
+                <span class="font-body text-label-md uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">DATES</span>
+                <select aria-label="Date filter" class="w-full border-0 bg-transparent p-0 font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:ring-0">
+                  <option value="any">All Dates</option>
+                  <option value="today">Today</option>
+                  <option value="weekend">This Weekend</option>
+                  <option value="30d">Next 30 Days</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Search What -->
+            <div class="col-span-4 flex items-center gap-2 px-3 py-1">
+              <span class="material-symbols-outlined text-[20px] text-light-primary shrink-0" aria-hidden="true">search</span>
+              <div class="flex flex-col min-w-0 w-full">
+                <span class="font-body text-label-md uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">SEARCH</span>
+                <input id="header-search-what" type="search" placeholder="Artist, Event or Venue" aria-label="What: artist, event or venue" class="w-full border-0 bg-transparent p-0 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant focus:ring-0">
+              </div>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="col-span-2 flex justify-end pl-2">
+              <button type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full rounded bg-light-primary text-light-on-primary px-4 py-2.5 font-body text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-primary-container">
+                <span data-design-text-token="label-lg">Search</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- Quick Suggestions Dropdown -->
+          <div id="search-suggestions" class="hidden absolute left-0 right-0 top-full mt-1 z-30 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-3 text-light-on-surface dark:text-dark-on-surface">
+            <p class="font-body text-label-md uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant px-2 pb-1.5" data-design-text-token="label-md">Quick Suggestions</p>
+            <a href="../event-detail/EventDetail.html" class="flex items-center justify-between rounded px-3 py-2 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+              <span class="font-body text-title-sm" data-design-text-token="title-sm">Mỹ Tâm — Tri Âm Acoustic</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Tomorrow · HCMC</span>
+            </a>
+            <a href="../event-detail/EventDetail.html" class="flex items-center justify-between rounded px-3 py-2 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+              <span class="font-body text-title-sm" data-design-text-token="title-sm">Saigon Chamber Symphony</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">18 Apr · Opera House</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Ticketmaster-style Dark Hero Showcase Stage -->
+    <section class="bg-hero-dark text-light-on-primary py-6">
+      <div class="max-w-[1280px] mx-auto px-4 md:px-6 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <!-- Large Left Featured Card -->
+        <a href="../event-catalogue/EventCatalogue.html" class="lg:col-span-6 group relative overflow-hidden rounded bg-hero-surface min-h-[340px] flex flex-col justify-end">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAWgvNtUZbl62XJXXp-fPaKXsTz_WuiuNU6uFKyarhMpx3bVF3J6RrcM-Z4H3lHJsCPOBjB6uKms1vb2tsew0UhNO98WurWiHP55MVSOFYbNR5QMyIW8lguPAMJnLVho0F2Qv9KITQ7erhFLT7zjeHwUy6hM5KtKpeqJ8I0kRP2HITi9bfmO_q13IEeP01rxqyYqIWGEPUgZQWee0jYH2VU3p4pL7txZLB-Zn_lNGKvaYWlOXNvTaEJxF65HJcuBNY" alt="Find the right concert" class="absolute inset-0 w-full h-full object-cover opacity-75 transition-transform duration-surface-enter ease-surface-enter group-hover:scale-[1.02]">
+          <div class="absolute inset-0 bg-gradient-to-t from-hero-dark via-hero-dark/40 to-transparent"></div>
+          <div class="relative p-6 flex flex-col gap-2">
+            <span class="font-body text-label-md uppercase tracking-wider text-light-on-primary" data-design-text-token="label-md">LIVE MUSIC ACROSS VIETNAM</span>
+            <h1 class="font-headline text-display-lg-mobile md:text-display-lg text-light-on-primary" data-design-text-token="display-lg">Find the right concert</h1>
+            <div class="h-1 w-44 bg-brand-blue mt-1"></div>
+            <span class="font-body text-label-lg text-light-on-primary pt-1 inline-flex items-center gap-1" data-design-text-token="label-lg">
+              Browse events <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+            </span>
+          </div>
+        </a>
+
+        <!-- Right 2x2 Featured Highlights Grid -->
+        <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <a href="../event-detail/EventDetail.html" class="group relative overflow-hidden rounded bg-hero-surface aspect-video flex flex-col justify-end">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrD4t-w8EEXZFLSmfifZQdqggV0COg4xe2q5Sax2DyXh3o6iaN1X5hIPSRZiaqeCV-qmz23JQ3Zee6MSKRIHlCPWxDOhlyc5wKhe6WCPohvedXwHU3J24rgN69pKjGzUGGC9E0oftu73yVmpgFH7FbKFiMakFMa5uzUCjVrIuUWWsdillBwZSXFAxVNqukTmEDMO3ciau4IgaOLLEQGnx5YG6SnNEvRBk1UHDhjlQtSAE0EH43YXMw" alt="Mỹ Tâm — Tri Âm Acoustic" class="absolute inset-0 w-full h-full object-cover transition-transform duration-surface-enter ease-surface-enter group-hover:scale-[1.03]">
+            <div class="absolute inset-0 bg-gradient-to-t from-hero-dark via-hero-dark/30 to-transparent"></div>
+            <div class="relative p-4 flex flex-col gap-0.5">
+              <span class="font-body text-label-md uppercase text-light-on-primary/90" data-design-text-token="label-md">CONCERTS · ON SALE</span>
+              <h2 class="font-headline text-title-lg text-light-on-primary group-hover:underline" data-design-text-token="title-lg">Mỹ Tâm — Tri Âm Acoustic</h2>
+            </div>
+          </a>
+
+          <a href="../event-detail/EventDetail.html" class="group relative overflow-hidden rounded bg-hero-surface aspect-video flex flex-col justify-end">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDtYUFoGQES2SJ4IvcObL6nMmqz49IS2Dkb_NaR2YXyoARhDsl2xX6-NIlVBb4VHSm58dJNILbZahfx_9mwTj6Q1OV4c31PwK3QZrm2A4L2yR1RCn995Js2JXh6sNGNpN1U0FnCT_NPpjapHaGgqLkPyXtDiDavNeB5FQQs-2kEHSGFDa5kF9sRbBiHCAbBOv52jL8mkot3HBcdbMgrf2RZ1wgivg2FgaDYexQWkENe5AYDrg1jGaaSB9584ofyQqc" alt="Saigon Chamber Symphony" class="absolute inset-0 w-full h-full object-cover transition-transform duration-surface-enter ease-surface-enter group-hover:scale-[1.03]">
+            <div class="absolute inset-0 bg-gradient-to-t from-hero-dark via-hero-dark/30 to-transparent"></div>
+            <div class="relative p-4 flex flex-col gap-0.5">
+              <span class="font-body text-label-md uppercase text-light-on-primary/90" data-design-text-token="label-md">CLASSICAL · OPERA HOUSE</span>
+              <h2 class="font-headline text-title-lg text-light-on-primary group-hover:underline" data-design-text-token="title-lg">Saigon Chamber Symphony</h2>
+            </div>
+          </a>
+
+          <a href="../event-detail/EventDetail.html" class="group relative overflow-hidden rounded bg-hero-surface aspect-video flex flex-col justify-end">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCgKZnTEEby35W65GSUTldKViSJaalSQ4vdIR4XJHOdb_WnY4Gb12LGOe1NKAAepIjkxUxlS8rHRvO1iNlS-_CtAiq9iar6qa6ci3dQ7v3TKE36qgX6OvwHngAAiqrtGowLMi8ayb7YRFIcQYX8um24cl_SHVgFY3lw_kVWPLrFycuCFSuXAGoABtY-czhcMCzsgFFTaDLCQVMEo8RVaxS1gpWbtS4HmOjiynwirsJcqmVsFu8OQDNqZqGH" alt="Đà Lạt Pine Sessions" class="absolute inset-0 w-full h-full object-cover transition-transform duration-surface-enter ease-surface-enter group-hover:scale-[1.03]">
+            <div class="absolute inset-0 bg-gradient-to-t from-hero-dark via-hero-dark/30 to-transparent"></div>
+            <div class="relative p-4 flex flex-col gap-0.5">
+              <span class="font-body text-label-md uppercase text-light-on-primary/90" data-design-text-token="label-md">INDIE · COMING SOON</span>
+              <h2 class="font-headline text-title-lg text-light-on-primary group-hover:underline" data-design-text-token="title-lg">Đà Lạt Pine Sessions</h2>
+            </div>
+          </a>
+
+          <a href="../event-detail/EventDetail.html" class="group relative overflow-hidden rounded bg-hero-surface aspect-video flex flex-col justify-end">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDYK_OcxiIYzP65Bk-H2xySeD9-ZiwFg2NBxDrXKpjiXRWgFAFcUjpI6uXD6Qym63z3poyGraEL-hP8xnYfeHM9XkRy6-L3wquYeNGX1IkwszWFJmWM_93XCTGEywnRdO1DzQCrsyCqusd2fU17ZBwCkxSK_GFEhK0LRMlDVNEbmOANGDWlPySzxy3DMzgcB8yNPHdsbAEKMr6WWKxfdJ2_55zV8yg14nGp60iqBY_8LsGdo4b-I5_lh5he" alt="Hanoi Autumn Quartet" class="absolute inset-0 w-full h-full object-cover transition-transform duration-surface-enter ease-surface-enter group-hover:scale-[1.03]">
+            <div class="absolute inset-0 bg-gradient-to-t from-hero-dark via-hero-dark/30 to-transparent"></div>
+            <div class="relative p-4 flex flex-col gap-0.5">
+              <span class="font-body text-label-md uppercase text-light-on-primary/90" data-design-text-token="label-md">JAZZ · TONIGHT</span>
+              <h2 class="font-headline text-title-lg text-light-on-primary group-hover:underline" data-design-text-token="title-lg">Hanoi Autumn Quartet</h2>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main White Discovery Content -->
+    <main class="flex-1 max-w-[1280px] w-full mx-auto px-4 md:px-6 py-10 flex flex-col gap-10">
+      <!-- Status Tabs -->
+      <div role="tablist" aria-label="Event status" class="flex flex-wrap items-center gap-6 border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <button role="tab" data-status-tab="all" aria-selected="true" class="status-tab border-b-2 border-light-primary pb-3 font-body text-label-lg text-light-primary">
+          <span data-design-text-token="label-lg">All</span>
+        </button>
+        <button role="tab" data-status-tab="on-sale" aria-selected="false" class="status-tab border-b-2 border-transparent pb-3 font-body text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface">
+          <span data-design-text-token="label-lg">On sale</span>
+        </button>
+        <button role="tab" data-status-tab="coming-soon" aria-selected="false" class="status-tab border-b-2 border-transparent pb-3 font-body text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface">
+          <span data-design-text-token="label-lg">Coming soon</span>
+        </button>
+        <button role="tab" data-status-tab="sold-out" aria-selected="false" class="status-tab border-b-2 border-transparent pb-3 font-body text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface">
+          <span data-design-text-token="label-lg">Sold out</span>
+        </button>
+      </div>
+
+      <!-- Row 1: ON SALE -->
+      <section data-status-row="on-sale" class="event-row flex flex-col gap-5 border-b border-light-outline-variant dark:border-dark-outline-variant pb-10">
+        <div class="flex items-end justify-between gap-4">
+          <div class="flex flex-col gap-2">
+            <div class="w-6 h-1 bg-light-on-surface dark:bg-dark-on-surface"></div>
+            <h2 class="font-headline text-headline-md uppercase tracking-tight text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">ON SALE</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <a href="../event-catalogue/EventCatalogue.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-4 py-1.5 font-body text-label-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low">
+              <span data-design-text-token="label-lg">See All</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
+          <a href="../event-detail/EventDetail.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex flex-col gap-2 h-full">
+            <div class="relative aspect-video w-full overflow-hidden rounded bg-hero-dark">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrD4t-w8EEXZFLSmfifZQdqggV0COg4xe2q5Sax2DyXh3o6iaN1X5hIPSRZiaqeCV-qmz23JQ3Zee6MSKRIHlCPWxDOhlyc5wKhe6WCPohvedXwHU3J24rgN69pKjGzUGGC9E0oftu73yVmpgFH7FbKFiMakFMa5uzUCjVrIuUWWsdillBwZSXFAxVNqukTmEDMO3ciau4IgaOLLEQGnx5YG6SnNEvRBk1UHDhjlQtSAE0EH43YXMw" alt="Mỹ Tâm — Tri Âm Acoustic" class="w-full h-full object-cover transition-transform duration-surface-enter ease-surface-enter group-hover:scale-[1.03]">
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-body text-label-md uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">ACOUSTIC · POP</span>
+              <h3 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary group-hover:underline" data-design-text-token="title-lg">Mỹ Tâm — Tri Âm Acoustic</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">Tomorrow · 20:00 · HCMC · From 850,000₫</p>
+            </div>
+          </a>
+
+          <a href="../event-detail/EventDetail.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex flex-col gap-2 h-full">
+            <div class="relative aspect-video w-full overflow-hidden rounded bg-hero-dark">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDtYUFoGQES2SJ4IvcObL6nMmqz49IS2Dkb_NaR2YXyoARhDsl2xX6-NIlVBb4VHSm58dJNILbZahfx_9mwTj6Q1OV4c31PwK3QZrm2A4L2yR1RCn995Js2JXh6sNGNpN1U0FnCT_NPpjapHaGgqLkPyXtDiDavNeB5FQQs-2kEHSGFDa5kF9sRbBiHCAbBOv52jL8mkot3HBcdbMgrf2RZ1wgivg2FgaDYexQWkENe5AYDrg1jGaaSB9584ofyQqc" alt="Saigon Chamber Symphony" class="w-full h-full object-cover transition-transform duration-surface-enter ease-surface-enter group-hover:scale-[1.03]">
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-body text-label-md uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">CLASSICAL</span>
+              <h3 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary group-hover:underline" data-design-text-token="title-lg">Saigon Chamber Symphony</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">Sat, 18 Apr · 19:30 · HCMC · From 650,000₫</p>
+            </div>
+          </a>
+
+          <a href="../event-detail/EventDetail.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex flex-col gap-2 h-full">
+            <div class="relative aspect-video w-full overflow-hidden rounded bg-hero-dark">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDYK_OcxiIYzP65Bk-H2xySeD9-ZiwFg2NBxDrXKpjiXRWgFAFcUjpI6uXD6Qym63z3poyGraEL-hP8xnYfeHM9XkRy6-L3wquYeNGX1IkwszWFJmWM_93XCTGEywnRdO1DzQCrsyCqusd2fU17ZBwCkxSK_GFEhK0LRMlDVNEbmOANGDWlPySzxy3DMzgcB8yNPHdsbAEKMr6WWKxfdJ2_55zV8yg14nGp60iqBY_8LsGdo4b-I5_lh5he" alt="Hanoi Autumn Quartet" class="w-full h-full object-cover transition-transform duration-surface-enter ease-surface-enter group-hover:scale-[1.03]">
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-body text-label-md uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">JAZZ</span>
+              <h3 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary group-hover:underline" data-design-text-token="title-lg">Hanoi Autumn Quartet</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">Today · 20:30 · Hanoi · From 550,000₫</p>
+            </div>
+          </a>
+
+          <a href="../event-detail/EventDetail.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex flex-col gap-2 h-full">
+            <div class="relative aspect-video w-full overflow-hidden rounded bg-hero-dark">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAbej9IroIfP_9AT9qMsbD34M0AfqsvRCjU689muw1E4Yg0xjw2QccAvKXQkdioKfs2qojFsD8yaifefxCrvkS3nwNkuB_w2B5Z7eHmDZkg96xLg8x6aGzg_zd_E8HapF8WkMKxMEZ5fSQxfVSXrkdMmCnjE4GdHEjnhDHdK9Dxfsd5CVpXTvv2IYx-yy4ggRDf4qi72-UUHPrJ4QM_zkJZlPnpIZzp5bds9Vj5tJea3Fdhh4IG0nmBasKJUjUoUg" alt="Han River Sunset Live" class="w-full h-full object-cover transition-transform duration-surface-enter ease-surface-enter group-hover:scale-[1.03]">
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-body text-label-md uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">FESTIVAL</span>
+              <h3 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary group-hover:underline" data-design-text-token="title-lg">Han River Sunset Live</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">Sun, 26 Apr · Da Nang · From 420,000₫</p>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <!-- Row 2: COMING SOON -->
+      <section data-status-row="coming-soon" class="event-row flex flex-col gap-5 border-b border-light-outline-variant dark:border-dark-outline-variant pb-10">
+        <div class="flex items-end justify-between gap-4">
+          <div class="flex flex-col gap-2">
+            <div class="w-6 h-1 bg-light-on-surface dark:bg-dark-on-surface"></div>
+            <h2 class="font-headline text-headline-md uppercase tracking-tight text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">COMING SOON</h2>
+          </div>
+          <a href="../event-catalogue/EventCatalogue.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-4 py-1.5 font-body text-label-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low">
+            <span data-design-text-token="label-lg">See All</span>
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
+          <a href="../event-detail/EventDetail.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex flex-col gap-2 h-full">
+            <div class="relative aspect-video w-full overflow-hidden rounded bg-hero-dark">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCgKZnTEEby35W65GSUTldKViSJaalSQ4vdIR4XJHOdb_WnY4Gb12LGOe1NKAAepIjkxUxlS8rHRvO1iNlS-_CtAiq9iar6qa6ci3dQ7v3TKE36qgX6OvwHngAAiqrtGowLMi8ayb7YRFIcQYX8um24cl_SHVgFY3lw_kVWPLrFycuCFSuXAGoABtY-czhcMCzsgFFTaDLCQVMEo8RVaxS1gpWbtS4HmOjiynwirsJcqmVsFu8OQDNqZqGH" alt="Đà Lạt Pine Sessions" class="w-full h-full object-cover">
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-body text-label-md uppercase text-warning" data-design-text-token="label-md">COMING SOON · INDIE</span>
+              <h3 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary group-hover:underline" data-design-text-token="title-lg">Đà Lạt Pine Sessions</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">Sat, 2 May · Da Lat · From 480,000₫</p>
+            </div>
+          </a>
+
+          <a href="../event-detail/EventDetail.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex flex-col gap-2 h-full">
+            <div class="relative aspect-video w-full overflow-hidden rounded bg-hero-dark">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCORnDxkEfCaLxjr1MIk7OP3hB8e2XxQl_0ept8d_4RF-AmK_W46E1P9Xv1SB13EC_TDeiz--21V8hbpSDZy8o1c8kWg6wHcHrCigdCNH6p5NF_jbIbXTaj9Q5WXMAZ0nUuqxHFj_0yEXDnZp91-cAqvQdkJrg-rZvTeA-aDDZzgzHFx65YEWFGSr_Ou6DNK7c2vZKEWo-4u5C5_iQcoKu1sY3DhxurbCXj5RtkFpWB-AzUIayjwUICQ2FzFMtAYqyl" alt="Luminous Ambient Night" class="w-full h-full object-cover">
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-body text-label-md uppercase text-warning" data-design-text-token="label-md">COMING SOON · ELECTRONIC</span>
+              <h3 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary group-hover:underline" data-design-text-token="title-lg">Luminous Ambient Night</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">TBA · HCMC · From 720,000₫</p>
+            </div>
+          </a>
+
+          <a href="../event-detail/EventDetail.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex flex-col gap-2 h-full">
+            <div class="relative aspect-video w-full overflow-hidden rounded bg-hero-dark">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAWgvNtUZbl62XJXXp-fPaKXsTz_WuiuNU6uFKyarhMpx3bVF3J6RrcM-Z4H3lHJsCPOBjB6uKms1vb2tsew0UhNO98WurWiHP55MVSOFYbNR5QMyIW8lguPAMJnLVho0F2Qv9KITQ7erhFLT7zjeHwUy6hM5KtKpeqJ8I0kRP2HITi9bfmO_q13IEeP01rxqyYqIWGEPUgZQWee0jYH2VU3p4pL7txZLB-Zn_lNGKvaYWlOXNvTaEJxF65HJcuBNY" alt="Vũ. — Live in Saigon" class="w-full h-full object-cover">
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-body text-label-md uppercase text-warning" data-design-text-token="label-md">COMING SOON · INDIE</span>
+              <h3 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary group-hover:underline" data-design-text-token="title-lg">Vũ. — Live in Saigon</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">Fri, 15 May · HCMC · From 950,000₫</p>
+            </div>
+          </a>
+
+          <a href="../event-detail/EventDetail.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex flex-col gap-2 h-full">
+            <div class="relative aspect-video w-full overflow-hidden rounded bg-hero-dark">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDYK_OcxiIYzP65Bk-H2xySeD9-ZiwFg2NBxDrXKpjiXRWgFAFcUjpI6uXD6Qym63z3poyGraEL-hP8xnYfeHM9XkRy6-L3wquYeNGX1IkwszWFJmWM_93XCTGEywnRdO1DzQCrsyCqusd2fU17ZBwCkxSK_GFEhK0LRMlDVNEbmOANGDWlPySzxy3DMzgcB8yNPHdsbAEKMr6WWKxfdJ2_55zV8yg14nGp60iqBY_8LsGdo4b-I5_lh5he" alt="Red River Brass Collective" class="w-full h-full object-cover">
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-body text-label-md uppercase text-warning" data-design-text-token="label-md">COMING SOON · JAZZ</span>
+              <h3 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary group-hover:underline" data-design-text-token="title-lg">Red River Brass Collective</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">Sat, 23 May · Hanoi · From 500,000₫</p>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <!-- Row 3: HAPPENING THIS WEEK -->
+      <section data-status-row="on-sale" class="event-row flex flex-col gap-5 border-b border-light-outline-variant dark:border-dark-outline-variant pb-10">
+        <div class="flex items-end justify-between gap-4">
+          <div class="flex flex-col gap-2">
+            <div class="w-6 h-1 bg-light-on-surface dark:bg-dark-on-surface"></div>
+            <h2 class="font-headline text-headline-md uppercase tracking-tight text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">HAPPENING THIS WEEK</h2>
+          </div>
+          <a href="../event-catalogue/EventCatalogue.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-4 py-1.5 font-body text-label-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low">
+            <span data-design-text-token="label-lg">See All</span>
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
+          <a href="../event-detail/EventDetail.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex flex-col gap-2 h-full">
+            <div class="relative aspect-video w-full overflow-hidden rounded bg-hero-dark">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDYK_OcxiIYzP65Bk-H2xySeD9-ZiwFg2NBxDrXKpjiXRWgFAFcUjpI6uXD6Qym63z3poyGraEL-hP8xnYfeHM9XkRy6-L3wquYeNGX1IkwszWFJmWM_93XCTGEywnRdO1DzQCrsyCqusd2fU17ZBwCkxSK_GFEhK0LRMlDVNEbmOANGDWlPySzxy3DMzgcB8yNPHdsbAEKMr6WWKxfdJ2_55zV8yg14nGp60iqBY_8LsGdo4b-I5_lh5he" alt="Hanoi Autumn Quartet" class="w-full h-full object-cover">
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-body text-label-md uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">TODAY · 20:30</span>
+              <h3 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary group-hover:underline" data-design-text-token="title-lg">Hanoi Autumn Quartet</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Hanoi Opera House · From 550,000₫</p>
+            </div>
+          </a>
+
+          <a href="../event-detail/EventDetail.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex flex-col gap-2 h-full">
+            <div class="relative aspect-video w-full overflow-hidden rounded bg-hero-dark">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrD4t-w8EEXZFLSmfifZQdqggV0COg4xe2q5Sax2DyXh3o6iaN1X5hIPSRZiaqeCV-qmz23JQ3Zee6MSKRIHlCPWxDOhlyc5wKhe6WCPohvedXwHU3J24rgN69pKjGzUGGC9E0oftu73yVmpgFH7FbKFiMakFMa5uzUCjVrIuUWWsdillBwZSXFAxVNqukTmEDMO3ciau4IgaOLLEQGnx5YG6SnNEvRBk1UHDhjlQtSAE0EH43YXMw" alt="Mỹ Tâm — Tri Âm Acoustic" class="w-full h-full object-cover">
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-body text-label-md uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">TOMORROW · 20:00</span>
+              <h3 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary group-hover:underline" data-design-text-token="title-lg">Mỹ Tâm — Tri Âm Acoustic</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Hoa Binh Theatre · From 850,000₫</p>
+            </div>
+          </a>
+
+          <a href="../event-detail/EventDetail.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex flex-col gap-2 h-full">
+            <div class="relative aspect-video w-full overflow-hidden rounded bg-hero-dark">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAbej9IroIfP_9AT9qMsbD34M0AfqsvRCjU689muw1E4Yg0xjw2QccAvKXQkdioKfs2qojFsD8yaifefxCrvkS3nwNkuB_w2B5Z7eHmDZkg96xLg8x6aGzg_zd_E8HapF8WkMKxMEZ5fSQxfVSXrkdMmCnjE4GdHEjnhDHdK9Dxfsd5CVpXTvv2IYx-yy4ggRDf4qi72-UUHPrJ4QM_zkJZlPnpIZzp5bds9Vj5tJea3Fdhh4IG0nmBasKJUjUoUg" alt="Acoustic By The Sea" class="w-full h-full object-cover">
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-body text-label-md uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">FRI, 10 APR · 18:30</span>
+              <h3 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary group-hover:underline" data-design-text-token="title-lg">Acoustic By The Sea</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Son Tra Amphitheatre · From 390,000₫</p>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <!-- Row 4: SOLD OUT -->
+      <section data-status-row="sold-out" class="event-row flex flex-col gap-5">
+        <div class="flex items-end justify-between gap-4">
+          <div class="flex flex-col gap-2">
+            <div class="w-6 h-1 bg-light-on-surface dark:bg-dark-on-surface"></div>
+            <h2 class="font-headline text-headline-md uppercase tracking-tight text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">SOLD OUT</h2>
+          </div>
+          <a href="../event-catalogue/EventCatalogue.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-4 py-1.5 font-body text-label-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low">
+            <span data-design-text-token="label-lg">See All</span>
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
+          <a href="../event-detail/EventDetail.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex flex-col gap-2 h-full">
+            <div class="relative aspect-video w-full overflow-hidden rounded bg-hero-dark">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCORnDxkEfCaLxjr1MIk7OP3hB8e2XxQl_0ept8d_4RF-AmK_W46E1P9Xv1SB13EC_TDeiz--21V8hbpSDZy8o1c8kWg6wHcHrCigdCNH6p5NF_jbIbXTaj9Q5WXMAZ0nUuqxHFj_0yEXDnZp91-cAqvQdkJrg-rZvTeA-aDDZzgzHFx65YEWFGSr_Ou6DNK7c2vZKEWo-4u5C5_iQcoKu1sY3DhxurbCXj5RtkFpWB-AzUIayjwUICQ2FzFMtAYqyl" alt="Ngọt — Live in Saigon" class="w-full h-full object-cover opacity-75">
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-body text-label-md uppercase text-light-error" data-design-text-token="label-md">SOLD OUT · INDIE</span>
+              <h3 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface group-hover:underline" data-design-text-token="title-lg">Ngọt — Live in Saigon</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Phu Tho Stadium · HCMC</p>
+            </div>
+          </a>
+
+          <a href="../event-detail/EventDetail.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex flex-col gap-2 h-full">
+            <div class="relative aspect-video w-full overflow-hidden rounded bg-hero-dark">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAWgvNtUZbl62XJXXp-fPaKXsTz_WuiuNU6uFKyarhMpx3bVF3J6RrcM-Z4H3lHJsCPOBjB6uKms1vb2tsew0UhNO98WurWiHP55MVSOFYbNR5QMyIW8lguPAMJnLVho0F2Qv9KITQ7erhFLT7zjeHwUy6hM5KtKpeqJ8I0kRP2HITi9bfmO_q13IEeP01rxqyYqIWGEPUgZQWee0jYH2VU3p4pL7txZLB-Zn_lNGKvaYWlOXNvTaEJxF65HJcuBNY" alt="Hà Anh Tuấn — Live" class="w-full h-full object-cover opacity-75">
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-body text-label-md uppercase text-light-error" data-design-text-token="label-md">SOLD OUT · CONCERT</span>
+              <h3 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface group-hover:underline" data-design-text-token="title-lg">Hà Anh Tuấn — Live</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">National Convention Center · Hanoi</p>
+            </div>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <!-- Ticketmaster-style Dark Footer -->
+    <footer class="bg-hero-dark text-light-on-primary mt-auto">
+      <div class="max-w-[1280px] mx-auto px-4 md:px-6 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div class="flex flex-col gap-1.5">
+          <span class="font-headline text-headline-sm font-extrabold text-light-on-primary" data-design-text-token="headline-sm">stagepass®</span>
+          <p class="font-body text-body-sm text-light-on-primary/80" data-design-text-token="body-sm">© 2026 Stagepass. All rights reserved.</p>
+        </div>
+        <nav aria-label="Footer navigation" class="flex flex-wrap items-center gap-6">
+          <a href="../event-catalogue/EventCatalogue.html" class="font-body text-body-sm text-light-on-primary hover:underline" data-design-text-token="body-sm">Explore events</a>
+          <a href="../sign-in/SignIn.html" class="font-body text-body-sm text-light-on-primary hover:underline" data-design-text-token="body-sm">Sign in</a>
+          <a href="../register/Register.html" class="font-body text-body-sm text-light-on-primary hover:underline" data-design-text-token="body-sm">Create account</a>
+          <a href="#terms" class="font-body text-body-sm text-light-on-primary/80 hover:underline" data-design-text-token="body-sm">Terms of Use</a>
+          <a href="#privacy" class="font-body text-body-sm text-light-on-primary/80 hover:underline" data-design-text-token="body-sm">Privacy Policy</a>
+        </nav>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var searchInput = document.getElementById('header-search-what');
+      var suggestions = document.getElementById('search-suggestions');
+      if (searchInput && suggestions) {
+        searchInput.addEventListener('focus', function () { suggestions.classList.remove('hidden'); });
+        document.addEventListener('click', function (e) {
+          if (!searchInput.contains(e.target) && !suggestions.contains(e.target)) {
+            suggestions.classList.add('hidden');
+          }
+        });
+      }
+      document.getElementById('theme-toggle').addEventListener('click', function () {
+        document.documentElement.classList.toggle('dark');
+      });
+      var tabs = document.querySelectorAll('.status-tab');
+      var rows = document.querySelectorAll('.event-row');
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var target = tab.getAttribute('data-status-tab');
+          tabs.forEach(function (t) {
+            var active = t === tab;
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+            t.className = active
+              ? 'status-tab border-b-2 border-light-primary pb-3 font-body text-label-lg text-light-primary'
+              : 'status-tab border-b-2 border-transparent pb-3 font-body text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface';
+          });
+          rows.forEach(function (row) {
+            if (target === 'all' || row.getAttribute('data-status-row') === target) {
+              row.classList.remove('hidden');
+            } else {
+              row.classList.add('hidden');
+            }
+          });
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>
