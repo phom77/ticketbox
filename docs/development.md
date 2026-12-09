@@ -136,6 +136,17 @@ Notes and limits:
 - SQL (through `docker compose exec`, local stacks only) is used for posters, the expired order and the refund case id. Pass `--project=NAME` as for the other seeds. Re-running skips what exists and repairs buyer orders only when the main buyer has no order on the showcase show; a run that failed halfway is otherwise not repaired. The manifest, with ids and a summary read back from the API, is `.artifacts/seed/buyer-manifest.json`.
 
 
+### Real-stack journey
+
+`scripts/e2e/buyer-real-journey.mjs` walks the whole buyer journey in headless Chromium against a seeded stack, with real APIs and no mocks: anonymous browsing (home, catalogue filters, every event state, sign in, register, forgot password, 404, language and theme), the main buyer's account (notifications, tickets, ticket detail, profile, orders and refunds), the empty account, and purchases by fresh accounts (queue, ticket selection by list and seat grid, hold and release, quota, checkout, MOCK payment, confirmation, ticket and notification, refusals for the sold-out, paused and cancelled shows). Every page is also checked for console and API errors, horizontal overflow, text under 14px, targets under 44px and missing labels or alt text; screenshots go to `.artifacts/journey/`.
+
+```sh
+npm ci --prefix scripts/e2e && npx --prefix scripts/e2e playwright install chromium
+node scripts/e2e/buyer-real-journey.mjs http://localhost:18160 [--only=anon-home,purchase-waiting-room] [--no-shots]
+```
+
+Run it after `scripts/seed/demo.mjs` and `scripts/seed/buyer.mjs`, against the stack's gateway. It exits non-zero on a failed section or any finding, and writes `report.json` next to the screenshots. Sections that create state use fresh accounts, so the script can be repeated; the main buyer's unread notifications and the refund request it submits are used up by the first run. The waiting-room event opens its sale about 45 minutes after seeding: before that the script checks the queue and leaves, after that it also reaches admission. To test a web build that is not in the stack's image, serve it with `vite preview` and a proxy of `/api` to the gateway (the proxy must rewrite `Origin`), and set `JOURNEY_CHROMIUM_ARGS=--disable-web-security` so the page can call the stack's absolute MOCK payment URL.
+
 ### File storage
 
 Catalog (artist biography PDFs) and Check-in (guest-list uploads, scheduled imports, archives and error reports) keep files on local disk by default. Replicas need S3-compatible object storage to share files:

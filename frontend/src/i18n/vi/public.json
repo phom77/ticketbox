@@ -192,6 +192,7 @@
   "discovery_waitingRoom": "Đã mở phòng chờ",
   "discovery_soldOut": "Hết vé",
   "discovery_salesEnded": "Đã đóng bán vé",
+  "discovery_salesPaused": "Tạm dừng bán vé",
   "discovery_cancelled": "Đã hủy",
   "discovery_dateToBeAnnounced": "Ngày diễn sẽ được công bố",
   "discovery_venueToBeAnnounced": "Địa điểm sẽ được công bố",

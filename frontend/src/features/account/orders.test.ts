@@ -21,6 +21,13 @@ const order = {
 } as Order;
 
 describe('order account helpers', () => {
+  it('stamps the paid step with the payment time', () => {
+    const paid = { ...order, paidAt: '2026-12-09T14:34:00Z' };
+    expect(buildOrderTimeline(paid, 'PAID').find((step) => step.key === 'paid')?.at).toBe(
+      '2026-12-09T14:34:00Z',
+    );
+  });
+
   it('builds the paid timeline', () => {
     expect(buildOrderTimeline(order, 'PAID').map((s) => s.key)).toEqual([
       'created',

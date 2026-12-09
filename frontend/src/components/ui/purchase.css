@@ -167,3 +167,9 @@
 .purchase-deadline strong {
   font-variant-numeric: tabular-nums;
 }
+
+/* Touch targets: every button on the purchase and account pages is at least 44px tall. */
+:is(.ts-page, .co-page, .wr-page, .pr-page, .bc-page, .wl-page)
+  :is(.tb-button, .tb-segmented > button) {
+  min-block-size: 44px;
+}

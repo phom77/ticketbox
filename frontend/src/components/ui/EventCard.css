@@ -187,6 +187,10 @@
   background: var(--buyer-danger-bg);
   color: var(--buyer-danger-text);
 }
+.concert-card-status[data-sale-state='paused'] {
+  background: var(--buyer-warning-bg);
+  color: var(--buyer-warning-text);
+}
 .concert-card-status[data-sale-state='day'] {
   background: var(--buyer-warning-bg);
   color: var(--buyer-warning-text);

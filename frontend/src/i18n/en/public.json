@@ -192,6 +192,7 @@
   "discovery_waitingRoom": "Waiting room open",
   "discovery_soldOut": "Sold out",
   "discovery_salesEnded": "Sales ended",
+  "discovery_salesPaused": "Sales paused",
   "discovery_cancelled": "Cancelled",
   "discovery_dateToBeAnnounced": "Date to be announced",
   "discovery_venueToBeAnnounced": "Venue to be announced",

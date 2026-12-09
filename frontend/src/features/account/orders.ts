@@ -42,11 +42,14 @@ export function buildOrderTimeline(order: Order, status: OrderStatus): TimelineS
       steps.push({ key: 'awaitingPayment', state: 'current', at: order.expiresAt });
       break;
     case 'PAID':
-      steps.push({ key: 'paid', state: 'done' }, { key: 'ticketsIssued', state: 'done' });
+      steps.push(
+        { key: 'paid', state: 'done', at: order.paidAt ?? undefined },
+        { key: 'ticketsIssued', state: 'done' },
+      );
       break;
     case 'REFUNDED':
       steps.push(
-        { key: 'paid', state: 'done' },
+        { key: 'paid', state: 'done', at: order.paidAt ?? undefined },
         { key: 'ticketsIssued', state: 'done' },
         { key: 'refunded', state: 'problem' },
       );

@@ -182,7 +182,15 @@ function TransferOffer({ transferId }: { transferId: string }) {
               hidden: !transfer.ticketTypeName,
               value: transfer.ticketTypeName,
             },
-            { label: t('customer:ticketDetail_seat'), hidden: !seat, value: seat },
+            {
+              label: t(
+                transfer.rowLabel && transfer.seatLabel
+                  ? 'customer:ticketDetail_seat'
+                  : 'customer:ticketDetail_section',
+              ),
+              hidden: !seat,
+              value: seat,
+            },
             {
               label: t(
                 received ? 'customer:transferOffer_fromLabel' : 'customer:transferOffer_toLabel',
