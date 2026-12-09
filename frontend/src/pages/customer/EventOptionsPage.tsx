@@ -1,17 +1,24 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { useParams } from 'react-router-dom';
 import { ApiClientError, isRequestCanceled } from '../../api/client';
 import { getEventOptions, type EventOptions } from '../../api/refundRequests';
 import { BuyerState } from '../../components/feedback/BuyerState';
 import { DetailSkeleton } from '../../components/feedback/Skeleton';
-import { currency, dateFormatter } from '../../data/formatters';
+import { Badge, Button, ButtonLink, Card, PageHeader, type BadgeTone } from '../../components/ui';
+import { dateFormatter } from '../../data/formatters';
+import { formatPrice } from '../../features/price/price';
 import { useAuth } from '../../features/auth/AuthContext';
 import { hasKeptTicket, keepTicket, refundStageKey } from '../../features/refund/refundRequest';
 import { RefundRequestPanel } from './RefundRequestPanel';
-import './RefundRequest.css';
+import { Note } from './WalletParts';
+import './wallet.css';
 
+const stageTones: Record<string, BadgeTone> = {
+  PENDING: 'warning',
+  APPROVED: 'info',
+  REFUNDED: 'success',
+};
 const dateTime = dateFormatter({ dateStyle: 'full', timeStyle: 'short' });
 
 export function EventOptionsPage() {
@@ -47,17 +54,12 @@ function EventOptionsView({ eventId, userId }: { eventId: string; userId: string
     return () => controller.abort();
   }, [eventId, userId, attempt]);
 
-  const back = (
-    <Link className="ticket-detail-back" to="/my-tickets">
-      <ArrowLeft size={18} aria-hidden="true" />
-      {t('customer:refundOptions_back')}
-    </Link>
-  );
+  const backLink = { to: '/my-tickets', label: t('customer:refundOptions_back') };
 
   if (failure) {
     return (
-      <div className="buyer-page page-width">
-        {back}
+      <div className="wl-page" data-width="narrow">
+        <PageHeader back={backLink} title={t('customer:refundOptions_noneTitle')} />
         <BuyerState
           tone={failure === 'error' ? 'error' : 'empty'}
           title={t(
@@ -67,20 +69,18 @@ function EventOptionsView({ eventId, userId }: { eventId: string; userId: string
           )}
           actions={
             failure === 'error' ? (
-              <button
-                className="button button-secondary"
-                type="button"
+              <Button
                 onClick={() => {
                   setFailure(null);
                   setAttempt((value) => value + 1);
                 }}
               >
                 {t('customer:profilePage_thuLai')}
-              </button>
+              </Button>
             ) : (
-              <Link className="button button-primary" to="/my-tickets">
+              <ButtonLink variant="primary" to="/my-tickets">
                 {t('customer:refundOptions_back')}
-              </Link>
+              </ButtonLink>
             )
           }
         >
@@ -95,8 +95,8 @@ function EventOptionsView({ eventId, userId }: { eventId: string; userId: string
   }
   if (!options) {
     return (
-      <div className="buyer-page page-width">
-        {back}
+      <div className="wl-page" data-width="narrow">
+        <PageHeader back={backLink} title={t('wallet:options_pageTitle')} />
         <DetailSkeleton rows={3} label={t('customer:refundOptions_loading')} />
       </div>
     );
@@ -107,67 +107,72 @@ function EventOptionsView({ eventId, userId }: { eventId: string; userId: string
   const newDate = disruption.newEventDate ? dateTime.format(new Date(disruption.newEventDate)) : '';
 
   return (
-    <div className="buyer-page page-width refund-options">
-      {back}
-      <header className="buyer-page-header">
-        <div>
-          <h1>{t('customer:refundOptions_title', { event: disruption.concertTitle })}</h1>
-          <p className="refund-muted">
-            {cancelled
-              ? t('customer:refundOptions_cancelledIntro')
-              : t('customer:refundOptions_postponedIntro', { date: newDate })}
-          </p>
-        </div>
-      </header>
+    <div className="wl-page" data-width="narrow">
+      <PageHeader
+        back={backLink}
+        title={t('customer:refundOptions_title', { event: disruption.concertTitle })}
+        badges={
+          <Badge tone={cancelled ? 'danger' : 'warning'}>
+            {t(cancelled ? 'wallet:options_cancelledBadge' : 'wallet:options_postponedBadge')}
+          </Badge>
+        }
+        description={
+          cancelled
+            ? t('customer:refundOptions_cancelledIntro')
+            : t('customer:refundOptions_postponedIntro', { date: newDate })
+        }
+      />
 
       {!cancelled ? (
-        <section className="refund-panel" aria-labelledby="keep-ticket-title">
-          <h2 id="keep-ticket-title">{t('customer:refundOptions_keepTitle')}</h2>
-          <p className="refund-muted">{t('customer:refundOptions_keepBody', { date: newDate })}</p>
+        <Card
+          title={t('customer:refundOptions_keepTitle')}
+          description={t('customer:refundOptions_keepBody', { date: newDate })}
+        >
           {kept ? (
-            <p className="refund-notice" role="status">
+            <Note tone="success" role="status">
               {t('customer:refundOptions_kept')}
-            </p>
+            </Note>
           ) : (
-            <button
-              className="button button-secondary"
-              type="button"
-              onClick={() => {
-                keepTicket(window.localStorage, userId, eventId, disruption.newEventDate);
-                setKept(true);
-              }}
-            >
-              {t('customer:refundOptions_keep')}
-            </button>
+            <div className="wl-actions">
+              <Button
+                variant="primary"
+                onClick={() => {
+                  keepTicket(window.localStorage, userId, eventId, disruption.newEventDate);
+                  setKept(true);
+                }}
+              >
+                {t('customer:refundOptions_keep')}
+              </Button>
+            </div>
           )}
-        </section>
+        </Card>
       ) : null}
 
-      <ul className="refund-options-orders" aria-label={t('customer:refundOptions_orders')}>
+      <ul className="wl-list" aria-label={t('customer:refundOptions_orders')}>
         {options.orders.map((order) => (
-          <li key={order.orderId} className="refund-options-order">
-            <div className="refund-options-order-head">
+          <li key={order.orderId} className="wl-order">
+            <div className="wl-order-ref">
               <strong>
                 {t('customer:profilePage_order')} {order.referenceCode ?? order.orderId}
               </strong>
-              <span>{currency.format(order.amount)}</span>
+              <span>{formatPrice(order.amount, order.currency)}</span>
             </div>
             {cancelled ? (
-              <p role="status">
-                <strong>{t(refundStageKey(order.refundStage))}</strong>{' '}
-                <span className="refund-muted">
-                  {t(`customer:refundOptions_stageHelp_${order.refundStage}`)}
-                </span>
-              </p>
+              <Note
+                tone={stageTones[order.refundStage] ?? 'neutral'}
+                role="status"
+                title={t(refundStageKey(order.refundStage))}
+              >
+                {t(`customer:refundOptions_stageHelp_${order.refundStage}`)}
+              </Note>
             ) : (
               <RefundRequestPanel orderId={order.orderId} concertId={eventId} heading="h2" />
             )}
-            <Link
-              className="refund-muted"
-              to={`/account/orders/${encodeURIComponent(order.orderId)}`}
-            >
-              {t('customer:refundOptions_viewOrder')}
-            </Link>
+            <div className="wl-actions">
+              <ButtonLink to={`/account/orders/${encodeURIComponent(order.orderId)}`}>
+                {t('customer:refundOptions_viewOrder')}
+              </ButtonLink>
+            </div>
           </li>
         ))}
       </ul>
