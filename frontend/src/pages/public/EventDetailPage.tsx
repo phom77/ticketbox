@@ -173,6 +173,9 @@ function EventDetailView({ id, preview }: { id: string; preview: boolean }) {
   const minPrice =
     lowestPrice(prices.length ? prices : selectedDate ? [infos[selectedDate.id]?.minPrice] : []) ??
     lowestPrice(live.rows.map((row) => row.price));
+  const priceCurrency =
+    live.rows.find((row) => row.currency)?.currency ??
+    (selectedDate ? infos[selectedDate.id]?.currency : undefined);
   const eventUrl = window.location.origin + '/events/' + encodeURIComponent(id);
   const shareUrl =
     selectedDate && dates.length > 1
@@ -443,6 +446,7 @@ function EventDetailView({ id, preview }: { id: string; preview: boolean }) {
           date={selectedDate}
           state={state}
           minPrice={minPrice}
+          currency={priceCurrency}
           role={role}
           preview={preview}
           quantity={quantity}

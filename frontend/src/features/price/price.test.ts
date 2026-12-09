@@ -7,6 +7,17 @@ describe('price helpers', () => {
     expect(formatPrice(1_250_000)).toMatch(/₫|VND/);
   });
 
+  it('defaults to VND when the currency is missing', () => {
+    expect(formatPrice(50_000, undefined)).toBe(formatPrice(50_000));
+    expect(formatPrice(50_000, null)).toBe(formatPrice(50_000, 'VND'));
+  });
+
+  it('formats other currencies with their own fraction digits', () => {
+    expect(formatPrice(25.5, 'USD')).toMatch(/\$\s?25\.50/);
+    expect(formatPrice(25.5, 'EUR')).toMatch(/€|EUR/);
+    expect(formatPrice(25.5, 'USD')).not.toMatch(/₫/);
+  });
+
   it('finds the lowest valid price', () => {
     expect(lowestPrice([900_000, 450_000, null, undefined, Number.NaN])).toBe(450_000);
     expect(lowestPrice([0, 100])).toBe(0);
