@@ -314,6 +314,26 @@ export function PerformanceTickets({ id, eventId }: { id: string; eventId: strin
     availability?.groups.filter((group) => group.sectionId === selectedSection) ?? [];
   const offerByGroup = new Map<string, Offer>();
   const rows: OfferRow[] = [];
+  const emptyCopyFor = (rowCount: number) =>
+    performance?.status === 'SOLD_OUT'
+      ? ({
+          title: 'customer:ticketSelection_soldOutTitle',
+          body: 'customer:ticketSelection_soldOut',
+        } as const)
+      : performance?.salesSuspended
+        ? ({
+            title: 'customer:ticketSelection_pausedTitle',
+            body: 'customer:ticketSelection_paused',
+          } as const)
+        : rowCount
+          ? ({
+              title: 'customer:ticketSelection_noMatchTitle',
+              body: 'customer:ticketSelection_noMatch',
+            } as const)
+          : ({
+              title: 'customer:ticketSelection_noMatchTitle',
+              body: 'customer:ticketSelection_noTickets',
+            } as const);
   for (const group of availability?.groups ?? []) {
     const offers = group.offers.filter((offer) => offer.active);
     const chosen = offers.find((offer) => offer.id === chosenOffers[group.id]) ?? offers[0];
@@ -602,7 +622,16 @@ export function PerformanceTickets({ id, eventId }: { id: string; eventId: strin
       </div>
     );
 
-  const items: SummaryItem[] = hold.items.map((item) => ({
+  // The server may return one line per added ticket for standing offers; show one line per offer.
+  const heldLines = hold.items.reduce<typeof hold.items>((lines, item) => {
+    const same = item.seatId
+      ? undefined
+      : lines.find((line) => !line.seatId && line.offerId === item.offerId);
+    if (same) same.quantity += item.quantity;
+    else lines.push({ ...item });
+    return lines;
+  }, []);
+  const items: SummaryItem[] = heldLines.map((item) => ({
     key: item.seatId ?? item.offerId,
     title: item.offerName,
     detail:
@@ -771,10 +800,8 @@ export function PerformanceTickets({ id, eventId }: { id: string; eventId: strin
           })}
         </ul>
       ) : (
-        <BuyerState tone="empty" title={t('customer:ticketSelection_noMatchTitle')}>
-          {rows.length
-            ? t('customer:ticketSelection_noMatch')
-            : t('customer:ticketSelection_noTickets')}
+        <BuyerState tone="empty" title={t(emptyCopyFor(rows.length).title)}>
+          {t(emptyCopyFor(rows.length).body)}
         </BuyerState>
       )}
       {assigned && selectedSection ? (
