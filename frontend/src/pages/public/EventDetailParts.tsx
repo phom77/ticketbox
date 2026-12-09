@@ -5,7 +5,7 @@ import DOMPurify from 'dompurify';
 import { isRequestCanceled } from '../../api/client';
 import { getDiscoveryEvents, getLayout, type Layout } from '../../api/performances';
 import { Badge, Button, ButtonLink, BuyerState, Callout, EventCard } from '../../components/ui';
-import { concertSaleState } from '../../features/concert/concertSale';
+import { concertSaleState, type ConcertSaleState } from '../../features/concert/concertSale';
 import {
   canPurchase,
   groupByMonth,
@@ -416,6 +416,14 @@ export function TicketPanel({
   );
 }
 
+function relatedState(
+  item: Parameters<typeof concertSaleState>[0] & { salesSuspended?: boolean },
+  now: number,
+): ConcertSaleState {
+  const state = concertSaleState(item, now);
+  return item.salesSuspended && (state === 'on-sale' || state === 'waiting-room') ? 'paused' : state;
+}
+
 export function RelatedEvents({ excludeIds }: { excludeIds: string[] }) {
   const { t } = useTranslation('event-detail');
   const [items, setItems] = useState<
@@ -436,7 +444,7 @@ export function RelatedEvents({ excludeIds }: { excludeIds: string[] }) {
   const now = Date.now();
   const related = (items ?? [])
     .filter((item) => !excludeIds.includes(item.id) && !excludeIds.includes(item.eventId ?? ''))
-    .filter((item) => ['on-sale', 'upcoming', 'waiting-room'].includes(concertSaleState(item, now)))
+    .filter((item) => ['on-sale', 'upcoming', 'waiting-room'].includes(relatedState(item, now)))
     .slice(0, 3);
   if (items && !related.length) return null;
   return (
@@ -458,7 +466,7 @@ export function RelatedEvents({ excludeIds }: { excludeIds: string[] }) {
                     encodeURIComponent(item.id)
                   : '/events/' + encodeURIComponent(item.id),
                 eventDate: item.eventDate,
-                status: concertSaleState(item, now),
+                status: relatedState(item, now),
                 image: item.posterUrl,
               }}
             />

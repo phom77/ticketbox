@@ -21,7 +21,7 @@ export function concertSaleState(
   return saleStart > now ? 'waiting-room' : 'on-sale';
 }
 
-export type ConcertSaleState = ReturnType<typeof concertSaleState>;
+export type ConcertSaleState = ReturnType<typeof concertSaleState> | 'paused';
 
 export const eventSaleLabels = {
   'on-sale': 'discovery_onSale',
@@ -29,5 +29,6 @@ export const eventSaleLabels = {
   upcoming: 'discovery_comingSoon',
   'waiting-room': 'discovery_waitingRoom',
   closed: 'discovery_salesEnded',
+  paused: 'discovery_salesPaused',
   cancelled: 'discovery_cancelled',
 } as const;

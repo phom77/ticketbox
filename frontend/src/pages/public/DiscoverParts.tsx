@@ -14,6 +14,7 @@ const saleTones: Record<ConcertSaleState, BadgeTone> = {
   'waiting-room': 'info',
   'sold-out': 'warning',
   closed: 'neutral',
+  paused: 'warning',
   cancelled: 'danger',
 };
 
