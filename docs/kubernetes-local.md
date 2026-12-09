@@ -1,95 +1,95 @@
-# Chạy TicketBox trên Kubernetes bằng kind
+# Run TicketBox on Kubernetes with kind
 
-kind chạy một cluster Kubernetes ngay trong Docker trên máy bạn. Cần Docker, `kind`, `kubectl`, khoảng 7 GB RAM trống và file `.env.dev` (copy từ `.env.dev.example`).
+kind runs a Kubernetes cluster inside Docker on your machine. It needs Docker, `kind`, `kubectl`, about 7 GB of free memory and a `.env.dev` file (copy `.env.dev.example`).
 
-## Cách nhanh
+## Quick start
 
 ```sh
-docker compose --env-file .env.dev stop     # kind và Compose cùng dùng cổng 18091
-scripts/k8s/up.sh                           # lần đầu khoảng 10-15 phút
-node scripts/smoke.mjs                      # kiểm tra (xem ghi chú mật khẩu bên dưới)
-scripts/k8s/down.sh                         # xóa cluster cùng toàn bộ dữ liệu
+docker compose --env-file .env.dev stop     # kind and Compose both use port 18091
+scripts/k8s/up.sh                           # first run takes about 10-15 minutes
+node scripts/smoke.mjs                      # check (see the password note below)
+scripts/k8s/down.sh                         # delete the cluster and all its data
 ```
 
-Web ở http://localhost:18091. Tài khoản demo: `admin@ticketbox.com`, `organizer@ticketbox.com`, `staff@ticketbox.com`, `audience@ticketbox.com`, mật khẩu `password123` (hoặc `DEMO_ACCOUNTS_PASSWORD` nếu bạn đặt; khi đó chạy `TICKETBOX_DEMO_PASSWORD=<mật khẩu> node scripts/smoke.mjs`).
+The web app is at http://localhost:18091. Demo accounts: `admin@ticketbox.com`, `organizer@ticketbox.com`, `staff@ticketbox.com`, `audience@ticketbox.com`, with password `password123` (or `DEMO_ACCOUNTS_PASSWORD` if you set it; then run `TICKETBOX_DEMO_PASSWORD=<password> node scripts/smoke.mjs`).
 
-Tùy chọn của `up.sh`: `--skip-build` (dùng image đã có), `--no-seed` (không nạp dữ liệu demo), `--env-file FILE`. Chạy lại `up.sh` giữ nguyên dữ liệu, nhưng đưa số bản sao về 1.
+Options of `up.sh`: `--skip-build` (use the images you already have), `--no-seed` (skip the demo data), `--env-file FILE`. Running `up.sh` again keeps the data but sets every service back to one replica.
 
-## Làm từng bước bằng tay
+## Step by step
 
-Làm theo thứ tự này để hiểu `up.sh` đang làm gì. Đặt trước cho gọn:
+Follow these in order to see what `up.sh` does. Set a shortcut first:
 
 ```sh
 alias k='kubectl --context kind-ticketbox -n ticketbox'
 ```
 
-1. **Tạo cluster.** File cấu hình nối cổng 18091 của máy vào cổng 30080 trong cluster.
+1. **Create the cluster.** The configuration file maps port 18091 of your machine to port 30080 in the cluster.
    ```sh
    kind create cluster --config deploy/k8s/kind-cluster.yaml
    ```
-   Lệnh này cũng chuyển context mặc định của `kubectl` sang `kind-ticketbox`.
-2. **Build image và nạp vào cluster.** Cluster không thấy image trên máy bạn cho tới khi được nạp.
+   This also switches the default `kubectl` context to `kind-ticketbox`.
+2. **Build the images and load them into the cluster.** The cluster cannot see images on your machine until they are loaded.
    ```sh
    docker compose --env-file .env.dev build identity catalog ticketing checkin payment notification gateway
    for i in identity catalog ticketing checkin payment notification web; do
      kind load docker-image --name ticketbox ticketbox-$i:local
    done
    ```
-3. **Tạo namespace, Secret và ConfigMap.** Secret lấy từ file env nên không nằm trong Git.
+3. **Create the namespace, the Secret and the ConfigMaps.** The Secret comes from the env file, so it is never in Git.
    ```sh
    kubectl --context kind-ticketbox apply -f deploy/k8s/overlays/local/namespace.yaml
-   k create secret generic ticketbox-env --from-env-file=<(grep -E '^[A-Z0-9_]+=.' .env.dev)   # bỏ các dòng trống
+   k create secret generic ticketbox-env --from-env-file=<(grep -E '^[A-Z0-9_]+=.' .env.dev)   # leaves out empty lines
    for s in identity catalog ticketing checkin; do
      k create configmap $s-db-init --from-file=10-runtime.sql=infra/postgres/$s-init.sql
    done
    k create configmap smtp-app --from-file=server.cjs=infra/smtp/server.cjs
    ```
-4. **Deploy.** Xem trước YAML cuối cùng rồi mới áp dụng.
+4. **Deploy.** Look at the final YAML before you apply it.
    ```sh
    kubectl kustomize deploy/k8s/overlays/local | less
    kubectl --context kind-ticketbox apply -k deploy/k8s/overlays/local
-   k get pods --watch          # Ctrl+C khi tất cả đã Running và READY 1/1
+   k get pods --watch          # Ctrl+C when every pod is Running and READY 1/1
    ```
-5. **Nạp dữ liệu demo** (khoảng 4 phút).
+5. **Load the demo data** (about 4 minutes).
    ```sh
    k create configmap seed-script --from-file=demo.mjs=scripts/seed/demo.mjs
    k apply -f deploy/k8s/seed-job.yaml
    k logs -f job/seed
    ```
 
-## Cấu trúc manifest
+## Manifest layout
 
-| Thư mục | Nội dung |
+| Directory | Contents |
 | --- | --- |
-| `deploy/k8s/base` | 6 service và gateway: Deployment và Service. Giống nhau trên kind và AWS. |
-| `deploy/k8s/overlays/local` | PostgreSQL, Redis, RabbitMQ, object store giả S3, SMTP giả, địa chỉ localhost. |
+| `deploy/k8s/base` | The six services and the gateway: Deployments and Services. The same on kind and on AWS. |
+| `deploy/k8s/overlays/local` | PostgreSQL, Redis, RabbitMQ, an S3 test server, a mail sink and localhost addresses. |
 
-## Thử khả năng của Kubernetes
+## Try what Kubernetes gives you
 
 ```sh
-k scale deployment/ticketing --replicas=2    # nhân bản
+k scale deployment/ticketing --replicas=2    # more replicas
 k get pods -l app=ticketing
-k delete pod <tên-pod>                       # pod mới tự được tạo
-k rollout restart deployment/ticketing       # cập nhật cuốn chiếu
+k delete pod <pod-name>                      # a new pod is created on its own
+k rollout restart deployment/ticketing       # rolling update
 k rollout status deployment/ticketing
 ```
 
-Tăng cả sáu service và gateway lên 2 bản dùng khoảng 6,5 GB RAM.
+Running all six services and the gateway with two replicas uses about 6.5 GB of memory.
 
-## Khi có lỗi
+## When something fails
 
-| Câu hỏi | Lệnh |
+| Question | Command |
 | --- | --- |
-| Pod nào hỏng? | `k get pods` |
-| Vì sao pod không chạy? | `k describe pod <tên>`, đọc mục Events ở cuối |
-| App báo gì? | `k logs deployment/ticketing`; lần chạy trước: `k logs <pod> --previous` |
-| Vào trong database | `k exec -it ticketing-db-0 -- psql -U ticketing_owner -d ticketbox_ticketing` |
+| Which pod is broken? | `k get pods` |
+| Why does a pod not run? | `k describe pod <name>`, then read Events at the bottom |
+| What does the app say? | `k logs deployment/ticketing`; for the previous run: `k logs <pod> --previous` |
+| Open a database shell | `k exec -it ticketing-db-0 -- psql -U ticketing_owner -d ticketbox_ticketing` |
 
-- `ImagePullBackOff` ở image `ticketbox-*`: chưa `kind load`.
-- `Pending`: không đủ RAM; giảm số bản sao.
-- Đổi mật khẩu database hoặc RabbitMQ trong file env sau khi đã tạo cluster sẽ làm service không kết nối được. Chạy `down.sh` rồi `up.sh` lại.
+- `ImagePullBackOff` on a `ticketbox-*` image: the image was not loaded with `kind load`.
+- `Pending`: not enough memory; lower the replica count.
+- Changing a database or RabbitMQ password in the env file after the cluster exists leaves the services unable to connect. Run `down.sh`, then `up.sh`.
 
-## Thanh toán
+## Payments
 
-- **MOCK** hoạt động đầy đủ trên kind.
-- **VNPAY sandbox**: mở trang thanh toán và trả bằng thẻ test được, nhưng đơn **không tự chuyển sang đã thanh toán**. VNPAY không gọi IPN về localhost được, còn API truy vấn của sandbox trả mã 99 `Unexpected error` (kiểm tra ngày 2026-12-09). Muốn đơn được xác nhận thì IPN URL phải là địa chỉ HTTPS công khai trỏ về hệ thống.
+- **MOCK** works fully on kind.
+- **VNPAY sandbox**: you can open the payment page and pay with the test card, but the order is **not** marked paid on its own. VNPAY cannot call an IPN on localhost, and the sandbox query API answers code 99 `Unexpected error` (checked on 2026-12-09). For the order to be confirmed, the IPN URL must be a public HTTPS address that reaches the system.

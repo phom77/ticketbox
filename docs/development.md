@@ -2,7 +2,7 @@
 
 ## Kubernetes
 
-[Chạy trên Kubernetes bằng kind](kubernetes-local.md) covers the local cluster, its scripts and troubleshooting.
+[Run TicketBox on Kubernetes with kind](kubernetes-local.md) covers the local cluster, its scripts and troubleshooting.
 
 ## Run locally
 
