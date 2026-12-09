@@ -120,8 +120,7 @@
   --ops-primary-sidebar-width: var(--ops-rail-width);
 }
 
-.operations-shell [hidden].operations-sidebar,
-.operations-shell [hidden].operations-concert-sidebar {
+.operations-shell [hidden].operations-sidebar {
   display: none;
 }
 
@@ -193,8 +192,7 @@
 }
 
 /* Both rails collapse to the same header: one centred toggle in an identical row. */
-.operations-shell > .operations-sidebar[data-collapsed] .operations-brand,
-.operations-shell > .operations-concert-sidebar[data-collapsed] .operations-concert-title {
+.operations-shell > .operations-sidebar[data-collapsed] .operations-brand {
   justify-content: center;
   padding-inline: 0;
 }
@@ -233,8 +231,7 @@
 
 .operations-shell
   .operations-nav
-  :is(a, button):is(:hover, .active, [aria-current='page'], [aria-expanded='true']),
-.operations-navigation-drawer :is(.operations-navigation-close, .operations-navigation-back):hover {
+  :is(a, button):is(:hover, .active, [aria-current='page'], [aria-expanded='true']) {
   background: var(--ops-sidebar-active);
   color: var(--ops-sidebar-text);
 }
@@ -244,11 +241,7 @@
 }
 
 .operations-shell .operations-nav :is(a, button):focus-visible,
-.operations-shell
-  .operations-navigation-drawer
-  :is(.operations-navigation-close, .operations-navigation-back):focus-visible,
-.operations-shell .operations-sidebar-footer button:focus-visible,
-.operations-shell .operations-sidebar-toggle:focus-visible {
+.operations-shell .operations-sidebar-footer button:focus-visible {
   outline: 2px solid #b1ccff;
   outline-offset: -3px;
 }
@@ -365,25 +358,6 @@
 }
 .operations-shell .admin-page-actions {
   max-width: 100%;
-}
-
-.operations-shell .admin-table th {
-  color: var(--muted);
-  background: var(--surface-2);
-  font-size: 0.875rem;
-  letter-spacing: 0;
-  text-transform: none;
-  line-height: 1.3;
-}
-.operations-shell .admin-table td,
-.operations-shell .admin-table-primary {
-  color: var(--cream);
-  font-size: 0.9375rem;
-  line-height: 1.45;
-}
-.operations-shell .admin-table-secondary {
-  color: var(--muted);
-  font-size: 0.875rem;
 }
 
 .operations-shell
@@ -661,9 +635,4 @@
     dialog
   ) {
   font-family: inherit;
-}
-.operations-shell .admin-table th {
-  height: auto;
-  padding-block: 0.65rem;
-  vertical-align: middle;
 }
