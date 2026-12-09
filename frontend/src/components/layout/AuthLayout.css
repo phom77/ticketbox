@@ -149,10 +149,18 @@
   }
 }
 
+.buyer-auth-top > div > .logo {
+  flex: 0 0 auto;
+}
 .buyer-auth-top-actions {
   display: flex;
   align-items: center;
   gap: var(--tb-gutter-sm);
+  min-width: 0;
+}
+.buyer-auth-top .language-select {
+  min-width: 0;
+  text-overflow: ellipsis;
 }
 .buyer-auth-top .public-header-action {
   min-height: 44px;
