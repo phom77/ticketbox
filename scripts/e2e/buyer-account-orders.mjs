@@ -109,7 +109,7 @@ try {
   state.ordersStatus = 503;
   await page.goto(origin + '/account');
   const main = page.getByRole('main');
-  await main.getByText(buyer.email, { exact: true }).waitFor();
+  await main.locator('dd', { hasText: buyer.email }).waitFor();
   const profileReads = state.profileReads;
   assert(profileReads > 0);
   assert.equal(state.orderReads, 0);
@@ -237,7 +237,7 @@ try {
     await swapMain.getByRole('button', { name: 'Lưu thay đổi' }).click();
     await swap.state.patchStarted.promise;
     await swap.page.getByRole('button', { name: /menu tài khoản/i }).click();
-    await swap.page.getByRole('button', { name: 'Đăng xuất' }).click();
+    await swap.page.locator('#public-account-panel').getByRole('button', { name: 'Đăng xuất' }).click();
     await swap.page.waitForFunction(() => !document.cookie.includes('ticketbox_auth_token='));
     await swap.page.evaluate(() => {
       history.replaceState(window.history.state, '', '/account');
@@ -268,7 +268,7 @@ try {
       await preview.page.goto(origin + path);
       const previewMain = preview.page.getByRole('main');
       await previewMain.getByRole('heading', { name: title, exact: true }).waitFor();
-      await (pageName === 'orders' ? previewMain.getByRole('heading', { name: mainEvent }) : previewMain.getByText(buyer.email, { exact: true })).waitFor();
+      await (pageName === 'orders' ? previewMain.getByRole('heading', { name: mainEvent }) : previewMain.locator('dd', { hasText: buyer.email })).waitFor();
       for (const width of [320, 390, 834, 1440]) {
         await preview.page.setViewportSize({ width, height: width < 834 ? 820 : 920 });
         const overflow = await preview.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

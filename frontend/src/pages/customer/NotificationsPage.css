@@ -1,21 +1,13 @@
 /* Notifications inbox on the shared tokens. */
 .inbox-page {
-  max-inline-size: 56rem;
+  min-inline-size: 0;
 }
-.inbox-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--aud-gutter-md);
-}
-.inbox-header p {
-  margin: var(--aud-gutter-xs) 0 0;
-}
-.inbox-header-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--aud-gutter-sm);
+.inbox-preferences a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--aud-primary);
+  font-weight: 600;
 }
 .inbox-page .aud-button[aria-disabled='true'] {
   opacity: var(--aud-disabled-opacity);
@@ -41,15 +33,15 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
   gap: var(--aud-gutter-md);
-  padding: var(--aud-gutter-lg);
+  padding: 20px;
   border: 1px solid var(--aud-card-border);
   border-radius: var(--aud-radius);
   background: var(--aud-surface-container-lowest);
   box-shadow: var(--aud-shadow-card);
 }
 .inbox-entry[data-unread] {
-  border-color: color-mix(in srgb, var(--aud-primary) 45%, transparent);
-  background: var(--aud-selected-bg);
+  border-color: var(--aud-primary);
+  background: var(--aud-surface-container-low);
 }
 .inbox-entry:focus-visible {
   outline: 2px solid var(--aud-primary);
@@ -63,11 +55,9 @@
 .inbox-icon {
   display: inline-grid;
   place-items: center;
-  inline-size: 2.5rem;
-  block-size: 2.5rem;
-  border-radius: var(--aud-radius-full);
-  background: var(--aud-primary-container);
-  color: var(--aud-on-primary-container);
+  inline-size: 2rem;
+  block-size: 2rem;
+  color: var(--aud-primary);
 }
 .inbox-content {
   min-inline-size: 0;

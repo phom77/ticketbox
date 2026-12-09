@@ -1,21 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router-dom';
-import { CalendarPlus, CloudOff, RefreshCw, X } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, CalendarPlus, CloudOff, Maximize2, RefreshCw, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { ApiClientError, isRequestCanceled } from '../../api/client';
 import { getTicket, type Ticket } from '../../api/tickets';
 import { BuyerState } from '../../components/audience';
 import { DetailSkeleton } from '../../components/audience';
-import {
-  Button,
-  ButtonLink,
-  Callout,
-  Card,
-  DescriptionList,
-  PageHeader,
-  TicketPass,
-} from '../../components/audience';
+import { Button, ButtonLink, Callout, Card, DescriptionList } from '../../components/audience';
 import { dateFormatter } from '../../data/formatters';
 import { useModalScrollLock } from '../../hooks/useModalScrollLock';
 import { useAuth } from '../../features/auth/AuthContext';
@@ -30,6 +22,8 @@ import { seatDescription } from '../../features/performance/checkoutPresentation
 import { buildIcs, downloadIcs } from '../../features/ticket/calendar';
 import { DisruptionBanners } from './DisruptionBanners';
 import { TicketTransferPanel } from './TicketTransferPanel';
+import { WalletHeader } from './WalletParts';
+import { WalletPass } from './WalletPass';
 import { ticketStatusKeys, ticketStatusTones } from '../../features/ticket/walletTabs';
 import {
   loadOfflineTicket,
@@ -38,7 +32,14 @@ import {
 } from '../../features/ticket/offlineTicket';
 import './wallet.css';
 
-const eventDateTime = dateFormatter({ dateStyle: 'full', timeStyle: 'short' });
+const eventDateTime = dateFormatter({
+  weekday: 'short',
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
 const savedDate = dateFormatter({ dateStyle: 'medium', timeStyle: 'short' });
 
 type Loaded = { ticket: Ticket; offlineSavedAt?: string };
@@ -106,8 +107,8 @@ function TicketDetail({ userId, ticketId }: { userId: string; ticketId: string }
 
   if (failure) {
     return (
-      <div className="wl-page" data-width="narrow">
-        <PageHeader back={backLink} title={t('wallet:ticket_pageTitle')} />
+      <div className="wl-page" data-width="pass">
+        <WalletHeader back={backLink} title={t('wallet:ticket_pageTitle')} />
         <BuyerState
           tone={failure === 'error' ? 'error' : 'empty'}
           title={t(
@@ -139,8 +140,8 @@ function TicketDetail({ userId, ticketId }: { userId: string; ticketId: string }
 
   if (!loaded || !ticket) {
     return (
-      <div className="wl-page" data-width="narrow">
-        <PageHeader back={backLink} title={t('wallet:ticket_pageTitle')} />
+      <div className="wl-page" data-width="pass">
+        <WalletHeader back={backLink} title={t('wallet:ticket_pageTitle')} />
         <DetailSkeleton rows={4} label={t('customer:myTicketsPage_dangTaiVe')} />
       </div>
     );
@@ -165,12 +166,13 @@ function TicketDetail({ userId, ticketId }: { userId: string; ticketId: string }
   }
 
   return (
-    <div className="wl-page">
-      <PageHeader
-        back={backLink}
-        title={t('wallet:ticket_pageTitle')}
-        description={[ticket.ticketTypeName, seat].filter(Boolean).join(' · ')}
-      />
+    <div className="wl-page" data-width="pass">
+      <Link className="aud-back-link wl-back" to={backLink.to}>
+        <ArrowLeft size={18} aria-hidden="true" />
+        {backLink.label}
+      </Link>
+
+      {!loaded.offlineSavedAt ? <DisruptionBanners concertId={ticket.concertId} /> : null}
 
       {loaded.offlineSavedAt ? (
         <Callout
@@ -188,114 +190,120 @@ function TicketDetail({ userId, ticketId }: { userId: string; ticketId: string }
         />
       ) : null}
 
-      <div className="wl-detail">
-        <div className="wl-stack" ref={passColumn}>
-          <TicketPass
-            eventTitle={name}
-            date={
-              hasDate ? <time dateTime={event.date}>{eventDateTime.format(startsAt)}</time> : ''
-            }
-            venue={event.venue}
-            seat={{ section: ticket.sectionLabel, row: ticket.rowLabel, seat: ticket.seatLabel }}
-            seatLabels={{
-              section: t('customer:ticketDetail_section'),
-              row: t('customer:ticketDetail_row'),
-              seat: t('customer:ticketDetail_seat'),
-            }}
-            referenceLabel={t('customer:myTicketsPage_maVe')}
-            referenceCode={ticket.referenceCode || ticket.id}
-            status={{
-              label: t(ticketStatusKeys[ticket.status]),
-              tone: ticketStatusTones[ticket.status],
-            }}
-            qr={
-              valid ? (
-                <QRCodeSVG
-                  className="wl-qr"
-                  value={ticket.qrCode}
-                  size={280}
-                  level="M"
-                  marginSize={4}
-                  bgColor="transparent"
-                  fgColor="currentColor"
-                  role="img"
-                  title={t('customer:myTicketsPage_ticketQrCodeFor', { arg1: name })}
-                />
-              ) : (
-                <p className="wl-qr-unavailable">{t('customer:myTicketsPage_qrUnavailable')}</p>
-              )
-            }
-            qrCaption={valid ? t('wallet:ticket_qrCaption') : undefined}
-            action={
-              valid
-                ? {
-                    label: t('customer:ticketDetail_fullScreen'),
-                    onClick: () => setFullScreen(true),
-                  }
-                : undefined
-            }
-          />
-          {valid && !loaded.offlineSavedAt ? (
-            <p className="wl-meta">
-              <span>
-                <CloudOff size={16} aria-hidden="true" />
-                {t('customer:ticketDetail_savedOffline')}
-              </span>
-            </p>
-          ) : null}
-        </div>
-
-        <div className="wl-stack">
-          {!loaded.offlineSavedAt ? <DisruptionBanners concertId={ticket.concertId} /> : null}
-          <Card title={t('wallet:ticket_details')}>
-            <DescriptionList
-              items={[
-                {
-                  label: t('customer:myTicketsPage_eventDate'),
-                  hidden: !hasDate,
-                  value: hasDate ? (
-                    <time dateTime={event.date}>{eventDateTime.format(startsAt)}</time>
-                  ) : null,
-                },
-                {
-                  label: t('customer:myTicketsPage_venue'),
-                  hidden: !event.venue,
-                  value: event.venue,
-                },
-                { label: t('customer:ticketDetail_ticketType'), value: ticket.ticketTypeName },
-                {
-                  label: t('customer:myTicketsPage_issued'),
-                  value: (
-                    <time dateTime={ticket.issuedAt}>
-                      {savedDate.format(new Date(ticket.issuedAt))}
-                    </time>
-                  ),
-                },
-              ]}
-            />
-          </Card>
-
-          {valid ? (
-            <Card title={t('customer:ticketDetail_entryTitle')}>
-              <ol className="wl-steps-list">
-                <li>{t('customer:ticketDetail_entryStep1')}</li>
-                <li>{t('customer:ticketDetail_entryStep2')}</li>
-                <li>{t('customer:ticketDetail_entryStep3')}</li>
-              </ol>
-            </Card>
-          ) : null}
-
-          {!loaded.offlineSavedAt ? <TicketTransferPanel ticketId={ticket.id} /> : null}
-
-          {hasDate ? (
-            <div className="wl-actions">
-              <Button icon={<CalendarPlus size={18} aria-hidden="true" />} onClick={addToCalendar}>
-                {t('customer:ticketDetail_addToCalendar')}
-              </Button>
-            </div>
-          ) : null}
-        </div>
+      <div className="wl-stack" ref={passColumn}>
+        <WalletPass
+          kicker={ticket.ticketTypeName}
+          title={name}
+          status={{
+            label: t(ticketStatusKeys[ticket.status]),
+            tone: ticketStatusTones[ticket.status],
+          }}
+          seat={{ section: ticket.sectionLabel, row: ticket.rowLabel, seat: ticket.seatLabel }}
+          seatLabels={{
+            section: t('customer:ticketDetail_section'),
+            row: t('customer:ticketDetail_row'),
+            seat: t('customer:ticketDetail_seat'),
+          }}
+          qr={
+            valid ? (
+              <QRCodeSVG
+                className="wl-qr"
+                value={ticket.qrCode}
+                size={280}
+                level="M"
+                marginSize={2}
+                bgColor="transparent"
+                fgColor="currentColor"
+                role="img"
+                title={t('customer:myTicketsPage_ticketQrCodeFor', { arg1: name })}
+              />
+            ) : (
+              <p className="wl-qr-unavailable">{t('customer:myTicketsPage_qrUnavailable')}</p>
+            )
+          }
+          caption={valid ? t('wallet:ticket_qrCaption') : undefined}
+          codeLabel={t('customer:myTicketsPage_maVe')}
+          code={ticket.referenceCode || ticket.id}
+          when={
+            hasDate || event.venue ? (
+              <>
+                {hasDate ? (
+                  <time dateTime={event.date}>{eventDateTime.format(startsAt)}</time>
+                ) : null}
+                {hasDate && event.venue ? ' · ' : null}
+                {event.venue}
+              </>
+            ) : undefined
+          }
+          actions={
+            <>
+              {valid ? (
+                <Button
+                  variant="primary"
+                  data-fullscreen=""
+                  icon={<Maximize2 size={18} aria-hidden="true" />}
+                  onClick={() => setFullScreen(true)}
+                >
+                  {t('customer:ticketDetail_fullScreen')}
+                </Button>
+              ) : null}
+              {hasDate ? (
+                <Button
+                  icon={<CalendarPlus size={18} aria-hidden="true" />}
+                  onClick={addToCalendar}
+                >
+                  {t('customer:ticketDetail_addToCalendar')}
+                </Button>
+              ) : null}
+            </>
+          }
+        />
+        {valid && !loaded.offlineSavedAt ? (
+          <p className="wl-meta">
+            <span>
+              <CloudOff size={16} aria-hidden="true" />
+              {t('customer:ticketDetail_savedOffline')}
+            </span>
+          </p>
+        ) : null}
       </div>
+
+      {!loaded.offlineSavedAt ? <TicketTransferPanel ticketId={ticket.id} /> : null}
+
+      <Card title={t('wallet:ticket_details')}>
+        <DescriptionList
+          columns={1}
+          items={[
+            {
+              label: t('customer:myTicketsPage_eventDate'),
+              hidden: !hasDate,
+              value: hasDate ? (
+                <time dateTime={event.date}>{eventDateTime.format(startsAt)}</time>
+              ) : null,
+            },
+            { label: t('customer:myTicketsPage_venue'), hidden: !event.venue, value: event.venue },
+            { label: t('customer:ticketDetail_ticketType'), value: ticket.ticketTypeName },
+            {
+              label: t('customer:myTicketsPage_issued'),
+              value: (
+                <time dateTime={ticket.issuedAt}>
+                  {savedDate.format(new Date(ticket.issuedAt))}
+                </time>
+              ),
+            },
+          ]}
+        />
+      </Card>
+
+      {valid ? (
+        <Card title={t('customer:ticketDetail_entryTitle')}>
+          <ol className="wl-steps-list">
+            <li>{t('customer:ticketDetail_entryStep1')}</li>
+            <li>{t('customer:ticketDetail_entryStep2')}</li>
+            <li>{t('customer:ticketDetail_entryStep3')}</li>
+          </ol>
+        </Card>
+      ) : null}
 
       {fullScreen && valid ? (
         <FullScreenQr
@@ -304,7 +312,7 @@ function TicketDetail({ userId, ticketId }: { userId: string; ticketId: string }
           onClose={() => {
             setFullScreen(false);
             queueMicrotask(() =>
-              passColumn.current?.querySelector<HTMLElement>('.aud-ticket-pass > button')?.focus(),
+              passColumn.current?.querySelector<HTMLElement>('[data-fullscreen]')?.focus(),
             );
           }}
         />
