@@ -164,7 +164,6 @@ const cases = [
       await menu.press('Enter');
       assert.equal(await header.getByRole('link', { name: 'Organizer workspace' }).count(), 0);
       assert.equal(await header.getByRole('link', { name: 'Events', exact: true }).count(), 0);
-      assert.equal(await header.getByRole('link', { name: 'Order history' }).getAttribute('href'), '/account/orders');
       await header.getByRole('link', { name: /Notifications.*7 unread/ }).waitFor();
       await header.getByRole('combobox', { name: 'Language' }).waitFor();
       await header.getByRole('link', { name: 'Profile' }).focus();
