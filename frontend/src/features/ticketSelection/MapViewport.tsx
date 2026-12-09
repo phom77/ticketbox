@@ -111,6 +111,37 @@ export function MapViewport({
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={up}
+        onFocusCapture={(event) => {
+          // Keyboard focus on a section or seat outside a zoomed view pans it into sight.
+          const element = stage.current;
+          const rect = element?.getBoundingClientRect();
+          if (!element || !rect || view.scale <= 1) return;
+          // The browser may scroll the clipped stage itself to reveal focus; the transform does that here.
+          element.scrollLeft = 0;
+          element.scrollTop = 0;
+          const target = (event.target as Element).getBoundingClientRect();
+          const margin = 16;
+          const dx =
+            target.left < rect.left
+              ? rect.left - target.left + margin
+              : target.right > rect.right
+                ? rect.right - target.right - margin
+                : 0;
+          const dy =
+            target.top < rect.top
+              ? rect.top - target.top + margin
+              : target.bottom > rect.bottom
+                ? rect.bottom - target.bottom - margin
+                : 0;
+          if (dx || dy)
+            setView((current) =>
+              clampView(
+                { ...current, x: current.x + dx, y: current.y + dy },
+                rect.width,
+                rect.height,
+              ),
+            );
+        }}
         onClickCapture={(event) => {
           if (gesture.current.moved) {
             event.stopPropagation();
