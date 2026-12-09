@@ -11,5 +11,17 @@
   "tipNoRefreshTitle": "Đừng tải lại trang",
   "tipNoRefreshBody": "Hãy giữ trang này mở. Đến lượt bạn, chúng tôi sẽ chuyển bạn sang bước chọn vé.",
   "tipAlertTitle": "Bật thông báo",
-  "tipAlertBody": "Bật thông báo để nghe tín hiệu khi đến lượt, kể cả khi bạn chuyển sang cửa sổ khác."
+  "tipAlertBody": "Bật thông báo để nghe tín hiệu khi đến lượt, kể cả khi bạn chuyển sang cửa sổ khác.",
+  "checkoutDeliveryTitle": "Nhận vé",
+  "checkoutDeliveryNote": "Vé sẽ hiện trong mục Vé của tôi ngay khi thanh toán được xác nhận.",
+  "checkoutRefundTitle": "Chính sách hoàn vé",
+  "checkoutRefundNone": "Nhà tổ chức chưa công bố chính sách hoàn vé cho sự kiện này.",
+  "checkoutEach": "{{price}} mỗi vé",
+  "checkoutExpiredTitle": "Đã hết thời gian thanh toán",
+  "checkoutErrorTitle": "Chưa thể tiếp tục",
+  "checkoutProviderTitle": "Chưa có phương thức thanh toán",
+  "confirmIssuingTitle": "Vé đang được phát hành",
+  "confirmSeveralTitle": "Bạn có nhiều đơn cho sự kiện này",
+  "confirmTicketsErrorTitle": "Chưa tải được vé",
+  "confirmSentToLabel": "Gửi đến"
 }

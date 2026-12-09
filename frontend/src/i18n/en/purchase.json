@@ -11,5 +11,17 @@
   "tipNoRefreshTitle": "Don't refresh",
   "tipNoRefreshBody": "Keep this page open. We take you to ticket selection when it's your turn.",
   "tipAlertTitle": "Get an alert",
-  "tipAlertBody": "Turn on the alert to hear when it's your turn if you switch to another window."
+  "tipAlertBody": "Turn on the alert to hear when it's your turn if you switch to another window.",
+  "checkoutDeliveryTitle": "Delivery",
+  "checkoutDeliveryNote": "Your tickets appear in My tickets as soon as the payment is confirmed.",
+  "checkoutRefundTitle": "Refund policy",
+  "checkoutRefundNone": "The organizer has not published a refund policy for this event.",
+  "checkoutEach": "{{price}} each",
+  "checkoutExpiredTitle": "Payment time has run out",
+  "checkoutErrorTitle": "We could not continue",
+  "checkoutProviderTitle": "Payment methods unavailable",
+  "confirmIssuingTitle": "Your tickets are being issued",
+  "confirmSeveralTitle": "Several orders for this event",
+  "confirmTicketsErrorTitle": "Tickets not loaded",
+  "confirmSentToLabel": "Sent to"
 }
