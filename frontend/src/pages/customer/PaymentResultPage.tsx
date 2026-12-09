@@ -186,7 +186,11 @@ function PaymentResult({
   return (
     <section className="pr-page">
       <PurchaseProgress current="checkout" />
-      <div role="status">
+      {/* Announce only the outcome as it changes, not the whole panel with its steps and links. */}
+      <p className="sr-only" role="status">
+        {tone === 'danger' ? null : `${t(copy.title)} ${t(copy.body)}`}
+      </p>
+      <div>
         <ResultPanel
           tone={tone}
           icon={inProgress ? <Loader2 className="tb-spin" aria-hidden="true" /> : undefined}

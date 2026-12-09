@@ -239,7 +239,7 @@ function TicketPreviews({ order, view }: { order: Order; view: EventView }) {
                   row: t('customer:ticketDetail_row'),
                   seat: t('customer:ticketDetail_seat'),
                 }}
-                referenceLabel={ticket.ticketTypeName}
+                referenceLabel={t('customer:myTicketsPage_maVe')}
                 referenceCode={ticket.referenceCode ?? ticket.id.slice(0, 8).toUpperCase()}
                 status={{ label: t(status.label), tone: status.tone }}
                 qrCaption={t('customer:myTicketsPage_xuatTrinhTaiCong')}
@@ -252,7 +252,15 @@ function TicketPreviews({ order, view }: { order: Order; view: EventView }) {
                     bgColor="transparent"
                     fgColor="currentColor"
                     role="img"
-                    title={t('customer:confirm2_qrFor', { name: ticket.ticketTypeName })}
+                    title={t('customer:confirm2_qrFor', {
+                      name: [
+                        ticket.ticketTypeName,
+                        ticket.seatLabel,
+                        ticket.referenceCode ?? ticket.id.slice(0, 8).toUpperCase(),
+                      ]
+                        .filter(Boolean)
+                        .join(' · '),
+                    })}
                   />
                 }
               />

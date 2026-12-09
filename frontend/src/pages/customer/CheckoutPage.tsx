@@ -15,7 +15,6 @@ import {
 } from '../../api/orders';
 import { clearStoredQueueAdmission, getStoredQueueAdmission, leaveQueue } from '../../api/queue';
 import { BuyerInformationLinks } from '../../components/BuyerInformationLinks';
-import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
 import { checkoutSummaryLines } from '../../features/performance/checkoutPresentation';
 import { useOrderEventInfo } from '../../features/performance/useOrderPoster';
 import { useBuyerLinks } from '../../features/ticket/buyerInformation';
@@ -38,6 +37,7 @@ import {
   ButtonLink,
   Callout,
   Card,
+  ConfirmDialog,
   HoldTimer,
   OrderSummary,
   StickyActionBar,
@@ -789,7 +789,7 @@ export function CheckoutPage() {
       </form>
 
       {cancelDialog && (
-        <AdminConfirmDialog
+        <ConfirmDialog
           title={translate('customer:checkout2_cancelDialogTitle')}
           description={translate('customer:checkout2_cancelDialogBody')}
           confirmLabel={translate('customer:checkout2_cancelOrder')}

@@ -89,7 +89,20 @@ export function TicketSelectionShell({
             role="tab"
             aria-selected={tab === name}
             aria-controls={'ts-panel-' + name}
+            tabIndex={tab === name ? 0 : -1}
             onClick={() => setTab(name)}
+            onKeyDown={(event) => {
+              const next =
+                event.key === 'ArrowRight' || event.key === 'End'
+                  ? 'list'
+                  : event.key === 'ArrowLeft' || event.key === 'Home'
+                    ? 'map'
+                    : null;
+              if (!next) return;
+              event.preventDefault();
+              setTab(next);
+              document.getElementById('ts-tab-' + next)?.focus();
+            }}
           >
             {t(name === 'map' ? 'ticketSelection_tabMap' : 'ticketSelection_tabList')}
           </button>

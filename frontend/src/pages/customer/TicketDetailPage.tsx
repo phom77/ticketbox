@@ -17,6 +17,7 @@ import {
   TicketPass,
 } from '../../components/ui';
 import { dateFormatter } from '../../data/formatters';
+import { useModalScrollLock } from '../../hooks/useModalScrollLock';
 import { useAuth } from '../../features/auth/AuthContext';
 import { concertTitle } from '../../features/concert/concertText';
 import {
@@ -215,8 +216,8 @@ function TicketDetail({ userId, ticketId }: { userId: string; ticketId: string }
                   size={280}
                   level="M"
                   marginSize={4}
-                  bgColor="#fff"
-                  fgColor="#101828"
+                  bgColor="transparent"
+                  fgColor="currentColor"
                   role="img"
                   title={t('customer:myTicketsPage_ticketQrCodeFor', { arg1: name })}
                 />
@@ -325,6 +326,7 @@ function FullScreenQr({
 }) {
   const { t } = useTranslation();
   const close = useRef<HTMLButtonElement>(null);
+  useModalScrollLock();
 
   useEffect(() => {
     close.current?.focus();
@@ -378,8 +380,8 @@ function FullScreenQr({
         size={640}
         level="M"
         marginSize={4}
-        bgColor="#fff"
-        fgColor="#000"
+        bgColor="transparent"
+        fgColor="currentColor"
         role="img"
         title={t('customer:myTicketsPage_ticketQrCodeFor', { arg1: title })}
       />
