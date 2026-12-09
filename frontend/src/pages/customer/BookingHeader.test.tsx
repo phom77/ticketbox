@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BookingHeader } from './BookingHeader';
 
 describe('BookingHeader', () => {
-  it('makes the event the page heading and shows the step and the timer', () => {
+  it('makes the event the page heading and shows the three steps and the timer', () => {
     render(
       <BookingHeader
         title="Night Concert"
@@ -16,25 +16,37 @@ describe('BookingHeader', () => {
     expect(screen.getByText('Sat, 12 Dec · Opera House')).toBeInTheDocument();
     expect(screen.getByText('Payment deadline 12:00')).toBeInTheDocument();
     const steps = screen.getByRole('list', { name: 'Purchase progress' });
-    expect(within(steps).getByText('Checkout').closest('li')).toHaveAttribute(
+    expect(within(steps).getByText('Payment').closest('li')).toHaveAttribute(
       'aria-current',
       'step',
     );
   });
 
-  it('leaves the heading to the page and falls back to a poster placeholder', () => {
-    const { container } = render(
-      <BookingHeader title="Night Concert" step="tickets" titleAs="p" />,
-    );
+  it('leaves the heading to the page', () => {
+    render(<BookingHeader title="Night Concert" step="tickets" titleAs="p" />);
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
-    expect(container.querySelector('.aud-poster-fallback')).not.toBeNull();
   });
 
-  it('shows the poster image when the event has one', () => {
+  it('shows the banner, image and four dots on the stage', () => {
     const { container } = render(
-      <BookingHeader title="Night Concert" step="done" posterUrl="https://img.test/p.jpg" />,
+      <BookingHeader
+        variant="stage"
+        title="Night Concert"
+        step="queue"
+        posterUrl="https://img.test/p.jpg"
+      />,
     );
     expect(container.querySelector('img')).toHaveAttribute('src', 'https://img.test/p.jpg');
-    expect(container.querySelector('.aud-poster-fallback')).toBeNull();
+    const items = within(screen.getByRole('list', { name: 'Purchase progress' })).getAllByRole(
+      'listitem',
+    );
+    expect(items).toHaveLength(4);
+    expect(items[1]).toHaveAttribute('aria-current', 'step');
+  });
+
+  it('shows only the title in the bar of the title variant', () => {
+    render(<BookingHeader variant="title" title="Checkout" />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Checkout' })).toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 });

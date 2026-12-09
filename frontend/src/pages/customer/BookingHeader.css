@@ -1,110 +1,170 @@
-/* The compact booking header shared by the waiting room, ticket selection and checkout. Tokens only. */
-.booking-header {
+/* Booking headers: the waiting-room stage banner and the content portalled into the cobalt bar. */
+.booking-stage {
+  display: grid;
+  gap: var(--aud-gutter-lg);
+  min-inline-size: 0;
+}
+.booking-stage-banner {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--aud-gutter-md);
-  min-inline-size: 0;
+  gap: var(--aud-gutter-lg);
+  align-items: center;
+  inline-size: min(100%, 1040px);
+  margin-inline: auto;
   padding-block: var(--aud-gutter-md);
 }
-.booking-header[data-sticky] {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 40;
-  padding-inline: var(--aud-gutter-md);
-  margin-inline: calc(var(--aud-gutter-md) * -1);
-  border-block-end: 1px solid var(--aud-divider);
-  background: var(--aud-surface-container-lowest);
-  box-shadow: var(--aud-shadow-header);
+@media (min-width: 768px) {
+  .booking-stage-banner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
-.booking-header-back {
-  display: flex;
+.booking-stage-text {
+  display: grid;
+  gap: var(--aud-gutter-xs);
   min-inline-size: 0;
 }
-.booking-header-event {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--aud-gutter-md);
-  min-inline-size: 0;
+.booking-stage-title {
+  margin: 0;
+  color: var(--aud-on-brand);
+  font: var(--aud-text-headline-md-weight) var(--aud-text-headline-md-size) /
+    var(--aud-text-headline-md-line) var(--aud-font-display);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
-.booking-header-poster {
-  flex: none;
-  display: block;
-  inline-size: 4rem;
-  block-size: 4rem;
+.booking-stage-meta {
+  margin: 0;
+  color: color-mix(in srgb, var(--aud-on-brand) 80%, transparent);
+  font: 400 var(--aud-text-body-md-size) / var(--aud-text-body-md-line) var(--aud-font-body);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.booking-stage-poster {
+  position: relative;
+  block-size: 9rem;
   overflow: hidden;
-  border-radius: var(--aud-radius-md);
-  background: var(--aud-surface-container);
+  border-radius: var(--aud-radius);
+  background: var(--aud-hero-surface);
 }
-.booking-header-poster > img {
+.booking-stage-poster::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    var(--aud-hero-dark),
+    transparent,
+    color-mix(in srgb, var(--aud-hero-dark) 80%, transparent)
+  );
+}
+.booking-stage-poster > img {
   display: block;
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
+  opacity: 0.75;
 }
-.booking-header-text {
-  flex: 1 1 14rem;
+
+/* In the cobalt bar */
+.booking-bar-event {
   display: grid;
-  gap: 2px;
+  gap: 0;
   min-inline-size: 0;
+  margin-inline-end: auto;
+  padding-inline-start: var(--aud-gutter-md);
+  border-inline-start: 1px solid color-mix(in srgb, var(--aud-on-brand) 35%, transparent);
 }
-.booking-header-title {
+.booking-bar-title {
   margin: 0;
-  color: var(--aud-on-surface);
-  font-family: var(--aud-font-display);
-  font-size: var(--aud-text-headline-md-size);
-  line-height: var(--aud-text-headline-md-line);
-  font-weight: 700;
+  text-wrap: balance;
+  font: 700 var(--aud-text-title-md-size) / var(--aud-text-title-md-line) var(--aud-font-display);
   overflow-wrap: anywhere;
 }
-.booking-header-meta {
+.booking-bar-meta {
   margin: 0;
-  color: var(--aud-on-surface-variant);
-  font-size: var(--aud-text-body-md-size);
+  font: 600 var(--aud-text-body-sm-size) / var(--aud-text-body-sm-line) var(--aud-font-body);
+  opacity: 0.9;
   overflow-wrap: anywhere;
 }
-.booking-header-timer {
-  flex: none;
-  min-inline-size: 0;
+.booking-bar-heading {
+  flex: 1 1 auto;
+  margin: 0;
+  text-align: center;
+  font: 700 var(--aud-text-title-lg-size) / var(--aud-text-title-lg-line) var(--aud-font-display);
+  overflow-wrap: anywhere;
 }
-@media (min-width: 768px) {
-  .booking-header-poster {
-    inline-size: 5rem;
-    block-size: 5rem;
+.aud-bar-slot .purchase-progress {
+  margin-inline: var(--aud-gutter-lg);
+}
+@media (min-width: 900px) {
+  .booking-bar-event {
+    flex: 0 1 26rem;
   }
-  .booking-header-title {
-    font-size: var(--aud-text-headline-lg-size);
-    line-height: var(--aud-text-headline-lg-line);
+  .booking-bar-title,
+  .booking-bar-meta {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.aud-bar-slot .purchase-progress-label {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+.aud-bar-slot .purchase-progress {
+  flex: none;
+}
+.booking-bar-timer {
+  flex: none;
+  margin-inline-start: auto;
+}
+@media (max-width: 899px) {
+  .booking-bar-event {
+    margin-inline-end: 0;
+    flex: 1 1 12rem;
+  }
+  .aud-bar-slot {
+    flex-wrap: wrap;
+    row-gap: var(--aud-gutter-sm);
+  }
+  .aud-bar-slot .purchase-progress {
+    margin-inline: 0;
   }
 }
 
 /* The deadline chip: the one timer of the step (HoldTimer markup). */
-.booking-header-timer .purchase-hold-timer {
+.booking-bar-timer .purchase-hold-timer {
   justify-items: end;
 }
-.booking-header-timer .purchase-deadline {
+.booking-bar-timer .purchase-deadline {
   display: inline-flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--aud-gutter-xs) var(--aud-gutter-sm);
-  padding: var(--aud-gutter-sm) var(--aud-gutter-md);
-  border: 1px solid var(--aud-outline-variant);
-  border-radius: var(--aud-radius-md);
-  background: var(--aud-surface-container-low);
-  color: var(--aud-on-surface);
-  font-size: var(--aud-text-body-sm-size);
+  gap: var(--aud-gutter-sm);
+  min-block-size: 32px;
+  padding: 0 var(--aud-gutter-sm);
+  border: 0;
+  border-radius: var(--aud-radius);
+  background: var(--aud-brand-blue-hover);
+  color: var(--aud-on-brand);
+  font: 600 var(--aud-text-label-md-size) / var(--aud-text-label-md-line) var(--aud-font-body);
   font-variant-numeric: tabular-nums;
 }
-.booking-header-timer .purchase-deadline[data-state='warning'] {
-  border-color: var(--aud-warning);
+.booking-bar-timer .purchase-deadline strong {
+  font-size: var(--aud-text-label-md-size);
+}
+.booking-bar-timer .purchase-deadline[data-state='warning'] {
   background: var(--aud-warning-container);
   color: var(--aud-on-warning-container);
 }
-.booking-header-timer .purchase-deadline[data-state='expired'] {
-  border-color: var(--aud-error);
+.booking-bar-timer .purchase-deadline[data-state='expired'] {
   background: var(--aud-error-container);
   color: var(--aud-on-error-container);
 }
-.booking-header-timer .purchase-hold-timer-message {
-  text-align: end;
+/* The message is announced (role=status) but the chip's colour is the visible signal. */
+.booking-bar-timer .purchase-hold-timer-message {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
