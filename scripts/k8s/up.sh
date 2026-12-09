@@ -2,19 +2,22 @@
 # Deploys TicketBox to a local kind cluster. Safe to run again.
 # Usage: scripts/k8s/up.sh [--env-file FILE] [--skip-build] [--no-seed]
 set -euo pipefail
-cd "$(dirname "$0")/../.."
+root="$(cd "$(dirname "$0")/../.." && pwd)"
 
-env_file=.env.dev
+env_file="$root/.env.dev"
 build=1
 seed=1
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --env-file) env_file="$2"; shift 2 ;;
+    --env-file)
+      [[ $# -ge 2 ]] || { echo "--env-file needs a file" >&2; exit 2; }
+      env_file="$(realpath -m "$2")"; shift 2 ;;
     --skip-build) build=0; shift ;;
     --no-seed) seed=0; shift ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
+cd "$root"
 [[ -r "$env_file" ]] || { echo "Cannot read environment file: $env_file (copy .env.dev.example)" >&2; exit 1; }
 
 cluster=ticketbox
@@ -35,7 +38,11 @@ for image in "${images[@]}"; do
 done
 
 k apply -f deploy/k8s/overlays/local/namespace.yaml
-kn create secret generic ticketbox-env --from-env-file="$env_file" --dry-run=client -o yaml | kn apply -f -
+# Empty values are left out so that application defaults apply, as with Compose.
+secrets=$(mktemp)
+trap 'rm -f "$secrets"' EXIT
+grep -E '^[A-Za-z_][A-Za-z0-9_]*=.' "$env_file" > "$secrets"
+kn create secret generic ticketbox-env --from-env-file="$secrets" --dry-run=client -o yaml | kn apply -f -
 for service in identity catalog ticketing checkin; do
   apply_configmap "$service-db-init" --from-file="10-runtime.sql=infra/postgres/$service-init.sql"
 done

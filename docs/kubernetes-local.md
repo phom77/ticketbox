@@ -7,11 +7,11 @@ kind chạy một cluster Kubernetes ngay trong Docker trên máy bạn. Cần D
 ```sh
 docker compose --env-file .env.dev stop     # kind và Compose cùng dùng cổng 18091
 scripts/k8s/up.sh                           # lần đầu khoảng 10-15 phút
-node scripts/smoke.mjs                      # kiểm tra
+node scripts/smoke.mjs                      # kiểm tra (xem ghi chú mật khẩu bên dưới)
 scripts/k8s/down.sh                         # xóa cluster cùng toàn bộ dữ liệu
 ```
 
-Web ở http://localhost:18091. Tài khoản demo: `admin@ticketbox.com`, `organizer@ticketbox.com`, `staff@ticketbox.com`, `audience@ticketbox.com`, mật khẩu `password123` (hoặc `DEMO_ACCOUNTS_PASSWORD` nếu bạn đặt).
+Web ở http://localhost:18091. Tài khoản demo: `admin@ticketbox.com`, `organizer@ticketbox.com`, `staff@ticketbox.com`, `audience@ticketbox.com`, mật khẩu `password123` (hoặc `DEMO_ACCOUNTS_PASSWORD` nếu bạn đặt; khi đó chạy `TICKETBOX_DEMO_PASSWORD=<mật khẩu> node scripts/smoke.mjs`).
 
 Tùy chọn của `up.sh`: `--skip-build` (dùng image đã có), `--no-seed` (không nạp dữ liệu demo), `--env-file FILE`. Chạy lại `up.sh` giữ nguyên dữ liệu, nhưng đưa số bản sao về 1.
 
@@ -27,6 +27,7 @@ alias k='kubectl --context kind-ticketbox -n ticketbox'
    ```sh
    kind create cluster --config deploy/k8s/kind-cluster.yaml
    ```
+   Lệnh này cũng chuyển context mặc định của `kubectl` sang `kind-ticketbox`.
 2. **Build image và nạp vào cluster.** Cluster không thấy image trên máy bạn cho tới khi được nạp.
    ```sh
    docker compose --env-file .env.dev build identity catalog ticketing checkin payment notification gateway
@@ -37,7 +38,7 @@ alias k='kubectl --context kind-ticketbox -n ticketbox'
 3. **Tạo namespace, Secret và ConfigMap.** Secret lấy từ file env nên không nằm trong Git.
    ```sh
    kubectl --context kind-ticketbox apply -f deploy/k8s/overlays/local/namespace.yaml
-   k create secret generic ticketbox-env --from-env-file=.env.dev
+   k create secret generic ticketbox-env --from-env-file=<(grep -E '^[A-Z0-9_]+=.' .env.dev)   # bỏ các dòng trống
    for s in identity catalog ticketing checkin; do
      k create configmap $s-db-init --from-file=10-runtime.sql=infra/postgres/$s-init.sql
    done
@@ -86,7 +87,7 @@ Tăng cả sáu service và gateway lên 2 bản dùng khoảng 6,5 GB RAM.
 
 - `ImagePullBackOff` ở image `ticketbox-*`: chưa `kind load`.
 - `Pending`: không đủ RAM; giảm số bản sao.
-- Đổi mật khẩu database trong file env sau khi đã tạo cluster sẽ làm service không kết nối được. Chạy `down.sh` rồi `up.sh` lại.
+- Đổi mật khẩu database hoặc RabbitMQ trong file env sau khi đã tạo cluster sẽ làm service không kết nối được. Chạy `down.sh` rồi `up.sh` lại.
 
 ## Thanh toán
 

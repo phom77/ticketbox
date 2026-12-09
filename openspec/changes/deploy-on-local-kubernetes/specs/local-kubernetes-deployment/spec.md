@@ -19,14 +19,14 @@ The manifests SHALL contain no secret values; secrets SHALL be created from a lo
 - **THEN** it stops with a message naming the file and creates no workloads
 
 ### Requirement: Only the gateway is reachable from the host
-The cluster SHALL expose the gateway only, bound to the loopback address.
+The cluster SHALL publish the gateway only, on the loopback address of the host.
 
 #### Scenario: Internal endpoints
 - **WHEN** a client on the host requests an `/internal` or `/actuator` path through the gateway
 - **THEN** it receives not found
 
 ### Requirement: Services scale and recover
-Each application service SHALL run with two replicas, and SHALL recover from the loss of a pod without manual action.
+Each application service SHALL be able to run with two replicas, and SHALL recover from the loss of a pod without manual action.
 
 #### Scenario: Pod deleted
 - **WHEN** one of two replicas of a service is deleted
