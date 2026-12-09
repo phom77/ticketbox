@@ -1,5 +1,5 @@
 /* Sign-in, registration and recovery: cobalt bar, then a centred card on the low surface (Stitch sign_in_login). */
-.buyer-auth {
+html[data-surface='audience'] .buyer-auth.aud-shell {
   display: flex;
   flex-direction: column;
   min-block-size: 100dvh;
@@ -7,7 +7,7 @@
   color: var(--aud-on-surface);
   font: 400 var(--aud-text-body-md-size) / var(--aud-text-body-md-line) var(--aud-font-body);
 }
-html[data-surface='audience'][data-theme='dark'] .buyer-auth {
+html[data-surface='audience'][data-theme='dark'] .buyer-auth.aud-shell {
   background: var(--aud-surface);
 }
 .buyer-auth-main {
@@ -21,11 +21,11 @@ html[data-surface='audience'][data-theme='dark'] .buyer-auth {
   inline-size: 100%;
   max-inline-size: 28rem;
 }
-.buyer-auth a:not(.aud-button) {
+.buyer-auth-main a:not(.aud-button) {
   color: var(--aud-primary);
   font-weight: 600;
 }
-.buyer-auth a:not(.aud-button):hover {
+.buyer-auth-main a:not(.aud-button):hover {
   text-decoration: underline;
 }
 .buyer-auth-feedback {

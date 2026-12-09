@@ -61,35 +61,50 @@ export function DiscoveryFilterPanel({
     if (!from && !to) setPickingDates(false);
   }
 
-  const select = (
-    name: 'city' | 'segment' | 'genre' | 'price' | 'status',
-    label: string,
+  const change = (name: 'city' | 'segment' | 'genre' | 'price' | 'status', value: string) => {
+    // A genre belongs to one segment, so changing the segment drops a genre outside it.
+    if (name === 'segment') {
+      onApply({
+        segment: value,
+        genre: value && segmentOfGenre(filters.genre) !== value ? '' : filters.genre,
+      });
+    } else onApply({ [name]: value });
+  };
+  // One choice among a short list, drawn as the mockup's radio list.
+  const radios = (
+    name: 'city' | 'price' | 'status',
+    legend: string,
     anyLabel: string,
     options: Array<[string, string]>,
   ) => (
-    <label>
-      <span>{label}</span>
+    <fieldset className="dc-filter-group" data-filter={name}>
+      <legend>{legend}</legend>
+      {[['', anyLabel] as [string, string], ...options].map(([value, label]) => (
+        <label className="dc-radio" key={value || 'any'}>
+          <input
+            type="radio"
+            name={name}
+            value={value}
+            checked={filters[name] === value}
+            onChange={() => change(name, value)}
+          />
+          <span>{label}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+  const segmentSelect = (
+    <label className="dc-filter-group" data-filter="segment">
+      <span className="dc-filter-title">{t('public:discovery_segment')}</span>
       <select
-        name={name}
-        value={filters[name]}
-        onChange={(event) => {
-          const value = event.target.value;
-          // A genre belongs to one segment, so changing the segment drops a genre outside it.
-          if (name === 'segment') {
-            onApply({
-              segment: value,
-              genre: value && segmentOfGenre(filters.genre) !== value ? '' : filters.genre,
-            });
-          } else if (name === 'genre') {
-            // The chosen segment stays: a genre can also be a tag on an event of another segment.
-            onApply({ genre: value });
-          } else onApply({ [name]: value });
-        }}
+        name="segment"
+        value={filters.segment}
+        onChange={(event) => change('segment', event.target.value)}
       >
-        <option value="">{anyLabel}</option>
-        {options.map(([value, text]) => (
-          <option key={value} value={value}>
-            {text}
+        <option value="">{t('public:discovery_anySegment')}</option>
+        {segmentIds.map((id) => (
+          <option key={id} value={id}>
+            {classificationText(id, 'segment', t)}
           </option>
         ))}
       </select>
@@ -148,33 +163,23 @@ export function DiscoveryFilterPanel({
           </button>
         </div>
         <form className="dc-filter-fields" onSubmit={(event) => event.preventDefault()}>
-          {select(
-            'city',
-            t('public:discovery_city'),
-            t('public:discovery_anyCity'),
-            withCurrent(facets.cities, filters.city).map((value) => [value, value]),
-          )}
-          {select(
-            'segment',
-            t('public:discovery_segment'),
-            t('public:discovery_anySegment'),
-            segmentIds.map((id) => [id, text(id, 'segment')]),
-          )}
-          {select(
-            'genre',
-            t('public:discovery_genre'),
-            t('public:discovery_anyGenre'),
-            genreOptions,
-          )}
-          {select(
-            'price',
-            t('public:discovery_price'),
-            t('public:discovery_anyPrice'),
-            Object.entries(priceOptions)
-              .filter(([value]) => value)
-              .map(([value, label]) => [value, t(label)]),
-          )}
-          {select(
+          {segmentSelect}
+          <fieldset className="dc-filter-group" data-filter="genre">
+            <legend>{t('public:discovery_genre')}</legend>
+            <div className="dc-genre-chips">
+              {genreOptions.map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={filters.genre === value}
+                  onClick={() => change('genre', filters.genre === value ? '' : value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          {radios(
             'status',
             t('public:discovery_saleStatus'),
             t('public:discovery_anyStatus'),
@@ -182,24 +187,37 @@ export function DiscoveryFilterPanel({
               .filter(([value]) => value)
               .map(([value, label]) => [value, t(label)]),
           )}
-          <fieldset>
+          {radios(
+            'city',
+            t('public:discovery_city'),
+            t('public:discovery_anyCity'),
+            withCurrent(facets.cities, filters.city).map((value) => [value, value]),
+          )}
+          {radios(
+            'price',
+            t('public:discovery_price'),
+            t('public:discovery_anyPrice'),
+            Object.entries(priceOptions)
+              .filter(([value]) => value)
+              .map(([value, label]) => [value, t(label)]),
+          )}
+          <fieldset className="dc-filter-group" data-filter="date">
             <legend>{t('public:discovery_eventDate')}</legend>
-            <div className="dc-date-chips">
-              {Object.entries(dateOptions).map(([value, label]) => {
-                const pressed =
-                  value === 'custom' ? showDates : !showDates && filters.date === value;
-                return (
-                  <button
-                    key={value || 'any'}
-                    type="button"
-                    aria-pressed={pressed}
-                    onClick={() => chooseDate(value as DiscoveryFilters['date'])}
-                  >
-                    {t(label)}
-                  </button>
-                );
-              })}
-            </div>
+            {Object.entries(dateOptions).map(([value, label]) => {
+              const checked = value === 'custom' ? showDates : !showDates && filters.date === value;
+              return (
+                <label className="dc-radio" key={value || 'any'}>
+                  <input
+                    type="radio"
+                    name="date"
+                    value={value}
+                    checked={checked}
+                    onChange={() => chooseDate(value as DiscoveryFilters['date'])}
+                  />
+                  <span>{t(label)}</span>
+                </label>
+              );
+            })}
             {showDates ? (
               <div className="dc-date-range">
                 <label>

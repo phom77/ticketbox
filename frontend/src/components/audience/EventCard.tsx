@@ -1,4 +1,3 @@
-import { ArrowUpRight, MapPin } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { MouseEventHandler } from 'react';
 import { Link } from 'react-router-dom';
@@ -62,6 +61,7 @@ export function EventCard({
   linkId,
   onOpen,
   variant = 'standard',
+  showStatus = false,
 }: {
   event: EventCardItem;
   priority?: boolean;
@@ -71,6 +71,8 @@ export function EventCard({
   onOpen?: MouseEventHandler<HTMLAnchorElement>;
   /** standard: 16:9 poster above the text; hero: large tile with the text over the poster; row: poster beside the text. */
   variant?: 'standard' | 'hero' | 'row';
+  /** Catalogue layout: the label line always names the sale state and date count, with the price at its end. */
+  showStatus?: boolean;
 }) {
   const { t } = useTranslation('public');
   const place = [event.venue || t('public:discovery_venueToBeAnnounced'), event.city]
@@ -79,6 +81,18 @@ export function EventCard({
   const hasPrice = typeof event.minPrice === 'number' && event.status !== 'cancelled';
   const dates = event.performanceCount ?? 1;
   const category = primaryLabel({ segment: event.segment, primaryGenre: event.genre }, t);
+
+  const day = event.dayBadge
+    ? t(event.dayBadge === 'today' ? 'public:discovery_dayToday' : 'public:discovery_dayTomorrow')
+    : null;
+  // The label line carries the sale state (unless it is plain on sale) and the category, as the mockup does.
+  const state = event.status === 'on-sale' && !showStatus ? null : t(eventSaleLabels[event.status]);
+  const when = formatWhen(event.eventDate, t('public:discovery_dateTbaShort'));
+  const price = hasPrice
+    ? t('public:discovery_fromPrice', {
+        price: formatPrice(event.minPrice as number, event.currency),
+      })
+    : null;
 
   return (
     <article className="concert-card" data-variant={variant}>
@@ -100,53 +114,58 @@ export function EventCard({
           ) : (
             <PosterFallback title={event.title} />
           )}
-          <span className="concert-card-badges">
-            {event.dayBadge ? (
-              <span className="concert-card-status" data-sale-state="day">
-                {t(
-                  event.dayBadge === 'today'
-                    ? 'public:discovery_dayToday'
-                    : 'public:discovery_dayTomorrow',
-                )}
-              </span>
-            ) : null}
-            <span className="concert-card-status" data-sale-state={event.status}>
-              {t(eventSaleLabels[event.status])}
-            </span>
-          </span>
         </div>
         <div className="concert-card-body">
-          {category ? <span className="concert-card-category">{category}</span> : null}
-          <Heading>{event.title}</Heading>
-          <p className="concert-card-when">
-            <EventDateBlock value={event.eventDate} />
-          </p>
-          <p className="concert-card-place">
-            <MapPin aria-hidden="true" />
-            {place}
-          </p>
-          {hasPrice || dates > 1 ? (
-            <p className="concert-card-meta">
-              {hasPrice ? (
+          {day || state || category || price ? (
+            <span
+              className="concert-card-category"
+              data-sale-state={state ? event.status : undefined}
+              data-status-line={showStatus ? '' : undefined}
+            >
+              {day ? <span>{day}</span> : null}
+              {state ? <span className="concert-card-state">{state}</span> : null}
+              {showStatus ? (
+                dates > 1 ? (
+                  <span>{t('public:discovery_dateCount', { count: dates })}</span>
+                ) : null
+              ) : category ? (
+                <span>{category}</span>
+              ) : null}
+              {showStatus && price ? (
                 <span className="concert-card-price">
-                  {t('public:discovery_fromPrice', {
-                    price: formatPrice(event.minPrice as number, event.currency),
-                  })}
+                  {price}
                   <span className="sr-only"> {t('shared:price_feesIncluded')}</span>
                 </span>
               ) : null}
-              {dates > 1 ? (
-                <span className="concert-card-dates">
-                  {t('public:discovery_dateCount', { count: dates })}
-                </span>
-              ) : null}
-            </p>
+            </span>
           ) : null}
-          <span className="concert-card-action">
-            {action ?? t('public:discovery_viewEvent')} <ArrowUpRight aria-hidden="true" />
-          </span>
+          <Heading>{event.title}</Heading>
+          <p className="concert-card-meta">
+            {when.iso ? <time dateTime={when.iso}>{when.text}</time> : <span>{when.text}</span>}
+            <span>{place}</span>
+            {price && !showStatus ? (
+              <span className="concert-card-price">
+                {price}
+                <span className="sr-only"> {t('shared:price_feesIncluded')}</span>
+              </span>
+            ) : null}
+            {dates > 1 && !showStatus ? (
+              <span className="concert-card-dates">
+                {t('public:discovery_dateCount', { count: dates })}
+              </span>
+            ) : null}
+          </p>
         </div>
       </Link>
     </article>
   );
+}
+
+function formatWhen(value: string, fallback: string) {
+  const date = Date.parse(value);
+  if (!Number.isFinite(date)) return { text: fallback, iso: null };
+  return {
+    text: `${weekdayFormat.format(date)}, ${dayFormat.format(date)} ${monthFormat.format(date)} · ${timeFormat.format(date)}`,
+    iso: value,
+  };
 }

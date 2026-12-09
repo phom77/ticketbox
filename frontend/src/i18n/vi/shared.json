@@ -220,5 +220,6 @@
   "noOrgStepInvite": "Mở liên kết lời mời trong email của bạn.",
   "noOrgStepPartner": "Nhờ TicketBox gửi liên kết đối tác để đăng ký tổ chức của bạn.",
   "noOrgContact": "Liên hệ TicketBox",
-  "noOrgLoadErrorTitle": "Không thể tải danh sách tổ chức"
+  "noOrgLoadErrorTitle": "Không thể tải danh sách tổ chức",
+  "notFound_code": "Lỗi 404"
 }

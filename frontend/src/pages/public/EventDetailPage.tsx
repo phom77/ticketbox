@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, CalendarDays, CalendarPlus, Clock, MapPin, Share2 } from 'lucide-react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, CalendarDays, CalendarPlus, MapPin, Share2 } from 'lucide-react';
 import { RemoteImage } from '../../components/RemoteImage';
 import { BuyerInformationLinks } from '../../components/BuyerInformationLinks';
 import { DetailSkeleton } from './DiscoverParts';
@@ -31,8 +31,7 @@ import {
   VenueMap,
   type PanelRole,
 } from './EventDetailParts';
-import './discover.css';
-import './EventDetail.css';
+import './audience-discover.css';
 import {
   Badge,
   Button,
@@ -40,6 +39,7 @@ import {
   BuyerState,
   Callout,
   PosterFallback,
+  SectionHeading,
 } from '../../components/audience';
 
 export function EventDetailPage({ preview = false }: { preview?: boolean }) {
@@ -204,8 +204,15 @@ function EventDetailView({ id, preview }: { id: string; preview: boolean }) {
     }
   }
 
+  const segmentName = source.segment ? classificationText(source.segment, 'segment', t) : '';
+  const eyebrow = [
+    source.organizer,
+    primaryLabel({ segment: source.segment, primaryGenre: source.primaryGenre }, t),
+    ...source.genres.map((genre) => classificationText(genre, 'genre', t)),
+  ].filter(Boolean);
+
   return (
-    <div className="dc-page evd-page" data-preview={preview || undefined}>
+    <div className="evd-page" data-preview={preview || undefined}>
       {preview ? (
         <div className="evd-preview-bar">
           <ButtonLink
@@ -222,253 +229,263 @@ function EventDetailView({ id, preview }: { id: string; preview: boolean }) {
             )}
           />
         </div>
-      ) : (
-        <ButtonLink
-          to={returnPath}
-          variant="ghost"
-          className="evd-back"
-          icon={<ArrowLeft size={17} aria-hidden="true" />}
-        >
-          {t('event-detail:back')}
-        </ButtonLink>
-      )}
+      ) : null}
 
-      <header className="evd-hero">
-        <div className="evd-poster">
-          {source.posterUrl ? (
-            <RemoteImage src={source.posterUrl} alt="" width={384} height={432} />
-          ) : (
-            <PosterFallback title={source.title} />
-          )}
-        </div>
-        <div className="evd-hero-body">
-          <p className="evd-badges">
-            <Badge tone={stateTones[state]}>
-              {state === 'upcoming' && heroDate
-                ? t('event-detail:state_upcoming', {
-                    time: formatInZone(heroDate.saleStartAt, heroDate.timezone, 'full'),
-                  })
-                : t(stateLabels[state])}
-            </Badge>
-          </p>
-          {source.segment || source.primaryGenre ? (
-            <p className="evd-category">
-              {primaryLabel({ segment: source.segment, primaryGenre: source.primaryGenre }, t)}
-            </p>
-          ) : null}
-          {source.genres.length > 0 ? (
-            <ul className="evd-tags" aria-label={t('event-detail:genres')}>
-              {source.genres.map((genre) => (
-                <li key={genre}>{classificationText(genre, 'genre', t)}</li>
-              ))}
-            </ul>
-          ) : null}
-          <h1>{source.title}</h1>
-          {source.organizer ? (
-            <p className="evd-muted">{t('event-detail:organizer', { name: source.organizer })}</p>
-          ) : null}
-          {heroDate ? (
-            <ul className="evd-facts">
-              <li>
-                <CalendarDays size={19} aria-hidden="true" />
-                <span>
-                  <span className="evd-muted">{t('event-detail:nextDate')}</span>{' '}
-                  <time dateTime={heroDate.startsAt}>
-                    {formatInZone(heroDate.startsAt, heroDate.timezone, 'full')}
-                  </time>
-                </span>
-              </li>
-              <li>
-                <MapPin size={19} aria-hidden="true" />
-                <span>
-                  {heroDate.venueName}
-                  {heroDate.venueAddress ? <small>{heroDate.venueAddress}</small> : null}
-                  <a
-                    href={mapsUrl(heroDate.venueName, heroDate.venueAddress)}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {t('event-detail:viewMap')}
-                  </a>
-                </span>
-              </li>
-              {heroDate.doorsOpenAt ? (
+      <header className="evd-band">
+        <div className="evd-band-inner">
+          {!preview ? (
+            <nav className="evd-crumbs" aria-label={t('event-detail:breadcrumb')}>
+              <ol>
                 <li>
-                  <Clock size={19} aria-hidden="true" />
-                  <span>
-                    {t('event-detail:doors', {
-                      time: formatInZone(heroDate.doorsOpenAt, heroDate.timezone, 'time'),
-                    })}
-                  </span>
+                  <Link to="/">{t('event-detail:breadcrumbHome')}</Link>
                 </li>
+                <li>
+                  <Link
+                    to={
+                      source.segment
+                        ? '/events?segment=' + encodeURIComponent(source.segment)
+                        : '/events'
+                    }
+                  >
+                    {segmentName || t('event-detail:breadcrumbEvents')}
+                  </Link>
+                </li>
+                <li aria-current="page">{source.title}</li>
+              </ol>
+            </nav>
+          ) : null}
+          <div className="evd-hero">
+            <div className="evd-poster">
+              {source.posterUrl ? (
+                <RemoteImage src={source.posterUrl} alt="" width={384} height={432} />
+              ) : (
+                <PosterFallback title={source.title} />
+              )}
+              <p className="evd-badges">
+                <Badge tone={stateTones[state]}>
+                  {state === 'upcoming' && heroDate
+                    ? t('event-detail:state_upcoming', {
+                        time: formatInZone(heroDate.saleStartAt, heroDate.timezone, 'full'),
+                      })
+                    : t(stateLabels[state])}
+                </Badge>
+              </p>
+            </div>
+            <div className="evd-hero-body">
+              {eyebrow.length > 0 ? (
+                <p className="evd-eyebrow">
+                  {eyebrow.map((part, index) => (
+                    <span key={index}>{part}</span>
+                  ))}
+                </p>
               ) : null}
-            </ul>
-          ) : (
-            <p className="evd-muted">{t('event-detail:dateTba')}</p>
-          )}
-          <div className="evd-actions">
-            <Button onClick={() => void share()} icon={<Share2 size={17} aria-hidden="true" />}>
-              {t('event-detail:share')}
-            </Button>
-            {selectedDate ? (
-              <Button
-                icon={<CalendarPlus size={17} aria-hidden="true" />}
-                onClick={() =>
-                  downloadIcs(
-                    {
-                      uid: selectedDate.id,
-                      title: source.title,
-                      startsAt: selectedDate.startsAt,
-                      endsAt: selectedDate.endsAt,
-                      location: [selectedDate.venueName, selectedDate.venueAddress]
-                        .filter(Boolean)
-                        .join(', '),
-                      description: t('event-detail:calendarDescription', { url: shareUrl }),
-                      url: shareUrl,
-                    },
-                    'ticketbox-event.ics',
-                  )
-                }
-              >
-                {t('event-detail:addToCalendar')}
-              </Button>
-            ) : null}
-            <span className="evd-muted" role="status">
-              {notice}
-            </span>
+              <h1>{source.title}</h1>
+              {heroDate ? (
+                <ul className="evd-facts">
+                  <li>
+                    <CalendarDays size={19} aria-hidden="true" />
+                    <span>
+                      <time dateTime={heroDate.startsAt}>
+                        {formatInZone(heroDate.startsAt, heroDate.timezone, 'full')}
+                      </time>
+                      {heroDate.doorsOpenAt ? (
+                        <small>
+                          {t('event-detail:doors', {
+                            time: formatInZone(heroDate.doorsOpenAt, heroDate.timezone, 'time'),
+                          })}
+                        </small>
+                      ) : null}
+                    </span>
+                  </li>
+                  <li>
+                    <MapPin size={19} aria-hidden="true" />
+                    <span>
+                      {heroDate.venueName}
+                      {heroDate.venueAddress ? <small>{heroDate.venueAddress}</small> : null}
+                      <a
+                        href={mapsUrl(heroDate.venueName, heroDate.venueAddress)}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {t('event-detail:viewMap')}
+                      </a>
+                    </span>
+                  </li>
+                </ul>
+              ) : (
+                <p className="evd-muted">{t('event-detail:dateTba')}</p>
+              )}
+              <div className="evd-actions">
+                <Button onClick={() => void share()} icon={<Share2 size={17} aria-hidden="true" />}>
+                  {t('event-detail:share')}
+                </Button>
+                {selectedDate ? (
+                  <Button
+                    icon={<CalendarPlus size={17} aria-hidden="true" />}
+                    onClick={() =>
+                      downloadIcs(
+                        {
+                          uid: selectedDate.id,
+                          title: source.title,
+                          startsAt: selectedDate.startsAt,
+                          endsAt: selectedDate.endsAt,
+                          location: [selectedDate.venueName, selectedDate.venueAddress]
+                            .filter(Boolean)
+                            .join(', '),
+                          description: t('event-detail:calendarDescription', { url: shareUrl }),
+                          url: shareUrl,
+                        },
+                        'ticketbox-event.ics',
+                      )
+                    }
+                  >
+                    {t('event-detail:addToCalendar')}
+                  </Button>
+                ) : null}
+                <span className="evd-muted" role="status">
+                  {notice}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </header>
 
-      <div className="evd-layout">
-        <div className="evd-main">
-          <section className="evd-section aud-card" aria-labelledby="evd-dates-title">
-            <h2 id="evd-dates-title">{t('event-detail:datesTitle')}</h2>
-            <DateCards
-              dates={dates}
-              selectedId={selectedDate?.id}
-              states={states}
-              infos={infos}
-              onSelect={select}
-            />
-          </section>
-
-          {selectedDate ? (
-            <section className="evd-section aud-card" aria-labelledby="evd-tickets-title">
-              <h2 id="evd-tickets-title">{t('event-detail:ticketsTitle')}</h2>
-              <TicketList
-                rows={live.rows}
-                loading={live.loading}
-                failed={live.failed}
-                state={state}
-                onRetry={live.retry}
+      <div className="evd-content">
+        <div className="evd-layout">
+          <div className="evd-main">
+            <section className="evd-section" aria-labelledby="evd-dates-title">
+              <SectionHeading id="evd-dates-title" title={t('event-detail:datesTitle')} />
+              <DateCards
+                dates={dates}
+                selectedId={selectedDate?.id}
+                states={states}
+                infos={infos}
+                onSelect={select}
               />
             </section>
-          ) : null}
 
-          {selectedDate ? (
-            <VenueMap key={selectedDate.id} date={selectedDate} svg={source.seatMapSvg} />
-          ) : null}
+            {selectedDate ? (
+              <section className="evd-section" aria-labelledby="evd-tickets-title">
+                <SectionHeading id="evd-tickets-title" title={t('event-detail:ticketsTitle')} />
+                <TicketList
+                  rows={live.rows}
+                  loading={live.loading}
+                  failed={live.failed}
+                  state={state}
+                  onRetry={live.retry}
+                />
+              </section>
+            ) : null}
 
-          {source.description ? (
-            <details className="evd-section evd-collapse aud-card" open>
-              <summary>
-                <h2>{t('event-detail:aboutTitle')}</h2>
-              </summary>
-              <p className="evd-prose">{source.description}</p>
-            </details>
-          ) : null}
-          {source.artistBio ? (
-            <details className="evd-section evd-collapse aud-card" open>
-              <summary>
-                <h2>{t('event-detail:artistTitle')}</h2>
-              </summary>
-              <p className="evd-prose">{source.artistBio}</p>
-            </details>
-          ) : null}
-          {source.refundPolicy ? (
-            <details className="evd-section evd-collapse aud-card" open>
-              <summary>
-                <h2>{t('event-detail:refundTitle')}</h2>
-              </summary>
-              <p className="evd-prose">{source.refundPolicy}</p>
-            </details>
-          ) : null}
+            {selectedDate ? (
+              <VenueMap key={selectedDate.id} date={selectedDate} svg={source.seatMapSvg} />
+            ) : null}
 
-          {selectedDate ? (
-            <section className="evd-section aud-card" aria-labelledby="evd-info-title">
-              <h2 id="evd-info-title">{t('event-detail:infoTitle')}</h2>
-              <dl className="evd-info">
-                {selectedDate.doorsOpenAt ? (
-                  <div>
-                    <dt>{t('event-detail:infoDoors')}</dt>
-                    <dd>{formatInZone(selectedDate.doorsOpenAt, selectedDate.timezone, 'time')}</dd>
-                  </div>
+            <div className="evd-about">
+              <div className="evd-about-text">
+                {source.description ? (
+                  <section className="evd-block" aria-labelledby="evd-about-title">
+                    <h2 id="evd-about-title">{t('event-detail:aboutTitle')}</h2>
+                    <p className="evd-prose">{source.description}</p>
+                  </section>
                 ) : null}
-                {selectedDate.spaceName ? (
-                  <div>
-                    <dt>{t('event-detail:infoSpace')}</dt>
-                    <dd>{selectedDate.spaceName}</dd>
-                  </div>
+                {source.artistBio ? (
+                  <section className="evd-block" aria-labelledby="evd-artist-title">
+                    <h2 id="evd-artist-title">{t('event-detail:artistTitle')}</h2>
+                    <p className="evd-prose">{source.artistBio}</p>
+                  </section>
                 ) : null}
-                <div>
-                  <dt>{t('event-detail:infoSaleStart')}</dt>
-                  <dd>{formatInZone(selectedDate.saleStartAt, selectedDate.timezone, 'full')}</dd>
-                </div>
-                {selectedDate.saleEndAt ? (
-                  <div>
-                    <dt>{t('event-detail:infoSaleEnd')}</dt>
-                    <dd>{formatInZone(selectedDate.saleEndAt, selectedDate.timezone, 'full')}</dd>
-                  </div>
+                {source.refundPolicy ? (
+                  <section className="evd-block" aria-labelledby="evd-refund-title">
+                    <h2 id="evd-refund-title">{t('event-detail:refundTitle')}</h2>
+                    <p className="evd-prose">{source.refundPolicy}</p>
+                  </section>
                 ) : null}
-                {selectedDate.maxPerAccount ? (
-                  <div>
-                    <dt>{t('event-detail:infoLimit')}</dt>
-                    <dd>
-                      {t('event-detail:infoLimitValue', { count: selectedDate.maxPerAccount })}
-                    </dd>
-                  </div>
-                ) : null}
-                {source.ageRating ? (
-                  <div>
-                    <dt>{t('event-detail:infoAge')}</dt>
-                    <dd>{t(ageRatingLabelKey(source.ageRating))}</dd>
-                  </div>
-                ) : null}
-                {source.organizer ? (
-                  <div>
-                    <dt>{t('event-detail:infoOrganizer')}</dt>
-                    <dd>{source.organizer}</dd>
-                  </div>
-                ) : null}
-              </dl>
-              {!preview ? <BuyerInformationLinks /> : null}
-            </section>
-          ) : null}
+              </div>
 
-          {!preview ? (
-            <RelatedEvents
-              excludeIds={[
-                id,
-                ...(source.eventId ? [source.eventId] : []),
-                ...dates.map((date) => date.id),
-              ]}
-            />
-          ) : null}
+              {selectedDate ? (
+                <section className="evd-block" aria-labelledby="evd-info-title">
+                  <h2 id="evd-info-title">{t('event-detail:infoTitle')}</h2>
+                  <dl className="evd-info">
+                    {selectedDate.doorsOpenAt ? (
+                      <div>
+                        <dt>{t('event-detail:infoDoors')}</dt>
+                        <dd>
+                          {formatInZone(selectedDate.doorsOpenAt, selectedDate.timezone, 'time')}
+                        </dd>
+                      </div>
+                    ) : null}
+                    {selectedDate.spaceName ? (
+                      <div>
+                        <dt>{t('event-detail:infoSpace')}</dt>
+                        <dd>{selectedDate.spaceName}</dd>
+                      </div>
+                    ) : null}
+                    <div>
+                      <dt>{t('event-detail:infoSaleStart')}</dt>
+                      <dd>
+                        {formatInZone(selectedDate.saleStartAt, selectedDate.timezone, 'full')}
+                      </dd>
+                    </div>
+                    {selectedDate.saleEndAt ? (
+                      <div>
+                        <dt>{t('event-detail:infoSaleEnd')}</dt>
+                        <dd>
+                          {formatInZone(selectedDate.saleEndAt, selectedDate.timezone, 'full')}
+                        </dd>
+                      </div>
+                    ) : null}
+                    {selectedDate.maxPerAccount ? (
+                      <div>
+                        <dt>{t('event-detail:infoLimit')}</dt>
+                        <dd>
+                          {t('event-detail:infoLimitValue', { count: selectedDate.maxPerAccount })}
+                        </dd>
+                      </div>
+                    ) : null}
+                    {source.ageRating ? (
+                      <div>
+                        <dt>{t('event-detail:infoAge')}</dt>
+                        <dd>{t(ageRatingLabelKey(source.ageRating))}</dd>
+                      </div>
+                    ) : null}
+                    {source.organizer ? (
+                      <div>
+                        <dt>{t('event-detail:infoOrganizer')}</dt>
+                        <dd>{source.organizer}</dd>
+                      </div>
+                    ) : null}
+                  </dl>
+                  {!preview ? <BuyerInformationLinks /> : null}
+                </section>
+              ) : null}
+            </div>
+          </div>
+
+          <TicketPanel
+            date={selectedDate}
+            state={state}
+            minPrice={minPrice}
+            currency={priceCurrency}
+            role={role}
+            preview={preview}
+            quantity={quantity}
+            limit={limit}
+            onQuantity={setQuantity}
+            purchasePath={purchasePath}
+          />
         </div>
 
-        <TicketPanel
-          date={selectedDate}
-          state={state}
-          minPrice={minPrice}
-          currency={priceCurrency}
-          role={role}
-          preview={preview}
-          quantity={quantity}
-          limit={limit}
-          onQuantity={setQuantity}
-          purchasePath={purchasePath}
-        />
+        {!preview ? (
+          <RelatedEvents
+            excludeIds={[
+              id,
+              ...(source.eventId ? [source.eventId] : []),
+              ...dates.map((date) => date.id),
+            ]}
+          />
+        ) : null}
       </div>
     </div>
   );

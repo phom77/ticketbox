@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button, Field, TextInput } from '../../components/audience';
 import { PasswordInput } from './PasswordInput';
-import './discover.css';
+import './audience-discover.css';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthError, AuthLayout } from '../../components/layout/AuthLayout';
 import { configuredHttpsUrl } from '../../config/configuredHttpsUrl';
@@ -78,7 +78,14 @@ export function RegisterPage() {
   return (
     <AuthLayout
       title={translate('public:registerPage_taoTaiKhoan')}
-      description={<p>{translate('public:registerPage_taoTaiKhoanDeDatSuKien')}</p>}
+      description={
+        <p>
+          {translate('public:registerPage_daCoTaiKhoan')}{' '}
+          <Link to="/login" state={{ from: authReturnPath(state) }}>
+            {translate('public:registerPage_dangNhap')}
+          </Link>
+        </p>
+      }
     >
       <form className="dc-form" onSubmit={submit}>
         <AuthError message={error} />
@@ -142,12 +149,6 @@ export function RegisterPage() {
             : translate('public:registerPage_taoTaiKhoan')}
         </Button>
       </form>
-      <p className="dc-form-alt">
-        {translate('public:registerPage_daCoTaiKhoan')}{' '}
-        <Link to="/login" state={{ from: authReturnPath(state) }}>
-          {translate('public:registerPage_dangNhap')}
-        </Link>
-      </p>
     </AuthLayout>
   );
 }
