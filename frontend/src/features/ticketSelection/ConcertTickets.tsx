@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Button } from '../../components/ui';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiClientError, isRequestCanceled } from '../../api/client';
@@ -426,7 +427,7 @@ export function ConcertTickets({ id }: { id: string }) {
     holdsStatus === 'loading'
   ) {
     return (
-      <div className="buyer-page purchase-page page-width">
+      <div className="ts-state-page">
         <BuyerState
           tone="loading"
           headingLevel={1}
@@ -440,28 +441,19 @@ export function ConcertTickets({ id }: { id: string }) {
 
   if (!concert || concertStatus === 'failed' || initialLoadFailed || holdsStatus === 'failed') {
     return (
-      <div className="buyer-page purchase-page page-width">
+      <div className="ts-state-page">
         <BuyerState
           tone="error"
           headingLevel={1}
           title={translate('customer:seatSelectionPage_loadFailed')}
           actions={
             <>
-              <button
-                className="button button-primary"
-                type="button"
-                onClick={() => setReloadKey((value) => value + 1)}
-              >
+              <Button variant="primary" onClick={() => setReloadKey((value) => value + 1)}>
                 {translate('customer:seatSelectionPage_thuLai')}
-              </button>
-              <button
-                className="button button-secondary"
-                type="button"
-                disabled={leaving}
-                onClick={() => void leaveSelection()}
-              >
+              </Button>
+              <Button variant="secondary" disabled={leaving} onClick={() => void leaveSelection()}>
                 {translate('customer:seatSelectionPage_chiTietSuKien')}
-              </button>
+              </Button>
             </>
           }
         >
@@ -507,6 +499,13 @@ export function ConcertTickets({ id }: { id: string }) {
       backLabel={translate('customer:seatSelectionPage_chiTietSuKien')}
       backDisabled={leaving || updating}
       onBack={() => void leaveSelection()}
+      timer={
+        <HoldTimer
+          expiresAt={admission.sessionExpiresAt}
+          label={translate('customer:seatSelectionPage_thoiGianChonVe')}
+          warningMessage={translate('customer:seatSelectionPage_phienMuaVe10PhutCuaBan')}
+        />
+      }
       map={
         <>
           <div className="ts-pane-head">
@@ -570,14 +569,13 @@ export function ConcertTickets({ id }: { id: string }) {
                         >
                           {note.message}
                           {note.kind === 'unverified' ? (
-                            <button
-                              className="button button-secondary"
-                              type="button"
+                            <Button
+                              variant="secondary"
                               disabled={leaving}
                               onClick={() => void retryVerify(type)}
                             >
                               {translate('customer:seatSelectionPage_holdRetry')}
-                            </button>
+                            </Button>
                           ) : null}
                         </small>
                       ) : null
@@ -625,13 +623,6 @@ export function ConcertTickets({ id }: { id: string }) {
           continueDisabled={checkoutDisabled}
           onContinue={continueToCheckout}
           onLeave={() => void leaveSelection()}
-          timer={
-            <HoldTimer
-              expiresAt={admission.sessionExpiresAt}
-              label={translate('customer:seatSelectionPage_thoiGianChonVe')}
-              warningMessage={translate('customer:seatSelectionPage_phienMuaVe10PhutCuaBan')}
-            />
-          }
         />
       }
     />

@@ -76,3 +76,34 @@
     line-height: var(--tb-text-headline-lg--line-height);
   }
 }
+
+/* The deadline chip: the one timer of the step (HoldTimer markup). */
+.booking-header-timer .purchase-hold-timer {
+  justify-items: end;
+}
+.booking-header-timer .purchase-deadline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tb-gutter-xs) var(--tb-gutter-sm);
+  padding: var(--tb-gutter-sm) var(--tb-gutter-md);
+  border: 1px solid var(--tb-outline-variant);
+  border-radius: var(--tb-radius-md);
+  background: var(--tb-surface-container-low);
+  color: var(--tb-on-surface);
+  font-size: var(--tb-text-body-sm);
+  font-variant-numeric: tabular-nums;
+}
+.booking-header-timer .purchase-deadline[data-state='warning'] {
+  border-color: var(--tb-warning);
+  background: var(--tb-warning-container);
+  color: var(--tb-on-warning-container);
+}
+.booking-header-timer .purchase-deadline[data-state='expired'] {
+  border-color: var(--tb-error);
+  background: var(--tb-error-container);
+  color: var(--tb-on-error-container);
+}
+.booking-header-timer .purchase-hold-timer-message {
+  text-align: end;
+}

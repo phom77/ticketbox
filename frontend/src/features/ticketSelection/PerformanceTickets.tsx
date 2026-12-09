@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { Button, ButtonLink } from '../../components/ui';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ApiClientError, isRequestCanceled } from '../../api/client';
 import { getOrderByIdempotencyKey } from '../../api/orders';
 import {
@@ -580,23 +581,19 @@ export function PerformanceTickets({ id, eventId }: { id: string; eventId: strin
 
   if (loadError && !availability)
     return (
-      <div className="buyer-page purchase-page page-width">
+      <div className="ts-state-page">
         <BuyerState
           tone="error"
           headingLevel={1}
           title={t('customer:ticketSelection_loadFailedTitle')}
           actions={
             <>
-              <button
-                className="button button-primary"
-                type="button"
-                onClick={() => setRefresh((v) => v + 1)}
-              >
+              <Button variant="primary" onClick={() => setRefresh((v) => v + 1)}>
                 {t('customer:ticketSelection_retry')}
-              </button>
-              <Link className="button button-secondary" to={eventPath(eventId)}>
+              </Button>
+              <ButtonLink variant="secondary" to={eventPath(eventId)}>
                 {t('customer:ticketSelection_backToEvent')}
-              </Link>
+              </ButtonLink>
             </>
           }
         >
@@ -638,13 +635,9 @@ export function PerformanceTickets({ id, eventId }: { id: string; eventId: strin
             : t('customer:ticketSelection_venueMap')}
         </h2>
         {assigned && selectedSection ? (
-          <button
-            className="button button-secondary"
-            type="button"
-            onClick={() => selectSection(null)}
-          >
+          <Button variant="secondary" onClick={() => selectSection(null)}>
             {t('customer:ticketSelection_backToVenue')}
-          </button>
+          </Button>
         ) : null}
       </div>
       {assigned && selectedMapSection && sectionStock ? (
@@ -670,13 +663,9 @@ export function PerformanceTickets({ id, eventId }: { id: string; eventId: strin
         <BuyerState
           tone="error"
           actions={
-            <button
-              className="button button-secondary"
-              type="button"
-              onClick={() => setRefresh((v) => v + 1)}
-            >
+            <Button variant="secondary" onClick={() => setRefresh((v) => v + 1)}>
               {t('customer:ticketSelection_retryMap')}
-            </button>
+            </Button>
           }
         >
           {t('customer:ticketSelection_mapUnavailable')}
@@ -698,13 +687,9 @@ export function PerformanceTickets({ id, eventId }: { id: string; eventId: strin
         <BuyerState
           tone="error"
           actions={
-            <button
-              className="button button-secondary"
-              type="button"
-              onClick={() => setRefresh((v) => v + 1)}
-            >
+            <Button variant="secondary" onClick={() => setRefresh((v) => v + 1)}>
               {t('customer:ticketSelection_retryMap')}
-            </button>
+            </Button>
           }
         >
           {t('customer:ticketSelection_mapUnavailable')}
@@ -729,13 +714,9 @@ export function PerformanceTickets({ id, eventId }: { id: string; eventId: strin
         <p className="ts-notice" role="alert">
           {notice}
           {notice === t('performances:sectionFailed') && selectedSection ? (
-            <button
-              className="button button-secondary"
-              type="button"
-              onClick={() => setRefresh((v) => v + 1)}
-            >
+            <Button variant="secondary" onClick={() => setRefresh((v) => v + 1)}>
               {t('performances:refresh')}
-            </button>
+            </Button>
           ) : null}
         </p>
       ) : null}
@@ -771,9 +752,8 @@ export function PerformanceTickets({ id, eventId }: { id: string; eventId: strin
                     }
                   />
                 ) : (
-                  <button
-                    type="button"
-                    className="button button-secondary"
+                  <Button
+                    variant="secondary"
                     aria-pressed={row.sectionId === selectedSection}
                     disabled={row.available <= 0 || row.available < (row.minPerOrder ?? 1)}
                     title={
@@ -784,7 +764,7 @@ export function PerformanceTickets({ id, eventId }: { id: string; eventId: strin
                     onClick={() => selectSection(row.sectionId)}
                   >
                     {t('customer:ticketSelection_viewSeats')}
-                  </button>
+                  </Button>
                 )}
               </OfferRowView>
             );
@@ -873,13 +853,12 @@ export function PerformanceTickets({ id, eventId }: { id: string; eventId: strin
                 ))}
               </div>
               {selectedMapSection.rows.length > visibleSeatRows && (
-                <button
-                  type="button"
-                  className="button button-secondary"
+                <Button
+                  variant="secondary"
                   onClick={() => setVisibleSeatRows((value) => value + 20)}
                 >
                   {t('performances:moreRows')}
-                </button>
+                </Button>
               )}
             </>
           )}
@@ -903,6 +882,14 @@ export function PerformanceTickets({ id, eventId }: { id: string; eventId: strin
       backLabel={t('customer:ticketSelection_backToEvent')}
       backDisabled={leaving || busy}
       onBack={() => void leave()}
+      timer={
+        <HoldTimer
+          expiresAt={hold.expiresAt}
+          label={t('performances:holdExpiresIn')}
+          warningMessage={t('customer:ticketSelection_holdWarning')}
+          expiredMessage={t('customer:ticketSelection_holdExpired')}
+        />
+      }
       toolbar={<AccessibleToggle checked={accessibleOnly} onChange={setAccessibleOnly} />}
       map={map}
       list={list}
@@ -919,14 +906,6 @@ export function PerformanceTickets({ id, eventId }: { id: string; eventId: strin
           onContinue={() => void checkout()}
           onLeave={() => void leave()}
           heldUntil={heldUntil(hold.expiresAt, performance?.timezone, formatLanguage())}
-          timer={
-            <HoldTimer
-              expiresAt={hold.expiresAt}
-              label={t('performances:holdExpiresIn')}
-              warningMessage={t('customer:ticketSelection_holdWarning')}
-              expiredMessage={t('customer:ticketSelection_holdExpired')}
-            />
-          }
         />
       }
     />

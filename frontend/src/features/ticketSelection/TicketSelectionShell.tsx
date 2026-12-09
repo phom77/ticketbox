@@ -1,13 +1,15 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { PurchaseProgress } from '../../components/purchase/PurchaseProgress';
+import { Button } from '../../components/ui';
+import { BookingHeader } from '../../pages/customer/BookingHeader';
 import './TicketSelection.css';
 
 /** The shared frame of the unified Choose tickets page. */
 export function TicketSelectionShell({
   eventTitle,
   subtitle,
+  timer,
   backLabel,
   onBack,
   backDisabled,
@@ -18,8 +20,10 @@ export function TicketSelectionShell({
   banner,
   defaultTab = 'map',
 }: {
-  eventTitle: ReactNode;
+  eventTitle: string;
   subtitle?: ReactNode;
+  /** The one hold deadline, shown in the sticky header. */
+  timer?: ReactNode;
   backLabel: string;
   onBack: () => void;
   backDisabled?: boolean;
@@ -34,7 +38,7 @@ export function TicketSelectionShell({
   const [chosenTab, setTab] = useState<'map' | 'list' | null>(null);
   const tab = chosenTab ?? defaultTab;
   const page = useRef<HTMLDivElement>(null);
-  const bar = useRef<HTMLElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
 
   // The map pane sticks just below the sticky context bar, whatever its height.
   useLayoutEffect(() => {
@@ -50,20 +54,29 @@ export function TicketSelectionShell({
   }, []);
 
   return (
-    <div className="buyer-page purchase-page page-width ts-page" data-tab={tab} ref={page}>
-      <header className="ts-bar" ref={bar}>
-        <div className="ts-bar-context">
-          <button className="back-link" type="button" disabled={backDisabled} onClick={onBack}>
-            <ArrowLeft size={18} aria-hidden="true" />
-            {backLabel}
-          </button>
-          <div className="ts-bar-event">
-            <p className="ts-event-title">{eventTitle}</p>
-            {subtitle ? <p className="ts-subtitle">{subtitle}</p> : null}
-          </div>
-        </div>
-        <PurchaseProgress current="tickets" />
-      </header>
+    <div className="ts-page" data-has-action-bar data-tab={tab} ref={page}>
+      <div ref={bar}>
+        <BookingHeader
+          sticky
+          showPoster={false}
+          titleAs="p"
+          title={eventTitle}
+          meta={subtitle}
+          step="tickets"
+          timer={timer}
+          back={
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<ArrowLeft size={18} aria-hidden="true" />}
+              disabled={backDisabled}
+              onClick={onBack}
+            >
+              {backLabel}
+            </Button>
+          }
+        />
+      </div>
       <h1 className="ts-title">{t('customer:ticketSelection_title')}</h1>
       {banner}
       {toolbar}
@@ -85,14 +98,14 @@ export function TicketSelectionShell({
       <div className="ts-layout">
         <section
           id="ts-panel-map"
-          className="ts-pane ts-map-pane purchase-panel"
+          className="ts-pane ts-map-pane ts-card"
           aria-label={t('customer:ticketSelection_tabMap')}
         >
           {map}
         </section>
         <section
           id="ts-panel-list"
-          className="ts-pane ts-list-pane purchase-panel"
+          className="ts-pane ts-list-pane ts-card"
           aria-label={t('customer:ticketSelection_tabList')}
         >
           {list}
