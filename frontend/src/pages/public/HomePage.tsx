@@ -2,7 +2,13 @@ import { ArrowRight } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation } from 'react-router-dom';
-import { Button, ButtonLink, BuyerState, EventCard, SegmentedControl } from '../../components/ui';
+import {
+  Button,
+  ButtonLink,
+  BuyerState,
+  EventCard,
+  SegmentedControl,
+} from '../../components/audience';
 import { eventCard, homeRows } from '../../features/discovery/cards';
 import { catalogueKeys, type DiscoveryConcert } from '../../features/discovery/filters';
 import { useDiscoveryCatalog } from '../../features/discovery/useDiscoveryCatalog';

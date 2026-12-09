@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'r
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { translate } from '../../i18n';
-import { Button, BuyerState, EventCard } from '../../components/ui';
+import { Button, BuyerState, EventCard } from '../../components/audience';
 import { EventGridSkeleton } from './DiscoverParts';
 import { dateFormatter } from '../../data/formatters';
 import { eventCard } from '../../features/discovery/cards';

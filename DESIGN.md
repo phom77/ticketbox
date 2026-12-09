@@ -94,11 +94,13 @@ drawer lists are unchanged: `navigation`, then a second group of `promote` and `
 
 ## Components
 
+> This library is for the workspaces only. Audience (buyer) pages have their own tokens (`--aud-*`) and components (`src/components/audience`), documented in [frontend/DESIGN_SYSTEM.md](frontend/DESIGN_SYSTEM.md). Do not use `components/ui` there.
+
 Import from `components/ui` (`import { Button, Card } from '../../components/ui'`).
 
 | Component | Use it for | Not for |
 | --- | --- | --- |
-| `AppShell` (+ `AdminShell` in `components/layout`) | The workspace frame: top pill bar or sidebar (user setting), drawer under 1024px, account menu, portal root | Public buyer pages (`PublicLayout`) |
+| `AppShell` (+ `AdminShell` in `components/layout`) | The workspace frame: top pill bar or sidebar (user setting), drawer under 1024px, account menu, portal root | Audience pages (`PublicLayout`) |
 | `DisplayPreferences` | Theme and navigation layout controls (account menu, Settings page) | — |
 | `Page`, `PageHeader` | Page width and the title/description/actions row; `variant="entity"` with `media`, `badges`, `meta`, `back` for detail pages | Section titles inside a page (use `Card` titles) |
 | `Card` | Any grouped surface with an optional title, description and action; `inset` for nested panels | Full-page backgrounds |
@@ -118,13 +120,6 @@ Import from `components/ui` (`import { Button, Card } from '../../components/ui'
 | `Menu` | Overflow row actions, More navigation, account menu | Primary actions (use `Button`) |
 | `Dialog`, `ConfirmDialog` | Focused tasks and confirmations; destructive confirmations show what will happen | Information that fits the page |
 | `CopyableId`, `Mono` | Order refs, transaction and ticket IDs | Ordinary text |
-| `TicketPass` | A ticket as a card: event, date, venue, section/row/seat, reference code, status, QR slot, optional full-screen action | Order lists (use `List`) |
-| `ResultPanel` | Outcome of a buyer step (payment result, confirmation, not found, empty): tone icon, title, body, key facts, actions | Inline form errors (use `Callout`) |
-| `StickyActionBar` | Total and the one primary action of a purchase step; docks on narrow tall viewports, stays in flow on short ones | Pages with several primary actions |
-| `OrderSummary` | Order lines, optional subtotal, total and the all-in note. No fee rows: TicketBox charges no fees | Itemised fees (there are none) |
-| `PosterFallback` | Event image placeholder with a title-derived tint from tokens | Decorating events that have a poster |
-| `AuthCard` | The card around a sign-in, registration or recovery form (used by `AuthLayout`) | Workspace forms (use `Card`) |
-| `EventCard`, `HoldTimer`, `PurchaseProgress`, `BuyerState` | Buyer event tile, the one purchase deadline, the four purchase steps, loading/empty/error messages (old import paths re-export) | Workspace lists |
 
 ## Rules
 

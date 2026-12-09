@@ -9,15 +9,15 @@ import {
   type TicketTransfer,
   type TransferAction,
 } from '../../api/tickets';
-import { BuyerState } from '../../components/feedback/BuyerState';
-import { DetailSkeleton } from '../../components/feedback/Skeleton';
+import { BuyerState } from '../../components/audience';
+import { DetailSkeleton } from '../../components/audience';
 import {
   Button,
   ButtonLink,
   DescriptionList,
   PageHeader,
   type BadgeTone,
-} from '../../components/ui';
+} from '../../components/audience';
 import { dateFormatter } from '../../data/formatters';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useEventPosters } from '../../features/event/useEventPosters';

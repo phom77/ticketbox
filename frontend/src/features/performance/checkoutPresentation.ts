@@ -2,7 +2,7 @@ import type { Order } from '../../api/orders';
 import { getEvent } from '../../api/performances';
 import { hasPerformanceDetails, loadConcertView, orderView } from '../event/eventView';
 import { translate } from '../../i18n';
-import type { OrderSummaryLine } from '../../components/ui';
+import type { OrderSummaryLine } from '../../components/audience';
 import { formatPrice } from '../price/price';
 import type { CheckoutEvent } from '../ticket/checkoutPayment';
 import type { CheckoutSelection } from '../ticketSelection/selection';

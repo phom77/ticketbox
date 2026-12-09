@@ -1,8 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { useDocumentTheme } from '../../hooks/useThemePreference';
-import { AuthCard } from '../ui/AuthCard';
+import { useAudienceSurface } from '../../hooks/useThemePreference';
+import { AudBar, AuthCard } from '../audience';
 import { LanguageSelect } from '../LanguageSelect';
-import { Logo, ThemeToggle } from './PublicLayout';
+import { ThemeToggle, Wordmark } from './PublicLayout';
 import './AuthLayout.css';
 
 export function AuthLayout({
@@ -14,18 +14,18 @@ export function AuthLayout({
   description?: ReactNode;
   children: ReactNode;
 }) {
-  useDocumentTheme();
+  useAudienceSurface();
   return (
-    <div className="buyer-auth">
-      <header className="buyer-auth-top">
-        <div className="page-width">
-          <Logo />
-          <div className="buyer-auth-top-actions">
-            <LanguageSelect />
+    <div className="buyer-auth aud-shell">
+      <AudBar
+        brand={<Wordmark />}
+        actions={
+          <>
+            <LanguageSelect compact />
             <ThemeToggle />
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
       <main className="buyer-auth-main">
         <AuthCard title={title} description={description}>
           {children}

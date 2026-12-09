@@ -4,7 +4,7 @@ import { getDisruptionNotices, type DisruptionNotice } from '../../api/refundReq
 import { dateFormatter } from '../../data/formatters';
 import { useAuth } from '../../features/auth/AuthContext';
 import { hasKeptTicket } from '../../features/refund/refundRequest';
-import { ButtonLink } from '../../components/ui';
+import { ButtonLink } from '../../components/audience';
 import { Note } from './WalletParts';
 import './wallet.css';
 

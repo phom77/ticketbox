@@ -9,7 +9,7 @@ import {
   withdrawRefundRequest,
   type RefundRequestState,
 } from '../../api/refundRequests';
-import { Badge, Button, Card, Field, TextArea } from '../../components/ui';
+import { Badge, Button, Card, Field, TextArea } from '../../components/audience';
 import { dateFormatter } from '../../data/formatters';
 import {
   REASON_MAX_LENGTH,

@@ -1,29 +1,29 @@
-/* Buyer skeletons and state messages (see DESIGN_SYSTEM.md). */
+/* Workspace loading skeletons (the audience has its own in components/audience). */
 
-.buyer-skeleton-region {
+.tb-skeleton-region {
   min-inline-size: 0;
 }
 
-.buyer-skeleton-block {
+.tb-skeleton-block {
   display: block;
   border-radius: var(--tb-radius);
   background: linear-gradient(
     100deg,
-    var(--buyer-skeleton) 20%,
-    var(--buyer-skeleton-highlight) 40%,
-    var(--buyer-skeleton) 60%
+    var(--tb-skeleton) 20%,
+    var(--tb-skeleton-highlight) 40%,
+    var(--tb-skeleton) 60%
   );
   background-size: 200% 100%;
-  animation: buyer-skeleton-shimmer 1.4s ease-in-out infinite;
+  animation: tb-skeleton-shimmer 1.4s ease-in-out infinite;
 }
 
-.buyer-skeleton-grid {
+.tb-skeleton-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
   gap: 1rem;
 }
 
-.buyer-skeleton-card {
+.tb-skeleton-card {
   display: grid;
   gap: 0.625rem;
   padding: 0.75rem;
@@ -32,43 +32,43 @@
   background: var(--tb-surface-container-lowest);
 }
 
-.buyer-skeleton-media {
+.tb-skeleton-media {
   aspect-ratio: 16 / 10;
 }
-.buyer-skeleton-line {
+.tb-skeleton-line {
   block-size: 1rem;
 }
-.buyer-skeleton-line.is-short {
+.tb-skeleton-line.is-short {
   inline-size: 60%;
 }
-.buyer-skeleton-title {
+.tb-skeleton-title {
   inline-size: min(28rem, 80%);
   block-size: 2.25rem;
   margin-block-end: 1rem;
 }
-.buyer-skeleton-detail .buyer-skeleton-line {
+.tb-skeleton-detail .tb-skeleton-line {
   inline-size: min(40rem, 100%);
   margin-block-end: 0.5rem;
 }
-.buyer-skeleton-detail .buyer-skeleton-line.is-short {
+.tb-skeleton-detail .tb-skeleton-line.is-short {
   inline-size: min(24rem, 60%);
 }
-.buyer-skeleton-rows {
+.tb-skeleton-rows {
   display: grid;
   gap: 0.75rem;
   margin-block-start: 1.25rem;
 }
-.buyer-skeleton-row {
+.tb-skeleton-row {
   block-size: 4.5rem;
 }
-.buyer-skeleton-panel .buyer-skeleton-rows {
+.tb-skeleton-panel .tb-skeleton-rows {
   margin: 0;
 }
-.buyer-skeleton-panel .buyer-skeleton-row {
+.tb-skeleton-panel .tb-skeleton-row {
   block-size: 3rem;
 }
 
-@keyframes buyer-skeleton-shimmer {
+@keyframes tb-skeleton-shimmer {
   from {
     background-position: 100% 0;
   }
@@ -78,7 +78,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .buyer-skeleton-block {
+  .tb-skeleton-block {
     animation: none;
   }
 }

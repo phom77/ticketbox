@@ -1,6 +1,7 @@
 import { translate } from '../i18n';
 import { useTranslation } from 'react-i18next';
 import { buyerInformationLinks as build, useBuyerLinks } from '../features/ticket/buyerInformation';
+import './BuyerInformationLinks.css';
 
 export function BuyerInformationLinks() {
   useTranslation();

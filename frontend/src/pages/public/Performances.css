@@ -1,6 +1,6 @@
 .performance-panel {
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: var(--aud-surface-container-lowest);
+  border: 1px solid var(--aud-outline-variant);
   border-radius: 1rem;
   padding: 1rem;
 }
@@ -19,7 +19,7 @@
 .performance-map {
   width: 100%;
   max-height: 33rem;
-  background: var(--ink);
+  background: var(--aud-surface);
   border-radius: 0.75rem;
 }
 .performance-map-area {
@@ -45,8 +45,8 @@
   gap: 0.5rem;
 }
 .performance-options button[aria-pressed='true'] {
-  border-color: var(--coral);
-  color: var(--violet);
+  border-color: var(--aud-primary);
+  color: var(--aud-primary);
   background: #edf3fc;
 }
 .performance-rows {

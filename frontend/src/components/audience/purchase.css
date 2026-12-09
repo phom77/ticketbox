@@ -28,8 +28,8 @@
   gap: 0.625rem;
   min-inline-size: 0;
   padding-block-end: 0.75rem;
-  border-block-end: 4px solid var(--tb-outline-variant);
-  color: var(--tb-on-surface-variant);
+  border-block-end: 4px solid var(--aud-outline-variant);
+  color: var(--aud-on-surface-variant);
   font-size: 1rem;
   font-weight: 700;
 }
@@ -45,32 +45,32 @@
   place-items: center;
   inline-size: 2.25rem;
   block-size: 2.25rem;
-  border: 2px solid var(--tb-outline-variant);
+  border: 2px solid var(--aud-outline-variant);
   border-radius: 50%;
-  background: var(--tb-surface-container-lowest);
+  background: var(--aud-surface-container-lowest);
   font-size: 0.9375rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .purchase-progress li[data-state='complete'] {
-  border-block-end-color: var(--tb-primary);
-  color: var(--tb-on-surface);
+  border-block-end-color: var(--aud-primary);
+  color: var(--aud-on-surface);
 }
 .purchase-progress li[data-state='complete'] .purchase-progress-marker {
-  border-color: var(--tb-primary);
-  background: var(--tb-primary);
-  color: var(--tb-on-primary);
+  border-color: var(--aud-primary);
+  background: var(--aud-primary);
+  color: var(--aud-on-primary);
 }
 .purchase-progress li[data-state='current'] {
-  border-block-end-color: var(--tb-primary);
-  color: var(--tb-primary);
+  border-block-end-color: var(--aud-primary);
+  color: var(--aud-primary);
   font-weight: 800;
 }
 .purchase-progress li[data-state='current'] .purchase-progress-marker {
-  border: 2px solid var(--tb-primary);
-  background: var(--tb-selected-bg);
-  color: var(--tb-primary);
+  border: 2px solid var(--aud-primary);
+  background: var(--aud-selected-bg);
+  color: var(--aud-primary);
 }
 
 @media (max-width: 520px) {
@@ -127,36 +127,36 @@
 }
 
 .purchase-hold-timer .purchase-deadline[data-state='warning'] {
-  border-color: var(--buyer-warning-line);
-  background: var(--buyer-warning-bg);
-  color: var(--buyer-warning-text);
+  border-color: var(--aud-warning);
+  background: var(--aud-warning-container);
+  color: var(--aud-on-warning-container);
 }
 
 .purchase-hold-timer .purchase-deadline[data-state='expired'] {
-  border-color: var(--buyer-danger-line);
-  background: var(--buyer-danger-bg);
-  color: var(--buyer-danger-text);
+  border-color: var(--aud-error);
+  background: var(--aud-error-container);
+  color: var(--aud-on-error-container);
 }
 
 .purchase-hold-timer-message {
   margin: 0;
   max-inline-size: 32ch;
-  font-size: var(--buyer-meta-size, 0.875rem);
+  font-size: var(--aud-text-body-sm-size);
 }
 .purchase-hold-timer-message:empty {
   display: none;
 }
 .purchase-hold-timer[data-state='warning'] .purchase-hold-timer-message {
-  color: var(--buyer-warning-text);
+  color: var(--aud-on-warning-container);
 }
 .purchase-hold-timer[data-state='expired'] .purchase-hold-timer-message {
-  color: var(--buyer-danger-text);
+  color: var(--aud-on-error-container);
 }
 
 .all-in-price-note {
   margin: 0.25rem 0 0;
-  color: var(--tb-on-surface-variant);
-  font-size: var(--buyer-meta-size, 0.875rem);
+  color: var(--aud-on-surface-variant);
+  font-size: var(--aud-text-body-sm-size);
   font-weight: 600;
 }
 
@@ -170,6 +170,6 @@
 
 /* Touch targets: every button on the purchase and account pages is at least 44px tall. */
 :is(.ts-page, .co-page, .wr-page, .pr-page, .bc-page, .wl-page)
-  :is(.tb-button, .tb-segmented > button) {
+  :is(.aud-button, .aud-segmented > button) {
   min-block-size: 44px;
 }

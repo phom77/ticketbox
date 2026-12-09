@@ -7,7 +7,7 @@ import { join, relative } from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname;
 const baselinePath = join(root, 'scripts/color-baseline.json');
-const allowed = new Set(['src/app/tokens.css']);
+const allowed = new Set(['src/app/tokens.css', 'src/app/audience.css']);
 const literal =
   /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(/gi;
 

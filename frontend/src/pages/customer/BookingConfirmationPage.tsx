@@ -14,7 +14,7 @@ import {
   ResultPanel,
   TicketPass,
   type BadgeTone,
-} from '../../components/ui';
+} from '../../components/audience';
 import { buildIcs, downloadIcs } from '../../features/ticket/calendar';
 import { dateFormatter, formatMoney } from '../../data/formatters';
 import { useAuth } from '../../features/auth/AuthContext';
@@ -382,7 +382,7 @@ function ConfirmedOrder({ order }: { order: Order }) {
             <div className="bc-links">
               {directions && (
                 <a
-                  className="tb-button tb-button-secondary"
+                  className="aud-button aud-button-secondary"
                   href={directions}
                   target="_blank"
                   rel="noreferrer"

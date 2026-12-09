@@ -9,7 +9,7 @@ import {
   offerTransfer,
   type TransferState,
 } from '../../api/tickets';
-import { Button, Card, Field, TextInput } from '../../components/ui';
+import { Button, Card, Field, TextInput } from '../../components/audience';
 import { dateFormatter } from '../../data/formatters';
 import {
   isTransferEmail,

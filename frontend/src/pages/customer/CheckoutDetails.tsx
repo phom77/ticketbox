@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { dateFormatter } from '../../data/formatters';
-import { PurchaseProgress, type PurchaseStep } from '../../components/ui/PurchaseProgress';
-import { ResultPanel } from '../../components/ui';
-import type { BadgeTone } from '../../components/ui';
+import { PurchaseProgress, type PurchaseStep } from '../../components/audience';
+import { ResultPanel } from '../../components/audience';
+import type { BadgeTone } from '../../components/audience';
 import './PurchaseCheckout.css';
 
 const eventTime = dateFormatter({ dateStyle: 'medium', timeStyle: 'short' });

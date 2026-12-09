@@ -4,8 +4,8 @@ import { useParams } from 'react-router-dom';
 import { Printer } from 'lucide-react';
 import { ApiClientError, isRequestCanceled } from '../../api/client';
 import { getOrder, getPaymentStatus, type Order, type PaymentProvider } from '../../api/orders';
-import { BuyerState } from '../../components/feedback/BuyerState';
-import { DetailSkeleton } from '../../components/feedback/Skeleton';
+import { BuyerState } from '../../components/audience';
+import { DetailSkeleton } from '../../components/audience';
 import {
   Badge,
   Button,
@@ -15,7 +15,7 @@ import {
   PageHeader,
   Timeline,
   type TimelineItem,
-} from '../../components/ui';
+} from '../../components/audience';
 import { dateFormatter } from '../../data/formatters';
 import { formatPrice } from '../../features/price/price';
 import { useAuth } from '../../features/auth/AuthContext';

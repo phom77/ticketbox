@@ -3,9 +3,16 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { ApiClientError, isRequestCanceled } from '../../api/client';
 import { getEventOptions, type EventOptions } from '../../api/refundRequests';
-import { BuyerState } from '../../components/feedback/BuyerState';
-import { DetailSkeleton } from '../../components/feedback/Skeleton';
-import { Badge, Button, ButtonLink, Card, PageHeader, type BadgeTone } from '../../components/ui';
+import { BuyerState } from '../../components/audience';
+import { DetailSkeleton } from '../../components/audience';
+import {
+  Badge,
+  Button,
+  ButtonLink,
+  Card,
+  PageHeader,
+  type BadgeTone,
+} from '../../components/audience';
 import { dateFormatter } from '../../data/formatters';
 import { formatPrice } from '../../features/price/price';
 import { useAuth } from '../../features/auth/AuthContext';

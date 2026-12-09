@@ -1,5 +1,5 @@
 import { eventPath } from '../../api/performances';
-import type { EventCardItem } from '../../components/EventCard';
+import type { EventCardItem } from '../../components/audience';
 import { concertTitle } from '../concert/concertText';
 import { daysFromToday, discoverySaleState, type DiscoveryConcert } from './filters';
 

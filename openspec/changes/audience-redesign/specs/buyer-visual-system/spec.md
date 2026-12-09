@@ -1,8 +1,13 @@
 ## ADDED Requirements
 
-### Requirement: Buyer pages use the shared design system
+### Requirement: Buyer pages use the Audience design system
 
-Buyer pages SHALL be built from `components/ui` and `--tb-*` tokens, with no hard-coded colours, in light and dark themes and in English and Vietnamese.
+Buyer pages SHALL be built from `components/audience` and `--aud-*` tokens that follow the Stitch mockups, with no hard-coded colours outside the token file, in light and dark themes and in English and Vietnamese. They SHALL NOT import `components/ui` or use `--tb-*` tokens, and the workspaces SHALL be unaffected.
+
+#### Scenario: Audience and workspace are distinct
+
+- **WHEN** a buyer page and an Admin page are compared
+- **THEN** the buyer page uses the mockup palette, fonts and layout and the Admin page keeps the workspace style
 
 #### Scenario: Switching theme and language
 

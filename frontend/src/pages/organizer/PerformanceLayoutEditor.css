@@ -278,7 +278,8 @@
 .layout-editor-source-grid label,
 .layout-editor-inspector form,
 .layout-editor-seat-flags,
-.layout-editor-seat-lookup {
+.layout-editor-seat-lookup,
+.layout-editor-row-form {
   display: grid;
   gap: 0.45rem;
 }

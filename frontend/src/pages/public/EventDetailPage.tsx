@@ -40,7 +40,7 @@ import {
   BuyerState,
   Callout,
   PosterFallback,
-} from '../../components/ui';
+} from '../../components/audience';
 
 export function EventDetailPage({ preview = false }: { preview?: boolean }) {
   const { eventId, id } = useParams();
@@ -342,7 +342,7 @@ function EventDetailView({ id, preview }: { id: string; preview: boolean }) {
 
       <div className="evd-layout">
         <div className="evd-main">
-          <section className="evd-section tb-card" aria-labelledby="evd-dates-title">
+          <section className="evd-section aud-card" aria-labelledby="evd-dates-title">
             <h2 id="evd-dates-title">{t('event-detail:datesTitle')}</h2>
             <DateCards
               dates={dates}
@@ -354,7 +354,7 @@ function EventDetailView({ id, preview }: { id: string; preview: boolean }) {
           </section>
 
           {selectedDate ? (
-            <section className="evd-section tb-card" aria-labelledby="evd-tickets-title">
+            <section className="evd-section aud-card" aria-labelledby="evd-tickets-title">
               <h2 id="evd-tickets-title">{t('event-detail:ticketsTitle')}</h2>
               <TicketList
                 rows={live.rows}
@@ -371,7 +371,7 @@ function EventDetailView({ id, preview }: { id: string; preview: boolean }) {
           ) : null}
 
           {source.description ? (
-            <details className="evd-section evd-collapse tb-card" open>
+            <details className="evd-section evd-collapse aud-card" open>
               <summary>
                 <h2>{t('event-detail:aboutTitle')}</h2>
               </summary>
@@ -379,7 +379,7 @@ function EventDetailView({ id, preview }: { id: string; preview: boolean }) {
             </details>
           ) : null}
           {source.artistBio ? (
-            <details className="evd-section evd-collapse tb-card" open>
+            <details className="evd-section evd-collapse aud-card" open>
               <summary>
                 <h2>{t('event-detail:artistTitle')}</h2>
               </summary>
@@ -387,7 +387,7 @@ function EventDetailView({ id, preview }: { id: string; preview: boolean }) {
             </details>
           ) : null}
           {source.refundPolicy ? (
-            <details className="evd-section evd-collapse tb-card" open>
+            <details className="evd-section evd-collapse aud-card" open>
               <summary>
                 <h2>{t('event-detail:refundTitle')}</h2>
               </summary>
@@ -396,7 +396,7 @@ function EventDetailView({ id, preview }: { id: string; preview: boolean }) {
           ) : null}
 
           {selectedDate ? (
-            <section className="evd-section tb-card" aria-labelledby="evd-info-title">
+            <section className="evd-section aud-card" aria-labelledby="evd-info-title">
               <h2 id="evd-info-title">{t('event-detail:infoTitle')}</h2>
               <dl className="evd-info">
                 {selectedDate.doorsOpenAt ? (

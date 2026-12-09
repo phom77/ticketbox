@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { ButtonLink, Card, SegmentedControl } from '../../components/ui';
+import { ButtonLink, Card, SegmentedControl } from '../../components/audience';
 import { currentLanguage, languages, selectLanguage, type Language } from '../../i18n';
 import { selectTheme, useThemePreference, type Theme } from '../../hooks/useThemePreference';
 import './wallet.css';

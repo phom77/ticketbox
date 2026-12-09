@@ -48,11 +48,8 @@ export function EventDateBlock({ value }: { value: string }) {
   }
   return (
     <time className="event-date-block" dateTime={value}>
-      <span className="event-date-month">{monthFormat.format(date)}</span>
-      <span className="event-date-day">{dayFormat.format(date)}</span>
-      <span className="event-date-time">
-        {weekdayFormat.format(date)} · {timeFormat.format(date)}
-      </span>
+      {weekdayFormat.format(date)}, {dayFormat.format(date)} {monthFormat.format(date)} ·{' '}
+      {timeFormat.format(date)}
     </time>
   );
 }
@@ -64,6 +61,7 @@ export function EventCard({
   heading: Heading = 'h3',
   linkId,
   onOpen,
+  variant = 'standard',
 }: {
   event: EventCardItem;
   priority?: boolean;
@@ -71,6 +69,8 @@ export function EventCard({
   heading?: 'h2' | 'h3';
   linkId?: string;
   onOpen?: MouseEventHandler<HTMLAnchorElement>;
+  /** standard: 16:9 poster above the text; hero: large tile with the text over the poster; row: poster beside the text. */
+  variant?: 'standard' | 'hero' | 'row';
 }) {
   const { t } = useTranslation('public');
   const place = [event.venue || t('public:discovery_venueToBeAnnounced'), event.city]
@@ -81,7 +81,7 @@ export function EventCard({
   const category = primaryLabel({ segment: event.segment, primaryGenre: event.genre }, t);
 
   return (
-    <article className="concert-card">
+    <article className="concert-card" data-variant={variant}>
       <Link
         aria-label={action ? `${event.title} · ${action}` : event.title}
         id={linkId}
@@ -116,32 +116,32 @@ export function EventCard({
           </span>
         </div>
         <div className="concert-card-body">
-          <EventDateBlock value={event.eventDate} />
-          <div className="concert-card-text">
-            <Heading>{event.title}</Heading>
-            <p>
-              <MapPin aria-hidden="true" />
-              {place}
+          {category ? <span className="concert-card-category">{category}</span> : null}
+          <Heading>{event.title}</Heading>
+          <p className="concert-card-when">
+            <EventDateBlock value={event.eventDate} />
+          </p>
+          <p className="concert-card-place">
+            <MapPin aria-hidden="true" />
+            {place}
+          </p>
+          {hasPrice || dates > 1 ? (
+            <p className="concert-card-meta">
+              {hasPrice ? (
+                <span className="concert-card-price">
+                  {t('public:discovery_fromPrice', {
+                    price: formatPrice(event.minPrice as number, event.currency),
+                  })}
+                  <span className="sr-only"> {t('shared:price_feesIncluded')}</span>
+                </span>
+              ) : null}
+              {dates > 1 ? (
+                <span className="concert-card-dates">
+                  {t('public:discovery_dateCount', { count: dates })}
+                </span>
+              ) : null}
             </p>
-            {category || hasPrice || dates > 1 ? (
-              <p className="concert-card-meta">
-                {category ? <span className="concert-card-category">{category}</span> : null}
-                {hasPrice ? (
-                  <span className="concert-card-price">
-                    {t('public:discovery_fromPrice', {
-                      price: formatPrice(event.minPrice as number, event.currency),
-                    })}
-                    <span className="sr-only"> {t('shared:price_feesIncluded')}</span>
-                  </span>
-                ) : null}
-                {dates > 1 ? (
-                  <span className="concert-card-dates">
-                    {t('public:discovery_dateCount', { count: dates })}
-                  </span>
-                ) : null}
-              </p>
-            ) : null}
-          </div>
+          ) : null}
           <span className="concert-card-action">
             {action ?? t('public:discovery_viewEvent')} <ArrowUpRight aria-hidden="true" />
           </span>

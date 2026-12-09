@@ -1,0 +1,35 @@
+/* Buyer state message on the shared tokens (see DESIGN_SYSTEM.md). */
+.aud-state {
+  padding: var(--aud-gutter-xl);
+  border: 1px solid var(--aud-card-border);
+  border-radius: var(--aud-radius);
+  background: var(--aud-surface-container-lowest);
+  box-shadow: var(--aud-shadow-card);
+  color: var(--aud-on-surface);
+}
+.aud-state[data-tone='error'] {
+  border-color: var(--aud-error);
+  background: var(--aud-error-container);
+  color: var(--aud-on-error-container);
+}
+.aud-state :is(h1, h2, h3) {
+  font-family: var(--aud-font-display);
+  font-weight: 700;
+  color: inherit;
+}
+.aud-state p {
+  color: var(--aud-on-surface-variant);
+}
+.aud-state[data-tone='error'] p {
+  color: inherit;
+}
+.aud-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin-block-start: 0.875rem;
+}
+.aud-state h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+}

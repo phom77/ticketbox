@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import './buyer.css';
+import './blocks.css';
 
 /** The card that holds a sign-in, registration or recovery form: one heading, optional text, then the form. */
 export function AuthCard({
@@ -14,8 +14,8 @@ export function AuthCard({
   children: ReactNode;
 }) {
   return (
-    <section className="buyer-auth-card tb-auth-card" aria-labelledby={titleId}>
-      <header className="buyer-auth-heading">
+    <section className="aud-auth-card" aria-labelledby={titleId}>
+      <header className="aud-auth-heading">
         <h1 id={titleId}>{title}</h1>
         {description}
       </header>

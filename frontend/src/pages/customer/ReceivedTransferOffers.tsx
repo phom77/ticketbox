@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { getMyTransfers, type TicketTransfer } from '../../api/tickets';
 import { dateFormatter } from '../../data/formatters';
 import { pendingReceivedOffers } from '../../features/ticket/transfer';
-import { ButtonLink, Callout } from '../../components/ui';
+import { ButtonLink, Callout } from '../../components/audience';
 import './wallet.css';
 
 const dateTime = dateFormatter({ dateStyle: 'medium', timeStyle: 'short' });

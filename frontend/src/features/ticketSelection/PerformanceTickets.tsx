@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, ButtonLink } from '../../components/ui';
+import { Button, ButtonLink } from '../../components/audience';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ApiClientError, isRequestCanceled } from '../../api/client';
@@ -24,10 +24,10 @@ import {
   type Selection,
 } from '../../api/performances';
 import { clearStoredQueueAdmission, getStoredQueueAdmission, leaveQueue } from '../../api/queue';
-import { BuyerState } from '../../components/feedback/BuyerState';
-import { PanelSkeleton } from '../../components/feedback/Skeleton';
+import { BuyerState } from '../../components/audience';
+import { PanelSkeleton } from '../../components/audience';
 import { useToast } from '../../components/feedback/toast-context';
-import { HoldTimer } from '../../components/purchase/HoldTimer';
+import { HoldTimer } from '../../components/audience';
 import { formatLanguage } from '../../i18n';
 import { purchasePaths } from '../event/eventView';
 import { performanceTime } from '../performance/format';

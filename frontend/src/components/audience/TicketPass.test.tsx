@@ -24,7 +24,7 @@ describe('TicketPass', () => {
     );
     expect(screen.getByRole('heading', { name: 'Night Concert' })).toBeInTheDocument();
     expect(screen.getByText('Valid')).toHaveAttribute('data-tone', 'success');
-    expect(screen.getByText('TB-7K2M9')).toHaveClass('tb-mono');
+    expect(screen.getByText('TB-7K2M9')).toHaveClass('aud-mono');
     expect(screen.getByText('Row').nextSibling).toHaveTextContent('12');
     expect(screen.getByAltText('QR code')).toBeInTheDocument();
   });

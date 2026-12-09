@@ -1,5 +1,5 @@
 import type { Order, OrderStatus } from '../../api/orders';
-import type { BadgeTone } from '../../components/ui/statusTones';
+import type { BadgeTone } from '../../components/audience';
 
 export const orderStatusKeys = {
   AWAITING_PAYMENT: 'customer:profilePage_choThanhToan',

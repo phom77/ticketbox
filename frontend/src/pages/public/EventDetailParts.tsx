@@ -4,7 +4,14 @@ import { Minus, Plus } from 'lucide-react';
 import DOMPurify from 'dompurify';
 import { isRequestCanceled } from '../../api/client';
 import { getDiscoveryEvents, getLayout, type Layout } from '../../api/performances';
-import { Badge, Button, ButtonLink, BuyerState, Callout, EventCard } from '../../components/ui';
+import {
+  Badge,
+  Button,
+  ButtonLink,
+  BuyerState,
+  Callout,
+  EventCard,
+} from '../../components/audience';
 import { concertSaleState, type ConcertSaleState } from '../../features/concert/concertSale';
 import {
   canPurchase,
@@ -106,10 +113,10 @@ export function TicketList({
     return (
       <div role="status">
         <span className="sr-only">{t('event-detail:ticketsLoading')}</span>
-        <div className="tb-skeleton-rows" aria-hidden="true">
-          <span className="tb-skeleton" />
-          <span className="tb-skeleton" />
-          <span className="tb-skeleton" />
+        <div className="aud-skeleton-rows" aria-hidden="true">
+          <span className="aud-skeleton" />
+          <span className="aud-skeleton" />
+          <span className="aud-skeleton" />
         </div>
       </div>
     );
@@ -480,9 +487,9 @@ export function RelatedEvents({ excludeIds }: { excludeIds: string[] }) {
           <div className="dc-grid" data-columns="3" aria-hidden="true">
             {[0, 1, 2].map((index) => (
               <div className="dc-skeleton-card" key={index}>
-                <span className="tb-skeleton" />
-                <span className="tb-skeleton" />
-                <span className="tb-skeleton" />
+                <span className="aud-skeleton" />
+                <span className="aud-skeleton" />
+                <span className="aud-skeleton" />
               </div>
             ))}
           </div>

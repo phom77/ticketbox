@@ -1,5 +1,5 @@
 {
-  "src/app/app.css": 396,
+  "src/app/app.css": 392,
   "src/app/operations.css": 56,
   "src/components/ClassificationPicker.css": 1,
   "src/components/WorkspaceSelect.css": 3,
@@ -9,7 +9,6 @@
   "src/features/event/eventFormat.ts": 8,
   "src/features/event/posterImage.ts": 1,
   "src/features/reporting/reporting.css": 1,
-  "src/pages/customer/TicketDetailPage.tsx": 4,
   "src/pages/organizer/EventDetailsStep.css": 2,
   "src/pages/organizer/PerformanceMapCanvas.css": 16,
   "src/pages/organizer/PerformanceWorkspace.css": 11,

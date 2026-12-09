@@ -5,8 +5,8 @@ import { CalendarPlus, CloudOff, RefreshCw, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { ApiClientError, isRequestCanceled } from '../../api/client';
 import { getTicket, type Ticket } from '../../api/tickets';
-import { BuyerState } from '../../components/feedback/BuyerState';
-import { DetailSkeleton } from '../../components/feedback/Skeleton';
+import { BuyerState } from '../../components/audience';
+import { DetailSkeleton } from '../../components/audience';
 import {
   Button,
   ButtonLink,
@@ -15,7 +15,7 @@ import {
   DescriptionList,
   PageHeader,
   TicketPass,
-} from '../../components/ui';
+} from '../../components/audience';
 import { dateFormatter } from '../../data/formatters';
 import { useModalScrollLock } from '../../hooks/useModalScrollLock';
 import { useAuth } from '../../features/auth/AuthContext';
@@ -304,7 +304,7 @@ function TicketDetail({ userId, ticketId }: { userId: string; ticketId: string }
           onClose={() => {
             setFullScreen(false);
             queueMicrotask(() =>
-              passColumn.current?.querySelector<HTMLElement>('.tb-ticket-pass > button')?.focus(),
+              passColumn.current?.querySelector<HTMLElement>('.aud-ticket-pass > button')?.focus(),
             );
           }}
         />

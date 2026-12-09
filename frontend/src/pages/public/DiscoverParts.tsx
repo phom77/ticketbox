@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { RemoteImage } from '../../components/RemoteImage';
-import { Badge, PosterFallback, type BadgeTone } from '../../components/ui';
+import { Badge, PosterFallback, type BadgeTone } from '../../components/audience';
 import { dateFormatter } from '../../data/formatters';
 import { eventSaleLabels, type ConcertSaleState } from '../../features/concert/concertSale';
 import { eventCard } from '../../features/discovery/cards';
@@ -32,9 +32,9 @@ export function EventGridSkeleton({ count = 4, label }: { count?: number; label:
       <div className="dc-grid" aria-hidden="true">
         {Array.from({ length: count }, (_, index) => (
           <div className="dc-skeleton-card" key={index}>
-            <span className="tb-skeleton" />
-            <span className="tb-skeleton" />
-            <span className="tb-skeleton" />
+            <span className="aud-skeleton" />
+            <span className="aud-skeleton" />
+            <span className="aud-skeleton" />
           </div>
         ))}
       </div>
@@ -48,11 +48,11 @@ export function DetailSkeleton({ label }: { label: string }) {
     <div role="status">
       <span className="sr-only">{label}</span>
       <div className="dc-skeleton-detail" aria-hidden="true">
-        <span className="tb-skeleton" data-size="title" />
-        <span className="tb-skeleton" />
-        <span className="tb-skeleton" />
-        <span className="tb-skeleton" data-size="block" />
-        <span className="tb-skeleton" data-size="block" />
+        <span className="aud-skeleton" data-size="title" />
+        <span className="aud-skeleton" />
+        <span className="aud-skeleton" />
+        <span className="aud-skeleton" data-size="block" />
+        <span className="aud-skeleton" data-size="block" />
       </div>
     </div>
   );

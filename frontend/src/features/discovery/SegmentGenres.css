@@ -1,17 +1,17 @@
 .segment-genres {
   display: grid;
-  gap: var(--tb-gutter-sm);
+  gap: var(--aud-gutter-sm);
 }
 .segment-genres h2 {
   margin: 0;
-  font-family: var(--tb-font-display);
-  font-size: var(--tb-text-headline-md);
-  line-height: var(--tb-text-headline-md--line-height);
+  font-family: var(--aud-font-display);
+  font-size: var(--aud-text-headline-md-size);
+  line-height: var(--aud-text-headline-md-line);
 }
 .segment-genres-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--tb-gutter-sm);
+  gap: var(--aud-gutter-sm);
   padding: 0;
   margin: 0;
   list-style: none;
@@ -23,30 +23,30 @@
 .segment-genres-more {
   display: inline-flex;
   align-items: center;
-  gap: var(--tb-gutter-sm);
+  gap: var(--aud-gutter-sm);
   min-block-size: 44px;
-  padding: 0 var(--tb-gutter-md);
-  border: 1px solid var(--tb-outline-variant);
-  border-radius: var(--tb-radius-full);
-  background: var(--tb-surface-container-lowest);
-  color: var(--tb-on-surface);
-  font: 600 var(--tb-text-label-md) / 1.2 var(--tb-font-body);
+  padding: 0 var(--aud-gutter-md);
+  border: 1px solid var(--aud-outline-variant);
+  border-radius: var(--aud-radius-full);
+  background: var(--aud-surface-container-lowest);
+  color: var(--aud-on-surface);
+  font: 600 var(--aud-text-label-md-size) / 1.2 var(--aud-font-body);
   cursor: pointer;
 }
 .segment-genres-chips button[aria-pressed='true'] {
-  border-color: color-mix(in srgb, var(--tb-primary) 30%, transparent);
-  background: var(--tb-selected-bg);
-  color: var(--tb-on-primary-container);
+  border-color: color-mix(in srgb, var(--aud-primary) 30%, transparent);
+  background: var(--aud-selected-bg);
+  color: var(--aud-on-primary-container);
 }
 .segment-genres-more {
   justify-self: start;
   border-style: dashed;
 }
 .segment-genres-count {
-  color: var(--tb-on-surface-variant);
-  font-size: var(--tb-text-body-sm);
+  color: var(--aud-on-surface-variant);
+  font-size: var(--aud-text-body-sm-size);
 }
 .segment-genres button:focus-visible {
-  outline: 2px solid var(--tb-primary);
+  outline: 2px solid var(--aud-primary);
   outline-offset: 2px;
 }

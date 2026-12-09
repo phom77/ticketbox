@@ -59,14 +59,16 @@
 }
 
 .sales-report,
-.sales-table {
+.sales-table,
+.money-figure {
   font-family: var(--font-money);
   font-variant-numeric: tabular-nums;
 }
 
 /* Inside the workspace the whole report uses the workspace stack, which already leads with the dong face. */
 .tb-shell .sales-report,
-.tb-shell .sales-table {
+.tb-shell .sales-table,
+.tb-shell .money-figure {
   font-family: var(--ops-font);
 }
 

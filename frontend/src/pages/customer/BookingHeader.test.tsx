@@ -27,7 +27,7 @@ describe('BookingHeader', () => {
       <BookingHeader title="Night Concert" step="tickets" titleAs="p" />,
     );
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
-    expect(container.querySelector('.tb-poster-fallback')).not.toBeNull();
+    expect(container.querySelector('.aud-poster-fallback')).not.toBeNull();
   });
 
   it('shows the poster image when the event has one', () => {
@@ -35,6 +35,6 @@ describe('BookingHeader', () => {
       <BookingHeader title="Night Concert" step="done" posterUrl="https://img.test/p.jpg" />,
     );
     expect(container.querySelector('img')).toHaveAttribute('src', 'https://img.test/p.jpg');
-    expect(container.querySelector('.tb-poster-fallback')).toBeNull();
+    expect(container.querySelector('.aud-poster-fallback')).toBeNull();
   });
 });

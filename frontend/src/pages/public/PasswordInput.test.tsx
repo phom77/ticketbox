@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { Field } from '../../components/ui';
+import { Field } from '../../components/audience';
 import { PasswordInput } from './PasswordInput';
 
 describe('PasswordInput', () => {

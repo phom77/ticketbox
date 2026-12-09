@@ -26,13 +26,16 @@ export function BuyerState({
   const role = tone === 'error' ? 'alert' : tone === 'loading' ? 'status' : undefined;
   return (
     <div
-      className={['buyer-state', className].filter(Boolean).join(' ')}
+      className={['aud-state', className].filter(Boolean).join(' ')}
       data-tone={tone}
       role={role}
     >
       {title ? <Heading>{title}</Heading> : null}
       {children ? typeof children === 'string' ? <p>{children}</p> : children : null}
-      {actions ? <div className="buyer-state-actions">{actions}</div> : null}
+      {actions ? <div className="aud-state-actions">{actions}</div> : null}
     </div>
   );
 }
+
+/** The same component under the library's neutral name. */
+export const State = BuyerState;
