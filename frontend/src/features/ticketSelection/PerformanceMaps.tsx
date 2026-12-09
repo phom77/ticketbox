@@ -20,12 +20,14 @@ export function VenueMap({
   selectedSection,
   onSelect,
   onTip,
+  currency,
 }: {
   layout: Layout;
   stats: ReadonlyMap<string, SectionStats>;
   selectedSection: string | null;
   onSelect: (sectionId: string) => void;
   onTip: (tip: string | null) => void;
+  currency?: string | null;
 }) {
   const { t } = useTranslation('customer');
   return (
@@ -55,7 +57,9 @@ export function VenueMap({
         const description = [
           section.label,
           info.fromPrice != null
-            ? t('customer:ticketSelection_fromPrice', { price: formatPrice(info.fromPrice) })
+            ? t('customer:ticketSelection_fromPrice', {
+                price: formatPrice(info.fromPrice, currency),
+              })
             : null,
           level === 'sold'
             ? t('customer:ticketSelection_soldOut')

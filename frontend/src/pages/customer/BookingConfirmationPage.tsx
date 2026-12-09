@@ -314,7 +314,7 @@ function ConfirmedOrder({ order }: { order: Order }) {
           <CheckoutOrderLines order={order} />
           <div className="purchase-order-total">
             <span>{t('customer:bookingConfirmationPage_paidAmount')}</span>
-            <strong>{formatPrice(order.totalAmount)}</strong>
+            <strong>{formatPrice(order.totalAmount, order.currency)}</strong>
           </div>
           <AllInPriceNote />
         </section>

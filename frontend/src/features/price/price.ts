@@ -1,8 +1,8 @@
-import { currency } from '../../data/formatters';
+import { formatMoney } from '../../data/formatters';
 
 /** TicketBox charges no service fees: every buyer-facing price is the all-in price. */
-export function formatPrice(amount: number) {
-  return currency.format(amount);
+export function formatPrice(amount: number, currencyCode?: string | null) {
+  return formatMoney(amount, currencyCode || 'VND');
 }
 
 export function lowestPrice(prices: Array<number | null | undefined>) {

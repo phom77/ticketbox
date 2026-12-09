@@ -66,7 +66,11 @@ export function DateCards({
                     </span>
                     <span className="ed-date-venue">{date.venueName}</span>
                     {info?.minPrice != null ? (
-                      <PriceFrom amount={info.minPrice} className="ed-date-price" />
+                      <PriceFrom
+                        amount={info.minPrice}
+                        currency={info.currency}
+                        className="ed-date-price"
+                      />
                     ) : null}
                     <span className="ed-chip" data-state={state}>
                       {state === 'upcoming'
@@ -144,7 +148,7 @@ export function TicketList({
                   {[row.group, label, limit].filter(Boolean).join(' · ')}
                 </span>
               </div>
-              <strong className="ed-ticket-price">{formatPrice(row.price)}</strong>
+              <strong className="ed-ticket-price">{formatPrice(row.price, row.currency)}</strong>
             </li>
           );
         })}
@@ -265,6 +269,7 @@ export function TicketPanel({
   date,
   state,
   minPrice,
+  currency,
   role,
   preview,
   quantity,
@@ -275,6 +280,7 @@ export function TicketPanel({
   date: DetailDate | undefined;
   state: DateSaleState;
   minPrice: number | null;
+  currency?: string | null;
   role: PanelRole;
   preview: boolean;
   quantity: number;
@@ -356,7 +362,7 @@ export function TicketPanel({
       {state === 'upcoming' && date ? <OpensCountdown at={date.saleStartAt} /> : null}
       {minPrice != null ? (
         <div className="ed-panel-price">
-          <PriceFrom amount={minPrice} />
+          <PriceFrom amount={minPrice} currency={currency} />
           <AllInPriceNote />
         </div>
       ) : null}

@@ -3,10 +3,11 @@ import { useTranslation } from 'react-i18next';
 import type { MouseEventHandler } from 'react';
 import { Link } from 'react-router-dom';
 import { RemoteImage } from '../RemoteImage';
-import { currency, dateFormatter } from '../../data/formatters';
+import { dateFormatter } from '../../data/formatters';
 import { eventSaleLabels, type ConcertSaleState } from '../../features/concert/concertSale';
 import { primaryLabel } from '../../features/discovery/classification';
 import { concertTimeZone } from '../../features/discovery/filters';
+import { formatPrice } from '../../features/price/price';
 import { PosterFallback } from './PosterFallback';
 import './EventCard.css';
 
@@ -23,6 +24,7 @@ export type EventCardItem = {
   status: ConcertSaleState;
   image: string | null;
   minPrice?: number | null;
+  currency?: string | null;
   performanceCount?: number;
   /** Relative day shown as a badge, such as the Today and Tomorrow rows on the home page. */
   dayBadge?: 'today' | 'tomorrow' | null;
@@ -127,7 +129,7 @@ export function EventCard({
                 {hasPrice ? (
                   <span className="concert-card-price">
                     {t('public:discovery_fromPrice', {
-                      price: currency.format(event.minPrice as number),
+                      price: formatPrice(event.minPrice as number, event.currency),
                     })}
                     <span className="sr-only"> {t('shared:price_feesIncluded')}</span>
                   </span>

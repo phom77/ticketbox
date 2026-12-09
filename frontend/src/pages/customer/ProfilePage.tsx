@@ -11,7 +11,8 @@ import {
 import { Link, Navigate, NavLink, useSearchParams } from 'react-router-dom';
 import { api, ApiClientError } from '../../api/client';
 import { getMyOrders, type Order, type OrderStatus } from '../../api/orders';
-import { currency, dateFormatter } from '../../data/formatters';
+import { dateFormatter } from '../../data/formatters';
+import { formatPrice } from '../../features/price/price';
 import { useAuth, type UserSummary } from '../../features/auth/AuthContext';
 import {
   displayedOrderStatus,
@@ -559,14 +560,16 @@ function OrderCard({ order, status }: { order: Order; status: OrderStatus }) {
             <span>
               {item.ticketTypeName} × {item.quantity}
             </span>
-            <span>{currency.format(item.subtotal ?? item.unitPrice * item.quantity)}</span>
+            <span>
+              {formatPrice(item.subtotal ?? item.unitPrice * item.quantity, order.currency)}
+            </span>
           </li>
         ))}
       </ul>
       <footer className="buyer-order-footer">
         <div className="buyer-order-total">
           <span>{t('customer:profilePage_orderTotal')}</span>
-          <strong>{currency.format(order.totalAmount)}</strong>
+          <strong>{formatPrice(order.totalAmount, order.currency)}</strong>
         </div>
         <Link className="button button-secondary" to={`/account/orders/${orderId}`}>
           {t('customer:account_viewOrder')}

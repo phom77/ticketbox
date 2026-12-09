@@ -27,6 +27,7 @@ export function CheckoutOrderLines({ order, selection = [] }: OrderLinesProps) {
         seatLabel: item.seatLabel,
       }));
 
+  const lineCurrency = order ? order.currency : selection[0]?.currency;
   return (
     <dl className="purchase-order-lines">
       {lines.map((item) => {
@@ -37,10 +38,10 @@ export function CheckoutOrderLines({ order, selection = [] }: OrderLinesProps) {
               {item.ticketTypeName}
               {location && <span>{location}</span>}
               <span>
-                {item.quantity} × {formatPrice(item.unitPrice)}
+                {item.quantity} × {formatPrice(item.unitPrice, lineCurrency)}
               </span>
             </dt>
-            <dd>{formatPrice(item.subtotal)}</dd>
+            <dd>{formatPrice(item.subtotal, lineCurrency)}</dd>
           </div>
         );
       })}
