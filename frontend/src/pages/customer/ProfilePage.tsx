@@ -1,29 +1,13 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ArrowUpRight,
-  ClipboardList,
-  Settings2,
-  ShieldCheck,
-  Ticket,
-  UserRound,
-} from 'lucide-react';
-import { Link, Navigate, NavLink, useSearchParams } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
+import { Link, Navigate, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
+import { getUnreadNotificationCount } from '../../api/notifications';
 import { api, ApiClientError } from '../../api/client';
 import { getMyOrders, type Order, type OrderStatus } from '../../api/orders';
 import { BuyerState } from '../../components/audience';
 import { PanelSkeleton } from '../../components/audience';
-import {
-  Badge,
-  Button,
-  ButtonLink,
-  Card,
-  DescriptionList,
-  Field,
-  PageHeader,
-  SegmentedControl,
-  TextInput,
-} from '../../components/audience';
+import { Button, ButtonLink, Field, SegmentedControl, TextInput } from '../../components/audience';
 import { dateFormatter } from '../../data/formatters';
 import { formatPrice } from '../../features/price/price';
 import { useAuth, type UserSummary } from '../../features/auth/AuthContext';
@@ -35,9 +19,8 @@ import {
   seatSummary,
 } from '../../features/account/orders';
 import { orderView } from '../../features/event/eventView';
-import { useEventPosters } from '../../features/event/useEventPosters';
 import { AccountPreferences, AccountSecurity } from './AccountSettings';
-import { Note, Poster } from './WalletParts';
+import { Note, StatusTag, WalletHeader } from './WalletParts';
 import './wallet.css';
 
 type UserProfile = UserSummary & { phone: string | null };
@@ -54,6 +37,11 @@ const orderFilters = [
 type OrderFilter = (typeof orderFilters)[number][0];
 
 const dateTime = dateFormatter({ dateStyle: 'medium', timeStyle: 'short' });
+const providerKeys = {
+  MOCK: 'customer:account_providerMock',
+  MOMO: 'customer:account_providerMomo',
+  VNPAY: 'customer:account_providerVnpay',
+} as const;
 
 function getProfile(signal: AbortSignal) {
   return api.get<unknown, UserProfile>('/api/users/me/profile', { signal });
@@ -99,55 +87,102 @@ export function LegacyProfileRedirect() {
 }
 
 const accountSections = [
-  ['profile', '/account', UserRound, 'customer:profilePage_hoSo'],
-  ['orders', '/account/orders', ClipboardList, 'customer:profilePage_lichSuDonHang'],
-  ['security', '/account/security', ShieldCheck, 'customer:account_security'],
-  ['preferences', '/account/preferences', Settings2, 'customer:account_preferences'],
+  ['profile', '/account', 'customer:profilePage_hoSo'],
+  ['orders', '/account/orders', 'customer:profilePage_lichSuDonHang'],
+  ['security', '/account/security', 'customer:account_security'],
+  ['preferences', '/account/preferences', 'customer:account_preferences'],
 ] as const;
 
+/** The account sidebar: who is signed in, the account sections, the wallet and inbox, and sign out. */
 export function AccountNav() {
   const { t } = useTranslation();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [unread, setUnread] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getUnreadNotificationCount(controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setUnread(result.count);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+
   return (
-    <nav className="wl-nav" aria-label={t('customer:profilePage_cacMucHoSo')}>
-      {accountSections.map(([key, to, Icon, label]) => (
-        <NavLink key={key} to={to} end>
-          <Icon size={18} aria-hidden="true" />
-          {t(label)}
+    <aside className="wl-side">
+      {user ? (
+        <div className="wl-side-id">
+          <strong>{user.fullName}</strong>
+          <span>{user.email}</span>
+        </div>
+      ) : null}
+      <nav className="wl-nav" aria-label={t('customer:profilePage_cacMucHoSo')}>
+        {accountSections.map(([key, to, label]) => (
+          <NavLink key={key} to={to} end>
+            {t(label)}
+          </NavLink>
+        ))}
+        <NavLink to="/my-tickets">{t('wallet:account_myTickets')}</NavLink>
+        <NavLink to="/notifications">
+          {t('wallet:account_notifications')}
+          {unread > 0 ? (
+            <span className="wl-nav-count">
+              <span aria-hidden="true">{unread > 99 ? '99+' : unread}</span>
+              <span className="sr-only">{t('wallet:account_unread', { count: unread })}</span>
+            </span>
+          ) : null}
         </NavLink>
-      ))}
-    </nav>
+        <button
+          type="button"
+          onClick={() => {
+            logout();
+            navigate('/');
+          }}
+        >
+          {t('wallet:account_signOut')}
+        </button>
+      </nav>
+    </aside>
   );
 }
+
+const sectionCopy = {
+  profile: ['customer:profilePage_hoSo', 'wallet:profile_intro'],
+  orders: ['customer:profilePage_lichSuDonHang', 'wallet:orders_intro'],
+  security: ['customer:account_security', 'customer:account_securityBody'],
+  preferences: ['customer:account_preferences', 'wallet:preferences_help'],
+} as const;
 
 export function ProfilePage({ section = 'profile' }: { section?: AccountSection }) {
   const { t } = useTranslation();
   const { user, token } = useAuth();
   const sessionKey = JSON.stringify([user?.id, token]);
+  const [title, description] = sectionCopy[section];
+  const header = <WalletHeader title={t(title)} description={t(description)} level={1} />;
 
   return (
     <div className="wl-page">
-      <PageHeader
-        title={t('customer:profilePage_accountTitle')}
-        description={t('wallet:account_intro')}
-        actions={
-          <ButtonLink icon={<Ticket size={18} aria-hidden="true" />} to="/my-tickets">
-            {t('customer:myTicketsPage_myTickets')}
-          </ButtonLink>
-        }
-      />
       <div className="wl-account">
         <AccountNav />
-        <div className="wl-stack">
-          {section === 'orders' ? (
+        {section === 'orders' ? (
+          <div className="wl-stack">
+            {header}
             <OrderHistory key={sessionKey} />
-          ) : section === 'security' ? (
-            <AccountSecurity />
-          ) : section === 'preferences' ? (
-            <AccountPreferences />
-          ) : (
-            <ProfilePanel key={sessionKey} />
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="wl-panel">
+            {header}
+            {section === 'security' ? (
+              <AccountSecurity />
+            ) : section === 'preferences' ? (
+              <AccountPreferences />
+            ) : (
+              <ProfilePanel key={sessionKey} />
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -160,7 +195,10 @@ function ProfilePanel() {
   const profile = state && 'data' in state ? state.data : undefined;
 
   return (
-    <Card title={t('customer:profilePage_personalDetails')} id={headingId} tabIndex={-1}>
+    <section className="wl-panel-section" aria-labelledby={headingId} tabIndex={-1}>
+      <h2 className="wl-subhead" id={headingId}>
+        {t('customer:profilePage_personalDetails')}
+      </h2>
       <div className="wl-stack">
         {!state ? (
           <p className="wl-muted" role="status">
@@ -179,7 +217,7 @@ function ProfilePanel() {
         ) : null}
         {profile ? <ProfileDetails initialProfile={profile} /> : null}
       </div>
-    </Card>
+    </section>
   );
 }
 
@@ -286,7 +324,7 @@ function ProfileDetails({ initialProfile }: { initialProfile: UserProfile }) {
         </div>
       ) : null}
       {editing ? (
-        <form className="wl-form" onSubmit={save} aria-busy={saving} noValidate>
+        <form className="wl-form-grid" onSubmit={save} aria-busy={saving} noValidate>
           <Field label={t('customer:profilePage_fullName')} required>
             <TextInput
               autoComplete="name"
@@ -302,6 +340,12 @@ function ProfileDetails({ initialProfile }: { initialProfile: UserProfile }) {
               }}
             />
           </Field>
+          <Field
+            label={t('customer:profilePage_diaChiEmail')}
+            hint={t('wallet:account_emailFixed')}
+          >
+            <TextInput type="email" autoComplete="email" value={profile.email} readOnly />
+          </Field>
           <Field label={t('customer:profilePage_phoneNumber')}>
             <TextInput
               type="tel"
@@ -312,10 +356,7 @@ function ProfileDetails({ initialProfile }: { initialProfile: UserProfile }) {
               onChange={(event) => setPhone(event.target.value)}
             />
           </Field>
-          <div className="wl-actions">
-            <Button variant="primary" type="submit" loading={saving}>
-              {t(saving ? 'customer:profilePage_saving' : 'customer:profilePage_saveChanges')}
-            </Button>
+          <div className="wl-form-actions">
             <Button
               disabled={saving}
               onClick={() => {
@@ -326,23 +367,30 @@ function ProfileDetails({ initialProfile }: { initialProfile: UserProfile }) {
             >
               {t('customer:profilePage_cancel')}
             </Button>
+            <Button variant="primary" type="submit" loading={saving}>
+              {t(saving ? 'customer:profilePage_saving' : 'customer:profilePage_saveChanges')}
+            </Button>
           </div>
         </form>
       ) : (
         <>
-          <DescriptionList
-            items={[
-              { label: t('customer:profilePage_fullName'), value: profile.fullName },
-              { label: t('customer:profilePage_diaChiEmail'), value: profile.email },
-              {
-                label: t('customer:profilePage_phoneNumber'),
-                value: profile.phone || t('customer:profilePage_chuaCapNhat'),
-              },
-            ]}
-          />
+          <dl className="wl-fields">
+            <div>
+              <dt>{t('customer:profilePage_fullName')}</dt>
+              <dd>{profile.fullName}</dd>
+            </div>
+            <div>
+              <dt>{t('customer:profilePage_diaChiEmail')}</dt>
+              <dd>{profile.email}</dd>
+            </div>
+            <div>
+              <dt>{t('customer:profilePage_phoneNumber')}</dt>
+              <dd>{profile.phone || t('customer:profilePage_chuaCapNhat')}</dd>
+            </div>
+          </dl>
           <p className="wl-muted">{t('wallet:account_emailFixed')}</p>
-          <div className="wl-actions">
-            <Button ref={editButton} onClick={edit}>
+          <div className="wl-form-actions">
+            <Button variant="primary" ref={editButton} onClick={edit}>
               {t('customer:profilePage_edit')}
             </Button>
           </div>
@@ -405,13 +453,7 @@ function OrderHistory() {
   const orders = state && 'data' in state ? state.data : undefined;
 
   return (
-    <section className="wl-stack" aria-labelledby="order-history-title">
-      <div>
-        <h2 className="wl-heading" id="order-history-title">
-          {t('customer:profilePage_lichSuDonHang')}
-        </h2>
-        <p className="wl-muted">{t('wallet:orders_intro')}</p>
-      </div>
+    <section className="wl-stack" aria-label={t('customer:profilePage_lichSuDonHang')}>
       {!state ? <PanelSkeleton rows={3} label={t('customer:profilePage_loadingOrders')} /> : null}
       {state && 'error' in state ? (
         <AccountLoadError
@@ -445,11 +487,6 @@ function OrderList({ orders }: { orders: Order[] }) {
   const [filter, setFilter] = useState<OrderFilter>('all');
   const group = useRef<HTMLDivElement>(null);
   const now = useOrderTime(orders);
-  const posterIds = useMemo(
-    () => orders.map((order) => order.eventId ?? order.concertId),
-    [orders],
-  );
-  const posterFor = useEventPosters(posterIds);
   const rows = orders.map((order) => ({ order, status: displayedOrderStatus(order, now) }));
   const visible =
     filter === 'all' ? rows : rows.filter(({ status }) => orderCategory(status) === filter);
@@ -468,12 +505,7 @@ function OrderList({ orders }: { orders: Order[] }) {
       {visible.length > 0 ? (
         <div className="wl-list">
           {visible.map(({ order, status }) => (
-            <OrderCard
-              key={order.id}
-              order={order}
-              status={status}
-              poster={posterFor(order.eventId ?? order.concertId)}
-            />
+            <OrderCard key={order.id} order={order} status={status} />
           ))}
         </div>
       ) : (
@@ -499,15 +531,7 @@ function OrderList({ orders }: { orders: Order[] }) {
   );
 }
 
-function OrderCard({
-  order,
-  status,
-  poster,
-}: {
-  order: Order;
-  status: OrderStatus;
-  poster: string | null;
-}) {
+function OrderCard({ order, status }: { order: Order; status: OrderStatus }) {
   const { t } = useTranslation();
   const headingId = useId();
   const orderId = encodeURIComponent(order.id);
@@ -519,91 +543,73 @@ function OrderCard({
   const { seats, quantity } = seatSummary(order);
   const canCheck = !canResume && (status === 'AWAITING_PAYMENT' || status === 'EXPIRED');
 
+  const provider = order.provider ? t(providerKeys[order.provider]) : null;
   return (
     <article className="wl-order" aria-labelledby={headingId}>
-      <div className="wl-order-head">
-        <Poster src={view.image ?? poster} title={view.title} />
-        <div>
-          <h3 className="wl-order-title" id={headingId}>
-            <Link to={`/account/orders/${orderId}`}>{view.title}</Link>
-          </h3>
-          <div className="wl-meta">
-            {order.referenceCode ? (
-              <span>
-                {t('customer:profilePage_order')} <strong>{order.referenceCode}</strong>
-              </span>
-            ) : null}
-            <span>
-              {t('customer:profilePage_orderDate')}{' '}
-              <time dateTime={order.createdAt}>{dateTime.format(new Date(order.createdAt))}</time>
-            </span>
-            {Number.isFinite(dateTimestamp) ? (
-              <span>
-                {t('customer:account_eventDate')}{' '}
-                <time dateTime={view.date}>{dateTime.format(dateTimestamp)}</time>
-              </span>
-            ) : null}
-            {view.venue ? <span>{view.venue}</span> : null}
-            <span>
-              {seats.length
-                ? seats.join(', ')
-                : t('customer:account_ticketQuantity', { count: quantity })}
-            </span>
-            {canResume ? (
-              <span>
-                {t('customer:profilePage_reservedUntil')}{' '}
-                <time dateTime={order.expiresAt}>{dateTime.format(deadline)}</time>
-              </span>
-            ) : null}
-          </div>
+      <div className="wl-order-main">
+        <div className="wl-order-top">
+          {order.referenceCode ? <span className="wl-mono">{order.referenceCode}</span> : null}
+          <StatusTag tone={orderStatusTones[status]}>{t(orderStatusKeys[status])}</StatusTag>
         </div>
-        <Badge tone={orderStatusTones[status]}>{t(orderStatusKeys[status])}</Badge>
-      </div>
-      <ul className="wl-lines">
-        {order.items.map((item) => (
-          <li key={item.id ?? item.ticketTypeId}>
+        <h3 className="wl-order-title" id={headingId}>
+          <Link to={`/account/orders/${orderId}`}>
+            {view.title}
+            {' ('}
+            {seats.length
+              ? seats.join(', ')
+              : t('customer:account_ticketQuantity', { count: quantity })}
+            {')'}
+          </Link>
+        </h3>
+        <div className="wl-meta">
+          <span>
+            {t('customer:profilePage_orderDate')}{' '}
+            <time dateTime={order.createdAt}>{dateTime.format(new Date(order.createdAt))}</time>
+          </span>
+          {provider ? <span>{provider}</span> : null}
+          <span>
+            {t('customer:profilePage_orderTotal')}{' '}
+            <strong>{formatPrice(order.totalAmount, order.currency)}</strong>
+          </span>
+          {Number.isFinite(dateTimestamp) ? (
             <span>
-              {item.ticketTypeName} × {item.quantity}
+              {t('customer:account_eventDate')}{' '}
+              <time dateTime={view.date}>{dateTime.format(dateTimestamp)}</time>
             </span>
-            <span>
-              {formatPrice(item.subtotal ?? item.unitPrice * item.quantity, order.currency)}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <div className="wl-order-foot">
-        <div className="wl-total" data-flat="">
-          <span>{t('customer:profilePage_orderTotal')}</span>
-          <strong>{formatPrice(order.totalAmount, order.currency)}</strong>
-        </div>
-        <div className="wl-actions">
-          <ButtonLink to={`/account/orders/${orderId}`}>
-            {t('customer:account_viewOrder')}
-          </ButtonLink>
+          ) : null}
           {canResume ? (
-            <ButtonLink variant="primary" to={`/checkout?orderId=${orderId}`}>
-              {t('customer:profilePage_tiepTucThanhToan')}
-            </ButtonLink>
-          ) : null}
-          {canCheck ? (
-            <ButtonLink to={`/payment/result?orderId=${orderId}`}>
-              {t('customer:profilePage_checkPayment')}
-            </ButtonLink>
-          ) : null}
-          {status === 'PAID' ? (
-            <ButtonLink
-              variant="primary"
-              iconEnd={<ArrowUpRight size={17} aria-hidden="true" />}
-              to={concertId ? `/my-tickets?concertId=${concertId}` : '/my-tickets'}
-            >
-              {t(
-                concertId
-                  ? 'customer:profilePage_viewEventTickets'
-                  : 'customer:myTicketsPage_myTickets',
-              )}
-            </ButtonLink>
+            <span>
+              {t('customer:profilePage_reservedUntil')}{' '}
+              <time dateTime={order.expiresAt}>{dateTime.format(deadline)}</time>
+            </span>
           ) : null}
         </div>
+      </div>
+      <div className="wl-order-side">
+        {status === 'PAID' ? (
+          <ButtonLink
+            variant="primary"
+            iconEnd={<ArrowUpRight size={17} aria-hidden="true" />}
+            to={concertId ? `/my-tickets?concertId=${concertId}` : '/my-tickets'}
+          >
+            {t(
+              concertId
+                ? 'customer:profilePage_viewEventTickets'
+                : 'customer:myTicketsPage_myTickets',
+            )}
+          </ButtonLink>
+        ) : null}
+        {canResume ? (
+          <ButtonLink variant="primary" to={`/checkout?orderId=${orderId}`}>
+            {t('customer:profilePage_tiepTucThanhToan')}
+          </ButtonLink>
+        ) : null}
+        {canCheck ? (
+          <ButtonLink to={`/payment/result?orderId=${orderId}`}>
+            {t('customer:profilePage_checkPayment')}
+          </ButtonLink>
+        ) : null}
+        <ButtonLink to={`/account/orders/${orderId}`}>{t('customer:account_viewOrder')}</ButtonLink>
       </div>
     </article>
   );
