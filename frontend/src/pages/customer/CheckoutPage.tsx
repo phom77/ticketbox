@@ -20,6 +20,7 @@ import { checkoutSummaryLines } from '../../features/performance/checkoutPresent
 import { useOrderEventInfo } from '../../features/performance/useOrderPoster';
 import { useBuyerLinks } from '../../features/ticket/buyerInformation';
 import {
+  awaitPaymentSession,
   clearPendingPayment,
   orderWindowExpired,
   readPendingPayment,
@@ -475,7 +476,8 @@ export function CheckoutPage() {
     try {
       rememberPendingPayment(createdOrder.id, provider);
 
-      const payment = await initiatePayment(createdOrder.id, provider);
+      const initiated = await initiatePayment(createdOrder.id, provider);
+      const payment = { ...initiated, ...(await awaitPaymentSession(createdOrder.id, initiated)) };
       if (payment.attemptState === 'FAILED') {
         setPaymentFailed(true);
         setProcessing(false);
