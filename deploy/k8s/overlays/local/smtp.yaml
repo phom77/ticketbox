@@ -1,0 +1,40 @@
+# Accepts mail without delivering it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smtp
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: smtp }
+  template:
+    metadata:
+      labels: { app: smtp }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      containers:
+        - name: smtp
+          image: node:24-alpine
+          command: [node, /app/server.cjs]
+          ports:
+            - { containerPort: 1025 }
+          readinessProbe:
+            tcpSocket: { port: 1025 }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          volumeMounts:
+            - { name: app, mountPath: /app }
+      volumes:
+        - name: app
+          configMap: { name: smtp-app }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: smtp
+spec:
+  selector: { app: smtp }
+  ports:
+    - { port: 1025, targetPort: 1025 }

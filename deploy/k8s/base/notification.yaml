@@ -1,0 +1,69 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification
+  labels: { app: notification }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: notification }
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels: { app: notification }
+    spec:
+      # Service links would inject variables such as RABBITMQ_PORT=tcp://... over the settings below.
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 40
+      containers:
+        - name: notification
+          image: ticketbox-notification:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 8080 }
+          env:
+            - { name: JAVA_TOOL_OPTIONS, value: "-Xms64m -Xmx512m" }
+            - { name: NOTIFICATION_DATABASE_URL, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: NOTIFICATION_DATABASE_URL } } }
+            - { name: NOTIFICATION_DATABASE_USER, value: "notification_owner" }
+            - { name: NOTIFICATION_DATABASE_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: NOTIFICATION_DB_PASSWORD } } }
+            - { name: CORE_API_URL, value: "http://ticketing:8080" }
+            - { name: IDENTITY_API_URL, value: "http://identity:8080" }
+            - { name: NOTIFICATION_SERVICE_TOKEN, valueFrom: { secretKeyRef: { name: ticketbox-env, key: NOTIFICATION_SERVICE_TOKEN } } }
+            - { name: SPLIT_SERVICE_TOKEN, valueFrom: { secretKeyRef: { name: ticketbox-env, key: SPLIT_SERVICE_TOKEN } } }
+            - { name: JWT_SECRET, valueFrom: { secretKeyRef: { name: ticketbox-env, key: JWT_SECRET } } }
+            - { name: RABBITMQ_HOST, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: RABBITMQ_HOST } } }
+            - { name: RABBITMQ_USERNAME, value: "ticketbox_local" }
+            - { name: RABBITMQ_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: RABBITMQ_PASSWORD } } }
+            - { name: MAIL_HOST, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: MAIL_HOST } } }
+            - { name: MAIL_PORT, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: MAIL_PORT } } }
+            - { name: PASSWORD_RESET_WEB_ORIGIN, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: APP_PUBLIC_URL } } }
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          lifecycle:
+            # Lets the Service drop the pod before the server stops accepting requests.
+            preStop:
+              sleep: { seconds: 5 }
+          resources:
+            requests: { cpu: 100m, memory: 320Mi }
+            limits: { memory: 768Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification
+spec:
+  selector: { app: notification }
+  ports:
+    - { name: http, port: 8080, targetPort: http }

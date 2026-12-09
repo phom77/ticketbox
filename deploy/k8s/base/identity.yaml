@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: identity
+  labels: { app: identity }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: identity }
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels: { app: identity }
+    spec:
+      # Service links would inject variables such as RABBITMQ_PORT=tcp://... over the settings below.
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 40
+      containers:
+        - name: identity
+          image: ticketbox-identity:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 8080 }
+          env:
+            - { name: JAVA_TOOL_OPTIONS, value: "-Xms128m -Xmx768m" }
+            - { name: DATABASE_URL, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: IDENTITY_DATABASE_URL } } }
+            - { name: DATABASE_USER, value: "identity_runtime" }
+            - { name: DATABASE_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: IDENTITY_DB_RUNTIME_PASSWORD } } }
+            - { name: DATABASE_OWNER, value: "identity_owner" }
+            - { name: DATABASE_OWNER_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: IDENTITY_DB_OWNER_PASSWORD } } }
+            - { name: JWT_SECRET, valueFrom: { secretKeyRef: { name: ticketbox-env, key: JWT_SECRET } } }
+            - { name: SPLIT_SERVICE_TOKEN, valueFrom: { secretKeyRef: { name: ticketbox-env, key: SPLIT_SERVICE_TOKEN } } }
+            - { name: PAYMENT_SERVICE_TOKEN, valueFrom: { secretKeyRef: { name: ticketbox-env, key: PAYMENT_SERVICE_TOKEN } } }
+            - { name: NOTIFICATION_SERVICE_TOKEN, valueFrom: { secretKeyRef: { name: ticketbox-env, key: NOTIFICATION_SERVICE_TOKEN } } }
+            - { name: APP_ALLOWED_ORIGINS, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: APP_ALLOWED_ORIGINS } } }
+            - { name: PASSWORD_RESET_KEY, valueFrom: { secretKeyRef: { name: ticketbox-env, key: PASSWORD_RESET_KEY, optional: true } } }
+            - { name: DEMO_ACCOUNTS_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: DEMO_ACCOUNTS_PASSWORD, optional: true } } }
+            - { name: CLOUDINARY_CLOUD_NAME, valueFrom: { secretKeyRef: { name: ticketbox-env, key: CLOUDINARY_CLOUD_NAME, optional: true } } }
+            - { name: CLOUDINARY_API_KEY, valueFrom: { secretKeyRef: { name: ticketbox-env, key: CLOUDINARY_API_KEY, optional: true } } }
+            - { name: CLOUDINARY_API_SECRET, valueFrom: { secretKeyRef: { name: ticketbox-env, key: CLOUDINARY_API_SECRET, optional: true } } }
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          lifecycle:
+            # Lets the Service drop the pod before the server stops accepting requests.
+            preStop:
+              sleep: { seconds: 5 }
+          resources:
+            requests: { cpu: 100m, memory: 420Mi }
+            limits: { memory: 1200Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: identity
+spec:
+  selector: { app: identity }
+  ports:
+    - { name: http, port: 8080, targetPort: http }

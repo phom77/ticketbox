@@ -1,0 +1,22 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seed
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      containers:
+        - name: seed
+          image: node:24-alpine
+          command: [sh, -c, 'export TICKETBOX_DEMO_PASSWORD="${DEMO_ACCOUNTS_PASSWORD:-password123}"; exec node /seed/demo.mjs http://gateway']
+          env:
+            - { name: DEMO_ACCOUNTS_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: DEMO_ACCOUNTS_PASSWORD, optional: true } } }
+          volumeMounts:
+            - { name: seed, mountPath: /seed }
+      volumes:
+        - name: seed
+          configMap: { name: seed-script }

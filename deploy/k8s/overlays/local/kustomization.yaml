@@ -1,0 +1,45 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ticketbox
+resources:
+  - namespace.yaml
+  - ../../base
+  - postgres.yaml
+  - redis.yaml
+  - rabbitmq.yaml
+  - object-store.yaml
+  - smtp.yaml
+patches:
+  - path: gateway-nodeport.yaml
+  - path: wait-for-database.yaml
+configMapGenerator:
+  - name: ticketbox-config
+    literals:
+      - IDENTITY_DATABASE_URL=jdbc:postgresql://identity-db:5432/ticketbox_identity
+      - CATALOG_DATABASE_URL=jdbc:postgresql://catalog-db:5432/ticketbox_catalog
+      - TICKETING_DATABASE_URL=jdbc:postgresql://ticketing-db:5432/ticketbox_ticketing
+      - CHECKIN_DATABASE_URL=jdbc:postgresql://checkin-db:5432/ticketbox_checkin
+      - PAYMENT_DATABASE_URL=jdbc:postgresql://payment-db:5432/ticketbox_payments
+      - NOTIFICATION_DATABASE_URL=jdbc:postgresql://notification-db:5432/ticketbox_notifications
+      - REDIS_HOST=redis
+      - RABBITMQ_HOST=rabbitmq
+      - MAIL_HOST=smtp
+      - MAIL_PORT=1025
+      - APP_PUBLIC_URL=http://localhost:18091
+      - APP_ALLOWED_ORIGINS=http://localhost:18091,http://127.0.0.1:18091
+      - VNPAY_RETURN_URL=http://localhost:18091/payment/result
+      - VNPAY_IPN_URL=http://localhost:18091/api/payments/webhooks/vnpay
+      - MOMO_RETURN_URL=http://localhost:18091/payment/result
+      - MOMO_IPN_URL=http://localhost:18091/api/payments/webhooks/momo
+      - TICKETBOX_STORAGE_TYPE=s3
+      - TICKETBOX_STORAGE_S3_BUCKET=ticketbox
+      - TICKETBOX_STORAGE_S3_REGION=us-east-1
+      - TICKETBOX_STORAGE_S3_ENDPOINT=http://object-store:9090
+      - NGINX_RESOLVER=10.96.0.10
+      - UPSTREAM_SUFFIX=.ticketbox.svc.cluster.local
+secretGenerator:
+  # Any value works: the test object store does not check credentials, but the AWS SDK needs a pair.
+  - name: ticketbox-storage
+    literals:
+      - S3_ACCESS_KEY_ID=local
+      - S3_SECRET_ACCESS_KEY=local

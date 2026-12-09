@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment
+  labels: { app: payment }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: payment }
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels: { app: payment }
+    spec:
+      # Service links would inject variables such as RABBITMQ_PORT=tcp://... over the settings below.
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 40
+      containers:
+        - name: payment
+          image: ticketbox-payment:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 8080 }
+          env:
+            - { name: JAVA_TOOL_OPTIONS, value: "-Xms64m -Xmx512m" }
+            - { name: SPRING_PROFILES_ACTIVE, valueFrom: { secretKeyRef: { name: ticketbox-env, key: TICKETBOX_PAYMENT_PROFILE, optional: true } } }
+            - { name: PAYMENT_DATABASE_URL, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: PAYMENT_DATABASE_URL } } }
+            - { name: PAYMENT_DATABASE_USER, value: "payment_owner" }
+            - { name: PAYMENT_DATABASE_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: PAYMENT_DB_PASSWORD } } }
+            - { name: PAYMENT_SERVICE_TOKEN, valueFrom: { secretKeyRef: { name: ticketbox-env, key: PAYMENT_SERVICE_TOKEN } } }
+            - { name: CORE_API_URL, value: "http://ticketing:8080" }
+            - { name: PAYMENT_PUBLIC_URL, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: APP_PUBLIC_URL } } }
+            - { name: VNPAY_TMN_CODE, valueFrom: { secretKeyRef: { name: ticketbox-env, key: VNPAY_TMN_CODE, optional: true } } }
+            - { name: VNPAY_HASH_SECRET, valueFrom: { secretKeyRef: { name: ticketbox-env, key: VNPAY_HASH_SECRET, optional: true } } }
+            - { name: VNPAY_PAY_URL, valueFrom: { secretKeyRef: { name: ticketbox-env, key: VNPAY_PAY_URL, optional: true } } }
+            - { name: VNPAY_QUERY_URL, valueFrom: { secretKeyRef: { name: ticketbox-env, key: VNPAY_QUERY_URL, optional: true } } }
+            - { name: VNPAY_RETURN_URL, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: VNPAY_RETURN_URL } } }
+            - { name: VNPAY_IPN_URL, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: VNPAY_IPN_URL } } }
+            - { name: MOMO_PARTNER_CODE, valueFrom: { secretKeyRef: { name: ticketbox-env, key: MOMO_PARTNER_CODE, optional: true } } }
+            - { name: MOMO_ACCESS_KEY, valueFrom: { secretKeyRef: { name: ticketbox-env, key: MOMO_ACCESS_KEY, optional: true } } }
+            - { name: MOMO_SECRET_KEY, valueFrom: { secretKeyRef: { name: ticketbox-env, key: MOMO_SECRET_KEY, optional: true } } }
+            - { name: MOMO_RETURN_URL, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: MOMO_RETURN_URL } } }
+            - { name: MOMO_IPN_URL, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: MOMO_IPN_URL } } }
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          lifecycle:
+            # Lets the Service drop the pod before the server stops accepting requests.
+            preStop:
+              sleep: { seconds: 5 }
+          resources:
+            requests: { cpu: 100m, memory: 320Mi }
+            limits: { memory: 768Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment
+spec:
+  selector: { app: payment }
+  ports:
+    - { name: http, port: 8080, targetPort: http }

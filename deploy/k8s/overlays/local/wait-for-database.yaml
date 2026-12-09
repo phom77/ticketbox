@@ -1,0 +1,91 @@
+# On a fresh cluster the databases start at the same time as the services.
+# Waiting here avoids crash-and-restart loops until PostgreSQL accepts connections.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: identity
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: wait-for-database
+          image: ticketbox-identity:local
+          imagePullPolicy: IfNotPresent
+          command: [bash, -c, 'until (</dev/tcp/identity-db/5432) 2>/dev/null; do sleep 2; done']
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: wait-for-database
+          image: ticketbox-catalog:local
+          imagePullPolicy: IfNotPresent
+          command: [bash, -c, 'until (</dev/tcp/catalog-db/5432) 2>/dev/null; do sleep 2; done']
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ticketing
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: wait-for-database
+          image: ticketbox-ticketing:local
+          imagePullPolicy: IfNotPresent
+          command: [bash, -c, 'until (</dev/tcp/ticketing-db/5432) 2>/dev/null; do sleep 2; done']
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkin
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: wait-for-database
+          image: ticketbox-checkin:local
+          imagePullPolicy: IfNotPresent
+          command: [bash, -c, 'until (</dev/tcp/checkin-db/5432) 2>/dev/null; do sleep 2; done']
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: wait-for-database
+          image: ticketbox-payment:local
+          imagePullPolicy: IfNotPresent
+          command: [bash, -c, 'until (</dev/tcp/payment-db/5432) 2>/dev/null; do sleep 2; done']
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: wait-for-database
+          image: ticketbox-notification:local
+          imagePullPolicy: IfNotPresent
+          command: [bash, -c, 'until (</dev/tcp/notification-db/5432) 2>/dev/null; do sleep 2; done']
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
