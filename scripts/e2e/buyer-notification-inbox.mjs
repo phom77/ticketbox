@@ -250,7 +250,7 @@ try {
     predicate: (request) => request.method() === 'PATCH' && new URL(request.url()).pathname === '/api/notifications/payment/read',
   });
   await accountMenu(session.page).click();
-  await session.page.getByRole('button', { name: 'Sign out' }).click();
+  await session.page.locator('#public-account-panel').getByRole('button', { name: 'Sign out' }).click();
   await session.page.waitForURL('**/login');
   await cancelledPatch;
   await session.page.locator('input[name=email]').fill(secondBuyer.email);
