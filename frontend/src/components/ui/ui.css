@@ -62,6 +62,7 @@
   color: var(--tb-on-surface-variant);
   font-size: var(--tb-text-label-lg);
   font-weight: 500;
+  min-block-size: 44px;
   border-radius: var(--tb-radius-sm);
 }
 
@@ -1445,6 +1446,7 @@ a.tb-list-link:hover {
 
 .tb-description-list dd {
   margin: 2px 0 0;
+  overflow-wrap: anywhere;
   color: var(--tb-on-surface);
   font-weight: 600;
 }
