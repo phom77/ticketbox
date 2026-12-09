@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { CalendarDays, MapPin, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { ApiClientError, isRequestCanceled } from '../../api/client';
 import { getMyTickets, type Ticket, type TicketStatus } from '../../api/tickets';
 import { BuyerState } from '../../components/audience';
 import { CardGridSkeleton } from '../../components/audience';
-import { Badge, Button, ButtonLink, PageHeader, SegmentedControl } from '../../components/audience';
+import { Button, ButtonLink, SegmentedControl } from '../../components/audience';
 import { dateFormatter } from '../../data/formatters';
 import { useAuth } from '../../features/auth/AuthContext';
 import { concertTitle } from '../../features/concert/concertText';
@@ -25,7 +25,7 @@ import {
 } from '../../features/ticket/walletTabs';
 import { DisruptionBanners } from './DisruptionBanners';
 import { ReceivedTransferOffers } from './ReceivedTransferOffers';
-import { Poster } from './WalletParts';
+import { Poster, StatusTag, WalletHeader } from './WalletParts';
 import './wallet.css';
 
 type TicketFilter = 'all' | TicketStatus;
@@ -40,7 +40,14 @@ const filters = [
   ['TRANSFERRED', ticketStatusKeys.TRANSFERRED],
 ] as const;
 
-const eventDateTime = dateFormatter({ dateStyle: 'full', timeStyle: 'short' });
+const eventDateTime = dateFormatter({
+  weekday: 'short',
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
 
 export function MyTicketsPage() {
   const { user } = useAuth();
@@ -133,18 +140,20 @@ function TicketWallet({ preferredConcertId }: { preferredConcertId: string | nul
 
   return (
     <div className="wl-page">
-      <PageHeader
+      <WalletHeader
         title={t('customer:myTicketsPage_myTickets')}
         description={t('wallet:myTickets_intro')}
-        actions={
+        aside={
           tickets?.length ? (
-            <Button
-              icon={<RefreshCw size={17} aria-hidden="true" />}
-              aria-disabled={loading}
-              onClick={reload}
-            >
-              {t('customer:myTicketsPage_lamMoi')}
-            </Button>
+            <SegmentedControl<WalletTab>
+              label={t('customer:wallet_tabs')}
+              value={tab}
+              onChange={setChosenTab}
+              options={[
+                { value: 'upcoming', label: t('customer:wallet_upcoming'), count: upcoming.length },
+                { value: 'past', label: t('customer:wallet_past'), count: past.length },
+              ]}
+            />
           ) : null
         }
       />
@@ -191,15 +200,6 @@ function TicketWallet({ preferredConcertId }: { preferredConcertId: string | nul
       {tickets?.length ? (
         <>
           <div className="wl-filters" ref={filterGroup}>
-            <SegmentedControl<WalletTab>
-              label={t('customer:wallet_tabs')}
-              value={tab}
-              onChange={setChosenTab}
-              options={[
-                { value: 'upcoming', label: t('customer:wallet_upcoming'), count: upcoming.length },
-                { value: 'past', label: t('customer:wallet_past'), count: past.length },
-              ]}
-            />
             <SegmentedControl<TicketFilter>
               appearance="chips"
               label={t('customer:myTicketsPage_trangThaiVe')}
@@ -207,6 +207,13 @@ function TicketWallet({ preferredConcertId }: { preferredConcertId: string | nul
               onChange={setFilter}
               options={filters.map(([value, key]) => ({ value, label: t(key) }))}
             />
+            <Button
+              icon={<RefreshCw size={17} aria-hidden="true" />}
+              aria-disabled={loading}
+              onClick={reload}
+            >
+              {t('customer:myTicketsPage_lamMoi')}
+            </Button>
           </div>
 
           {cards.length === 0 ? (
@@ -273,36 +280,36 @@ function ConcertTicketCard({
   const headingId = `wallet-event-${encodeURIComponent(group.id)}`;
 
   return (
-    <article className="wl-group" aria-labelledby={headingId}>
-      <div className="wl-group-head">
-        <Poster src={poster} title={name} />
-        <div>
-          <h2 className="wl-group-title" id={headingId}>
-            {name}
-          </h2>
-          <div className="wl-meta">
-            {timestamp !== null ? (
-              <span>
-                <CalendarDays size={16} aria-hidden="true" />
-                <time dateTime={group.event.date}>{eventDateTime.format(timestamp)}</time>
-              </span>
-            ) : null}
-            {group.event.venue ? (
-              <span>
-                <MapPin size={16} aria-hidden="true" />
-                {group.event.venue}
-              </span>
-            ) : null}
-            <span>{t('customer:myTicketsPage_ticketCount', { count: group.tickets.length })}</span>
-          </div>
+    <article className="wl-card wl-group" aria-labelledby={headingId}>
+      <Poster wide src={poster} title={name} />
+      <div className="wl-group-body">
+        <div className="wl-group-tags">
+          <StatusTag tone="info">
+            {t('customer:myTicketsPage_ticketCount', { count: group.tickets.length })}
+          </StatusTag>
         </div>
+        <h2 className="wl-group-title" id={headingId}>
+          {name}
+        </h2>
+        {timestamp !== null || group.event.venue ? (
+          <p className="wl-group-line">
+            {timestamp !== null ? (
+              <time dateTime={group.event.date}>{eventDateTime.format(timestamp)}</time>
+            ) : null}
+            {timestamp !== null && group.event.venue ? ' · ' : null}
+            {group.event.venue}
+          </p>
+        ) : null}
+        <ul className="wl-tickets">
+          {tickets.map((ticket) => (
+            <TicketRow
+              key={ticket.id}
+              ticket={ticket}
+              position={group.tickets.indexOf(ticket) + 1}
+            />
+          ))}
+        </ul>
       </div>
-
-      <ul className="wl-tickets">
-        {tickets.map((ticket) => (
-          <TicketRow key={ticket.id} ticket={ticket} position={group.tickets.indexOf(ticket) + 1} />
-        ))}
-      </ul>
     </article>
   );
 }
@@ -314,22 +321,35 @@ function TicketRow({ ticket, position }: { ticket: Ticket; position: number }) {
       ? 'customer:myTicketsPage_openQr'
       : 'customer:myTicketsPage_viewDetails',
   );
-  const description =
+  const seat = seatDescription(ticket);
+  const name =
     ticket.referenceCode ||
-    seatDescription(ticket) ||
-    t('customer:myTicketsPage_ticketNumber', { position });
-  const name = ticket.referenceCode || [ticket.ticketTypeName, description].join(' · ');
+    [ticket.ticketTypeName, seat || t('customer:myTicketsPage_ticketNumber', { position })].join(
+      ' · ',
+    );
   return (
     <li className="wl-ticket">
       <div className="wl-ticket-info">
-        <strong>{ticket.ticketTypeName}</strong>
-        <span>
-          {ticket.referenceCode
-            ? t('customer:myTicketsPage_maVe') + ' ' + description
-            : description}
+        <div className="wl-ticket-ref">
+          <StatusTag tone={ticketStatusTones[ticket.status]}>
+            {t(ticketStatusKeys[ticket.status])}
+          </StatusTag>
+          {ticket.referenceCode ? (
+            <span className="wl-mono">
+              {t('customer:myTicketsPage_maVe')} {ticket.referenceCode}
+            </span>
+          ) : null}
+        </div>
+        <span className="wl-ticket-seat">
+          {[
+            ticket.ticketTypeName,
+            seat ||
+              (ticket.referenceCode ? '' : t('customer:myTicketsPage_ticketNumber', { position })),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </span>
       </div>
-      <Badge tone={ticketStatusTones[ticket.status]}>{t(ticketStatusKeys[ticket.status])}</Badge>
       <ButtonLink
         variant={ticket.status === 'VALID' ? 'primary' : 'secondary'}
         to={`/my-tickets/${encodeURIComponent(ticket.id)}`}

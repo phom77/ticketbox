@@ -9,7 +9,8 @@ import {
   withdrawRefundRequest,
   type RefundRequestState,
 } from '../../api/refundRequests';
-import { Badge, Button, Card, Field, TextArea } from '../../components/audience';
+import { Button, Card, Field, TextArea } from '../../components/audience';
+import { StatusTag } from './WalletParts';
 import { dateFormatter } from '../../data/formatters';
 import {
   REASON_MAX_LENGTH,
@@ -148,9 +149,9 @@ export function RefundRequestPanel({
       headingLevel={heading === 'h3' ? 3 : 2}
       action={
         request ? (
-          <Badge tone={refundStatusTones[request.status]}>
+          <StatusTag tone={refundStatusTones[request.status]}>
             {t(refundStatusKey(request.status, request.origin))}
-          </Badge>
+          </StatusTag>
         ) : null
       }
     >

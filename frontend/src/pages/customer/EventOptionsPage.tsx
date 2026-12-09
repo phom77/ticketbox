@@ -5,20 +5,13 @@ import { ApiClientError, isRequestCanceled } from '../../api/client';
 import { getEventOptions, type EventOptions } from '../../api/refundRequests';
 import { BuyerState } from '../../components/audience';
 import { DetailSkeleton } from '../../components/audience';
-import {
-  Badge,
-  Button,
-  ButtonLink,
-  Card,
-  PageHeader,
-  type BadgeTone,
-} from '../../components/audience';
+import { Button, ButtonLink, Card, type BadgeTone } from '../../components/audience';
 import { dateFormatter } from '../../data/formatters';
 import { formatPrice } from '../../features/price/price';
 import { useAuth } from '../../features/auth/AuthContext';
 import { hasKeptTicket, keepTicket, refundStageKey } from '../../features/refund/refundRequest';
 import { RefundRequestPanel } from './RefundRequestPanel';
-import { Note } from './WalletParts';
+import { Note, StatusTag, WalletHeader } from './WalletParts';
 import './wallet.css';
 
 const stageTones: Record<string, BadgeTone> = {
@@ -66,7 +59,7 @@ function EventOptionsView({ eventId, userId }: { eventId: string; userId: string
   if (failure) {
     return (
       <div className="wl-page" data-width="narrow">
-        <PageHeader back={backLink} title={t('customer:refundOptions_noneTitle')} />
+        <WalletHeader back={backLink} title={t('customer:refundOptions_noneTitle')} />
         <BuyerState
           tone={failure === 'error' ? 'error' : 'empty'}
           title={t(
@@ -103,7 +96,7 @@ function EventOptionsView({ eventId, userId }: { eventId: string; userId: string
   if (!options) {
     return (
       <div className="wl-page" data-width="narrow">
-        <PageHeader back={backLink} title={t('wallet:options_pageTitle')} />
+        <WalletHeader back={backLink} title={t('wallet:options_pageTitle')} />
         <DetailSkeleton rows={3} label={t('customer:refundOptions_loading')} />
       </div>
     );
@@ -115,13 +108,13 @@ function EventOptionsView({ eventId, userId }: { eventId: string; userId: string
 
   return (
     <div className="wl-page" data-width="narrow">
-      <PageHeader
+      <WalletHeader
         back={backLink}
         title={t('customer:refundOptions_title', { event: disruption.concertTitle })}
         badges={
-          <Badge tone={cancelled ? 'danger' : 'warning'}>
+          <StatusTag tone={cancelled ? 'danger' : 'warning'}>
             {t(cancelled ? 'wallet:options_cancelledBadge' : 'wallet:options_postponedBadge')}
-          </Badge>
+          </StatusTag>
         }
         description={
           cancelled
@@ -157,7 +150,7 @@ function EventOptionsView({ eventId, userId }: { eventId: string; userId: string
 
       <ul className="wl-list" aria-label={t('customer:refundOptions_orders')}>
         {options.orders.map((order) => (
-          <li key={order.orderId} className="wl-order">
+          <li key={order.orderId} className="wl-order wl-order-stack">
             <div className="wl-order-ref">
               <strong>
                 {t('customer:profilePage_order')} {order.referenceCode ?? order.orderId}

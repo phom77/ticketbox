@@ -5,6 +5,8 @@
   "waitingDuplicateTitle": "Another tab is open",
   "waitingAdmittedBody": "Taking you to ticket selection now.",
   "waitingOpensOn": "Sales open {{date}}",
+  "waitingSeatsTitle": "Choose tickets",
+  "waitingSeatsNote": "Opens automatically when it is your turn",
   "waitingTipsTitle": "While you wait",
   "tipOneTabTitle": "One tab per show",
   "tipOneTabBody": "Opening this show in several tabs can cost you your place in line.",
@@ -23,5 +25,15 @@
   "confirmIssuingTitle": "Your tickets are being issued",
   "confirmSeveralTitle": "Several orders for this event",
   "confirmTicketsErrorTitle": "Tickets not loaded",
-  "confirmSentToLabel": "Sent to"
+  "confirmSentToLabel": "Sent to",
+  "paymentStatusTitle": "Payment status",
+  "orderConfirmedTitle": "Order confirmed",
+  "confirmGoingTo": "You're going to {{event}}!",
+  "confirmOrderLabel": "Order {{reference}}",
+  "resultEvent": "Event",
+  "resultMethod": "Payment method",
+  "resultAmount": "Amount",
+  "confirmDate": "Date and time",
+  "confirmVenue": "Venue",
+  "confirmTotalPaid": "Total paid"
 }

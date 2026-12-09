@@ -421,6 +421,8 @@ function PublicHeader({
 export type PublicLayoutContext = {
   refreshUnreadNotifications: () => void;
   clearUnreadNotifications: () => void;
+  /** The booking bar's middle slot; booking pages portal their heading, steps and timer into it. */
+  barSlot?: HTMLElement | null;
 };
 
 export function PublicLayout() {
@@ -436,6 +438,9 @@ export function PublicLayout() {
     /^\/events\/[^/]+(?:\/performances\/[^/]+)?\/tickets$/.test(path) ||
     /^\/orders\/[^/]+\/confirmation$/.test(path) ||
     ['/checkout', '/booking-confirmation', '/payment/result'].includes(path);
+
+  const [barSlot, setBarSlot] = useState<HTMLElement | null>(null);
+  const stage = /\/waiting-room$/.test(path);
 
   const audienceId = user?.role === 'AUDIENCE' && !loading ? user.id : null;
   const notificationSession = useMemo(
@@ -483,7 +488,10 @@ export function PublicLayout() {
   }
 
   return (
-    <div className={isBookingFlow ? 'site-shell aud-shell' : 'site-shell aud-shell public-shell'}>
+    <div
+      className={isBookingFlow ? 'site-shell aud-shell' : 'site-shell aud-shell public-shell'}
+      data-stage={stage || undefined}
+    >
       <a className="skip-link" href="#main-content">
         {translate('shared:publicLayout_boQuaDenNoiDung')}
       </a>
@@ -491,6 +499,8 @@ export function PublicLayout() {
         <AudBar
           as="div"
           width="checkout"
+          tone={stage ? 'dark' : undefined}
+          middle={<div className="aud-bar-slot" ref={setBarSlot} />}
           brand={<Wordmark to={getRoleHome(user?.role)} label={getRoleHomeLabel(user?.role)} />}
           actions={
             <>
@@ -511,7 +521,11 @@ export function PublicLayout() {
         <div key={location.pathname} className="route-transition">
           <Outlet
             context={
-              { refreshUnreadNotifications, clearUnreadNotifications } satisfies PublicLayoutContext
+              {
+                refreshUnreadNotifications,
+                clearUnreadNotifications,
+                barSlot,
+              } satisfies PublicLayoutContext
             }
           />
         </div>

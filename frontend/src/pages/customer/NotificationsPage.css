@@ -1,0 +1,110 @@
+/* Notifications inbox on the shared tokens. */
+.inbox-page {
+  min-inline-size: 0;
+}
+.inbox-preferences a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--aud-primary);
+  font-weight: 600;
+}
+.inbox-page .aud-button[aria-disabled='true'] {
+  opacity: var(--aud-disabled-opacity);
+  cursor: not-allowed;
+}
+.inbox-group {
+  display: grid;
+  gap: var(--aud-gutter-sm);
+}
+.inbox-group-title {
+  color: var(--aud-on-surface-variant);
+  font-size: var(--aud-text-title-md-size);
+}
+.inbox-feed {
+  display: grid;
+  gap: var(--aud-gutter-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.inbox-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--aud-gutter-md);
+  padding: 20px;
+  border: 1px solid var(--aud-card-border);
+  border-radius: var(--aud-radius);
+  background: var(--aud-surface-container-lowest);
+  box-shadow: var(--aud-shadow-card);
+}
+.inbox-entry[data-unread] {
+  border-color: var(--aud-primary);
+  background: var(--aud-surface-container-low);
+}
+.inbox-entry:focus-visible {
+  outline: 2px solid var(--aud-primary);
+  outline-offset: 2px;
+}
+@media (min-width: 720px) {
+  .inbox-entry {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+}
+.inbox-icon {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  color: var(--aud-primary);
+}
+.inbox-content {
+  min-inline-size: 0;
+  max-inline-size: 68ch;
+  overflow-wrap: anywhere;
+}
+.inbox-content h3 {
+  margin: var(--aud-gutter-xs) 0;
+}
+.inbox-content p {
+  margin: 0;
+  color: var(--aud-on-surface-variant);
+}
+.inbox-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--aud-gutter-xs) var(--aud-gutter-sm);
+  color: var(--aud-on-surface-variant);
+  font-size: var(--aud-text-body-sm-size);
+}
+.inbox-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aud-gutter-sm);
+  grid-column: 2;
+}
+@media (min-width: 720px) {
+  .inbox-actions {
+    grid-column: auto;
+    justify-content: flex-end;
+  }
+}
+.inbox-read-error {
+  margin: var(--aud-gutter-sm) 0 0;
+  color: var(--aud-error);
+  font-weight: 600;
+}
+.inbox-skeleton {
+  block-size: 5.5rem;
+  border-radius: var(--aud-radius);
+}
+.inbox-preferences {
+  color: var(--aud-on-surface-variant);
+}
+.inbox-pagination {
+  display: grid;
+  justify-items: center;
+  gap: var(--aud-gutter-sm);
+}

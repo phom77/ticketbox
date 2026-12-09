@@ -127,6 +127,28 @@
 .aud-bar[data-width='checkout'] .aud-bar-inner {
   max-inline-size: 1140px;
 }
+.aud-bar[data-tone='dark'] {
+  background: var(--aud-hero-dark);
+}
+.aud-bar-slot {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-inline-size: 0;
+}
+.aud-bar-slot:empty {
+  display: none;
+}
+@media (max-width: 899px) {
+  .aud-bar-inner {
+    flex-wrap: wrap;
+  }
+  .aud-bar-slot {
+    order: 3;
+    flex-basis: 100%;
+    padding-block-end: var(--aud-gutter-sm);
+  }
+}
 .aud-bar-title {
   min-inline-size: 0;
   font: 700 var(--aud-text-title-lg-size) / var(--aud-text-title-lg-line) var(--aud-font-display);

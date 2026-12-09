@@ -92,19 +92,26 @@ export function AudBar({
   actions,
   width = 'page',
   as: Root = 'header',
+  tone,
+  middle,
 }: {
   brand: ReactNode;
   title?: ReactNode;
   actions?: ReactNode;
+  /** A black bar for the dark waiting-room stage; the default is cobalt. */
+  tone?: 'dark';
+  /** Content between the wordmark and the actions (the booking steps portal into it). */
+  middle?: ReactNode;
   width?: 'page' | 'checkout';
   /** The booking steps use a plain div so they stay free of the page banner landmark. */
   as?: 'header' | 'div';
 }) {
   return (
-    <Root className="aud-bar" data-width={width}>
+    <Root className="aud-bar" data-width={width} data-tone={tone}>
       <div className="aud-bar-inner">
         {brand}
         {title ? <span className="aud-bar-title">{title}</span> : null}
+        {middle}
         <div className="aud-bar-actions">{actions}</div>
       </div>
     </Root>

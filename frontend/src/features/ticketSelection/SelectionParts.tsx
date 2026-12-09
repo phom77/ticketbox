@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Button, StickyActionBar } from '../../components/audience';
-import { ArrowRight, Check, Minus, Plus } from 'lucide-react';
+import { ArrowRight, Minus, Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { AllInPriceNote } from '../price/AllInPrice';
 import { formatPrice } from '../price/price';
@@ -32,9 +32,9 @@ export function AccessibleToggle({
 export function Legend({ seats }: { seats?: boolean }) {
   const { t } = useTranslation('customer');
   const items: Array<[string, string]> = [
+    ['selected', t('customer:ticketSelection_legendSelected')],
     ['available', t('customer:ticketSelection_legendAvailable')],
     ['few', t('customer:ticketSelection_legendFew')],
-    ['selected', t('customer:ticketSelection_legendSelected')],
     ...(seats
       ? ([['pending', t('customer:ticketSelection_pendingState')]] as Array<[string, string]>)
       : []),
@@ -50,9 +50,7 @@ export function Legend({ seats }: { seats?: boolean }) {
     <ul className="ts-legend" aria-label={t('customer:ticketSelection_legend')}>
       {items.map(([kind, label]) => (
         <li key={kind}>
-          <span className="ts-swatch" data-kind={kind} aria-hidden="true">
-            {kind === 'selected' ? <Check size={12} /> : null}
-          </span>
+          <span className="ts-swatch" data-kind={kind} aria-hidden="true" />
           {label}
         </li>
       ))}
@@ -214,7 +212,14 @@ export function SelectionSummary({
       aria-label={t('customer:ticketSelection_summary')}
       aria-busy={busy}
     >
-      <h2>{t('customer:ticketSelection_summary')}</h2>
+      <div className="ts-summary-head">
+        <h2>{t('customer:ticketSelection_summary')}</h2>
+        {wanted > 1 ? (
+          <p className="ts-wanted" role="status">
+            {t('customer:ticketSelection_wantedProgress', { held, wanted })}
+          </p>
+        ) : null}
+      </div>
       {heldUntil ? (
         <p className="ts-held-until">
           {t('customer:ticketSelection_heldUntil', { time: heldUntil })}
@@ -232,17 +237,18 @@ export function SelectionSummary({
                 {formatPrice(item.price, item.currency ?? currency)}
               </span>
               {item.onRemove ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
+                <button
+                  type="button"
+                  className="ts-remove"
                   disabled={busy || leaving}
                   aria-label={t('customer:ticketSelection_removeItem', {
                     item: item.title + ' ' + item.detail,
                   })}
+                  title={t('performances:remove')}
                   onClick={item.onRemove}
                 >
-                  {t('performances:remove')}
-                </Button>
+                  <X size={18} aria-hidden="true" />
+                </button>
               ) : null}
             </li>
           ))}
@@ -250,11 +256,6 @@ export function SelectionSummary({
       ) : (
         <p className="ts-empty">{t('customer:ticketSelection_nothingHeld')}</p>
       )}
-      {wanted > 1 ? (
-        <p className="ts-wanted" role="status">
-          {t('customer:ticketSelection_wantedProgress', { held, wanted })}
-        </p>
-      ) : null}
       {notice}
       <StickyActionBar
         label={t('customer:ticketSelection_ticketCount', { count: held })}

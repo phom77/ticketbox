@@ -13,5 +13,20 @@
   "account_intro": "Manage your details, orders, security and display preferences.",
   "account_emailFixed": "Your email address is how you sign in, so it cannot be changed here.",
   "orders_intro": "Follow your orders, finish a payment or open your tickets.",
-  "preferences_help": "Language and theme are saved on this device."
+  "preferences_help": "Language and theme are saved on this device.",
+  "offer_tagReceived": "Ticket transfer offer",
+  "offer_tagSent": "Transfer pending",
+  "offer_status_ACCEPTED": "Accepted",
+  "offer_status_DECLINED": "Declined",
+  "offer_status_CANCELLED": "Cancelled",
+  "offer_status_EXPIRED": "Expired",
+  "offer_headlineReceived": "{{name}} sent you a ticket",
+  "offer_headlineSent": "You offered a ticket to {{name}}",
+  "offer_bodyReceived": "Accept this transfer to add the ticket to your ticketbox account. Once you accept, the sender's QR code stops working.",
+  "account_sideLabel": "Account",
+  "account_myTickets": "My tickets",
+  "account_notifications": "Notifications",
+  "account_signOut": "Sign out",
+  "account_unread": "{{count}} unread",
+  "profile_intro": "Your contact details for tickets and receipts."
 }

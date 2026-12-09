@@ -8,13 +8,7 @@ import { useAuth } from '../../features/auth/AuthContext';
 import { useBuyerLinks } from '../../features/ticket/buyerInformation';
 import { Callout, Card, OptionCardGroup } from '../../components/audience';
 
-const providerNames: Record<PaymentProvider, string> = {
-  MOCK: 'Demo',
-  VNPAY: 'VNPAY',
-  MOMO: 'MoMo',
-};
-
-const providerName = (provider: PaymentProvider) => providerNames[provider];
+import { providerName } from './providerName';
 
 /** A simple text mark for a payment provider; no external image is loaded. */
 export function ProviderMark({ provider }: { provider: PaymentProvider }) {

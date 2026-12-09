@@ -106,9 +106,11 @@ html[data-surface='audience'] {
   /* Brand, status and hero (the same in light and dark) */
   --aud-brand-blue: #024ddf;
   --aud-brand-blue-hover: #0039ab;
-  --aud-on-brand: #ffffff; /* text on the cobalt header and the black bands, in both themes */
+  --aud-on-brand: #ffffff; /* text on the cobalt bar and the black stage, in both themes */
   --aud-hero-dark: #121212;
   --aud-hero-surface: #1f1f1f;
+  --aud-on-hero: #ffffff;
+  --aud-on-hero-muted: #d9d9d9;
   --aud-success: #0e7c3a;
   --aud-on-success: #ffffff;
   --aud-success-container: #e6f4ec;
