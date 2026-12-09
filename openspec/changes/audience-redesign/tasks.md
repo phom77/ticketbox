@@ -18,7 +18,7 @@
 ## 4. Web foundation
 
 - [x] 4.1 Buyer money helper, summaries client, order and ticket types updated.
-- [ ] 4.2 New `components/ui` patterns with tests and design-system page; PublicLayout and AuthLayout on tokens.
+- [x] 4.2 New `components/ui` patterns with tests and design-system page; PublicLayout and AuthLayout on tokens.
 
 ## 5. Web pages
 

@@ -1,6 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { useDocumentTheme } from '../../hooks/useThemePreference';
+import { AuthCard } from '../ui/AuthCard';
 import { LanguageSelect } from '../LanguageSelect';
-import { Logo } from './PublicLayout';
+import { Logo, ThemeToggle } from './PublicLayout';
 import './AuthLayout.css';
 
 export function AuthLayout({
@@ -12,22 +14,22 @@ export function AuthLayout({
   description?: ReactNode;
   children: ReactNode;
 }) {
+  useDocumentTheme();
   return (
     <div className="buyer-auth">
       <header className="buyer-auth-top">
         <div className="page-width">
           <Logo />
-          <LanguageSelect />
+          <div className="buyer-auth-top-actions">
+            <LanguageSelect />
+            <ThemeToggle />
+          </div>
         </div>
       </header>
       <main className="buyer-auth-main">
-        <section className="buyer-auth-card" aria-labelledby="auth-title">
-          <header className="buyer-auth-heading">
-            <h1 id="auth-title">{title}</h1>
-            {description}
-          </header>
+        <AuthCard title={title} description={description}>
           {children}
-        </section>
+        </AuthCard>
       </main>
     </div>
   );

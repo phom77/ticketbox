@@ -154,7 +154,7 @@ function useCompactHeader() {
   );
 }
 
-function ThemeToggle({ className }: { className?: string }) {
+export function ThemeToggle({ className }: { className?: string }) {
   const { dark, toggleTheme } = useThemePreference();
   const label = translate(dark ? 'shared:workspaceSwitchToLight' : 'shared:workspaceSwitchToDark');
   return (
