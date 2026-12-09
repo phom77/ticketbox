@@ -236,6 +236,8 @@
   "purchaseProgress_chooseDate": "Chọn ngày",
   "purchaseProgress_tickets": "Chọn vé",
   "purchaseProgress_checkout": "Thanh toán",
+  "purchaseProgress_queue": "Phòng chờ",
+  "purchaseProgress_payment": "Thanh toán",
   "purchaseProgress_done": "Hoàn tất",
   "purchaseProgress_completed": "(đã xong)",
   "holdTimer_expired": "Đã hết giờ",

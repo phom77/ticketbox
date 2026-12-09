@@ -3305,7 +3305,7 @@ select:not([multiple], [size]):disabled {
     gap: 8px;
   }
 } /* Shared buyer surface: shell, logo, buttons and form fields follow the shared tokens in both themes. */
-:root[data-theme='dark']
+:root[data-theme='dark']:not([data-surface='audience'])
   :is(html, body, #root, .site-shell, .auth-route-loading, .profile-loading) {
   background: var(--tb-surface);
   color: var(--tb-on-surface);

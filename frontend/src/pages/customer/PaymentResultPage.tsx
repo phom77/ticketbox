@@ -4,12 +4,10 @@ import { Check, Loader2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { isRequestCanceled } from '../../api/client';
 import type { Order } from '../../api/orders';
-import {
-  ButtonLink,
-  PurchaseProgress,
-  ResultPanel,
-  type BadgeTone,
-} from '../../components/audience';
+import { ButtonLink, ResultPanel, type BadgeTone } from '../../components/audience';
+import { formatMoney } from '../../data/formatters';
+import { BookingHeader } from './BookingHeader';
+import { providerName } from './providerName';
 import { useBuyerLinks } from '../../features/ticket/buyerInformation';
 import { clearPendingPayment } from '../../features/ticket/checkoutPayment';
 import {
@@ -119,7 +117,7 @@ function PaymentResult({
   const { supportUrl } = useBuyerLinks();
   const navigate = useNavigate();
   const [result, setResult] = useState<Result>(orderId ? 'checking' : 'missing');
-  const [verifiedOrder, setVerifiedOrder] = useState<Pick<Order, 'id' | 'referenceCode'>>();
+  const [verifiedOrder, setVerifiedOrder] = useState<Order>();
 
   useEffect(() => {
     if (!orderId) return;
@@ -135,8 +133,7 @@ function PaymentResult({
           attempts: 15,
           intervalMs: 2_000,
           signal,
-          onSnapshot: ({ order }) =>
-            setVerifiedOrder({ id: order.id, referenceCode: order.referenceCode }),
+          onSnapshot: ({ order }) => setVerifiedOrder(order),
           isFinal: (snapshot) => {
             const step = resultStep(snapshot, awaitingSession);
             if (step.kind === 'wait') setResult(step.result);
@@ -190,7 +187,7 @@ function PaymentResult({
 
   return (
     <section className="pr-page">
-      <PurchaseProgress current="checkout" />
+      <BookingHeader variant="title" titleAs="p" title={t('purchase:paymentStatusTitle')} />
       {/* Announce only the outcome as it changes, not the whole panel with its steps and links. */}
       <p className="sr-only" role="status">
         {t(copy.title)} {t(copy.body)}
@@ -201,11 +198,31 @@ function PaymentResult({
           icon={inProgress ? <Loader2 className="aud-spin" aria-hidden="true" /> : undefined}
           title={t(copy.title)}
           facts={
-            verifiedOrder?.referenceCode
+            verifiedOrder
               ? [
+                  ...(verifiedOrder.referenceCode
+                    ? [
+                        {
+                          label: t('customer:checkoutPage_orderReference'),
+                          value: <span className="aud-mono-md">{verifiedOrder.referenceCode}</span>,
+                        },
+                      ]
+                    : []),
                   {
-                    label: t('customer:checkoutPage_orderReference'),
-                    value: verifiedOrder.referenceCode,
+                    label: t('purchase:resultEvent'),
+                    value: verifiedOrder.performanceTitle ?? verifiedOrder.concertTitle,
+                  },
+                  ...(verifiedOrder.provider
+                    ? [
+                        {
+                          label: t('purchase:resultMethod'),
+                          value: providerName(verifiedOrder.provider),
+                        },
+                      ]
+                    : []),
+                  {
+                    label: t('purchase:resultAmount'),
+                    value: formatMoney(verifiedOrder.totalAmount, verifiedOrder.currency),
                   },
                 ]
               : undefined
