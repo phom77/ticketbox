@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastContext } from '../../components/feedback/toast-context';
@@ -160,6 +160,32 @@ describe('PerformanceTickets', () => {
     expect(vi.mocked(api.replaceHold).mock.calls[0][3].items).toEqual([
       { offerId: 'Pair', quantity: 2 },
     ]);
+  });
+
+  it.each([
+    ['SOLD_OUT', {}, 'Sold out'],
+    ['ON_SALE', { salesSuspended: true }, 'Sales paused'],
+  ])('shows only the explanation and the way back for a %s show', async (status, extra, title) => {
+    vi.mocked(api.getLayout).mockResolvedValue(layout);
+    vi.mocked(api.getEventPerformance).mockResolvedValue({
+      event: { title: 'Show' },
+      performance: {
+        id: 'p1',
+        layoutVersion: 1,
+        timezone: 'Asia/Ho_Chi_Minh',
+        startsAt: '2026-12-31T12:00:00Z',
+        venueName: 'Hall',
+        maxPerAccount: 4,
+        status,
+        ...extra,
+      },
+    } as never);
+    renderPage();
+    const summary = await screen.findByRole('complementary', { name: 'Your selection' });
+    expect(within(summary).getByRole('heading', { name: title })).toBeVisible();
+    expect(within(summary).getByRole('button', { name: 'Back to the event' })).toBeVisible();
+    expect(within(summary).queryByRole('button', { name: 'Continue' })).toBeNull();
+    expect(within(summary).queryByText(/₫/)).toBeNull();
   });
 
   it('offers the list with a retry when the map cannot be loaded', async () => {

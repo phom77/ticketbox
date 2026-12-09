@@ -131,7 +131,7 @@ try {
   await native.getByText('On sale', { exact: true }).waitFor();
   assert.equal(await native.count(), 1, 'Multiple performances share one event card.');
   await search('city concert hall');
-  await native.getByText('Sales ended', { exact: true }).waitFor();
+  await native.getByText('Sales paused', { exact: true }).waitFor();
   await native.click();
   assert.equal(new URL(page.url()).pathname, '/events/native-event');
   await main.getByRole('heading', { name: nativeEvent.title }).waitFor();
@@ -218,7 +218,7 @@ try {
       if (path === '/') {
         await main.getByRole('link', { name: /Chamber Night|Đêm nhạc thính phòng/ }).first().waitFor();
         assert.equal(await main.getByRole('searchbox').count(), 0, 'Homepage search is the shared three-part search.');
-        await main.getByRole('link', { name: /Browse all events|Xem tất cả sự kiện/i }).waitFor();
+        await main.getByRole('link', { name: /^(Browse all events|Xem tất cả sự kiện)$/i }).waitFor();
       }
       assert.equal(await page.getByRole('contentinfo').getByRole('link', { name: /Browse events|Khám phá sự kiện/i }).getAttribute('href'), '/events');
       await (path === '/' ? main.getByRole('link', { name: /Sunrise Jazz/ }).first() : openingSoon).waitFor();

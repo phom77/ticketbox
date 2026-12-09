@@ -40,6 +40,9 @@ async function fixture(options={}) {
  const fixtureToken=fixtureUser===user?jwt:'eyJhbGciOiJIUzI1NiJ9.'+Buffer.from(JSON.stringify({...fixtureUser,sub:fixtureUser.id,exp:Math.floor(Date.now()/1000)+3600})).toString('base64url')+'.fixture';
  if(options.authenticated!==false) await context.addCookies([{name:'ticketbox_auth_token',value:fixtureToken,url:origin}]);
  const page=await context.newPage();
+ // The page repeats status text in a screen-reader-only live region; match the visible copy.
+ const getByText=page.getByText.bind(page);
+ page.getByText=(text,opts)=>getByText(text,opts).and(page.locator(':not(.sr-only)'));
  const state={attempt:'FAILED',committed:false,postKeys:[],paymentAttempts:0,cancelCalls:0,orderStatus:'AWAITING_PAYMENT',resetRequests:[],resetConfirmations:[],...options};
  const currentOrder=()=>({...order,...state.orderDetails,status:state.orderStatus});
  const reply=(route,data,status=200)=>route.fulfill({status,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'},body:JSON.stringify({code:status,data,message:status===409?'Request has already been processed':'OK'})});
