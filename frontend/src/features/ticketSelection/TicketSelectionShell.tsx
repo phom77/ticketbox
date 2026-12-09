@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/audience';
@@ -37,45 +37,20 @@ export function TicketSelectionShell({
   const { t } = useTranslation('customer');
   const [chosenTab, setTab] = useState<'map' | 'list' | null>(null);
   const tab = chosenTab ?? defaultTab;
-  const page = useRef<HTMLDivElement>(null);
-  const bar = useRef<HTMLDivElement>(null);
-
-  // The map pane sticks just below the sticky context bar, whatever its height.
-  useLayoutEffect(() => {
-    const element = bar.current;
-    if (!element) return;
-    const publish = () =>
-      page.current?.style.setProperty('--ts-bar-height', `${element.offsetHeight}px`);
-    publish();
-    if (typeof ResizeObserver !== 'function') return;
-    const observer = new ResizeObserver(publish);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
 
   return (
-    <div className="ts-page" data-has-action-bar data-tab={tab} ref={page}>
-      <div ref={bar}>
-        <BookingHeader
-          sticky
-          showPoster={false}
-          titleAs="p"
-          title={eventTitle}
-          meta={subtitle}
-          step="tickets"
-          timer={timer}
-          back={
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<ArrowLeft size={18} aria-hidden="true" />}
-              disabled={backDisabled}
-              onClick={onBack}
-            >
-              {backLabel}
-            </Button>
-          }
-        />
+    <div className="ts-page" data-has-action-bar data-tab={tab}>
+      <BookingHeader titleAs="p" title={eventTitle} meta={subtitle} step="tickets" timer={timer} />
+      <div className="ts-top">
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<ArrowLeft size={18} aria-hidden="true" />}
+          disabled={backDisabled}
+          onClick={onBack}
+        >
+          {backLabel}
+        </Button>
       </div>
       <h1 className="ts-title">{t('customer:ticketSelection_title')}</h1>
       {banner}
