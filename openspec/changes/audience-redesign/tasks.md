@@ -24,7 +24,7 @@
 
 - [x] 5.1 Discover: home, catalogue, event detail (incl. organizer preview), 404.
 - [ ] 5.2 Access: sign-in, registration, recovery, account, notifications. (sign-in, registration, recovery and notifications done; account is in another group.)
-- [ ] 5.3 Purchase: waiting room, ticket selection, checkout, payment result, confirmation.
+- [x] 5.3 Purchase: waiting room, ticket selection, checkout, payment result, confirmation.
 - [x] 5.4 Wallet and orders: My tickets, ticket detail, transfers, event options, order history and detail, refunds.
 
 ## 6. Cleanup and verification

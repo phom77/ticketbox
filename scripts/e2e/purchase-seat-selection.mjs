@@ -95,7 +95,7 @@ try {
   const { page, state, close } = await fixture();
   await page.goto(seatsUrl);
   const main = page.getByRole('main');
-  const bar = main.locator('.purchase-action-bar');
+  const bar = main.locator('.tb-action-bar');
   await bar.getByText('Đang giữ 1 vé').waitFor();
   assert(state.requests.length > 0 && state.requests.every((token) => token === accessToken));
   const subtotal = bar.getByText(/250[.\s]000/);
@@ -175,9 +175,9 @@ try {
   await noMap.page.getByText('Sơ đồ chỗ không khả dụng', { exact: true }).waitFor();
   await noMap.page.getByRole('tab', { name: 'Danh sách' }).click();
   await noMap.page.getByRole('button', { name: 'Thêm một vé GA' }).click();
-  await noMap.page.locator('.purchase-action-bar').getByText('Đang giữ 1 vé').waitFor();
+  await noMap.page.locator('.tb-action-bar').getByText('Đang giữ 1 vé').waitFor();
   await noMap.page.reload();
-  await noMap.page.locator('.purchase-action-bar').getByText('Đang giữ 1 vé').waitFor();
+  await noMap.page.locator('.tb-action-bar').getByText('Đang giữ 1 vé').waitFor();
   await noMap.page.setViewportSize({ width: 1440, height: 900 });
   await noMap.page.getByRole('combobox', { name: 'Ngôn ngữ' }).selectOption('en');
   await noMap.page.getByText('Seat map unavailable', { exact: true }).waitFor();

@@ -1,88 +1,52 @@
+/* Choose tickets: sticky booking header, map and list panes, and the selection summary. Tokens only. */
 .ts-page {
   display: grid;
-  gap: var(--purchase-space);
-  padding-block: clamp(1rem, 3vw, 2rem);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tb-gutter-lg);
+  inline-size: min(100% - 2 * var(--tb-gutter-md), 80rem);
+  margin-inline: auto;
+  padding-block-end: var(--tb-section);
+  color: var(--tb-on-surface);
 }
-.ts-page h1,
-.ts-page h2,
-.ts-page h3,
-.ts-page p {
+.ts-page :is(h1, h2, h3, p) {
   margin: 0;
 }
-/* Sticky context bar: back link, event and progress stay visible while choosing. */
-.ts-bar {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 30;
-  display: grid;
-  gap: 0.875rem;
-  margin-inline: calc(-1 * var(--purchase-space));
-  padding: 0.75rem var(--purchase-space) 0.875rem;
-  border-block-end: 1px solid var(--line);
-  background: var(--ink);
-}
-.ts-bar-context {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1.25rem;
-  min-inline-size: 0;
-}
-.ts-bar .back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-block-size: 44px;
-  flex: none;
-}
-.ts-bar-event {
-  display: grid;
-  gap: 0.125rem;
-  min-inline-size: 0;
-  padding-inline-start: 1.25rem;
-  border-inline-start: 1px solid var(--line);
-}
-.ts-event-title {
-  font-size: 1.125rem;
-  font-weight: 750;
-}
-.ts-subtitle {
-  color: var(--muted);
+.ts-state-page {
+  inline-size: min(100% - 2 * var(--tb-page-margin), 48rem);
+  margin: var(--tb-section) auto;
 }
 .ts-title {
-  font-size: clamp(1.5rem, 1.2rem + 1vw, 2.125rem);
+  font-family: var(--tb-font-display);
+  font-size: var(--tb-text-headline-lg);
+  line-height: var(--tb-text-headline-lg--line-height);
+  font-weight: 700;
 }
 .ts-toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: var(--tb-gutter-sm) var(--tb-gutter-md);
 }
 .ts-check {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--tb-gutter-sm);
   min-block-size: 2.75rem;
+  cursor: pointer;
 }
 .ts-check input {
   inline-size: 1.25rem;
   block-size: 1.25rem;
+  accent-color: var(--tb-primary);
 }
-@media (max-width: 640px) {
-  .ts-bar {
-    gap: 0.5rem;
-    padding-block: 0.5rem 0.625rem;
-  }
-  .ts-bar-event {
-    padding-inline-start: 0;
-    border-inline-start: 0;
-  }
-  .ts-bar .ts-subtitle,
-  .ts-bar .purchase-step {
-    display: none;
-  }
-  .ts-bar .back-link {
-    min-block-size: 2.75rem;
-  }
+.ts-check input:focus-visible,
+.ts-seat-button:focus-visible,
+.ts-stepper-controls button:focus-visible,
+.ts-tabs button:focus-visible,
+.ts-zoom button:focus-visible,
+.ts-section:focus-visible,
+.ts-viewport .concert-seat-map [data-ticket-type-id]:focus-visible {
+  outline: 3px solid var(--tb-focus-ring);
+  outline-offset: 2px;
 }
 
 /* Layout: map | list on wide screens, tabs below */
@@ -96,12 +60,20 @@
     'map list'
     'map summary';
   align-items: start;
-  gap: var(--purchase-space);
+  gap: var(--tb-gutter-lg);
+}
+.ts-card {
+  min-inline-size: 0;
+  padding: var(--tb-gutter-xl);
+  border: 1px solid var(--tb-card-border);
+  border-radius: var(--tb-radius-lg);
+  background: var(--tb-surface-container-lowest);
+  box-shadow: var(--tb-shadow-card);
 }
 .ts-map-pane {
   grid-area: map;
   position: sticky;
-  inset-block-start: calc(var(--ts-bar-height, 8rem) + 1rem);
+  inset-block-start: calc(var(--ts-bar-height, 8rem) + var(--tb-gutter-md));
 }
 .ts-list-pane {
   grid-area: list;
@@ -111,38 +83,48 @@
 }
 .ts-pane {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--tb-gutter-md);
 }
 .ts-pane-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: var(--tb-gutter-sm);
+}
+.ts-pane-head h2,
+.ts-summary h2 {
+  font-family: var(--tb-font-display);
+  font-size: var(--tb-text-title-md);
+  font-weight: 700;
 }
 .ts-pane-head span {
-  color: var(--muted);
-  font-size: var(--buyer-meta-size);
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-sm);
 }
 @media (max-width: 1023px) {
   .ts-tabs {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    border: 1px solid var(--line);
-    border-radius: var(--purchase-radius);
-    overflow: hidden;
+    gap: var(--tb-gutter-xs);
+    padding: var(--tb-gutter-xs);
+    border: 1px solid var(--tb-outline-variant);
+    border-radius: var(--tb-radius-md);
+    background: var(--tb-surface-container-low);
   }
   .ts-tabs button {
     min-block-size: 2.75rem;
     border: 0;
-    background: var(--surface);
-    color: inherit;
+    border-radius: var(--tb-radius);
+    background: transparent;
+    color: var(--tb-on-surface-variant);
+    font: inherit;
     font-weight: 700;
     cursor: pointer;
   }
   .ts-tabs button[aria-selected='true'] {
-    background: var(--buyer-primary);
-    color: var(--buyer-on-primary);
+    background: var(--tb-primary);
+    color: var(--tb-on-primary);
   }
   .ts-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -159,13 +141,16 @@
   .ts-page[data-tab='list'] .ts-map-pane {
     display: none;
   }
+  .ts-card {
+    padding: var(--tb-gutter-md);
+  }
 }
 
 /* Map */
 .ts-viewport {
   position: relative;
-  border-radius: var(--purchase-radius);
-  background: var(--surface-2);
+  border-radius: var(--tb-radius-md);
+  background: var(--tb-surface-container-low);
   overflow: hidden;
 }
 .ts-viewport-stage {
@@ -191,20 +176,15 @@
 }
 .ts-viewport .concert-seat-map {
   min-block-size: 0;
-  padding: 0.5rem;
+  padding: var(--tb-gutter-sm);
 }
 .ts-viewport .concert-seat-map [data-ticket-type-id] text {
-  fill: #fff;
+  fill: var(--tb-on-primary);
   stroke: none;
 }
-.ts-viewport .concert-seat-map [data-ticket-type-id]:focus-visible,
-.ts-section:focus-visible {
-  outline: 3px solid var(--buyer-primary);
-  outline-offset: 2px;
-}
 .ts-map-shape {
-  fill: var(--buyer-skeleton);
-  stroke: var(--line);
+  fill: var(--tb-surface-container);
+  stroke: var(--tb-outline-variant);
   stroke-width: 0.5;
 }
 .ts-section {
@@ -214,32 +194,32 @@
   cursor: not-allowed;
 }
 .ts-section-area {
-  fill: color-mix(in srgb, var(--buyer-primary) 30%, var(--surface));
-  stroke: var(--buyer-primary);
+  fill: var(--tb-success-container);
+  stroke: var(--tb-success);
   stroke-width: 1;
 }
 .ts-section[data-stock='few'] .ts-section-area {
-  fill: var(--buyer-warning-bg);
-  stroke: var(--buyer-warning-line);
+  fill: var(--tb-warning-container);
+  stroke: var(--tb-warning);
 }
 .ts-section[data-stock='sold'] .ts-section-area {
-  fill: var(--buyer-skeleton);
-  stroke: var(--line);
+  fill: var(--tb-surface-container-high);
+  stroke: var(--tb-outline-variant);
 }
 .ts-section[data-stock='selected'] .ts-section-area,
 .ts-section[data-selected='true'] .ts-section-area {
-  fill: var(--buyer-primary);
-  stroke: var(--buyer-on-primary);
+  fill: var(--tb-primary);
+  stroke: var(--tb-on-primary);
   stroke-width: 2;
 }
 .ts-section:hover .ts-section-area {
-  filter: brightness(1.12);
+  filter: brightness(1.08);
 }
 .ts-section[data-dim='true'] {
   opacity: 0.45;
 }
 .ts-section-label {
-  fill: currentColor;
+  fill: var(--tb-on-surface);
   font-weight: 700;
   text-anchor: middle;
   dominant-baseline: central;
@@ -247,32 +227,32 @@
 }
 .ts-section[data-stock='selected'] .ts-section-label,
 .ts-section[data-selected='true'] .ts-section-label {
-  fill: var(--buyer-on-primary);
+  fill: var(--tb-on-primary);
 }
 .ts-seat circle {
-  fill: color-mix(in srgb, var(--buyer-primary) 35%, var(--surface));
-  stroke: var(--buyer-primary);
+  fill: var(--tb-success-container);
+  stroke: var(--tb-success);
   stroke-width: 0.4;
   cursor: pointer;
 }
 .ts-seat[data-state='sold'] circle {
-  fill: var(--buyer-skeleton);
-  stroke: var(--line);
+  fill: var(--tb-surface-container-high);
+  stroke: var(--tb-outline-variant);
   cursor: not-allowed;
 }
 .ts-seat[data-state='selected'] circle {
-  fill: var(--buyer-primary);
-  stroke: var(--buyer-on-primary);
+  fill: var(--tb-primary);
+  stroke: var(--tb-on-primary);
   stroke-width: 0.8;
 }
 .ts-seat[data-state='pending'] circle {
-  fill: var(--surface);
-  stroke: var(--buyer-primary);
+  fill: var(--tb-surface-container-lowest);
+  stroke: var(--tb-primary);
   stroke-width: 0.8;
   stroke-dasharray: 1.2 0.8;
 }
 .ts-seat[data-accessible='true'] circle {
-  stroke: var(--buyer-success-text);
+  stroke: var(--tb-accent-blue);
   stroke-width: 1;
 }
 .ts-seat[data-restricted='true'] circle {
@@ -280,93 +260,97 @@
 }
 .ts-seat path {
   fill: none;
-  stroke: var(--buyer-on-primary);
+  stroke: var(--tb-on-primary);
   stroke-width: 0.8;
   pointer-events: none;
 }
 .ts-tip {
   position: absolute;
-  inset-block-end: 0.5rem;
-  inset-inline: 0.5rem 4rem;
+  inset-block-end: var(--tb-gutter-sm);
+  inset-inline: var(--tb-gutter-sm) 4rem;
   inline-size: fit-content;
   max-inline-size: calc(100% - 4.5rem);
-  padding: 0.375rem 0.625rem;
-  border-radius: 0.5rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  font-size: var(--buyer-meta-size);
+  padding: var(--tb-gutter-xs) var(--tb-gutter-sm);
+  border: 1px solid var(--tb-outline-variant);
+  border-radius: var(--tb-radius);
+  background: var(--tb-surface-container-lowest);
+  font-size: var(--tb-text-body-sm);
   pointer-events: none;
 }
 .ts-zoom {
   position: absolute;
-  inset-block-start: 0.5rem;
-  inset-inline-end: 0.5rem;
+  inset-block-start: var(--tb-gutter-sm);
+  inset-inline-end: var(--tb-gutter-sm);
   display: grid;
-  gap: 0.25rem;
+  gap: var(--tb-gutter-xs);
 }
 .ts-zoom button {
   display: grid;
   place-items: center;
   inline-size: 2.75rem;
   block-size: 2.75rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  background: var(--surface);
-  color: inherit;
+  border: 1px solid var(--tb-outline-variant);
+  border-radius: var(--tb-radius);
+  background: var(--tb-surface-container-lowest);
+  color: var(--tb-on-surface);
   cursor: pointer;
 }
+.ts-zoom button:hover:not(:disabled) {
+  background: var(--tb-hover-bg);
+}
 .ts-zoom button:disabled {
-  opacity: 0.5;
+  opacity: var(--tb-disabled-opacity);
   cursor: default;
 }
 .ts-hint {
-  color: var(--muted);
-  font-size: var(--buyer-meta-size);
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-sm);
 }
 
 /* Legend */
 .ts-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem 1rem;
+  gap: var(--tb-gutter-xs) var(--tb-gutter-md);
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--buyer-meta-size);
+  font-size: var(--tb-text-body-sm);
 }
 .ts-legend li {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--tb-gutter-xs);
 }
 .ts-swatch {
   display: inline-grid;
   place-items: center;
   inline-size: 1.125rem;
   block-size: 1.125rem;
-  border: 2px solid var(--buyer-primary);
-  border-radius: 0.25rem;
-  background: color-mix(in srgb, var(--buyer-primary) 30%, var(--surface));
+  border: 2px solid var(--tb-success);
+  border-radius: var(--tb-radius-sm);
+  background: var(--tb-success-container);
 }
 .ts-swatch[data-kind='few'] {
-  border-color: var(--buyer-warning-line);
-  background: var(--buyer-warning-bg);
+  border-color: var(--tb-warning);
+  background: var(--tb-warning-container);
 }
 .ts-swatch[data-kind='selected'] {
-  background: var(--buyer-primary);
-  color: var(--buyer-on-primary);
+  border-color: var(--tb-primary);
+  background: var(--tb-primary);
+  color: var(--tb-on-primary);
 }
 .ts-swatch[data-kind='pending'] {
   border-style: dashed;
-  border-color: var(--buyer-primary);
-  background: var(--surface);
+  border-color: var(--tb-primary);
+  background: var(--tb-surface-container-lowest);
 }
 .ts-swatch[data-kind='sold'] {
-  border-color: var(--line);
-  background: var(--buyer-skeleton);
+  border-color: var(--tb-outline-variant);
+  background: var(--tb-surface-container-high);
 }
 .ts-swatch[data-kind='accessible'] {
-  border-color: var(--buyer-success-text);
+  border-color: var(--tb-accent-blue);
 }
 .ts-swatch[data-kind='restricted'] {
   border-style: dashed;
@@ -376,7 +360,7 @@
 .ts-rows,
 .ts-held {
   display: grid;
-  gap: 0.625rem;
+  gap: var(--tb-gutter-sm);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -385,39 +369,47 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 0.625rem;
+  gap: var(--tb-gutter-sm) var(--tb-gutter-md);
+  padding: var(--tb-gutter-md);
+  border: 1px solid var(--tb-outline-variant);
+  border-radius: var(--tb-radius-md);
 }
 .ts-row[data-selected='true'] {
-  border-color: var(--buyer-primary);
-  background: var(--buyer-selected-bg);
+  border-color: var(--tb-primary);
+  background: var(--tb-selected-bg);
 }
 .ts-row[data-stock='sold'] {
   opacity: 0.7;
 }
 .ts-row-info {
   display: grid;
-  gap: 0.125rem;
+  gap: 2px;
   min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.ts-row-description,
+.ts-row-minimum {
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-sm);
 }
 .ts-row-price {
+  font-family: var(--tb-font-display);
+  font-size: var(--tb-text-title-md);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 .ts-row-stock {
-  color: var(--muted);
-  font-size: var(--buyer-meta-size);
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-sm);
 }
 .ts-row-stock[data-stock='few'] {
-  color: var(--buyer-warning-text);
+  color: var(--tb-on-warning-container);
   font-weight: 700;
 }
 .ts-row-action {
   display: grid;
   justify-items: end;
-  gap: 0.25rem;
+  gap: var(--tb-gutter-xs);
 }
 .ts-row-note {
   grid-column: 1 / -1;
@@ -427,49 +419,48 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.8125rem;
-  color: var(--muted);
+  gap: var(--tb-gutter-sm);
+  font-size: var(--tb-text-body-sm);
+  color: var(--tb-on-surface-variant);
 }
 .ts-row-note .ts-reason {
-  color: var(--buyer-warning-text);
-}
-.ts-row-action .button {
-  min-block-size: 2.75rem;
+  color: var(--tb-on-warning-container);
 }
 .ts-stepper {
   display: grid;
   justify-items: end;
-  gap: 0.125rem;
+  gap: 2px;
   text-align: end;
 }
-.ts-stepper small,
-.ts-row-action small {
-  color: var(--muted);
-  font-size: 0.8125rem;
+.ts-stepper small {
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-sm);
 }
 .ts-stepper .ts-reason,
 .ts-reason {
-  color: var(--buyer-warning-text);
+  color: var(--tb-on-warning-container);
 }
 .ts-stepper-controls {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--tb-gutter-xs);
 }
 .ts-stepper-controls button {
   display: grid;
   place-items: center;
   inline-size: 2.75rem;
   block-size: 2.75rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  background: var(--surface);
-  color: inherit;
+  border: 1px solid var(--tb-outline-variant);
+  border-radius: var(--tb-radius);
+  background: var(--tb-surface-container-lowest);
+  color: var(--tb-on-surface);
   cursor: pointer;
 }
+.ts-stepper-controls button:hover:not([aria-disabled='true']) {
+  background: var(--tb-hover-bg);
+}
 .ts-stepper-controls button[aria-disabled='true'] {
-  opacity: 0.45;
+  opacity: var(--tb-disabled-opacity);
   cursor: not-allowed;
 }
 .ts-stepper-controls output {
@@ -479,25 +470,44 @@
   font-variant-numeric: tabular-nums;
 }
 .ts-notice {
-  padding: 0.625rem 0.75rem;
-  border: 1px solid var(--buyer-warning-line);
-  border-radius: 0.5rem;
-  background: var(--buyer-warning-bg);
-  color: var(--buyer-warning-text);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tb-gutter-sm) var(--tb-gutter-md);
+  padding: var(--tb-gutter-md);
+  border: 1px solid var(--tb-warning);
+  border-radius: var(--tb-radius-md);
+  background: var(--tb-warning-container);
+  color: var(--tb-on-warning-container);
+  overflow-wrap: anywhere;
 }
 .ts-seats {
   display: grid;
-  gap: 0.625rem;
-  padding-block-start: 0.75rem;
-  border-block-start: 1px solid var(--line);
+  gap: var(--tb-gutter-md);
+  padding-block-start: var(--tb-gutter-md);
+  border-block-start: 1px solid var(--tb-divider);
+}
+.ts-seats h3 {
+  font-family: var(--tb-font-display);
+  font-size: var(--tb-text-title-md);
 }
 .ts-seats label {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--tb-gutter-xs);
+  font-weight: 600;
+}
+.ts-seats select {
+  min-block-size: var(--tb-control-height);
+  padding-inline: var(--tb-gutter-sm);
+  border: 1px solid var(--tb-outline);
+  border-radius: var(--tb-radius);
+  background: var(--tb-surface-container-lowest);
+  color: var(--tb-on-surface);
+  font: inherit;
 }
 .ts-seat-rows {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--tb-gutter-sm);
   max-block-size: 22rem;
   overflow: auto;
 }
@@ -505,7 +515,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--tb-gutter-xs);
 }
 .ts-seat-row strong {
   min-inline-size: 2rem;
@@ -513,25 +523,27 @@
 .ts-seat-button {
   min-inline-size: 2.75rem;
   min-block-size: 2.75rem;
-  border: 1px solid var(--buyer-primary);
-  border-radius: 0.5rem;
-  background: color-mix(in srgb, var(--buyer-primary) 18%, var(--surface));
-  color: inherit;
+  border: 1px solid var(--tb-success);
+  border-radius: var(--tb-radius);
+  background: var(--tb-success-container);
+  color: var(--tb-on-success-container);
+  font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
 .ts-seat-button[aria-pressed='true'] {
-  background: var(--buyer-primary);
-  color: var(--buyer-on-primary);
+  border-color: var(--tb-primary);
+  background: var(--tb-primary);
+  color: var(--tb-on-primary);
 }
 .ts-seat-button:disabled:not([aria-pressed='true']) {
-  border-color: var(--line);
-  background: var(--buyer-skeleton);
-  color: var(--muted);
+  border-color: var(--tb-outline-variant);
+  background: var(--tb-surface-container-high);
+  color: var(--tb-on-surface-variant);
   cursor: not-allowed;
 }
 .ts-seat-button[data-accessible='true'] {
-  border-color: var(--buyer-success-text);
+  border-color: var(--tb-accent-blue);
 }
 .ts-seat-button[data-restricted='true'] {
   border-style: dashed;
@@ -540,50 +552,35 @@
 /* Summary */
 .ts-summary {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--tb-gutter-md);
 }
 .ts-held li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--tb-gutter-sm);
+  padding-block: var(--tb-gutter-xs);
+}
+.ts-held li + li {
+  border-block-start: 1px solid var(--tb-divider);
 }
 .ts-held li > div {
   display: grid;
   min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 .ts-held li span {
-  color: var(--muted);
-  font-size: var(--buyer-meta-size);
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-sm);
 }
 .ts-held .ts-held-price {
-  color: inherit;
+  color: var(--tb-on-surface);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.ts-held .button {
-  min-block-size: 2.75rem;
-}
 .ts-held-until,
-.ts-wanted {
-  color: var(--muted);
-  font-size: var(--buyer-meta-size);
-}
-.ts-summary .purchase-action-bar .button,
-.ts-leave {
-  min-block-size: 2.75rem;
-}
-.ts-summary .purchase-seat-total {
-  display: grid;
-  gap: 0.125rem;
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-}
-.ts-summary .purchase-seat-total span {
-  color: var(--muted);
-  font-size: var(--buyer-meta-size);
-}
-.ts-summary .purchase-seat-total strong {
-  font-size: 1.375rem;
-  font-variant-numeric: tabular-nums;
+.ts-wanted,
+.ts-empty {
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-sm);
 }

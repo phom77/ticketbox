@@ -148,7 +148,7 @@ try {
   await assertOrderReference(f.page,true);
   assert.equal(await f.page.getByText(/^(Hạn|Thời gian) thanh toán$/i).count(),1,'Checkout must show one payment deadline');
   const amountLabel=new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND'}).format(amount);
-  const action=f.page.locator('.purchase-action-bar');
+  const action=f.page.locator('.tb-action-bar');
   await action.getByText(amountLabel,{exact:true}).waitFor();
   assert.equal(await action.getByRole('button',{name:'Tiếp tục với thanh toán demo'}).count(),1);
   for(const [language,name] of [['vi','Ngôn ngữ'],['en','Ngôn ngữ']]) {

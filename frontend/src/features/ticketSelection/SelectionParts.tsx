@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Button, StickyActionBar } from '../../components/ui';
 import { ArrowRight, Check, Minus, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { AllInPriceNote } from '../price/AllInPrice';
@@ -173,7 +174,6 @@ export function SelectionSummary({
   currency,
   wanted,
   held,
-  timer,
   heldUntil,
   busy,
   continueDisabled,
@@ -187,7 +187,6 @@ export function SelectionSummary({
   currency?: string | null;
   wanted: number;
   held: number;
-  timer: ReactNode;
   heldUntil?: string | null;
   busy: boolean;
   continueDisabled: boolean;
@@ -199,12 +198,11 @@ export function SelectionSummary({
   const { t } = useTranslation('customer');
   return (
     <aside
-      className="ts-summary purchase-panel"
+      className="ts-summary ts-card"
       aria-label={t('customer:ticketSelection_summary')}
       aria-busy={busy}
     >
       <h2>{t('customer:ticketSelection_summary')}</h2>
-      {timer}
       {heldUntil ? (
         <p className="ts-held-until">
           {t('customer:ticketSelection_heldUntil', { time: heldUntil })}
@@ -222,9 +220,9 @@ export function SelectionSummary({
                 {formatPrice(item.price, item.currency ?? currency)}
               </span>
               {item.onRemove ? (
-                <button
-                  type="button"
-                  className="button button-secondary"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   disabled={busy || leaving}
                   aria-label={t('customer:ticketSelection_removeItem', {
                     item: item.title + ' ' + item.detail,
@@ -232,13 +230,13 @@ export function SelectionSummary({
                   onClick={item.onRemove}
                 >
                   {t('performances:remove')}
-                </button>
+                </Button>
               ) : null}
             </li>
           ))}
         </ul>
       ) : (
-        <p>{t('customer:ticketSelection_nothingHeld')}</p>
+        <p className="ts-empty">{t('customer:ticketSelection_nothingHeld')}</p>
       )}
       {wanted > 1 ? (
         <p className="ts-wanted" role="status">
@@ -246,33 +244,27 @@ export function SelectionSummary({
         </p>
       ) : null}
       {notice}
-      <div className="purchase-action-bar">
-        <div className="purchase-seat-total">
-          <span>{t('customer:ticketSelection_ticketCount', { count: held })}</span>
-          <strong aria-live="polite">
-            {total == null
-              ? t('customer:ticketSelection_totalUnavailable')
-              : formatPrice(total, currency)}
-          </strong>
-          <AllInPriceNote />
-        </div>
-        <button
-          className="button button-primary"
-          type="button"
+      <StickyActionBar
+        label={t('customer:ticketSelection_ticketCount', { count: held })}
+        total={
+          total == null
+            ? t('customer:ticketSelection_totalUnavailable')
+            : formatPrice(total, currency)
+        }
+        note={<AllInPriceNote />}
+      >
+        <Button
+          variant="primary"
+          iconEnd={<ArrowRight size={17} aria-hidden="true" />}
           disabled={continueDisabled}
           onClick={onContinue}
         >
-          {t('customer:ticketSelection_continue')} <ArrowRight size={17} aria-hidden="true" />
-        </button>
-      </div>
-      <button
-        className="button button-secondary ts-leave"
-        type="button"
-        disabled={leaving}
-        onClick={onLeave}
-      >
+          {t('customer:ticketSelection_continue')}
+        </Button>
+      </StickyActionBar>
+      <Button variant="ghost" disabled={leaving} onClick={onLeave}>
         {t(leaving ? 'ticketSelection_leaving' : 'ticketSelection_leave')}
-      </button>
+      </Button>
     </aside>
   );
 }

@@ -96,7 +96,7 @@ async function waitForQueueSocket({ page, state }) {
 
 const queuePath = eventPath + '/waiting-room';
 const rank = (position, pollAfterMs) => status('WAITING', { position, peopleAhead: position - 1, pollAfterMs });
-const position = (page) => page.locator('.waiting-queue-position');
+const position = (page) => page.locator('.wr-figure');
 
 try {
   const adaptive = await fixture(rank(20_001, 60_000));
