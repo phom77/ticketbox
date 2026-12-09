@@ -159,7 +159,7 @@ select {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 6px;
-  font-size: 0.875rem;
+  font-size: 13px;
 }
 .booking-language {
   display: flex;
@@ -208,11 +208,11 @@ select {
   border: 0;
   background: transparent;
   color: var(--cream);
-  font-size: 0.875rem;
+  font-size: 13px;
   outline: 0;
 }
 .account-name {
-  font-size: 0.875rem;
+  font-size: 13px;
   font-weight: 600;
 }
 .account-menu {
@@ -234,11 +234,11 @@ select {
   margin-bottom: 6px;
 }
 .account-menu strong {
-  font-size: 0.875rem;
+  font-size: 13px;
 }
 .account-menu span {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 11px;
 }
 .account-menu a,
 .account-menu button {
@@ -250,7 +250,7 @@ select {
   background: transparent;
   color: var(--muted);
   text-align: left;
-  font-size: 0.875rem;
+  font-size: 13px;
 }
 .account-menu a:hover,
 .account-menu button:hover {
@@ -304,7 +304,7 @@ select {
 }
 .back-link {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 13px;
 }
 button.back-link {
   border: 0;
@@ -527,7 +527,7 @@ button.back-link {
 }
 .hold-timer span {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -549,7 +549,7 @@ button.back-link {
   display: grid;
   gap: 8px;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -564,7 +564,7 @@ button.back-link {
   outline: 0;
   text-transform: none;
   letter-spacing: 0;
-  font-size: 0.875rem;
+  font-size: 13px;
 }
 .field input:focus {
   border-color: var(--coral);
@@ -588,7 +588,7 @@ button.back-link {
   justify-content: space-between;
   gap: 20px;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 11px;
 }
 .summary-lines strong {
   color: var(--cream);
@@ -601,7 +601,7 @@ button.back-link {
 }
 .summary-total span {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 11px;
 }
 .summary-total strong {
   font: 800 24px/1 'Manrope';
@@ -669,7 +669,7 @@ button.back-link {
   max-width: 280px;
   margin: 12px 0 0;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 13px;
   line-height: 1.7;
 }
 .footer-links {
@@ -679,7 +679,7 @@ button.back-link {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.875rem;
+  font-size: 13px;
 }
 .footer-links a {
   display: inline-flex;
@@ -748,7 +748,7 @@ button.back-link {
   padding: 0 12px;
   border-left: 2px solid transparent;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 13px;
   transition:
     color 0.18s ease,
     background-color 0.18s ease,
@@ -783,7 +783,7 @@ button.back-link {
   border: 0;
   background: transparent;
   color: #827f88;
-  font-size: 0.875rem;
+  font-size: 12px;
   text-align: left;
 }
 .operations-sidebar-footer a:hover,
@@ -845,11 +845,11 @@ button.back-link {
   min-width: 130px;
 }
 .operations-account strong {
-  font-size: 0.875rem;
+  font-size: 12px;
 }
 .operations-account small {
   color: #77747e;
-  font-size: 0.875rem;
+  font-size: 10px;
 }
 .operations-avatar {
   width: 36px;
@@ -882,7 +882,7 @@ button.back-link {
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 12px;
   text-align: left;
 }
 .operations-account-menu a:hover,
@@ -1047,7 +1047,7 @@ button.back-link {
 .toast-item p {
   margin: 0;
   color: var(--cream);
-  font-size: 0.875rem;
+  font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -1086,7 +1086,7 @@ button.back-link {
   max-width: 440px;
   margin-bottom: 22px;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -1157,7 +1157,7 @@ button.back-link {
 .admin-confirm-content p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 13px;
   line-height: 1.65;
 }
 .admin-confirm-dialog > footer {
@@ -1188,7 +1188,7 @@ button.back-link {
 }
 .admin-dialog > header span {
   color: var(--coral);
-  font-size: 0.875rem;
+  font-size: 9px;
   text-transform: uppercase;
   letter-spacing: 0.12em;
 }
@@ -1213,7 +1213,7 @@ button.back-link {
   display: grid;
   gap: 8px;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -1232,7 +1232,7 @@ button.back-link {
   color: var(--cream);
   outline: 0;
   resize: vertical;
-  font-size: 0.875rem;
+  font-size: 13px;
   line-height: 1.5;
   text-transform: none;
   letter-spacing: 0;
@@ -1305,7 +1305,7 @@ button.back-link {
 }
 .staff-concert-date strong {
   color: var(--cream);
-  font-size: 0.875rem;
+  font-size: 12px;
 }
 .staff-concert-row h2 {
   margin: 0 0 8px;
@@ -1317,7 +1317,7 @@ button.back-link {
   gap: 7px;
   margin: 0;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 11px;
 }
 .staff-concert-row > a {
   width: 40px;
@@ -1361,7 +1361,7 @@ button.back-link {
 }
 .staff-selected-concert span {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 12px;
   line-height: 1.5;
 }
 .staff-qr-picker {
@@ -1418,7 +1418,7 @@ button.back-link {
 .staff-qr-picker small {
   max-width: 360px;
   color: #77747e;
-  font-size: 0.875rem;
+  font-size: 11px;
   line-height: 1.5;
 }
 .staff-scan-result {
@@ -1462,7 +1462,7 @@ button.back-link {
 .staff-scan-result p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 12px;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -1489,7 +1489,7 @@ button.back-link {
 }
 .staff-guest-card span {
   color: var(--coral-light);
-  font-size: 0.875rem;
+  font-size: 12px;
 }
 .staff-guest-card dl {
   display: grid;
@@ -1503,14 +1503,14 @@ button.back-link {
 }
 .staff-guest-card dt {
   color: #77747e;
-  font-size: 0.875rem;
+  font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.09em;
 }
 .staff-guest-card dd {
   margin: 0;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 12px;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -2186,7 +2186,7 @@ h3 {
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 12px;
 }
 
 .profile-tabs button.active {
@@ -2246,7 +2246,7 @@ h3 {
   padding: 15px 0;
   border-bottom: 1px solid var(--line);
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 12px;
 }
 
 .summary-row strong {
@@ -2257,8 +2257,7 @@ h3 {
 .profile-summary p {
   margin: 8px 0 0;
   color: var(--muted);
-  font-size: 0.875rem;
-  line-height: 1.7;
+  font-size: 12px;
 }
 
 .profile-ticket {
@@ -2273,7 +2272,7 @@ h3 {
 
 .profile-ticket > p {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -2302,7 +2301,7 @@ h3 {
 
 .profile-qr span {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 10px;
 }
 
 .state-panel.compact {
@@ -2436,7 +2435,7 @@ h3 {
 .concert-picker-main small {
   overflow: hidden;
   color: #667085;
-  font-size: 0.875rem;
+  font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2512,7 +2511,7 @@ h3 {
   outline: 0;
   background: #fff;
   color: #182133;
-  font-size: 0.875rem;
+  font-size: 13px;
 }
 
 .concert-picker-search button {
@@ -2578,13 +2577,13 @@ h3 {
 
 .concert-picker-results strong {
   color: #182133;
-  font-size: 0.875rem;
+  font-size: 12px;
 }
 .concert-picker-results small {
   display: flex;
   align-items: center;
   color: #667085;
-  font-size: 0.875rem;
+  font-size: 10px;
 }
 .concert-picker-results > button > svg {
   color: #1457d9;
@@ -2602,7 +2601,7 @@ h3 {
   margin: 0;
   padding: 22px 14px;
   color: #667085;
-  font-size: 0.875rem;
+  font-size: 12px;
   text-align: center;
 }
 
@@ -2622,7 +2621,7 @@ h3 {
   border-radius: 6px;
   background: #fff;
   color: #344054;
-  font-size: 0.875rem;
+  font-size: 12px;
 }
 .action-menu > button:hover:not(:disabled) {
   border-color: #98a2b3;
@@ -2654,7 +2653,7 @@ h3 {
   display: block;
   padding: 8px 9px 7px;
   color: #667085;
-  font-size: 0.875rem;
+  font-size: 9px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -3281,7 +3280,7 @@ select:not([multiple], [size]):disabled {
 }
 .operations-account small {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
 }
 
 @media (max-width: 640px) {
