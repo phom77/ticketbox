@@ -301,7 +301,7 @@
   "ticketSelection_noMatchTitle": "No tickets match",
   "ticketSelection_noMatch": "Try fewer tickets, a wider price range or another ticket type.",
   "ticketSelection_soldOutTitle": "Sold out",
-  "ticketSelection_soldOut": "Every ticket for this show has been taken. Check the event page in case tickets are released again.",
+  "ticketSelection_soldOutBody": "All tickets for this show have sold out. Check the event page in case more are released.",
   "ticketSelection_pausedTitle": "Sales paused",
   "ticketSelection_paused": "The organizer has paused ticket sales for this show. Check the event page for updates.",
   "ticketSelection_noTickets": "There are no tickets on sale for this show right now.",

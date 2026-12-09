@@ -318,7 +318,7 @@ export function PerformanceTickets({ id, eventId }: { id: string; eventId: strin
     performance?.status === 'SOLD_OUT'
       ? ({
           title: 'customer:ticketSelection_soldOutTitle',
-          body: 'customer:ticketSelection_soldOut',
+          body: 'customer:ticketSelection_soldOutBody',
         } as const)
       : performance?.salesSuspended
         ? ({
