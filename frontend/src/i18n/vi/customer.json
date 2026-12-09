@@ -294,7 +294,7 @@
   "ticketSelection_soldOutTitle": "Hết vé",
   "ticketSelection_soldOutBody": "Buổi diễn này đã bán hết vé. Hãy theo dõi trang sự kiện phòng khi có thêm vé được mở bán.",
   "ticketSelection_pausedTitle": "Tạm dừng bán vé",
-  "ticketSelection_paused": "Ban tổ chức đã tạm dừng bán vé cho buổi diễn này. Hãy xem trang sự kiện để cập nhật.",
+  "ticketSelection_paused": "Nhà tổ chức đã tạm dừng bán vé cho buổi diễn này. Hãy theo dõi trang sự kiện để biết thêm thông tin.",
   "ticketSelection_noTickets": "Hiện chưa có vé nào được bán cho buổi diễn này.",
   "ticketSelection_loadFailedTitle": "Không tải được danh sách vé",
   "ticketSelection_retry": "Thử lại",

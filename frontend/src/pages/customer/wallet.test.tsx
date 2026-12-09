@@ -210,7 +210,7 @@ describe('Order detail', () => {
     renderAt('/account/orders/o1', '/account/orders/:orderId', <OrderDetailPage />);
     expect(await screen.findByText('MoMo')).toBeInTheDocument();
     expect(screen.getByText('Paid on')).toBeInTheDocument();
-    expect(screen.getByText('Price includes all fees')).toBeInTheDocument();
+    expect(screen.getByText('All-in price, no fees added')).toBeInTheDocument();
     expect(screen.queryByText(/service fee/i)).not.toBeInTheDocument();
   });
 

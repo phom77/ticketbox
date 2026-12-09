@@ -119,7 +119,7 @@
   "workspaceRouteFailedBody": "TicketBox có thể vừa được cập nhật, hoặc kết nối bị gián đoạn khi đang tải trang. Hãy tải lại để mở phiên bản mới nhất.",
   "workspaceRouteReload": "Tải lại trang",
   "price_from": "Từ {{price}}",
-  "price_feesIncluded": "Giá đã gồm mọi khoản phí",
+  "price_feesIncluded": "Giá trọn gói, không cộng thêm phí",
   "skeleton_loading": "Đang tải",
   "headerSearch_where": "Ở đâu",
   "headerSearch_whereName": "Ở đâu: thành phố hoặc địa điểm",

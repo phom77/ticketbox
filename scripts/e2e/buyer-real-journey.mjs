@@ -380,7 +380,7 @@ async function detailState(key, expectations, shotName) {
 }
 
 await section('anon-event-states', async () => {
-  let r = await detailState('saigon', { text: [/On sale/, /Choose a date/, /Khu VIP/, /Price includes all fees/] }, 'event-on-sale');
+  let r = await detailState('saigon', { text: [/On sale/, /Choose a date/, /Khu VIP/, /All-in price, no fees added/] }, 'event-on-sale');
   // Date switch changes the ticket list.
   const before = await main(r.page).innerText();
   await r.page.getByRole('button', { name: /Thu, Dec 31/ }).first().click().catch(async () => {
@@ -575,7 +575,7 @@ await section('lan-account-menu-notifications', async () => {
 await section('lan-my-tickets', async () => {
   const { page, context } = await newPage({ token: lanToken });
   await visit(page, '/my-tickets', 'my-tickets');
-  await expectText(page, /My Tickets/);
+  await expectText(page, /My tickets/);
   assert.ok(await has(page, /was cancelled/), 'cancelled disruption banner');
   assert.ok(await has(page, /was postponed/), 'postponed disruption banner');
   assert.ok(await has(page, /ticket offer for you|Review offer/), 'incoming offer');
@@ -861,7 +861,7 @@ await section('purchase-tickets-and-pay', async () => {
   await audit(page, 'checkout');
   const checkout = await text(page);
   assert.ok(!/(service|booking|processing|convenience) fee|phí dịch vụ|VAT/i.test(checkout), 'checkout shows no fee lines');
-  assert.match(checkout, /Price includes all fees/);
+  assert.match(checkout, /All-in price, no fees added/);
   assert.match(checkout, /Payment deadline\s*\d+:\d+/);
   assert.match(checkout, /Demo payment/);
   assert.match(checkout, /Total to pay\s*₫2,520,000/);
@@ -880,7 +880,7 @@ await section('purchase-tickets-and-pay', async () => {
   await expectText(page, /confirmed|Thank you|You're going|tickets are ready/i, 'a confirmation message');
   await page.locator('main svg').filter({ has: page.locator('title') }).first().waitFor({ timeout: 30000 }).catch(() => {});
   assert.ok((await page.locator('main svg').filter({ has: page.locator('title') }).count()) > 0, 'real QR code on the confirmation: ' + (await text(page)).slice(0, 300));
-  assert.ok(!/fee/i.test((await text(page)).replace(/Price includes all fees/g, '')), 'confirmation shows no fee');
+  assert.ok(!/fee/i.test((await text(page)).replace(/All-in price, no fees added/g, '')), 'confirmation shows no fee');
   await variants(page, 'confirmation');
   const paidOrder = page.url().match(/orders\/([0-9a-f-]{36})/)?.[1];
   if (paidOrder) {

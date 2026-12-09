@@ -15,7 +15,7 @@ describe('OrderSummary', () => {
         lines={lines}
         totalLabel="Total"
         subtotalLabel="Subtotal"
-        allInNote="Price includes all fees"
+        allInNote="All-in price, no fees added"
       />,
     );
     const items = screen.getAllByRole('listitem');
@@ -24,7 +24,7 @@ describe('OrderSummary', () => {
     expect(screen.getByText('Total').parentElement).toHaveTextContent(/3[.,\s]?500[.,\s]?000/);
     expect(screen.getByText('Subtotal')).toBeInTheDocument();
     expect(screen.queryByText(/fee$/i)).not.toBeInTheDocument();
-    expect(screen.getByText('Price includes all fees')).toBeInTheDocument();
+    expect(screen.getByText('All-in price, no fees added')).toBeInTheDocument();
   });
 
   it('uses the given total when it differs from the lines', () => {
