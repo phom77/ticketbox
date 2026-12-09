@@ -6,7 +6,7 @@
   route and component ownership, state and data, accessibility, security,
   performance, and verification.
 - Preserve the existing React, TypeScript, Vite and Tailwind setup.
-- Use tokens: `src/app/tokens.css` for workspace UI, `src/app/app.css` for buyer pages. Do not hardcode
+- Use the `--tb-*` tokens from `src/app/tokens.css` for workspace and buyer pages. Do not hardcode
   colours (`npm run lint` checks this).
 - Reuse layouts, feedback components and API clients before adding alternatives.
 - Preserve keyboard access, visible focus, semantic labels and loading/error/empty states.

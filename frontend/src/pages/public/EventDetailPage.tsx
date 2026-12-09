@@ -31,7 +31,6 @@ import {
   VenueMap,
   type PanelRole,
 } from './EventDetailParts';
-import './ConcertDetailPage.css';
 import './discover.css';
 import './EventDetail.css';
 import {

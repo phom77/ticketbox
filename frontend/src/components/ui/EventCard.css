@@ -86,7 +86,7 @@
 }
 .event-date-month {
   color: var(--tb-primary);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 800;
   text-transform: uppercase;
 }
@@ -96,13 +96,13 @@
 }
 .event-date-time {
   color: var(--tb-on-surface-variant);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   white-space: nowrap;
 }
 .event-date-block-tba {
   place-content: center;
   color: var(--tb-on-surface-variant);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
@@ -171,7 +171,7 @@
   border-radius: var(--tb-radius);
   background: var(--tb-surface-container-low);
   color: var(--tb-on-surface);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 800;
   overflow-wrap: anywhere;
 }

@@ -20,7 +20,6 @@
   "noActions": "Trạng thái hiện tại chưa có thao tác khả dụng.",
   "impactFailed": "Không tải được các đơn hàng bị ảnh hưởng. Hãy thử lại.",
   "impactHelp": "Danh sách đơn cần theo dõi khi suất diễn được đổi lịch hoặc bị hủy.",
-  "loadingImpact": "Đang tải thông tin ảnh hưởng đến đơn hàng…",
   "noOrders": "Không có đơn hàng bị ảnh hưởng.",
   "order": "Đơn hàng",
   "payment": "Thanh toán",

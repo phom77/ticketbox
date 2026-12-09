@@ -291,10 +291,15 @@
 }
 .tb-ticket-pass-seat {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(min-content, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
   gap: var(--tb-gutter-sm);
   margin: 0;
+}
+@media (max-width: 480px) {
+  /* A long section name gets the full width and wraps by word. */
+  .tb-ticket-pass-seat > div:first-child {
+    grid-column: 1 / -1;
+  }
 }
 .tb-ticket-pass-seat > div {
   padding: var(--tb-gutter-sm) var(--tb-gutter-md);
@@ -311,7 +316,8 @@
   font-family: var(--tb-font-display);
   font-size: var(--tb-text-title-md);
   font-weight: 700;
-  overflow-wrap: break-word;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 .tb-ticket-pass-qr-wrap {
   display: grid;

@@ -525,11 +525,6 @@
 }
 
 /* Genres inside a chosen segment */
-.dc-genres {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--tb-gutter-sm);
-}
 
 /* ---------- Event detail ---------- */
 .evd-page > * + * {
