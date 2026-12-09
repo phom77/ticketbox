@@ -1,12 +1,13 @@
-import { ArrowUpRight, MapPin, Ticket } from 'lucide-react';
+import { ArrowUpRight, MapPin } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { MouseEventHandler } from 'react';
 import { Link } from 'react-router-dom';
-import { RemoteImage } from './RemoteImage';
-import { currency, dateFormatter } from '../data/formatters';
-import { eventSaleLabels, type ConcertSaleState } from '../features/concert/concertSale';
-import { primaryLabel } from '../features/discovery/classification';
-import { concertTimeZone } from '../features/discovery/filters';
+import { RemoteImage } from '../RemoteImage';
+import { currency, dateFormatter } from '../../data/formatters';
+import { eventSaleLabels, type ConcertSaleState } from '../../features/concert/concertSale';
+import { primaryLabel } from '../../features/discovery/classification';
+import { concertTimeZone } from '../../features/discovery/filters';
+import { PosterFallback } from './PosterFallback';
 import './EventCard.css';
 
 export type EventCardItem = {
@@ -95,7 +96,7 @@ export function EventCard({
               loading={priority ? 'eager' : 'lazy'}
             />
           ) : (
-            <Ticket aria-hidden="true" />
+            <PosterFallback title={event.title} />
           )}
           <span className="concert-card-badges">
             {event.dayBadge ? (

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import './buyerFeedback.css';
+import './BuyerState.css';
 
 type Tone = 'info' | 'loading' | 'empty' | 'error';
 

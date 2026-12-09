@@ -33,8 +33,8 @@
   gap: 0.625rem;
   min-inline-size: 0;
   padding-block-end: 0.75rem;
-  border-block-end: 4px solid var(--line);
-  color: var(--muted);
+  border-block-end: 4px solid var(--tb-outline-variant);
+  color: var(--tb-on-surface-variant);
   font-size: 1rem;
   font-weight: 700;
 }
@@ -50,32 +50,32 @@
   place-items: center;
   inline-size: 2.25rem;
   block-size: 2.25rem;
-  border: 2px solid var(--line);
+  border: 2px solid var(--tb-outline-variant);
   border-radius: 50%;
-  background: var(--surface);
+  background: var(--tb-surface-container-lowest);
   font-size: 0.9375rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .purchase-progress li[data-state='complete'] {
-  border-block-end-color: var(--coral);
-  color: var(--cream);
+  border-block-end-color: var(--tb-primary);
+  color: var(--tb-on-surface);
 }
 .purchase-progress li[data-state='complete'] .purchase-progress-marker {
-  border-color: var(--coral);
-  background: var(--coral);
-  color: var(--surface);
+  border-color: var(--tb-primary);
+  background: var(--tb-primary);
+  color: var(--tb-on-primary);
 }
 .purchase-progress li[data-state='current'] {
-  border-block-end-color: var(--coral);
-  color: var(--violet);
+  border-block-end-color: var(--tb-primary);
+  color: var(--tb-primary);
   font-weight: 800;
 }
 .purchase-progress li[data-state='current'] .purchase-progress-marker {
-  border: 2px solid var(--coral);
-  background: var(--buyer-selected-bg, var(--surface));
-  color: var(--violet);
+  border: 2px solid var(--tb-primary);
+  background: var(--tb-selected-bg);
+  color: var(--tb-primary);
 }
 
 @media (max-width: 520px) {
@@ -160,7 +160,7 @@
 
 .all-in-price-note {
   margin: 0.25rem 0 0;
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
   font-size: var(--buyer-meta-size, 0.875rem);
   font-weight: 600;
 }
