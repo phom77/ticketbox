@@ -3,7 +3,7 @@ import type { Order } from '../../api/orders';
 
 vi.mock('../../api/performances', () => ({ getEvent: vi.fn() }));
 import { getEvent } from '../../api/performances';
-import { checkoutSummaryLines, loadOrderEventInfo } from './checkoutPresentation';
+import { checkoutSummaryLines, loadOrderEventInfo, seatDescription } from './checkoutPresentation';
 
 const order = {
   id: 'o1',
@@ -43,6 +43,21 @@ describe('checkoutSummaryLines', () => {
     expect(lines).toEqual([
       { id: 's', label: 'GA', quantity: 1, detail: undefined, amount: 500_000 },
     ]);
+  });
+});
+
+describe('seatDescription', () => {
+  it('leaves out a section named like the ticket type and keeps the seat', () => {
+    expect(seatDescription({ sectionLabel: 'Standing', ticketTypeName: 'standing ' })).toBe('');
+    expect(
+      seatDescription({
+        sectionLabel: 'Seated',
+        ticketTypeName: 'Seated',
+        rowLabel: 'A',
+        seatLabel: '8',
+      }),
+    ).not.toContain('Seated');
+    expect(seatDescription({ sectionLabel: 'Balcony', ticketTypeName: 'VIP' })).toBe('Balcony');
   });
 });
 
