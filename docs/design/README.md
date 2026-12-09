@@ -276,7 +276,7 @@ Buyer pages move onto the same tokens and `components/ui` library as Admin and O
 
 | Mockup | Route | Kept | Adapted or new | Dropped |
 | --- | --- | --- | --- | --- |
-| `home` | `/` | Hero with search, highlight cards, status tabs, event rows with "See all" | Real posters with a fallback, real statuses, sold-out row from Catalog's availability signal | Fake suggestions, "Cities" and "Help" links |
+| `home` | `/` | Hero title, highlight cards, status tabs, event rows with "See all" | Search moved to the header (What/Where/When), so the hero keeps the title, highlights and a browse action; real posters with a fallback, real statuses, sold-out row from Catalog's availability signal | Fake suggestions, "Cities" and "Help" links |
 | `event_catalogue_events` | `/events` | Applied-filter chips, sort, side filter panel, result count | Mobile drawer, real facets (category, genre, city, date, price, sale status), load-more and error states | Hard-coded counts |
 | `event_detail_events_eventid` | `/events/:eventId` | Date cards, ticket-type list with all-in price, "Good to know", map preview | Sticky Get-tickets panel with quantity and one state-driven action; sale states (waiting room, upcoming countdown, sold out, paused, closed, cancelled); organizer preview banner; share and calendar | Artist card and photo |
 | `waiting_room_waiting_room` | `…/waiting-room` | Step bar, large "people ahead" figure, three tip cards | Before-open countdown, ETA range, progress, alerts, checklist, duplicate-tab and reconnect states | Queue ID, bot-detection claim |
