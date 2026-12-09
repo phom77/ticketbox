@@ -560,7 +560,11 @@ await section('lan-account-menu-notifications', async () => {
   if (before > 0) {
     await page.locator('button', { hasText: 'Mark as read' }).first().click();
     await page.waitForFunction((n) => document.querySelectorAll('button').length > 0 && [...document.querySelectorAll('button')].filter((b) => b.innerText.trim() === 'Mark as read').length < n, before);
-    if (await page.getByRole('button', { name: 'Mark all as read' }).count()) await page.getByRole('button', { name: 'Mark all as read' }).click();
+    const markAll = page.getByRole('button', { name: 'Mark all as read' });
+    // Already read on a re-run: the button is then absent or disabled.
+    if ((await markAll.count()) && (await markAll.isEnabled({ timeout: 2000 }).catch(() => false))) {
+      await markAll.click();
+    }
     await page.waitForFunction(() => ![...document.querySelectorAll('button')].some((b) => b.innerText.trim() === 'Mark as read'));
     assert.ok(!/\b\d+ unread notifications?/.test(await text(page)), 'header badge cleared');
   } else console.log('  note: nothing unread for lan; mark-read not exercised');
@@ -855,6 +859,8 @@ await section('purchase-tickets-and-pay', async () => {
   const selection = await page.locator('main').innerText();
   assert.ok(selection.includes(first.split(',').slice(0, 2).join(',').replace(/ · .*/, '')) || /Row [A-Z], seat \d+/.test(selection), 'chosen seats are listed');
   await shot(page, 'ticket-selection-seats');
+  // Holds and the order share one per-account purchase bucket (5 burst, 1 token per 2 s); let it refill.
+  await page.waitForTimeout(10000);
   await page.getByRole('button', { name: 'Continue to checkout' }).click();
   await page.waitForURL(/\/checkout/);
   await settle(page);
