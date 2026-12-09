@@ -137,9 +137,9 @@ await page.route((url) => url.pathname.startsWith('/api/'), (route) => {
 await page.goto(`${origin}/my-tickets`);
 await page.getByRole('heading', { name: 'My tickets' }).waitFor();
 assert.equal(await page.getByRole('article').count(), 2, 'upcoming tab lists two events');
-await page.getByRole('button', { name: /^Past/ }).click();
+await page.getByRole('radio', { name: /^Past/ }).click();
 assert.equal(await page.getByRole('article').count(), 1, 'past tab lists one event');
-await page.getByRole('button', { name: /^Upcoming/ }).click();
+await page.getByRole('radio', { name: /^Upcoming/ }).click();
 
 await page.getByRole('link', { name: /VE-000101/ }).click();
 await page.waitForURL('**/my-tickets/soon-1');

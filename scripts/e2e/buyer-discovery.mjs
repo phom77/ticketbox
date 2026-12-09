@@ -113,7 +113,7 @@ try {
   await page.getByRole('button', { name: 'Filters' }).click();
   await page.getByRole('combobox', { name: 'City' }).selectOption('Hanoi');
   await page.waitForURL((url) => url.searchParams.get('city') === 'Hanoi');
-  await page.waitForFunction(() => document.querySelector('.discovery-grid')?.hasAttribute('data-stale') === false);
+  await page.waitForFunction(() => document.querySelector('.dc-grid:not([aria-hidden])')?.hasAttribute('data-stale') === false);
   assert(requests.some((request) => request.city === 'Hanoi'), 'City is a real Catalog filter.');
   await page.getByRole('button', { name: 'Close filters' }).click();
   await results().getByRole('button', { name: 'Clear all' }).click();
@@ -227,7 +227,7 @@ try {
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         assert(overflow <= 1, `${language} ${path} at ${width}px overflows by ${overflow}px`);
         if (width === 2560) {
-          const bounds = await page.locator('.discovery-page').boundingBox();
+          const bounds = await page.locator('.dc-page').boundingBox();
           assert(bounds.width > width * .85, 'Discovery uses most of a wide display.');
         }
         if (process.env.TICKETBOX_DISCOVERY_SCREENSHOTS) {

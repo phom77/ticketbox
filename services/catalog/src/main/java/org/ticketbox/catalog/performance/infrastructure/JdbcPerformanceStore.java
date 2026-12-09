@@ -28,6 +28,7 @@ import org.springframework.stereotype.Repository;
 import org.ticketbox.catalog.classification.domain.EventClassification;
 import org.ticketbox.catalog.performance.application.DiscoveryQuery;
 import org.ticketbox.catalog.performance.application.PerformanceStore;
+import org.ticketbox.catalog.performance.application.PerformanceViews;
 import org.ticketbox.catalog.performance.application.PerformanceViews.*;
 import org.ticketbox.catalog.performance.domain.PerformanceLayout;
 import org.ticketbox.catalog.performance.domain.PerformanceSale;
@@ -220,7 +221,7 @@ public class JdbcPerformanceStore implements PerformanceStore {
                         time(rows, "sale_end_at"), rows.getString("status"), rows.getString("poster_url"),
                         rows.getBoolean("sales_suspended"), translations == null ? Map.of() : read(translations, TRANSLATIONS),
                         rows.getBigDecimal("event_min_price") == null ? null : rows.getBigDecimal("event_min_price").longValue(),
-                        rows.getString("city"), rows.getString("segment_id"), rows.getString("primary_genre_id"),
+                        PerformanceViews.CURRENCY, rows.getString("city"), rows.getString("segment_id"), rows.getString("primary_genre_id"),
                         rows.getInt("performance_count")));
             }
             return new PageImpl<>(cards, page, total);
@@ -246,6 +247,18 @@ public class JdbcPerformanceStore implements PerformanceStore {
                 .addValue("id", id).addValue("organizer", organizer);
         var rows = named.query(EVENT_SELECT + " WHERE e.id=:id AND " + where, params, (rs, n) -> readEvent(rs));
         return withPerformances(rows, organizer == null).stream().findFirst();
+    }
+
+    @Override
+    public List<PerformanceViews.EventSummary> eventSummaries(List<UUID> ids) {
+        if (ids.isEmpty()) return List.of();
+        return named.query(EVENT_SELECT + " WHERE e.id IN (:ids) AND " + PUBLIC_EVENT + " ORDER BY e.id",
+                Map.of("ids", ids), (rs, n) -> {
+                    var translations = rs.getString("translations");
+                    return new PerformanceViews.EventSummary(id(rs, "id"), rs.getString("title"),
+                            translations == null ? Map.of() : read(translations, TRANSLATIONS),
+                            rs.getString("poster_url"), rs.getString("segment_id"), rs.getString("primary_genre_id"));
+                });
     }
 
     @Override

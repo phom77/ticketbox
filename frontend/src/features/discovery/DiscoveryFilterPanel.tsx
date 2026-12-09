@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../../components/ui';
 import type { DiscoveryFacets } from '../../api/performances';
 import { dateOptions, priceOptions, statusOptions, type DiscoveryFilters } from './filters';
 import {
@@ -113,31 +114,30 @@ export function DiscoveryFilterPanel({
   ).length;
 
   return (
-    <div className="discovery-bar" data-open={open ? 'true' : undefined}>
-      <button
+    <div className="dc-filters" data-open={open ? 'true' : undefined}>
+      <Button
         ref={trigger}
-        type="button"
-        className="button button-secondary discovery-filter-trigger"
+        className="dc-filters-trigger"
         aria-expanded={open}
         aria-controls={sheetId}
+        icon={<SlidersHorizontal size={18} aria-hidden="true" />}
         onClick={() => setOpen((value) => !value)}
       >
-        <SlidersHorizontal aria-hidden="true" />
         {t('public:discovery_filters')}
-        {active > 0 ? <span className="discovery-filter-count">{active}</span> : null}
-      </button>
-      <div className="discovery-bar-backdrop" aria-hidden="true" onClick={() => setOpen(false)} />
+        {active > 0 ? <span className="dc-filters-count">{active}</span> : null}
+      </Button>
+      <div className="dc-filters-backdrop" aria-hidden="true" onClick={() => setOpen(false)} />
       <div
         id={sheetId}
-        className="discovery-bar-sheet"
+        className="dc-filters-sheet"
         role={open ? 'dialog' : undefined}
         aria-label={t('public:discovery_filters')}
       >
-        <div className="discovery-bar-sheet-head">
+        <div className="dc-filters-head">
           <strong>{t('public:discovery_filters')}</strong>
           <button
             type="button"
-            className="discovery-bar-close"
+            className="dc-filters-close"
             aria-label={t('public:discovery_closeFilters')}
             onClick={() => {
               setOpen(false);
@@ -147,7 +147,7 @@ export function DiscoveryFilterPanel({
             <X aria-hidden="true" />
           </button>
         </div>
-        <form className="discovery-filter-fields" onSubmit={(event) => event.preventDefault()}>
+        <form className="dc-filter-fields" onSubmit={(event) => event.preventDefault()}>
           {select(
             'city',
             t('public:discovery_city'),
@@ -182,9 +182,9 @@ export function DiscoveryFilterPanel({
               .filter(([value]) => value)
               .map(([value, label]) => [value, t(label)]),
           )}
-          <fieldset className="discovery-dates">
+          <fieldset>
             <legend>{t('public:discovery_eventDate')}</legend>
-            <div className="discovery-date-chips">
+            <div className="dc-date-chips">
               {Object.entries(dateOptions).map(([value, label]) => {
                 const pressed =
                   value === 'custom' ? showDates : !showDates && filters.date === value;
@@ -201,7 +201,7 @@ export function DiscoveryFilterPanel({
               })}
             </div>
             {showDates ? (
-              <div className="discovery-date-range">
+              <div className="dc-date-range">
                 <label>
                   <span>{t('public:discovery_startDate')}</span>
                   <input
@@ -226,16 +226,16 @@ export function DiscoveryFilterPanel({
             ) : null}
           </fieldset>
         </form>
-        <button
-          type="button"
-          className="button button-primary discovery-bar-done"
+        <Button
+          variant="primary"
+          className="dc-filters-done"
           onClick={() => {
             setOpen(false);
             trigger.current?.focus();
           }}
         >
           {t('public:discovery_showResults', { count })}
-        </button>
+        </Button>
       </div>
     </div>
   );

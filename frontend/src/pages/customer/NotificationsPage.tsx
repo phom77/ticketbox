@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCheck, RefreshCw } from 'lucide-react';
+import {
+  Bell,
+  CalendarClock,
+  CalendarX,
+  CheckCheck,
+  RefreshCw,
+  RotateCcw,
+  Send,
+  Ticket,
+  type LucideIcon,
+} from 'lucide-react';
 import { Link, useOutletContext } from 'react-router-dom';
 import {
   getNotifications,
@@ -12,6 +22,8 @@ import type { PublicLayoutContext } from '../../components/layout/PublicLayout';
 import { dateFormatter } from '../../data/formatters';
 import { useAuth } from '../../features/auth/AuthContext';
 import { groupByDay, notificationDestination } from '../../features/notification/inbox';
+import { Badge, Button, ButtonLink, BuyerState, SegmentedControl } from '../../components/ui';
+import '../public/discover.css';
 import './NotificationsPage.css';
 
 const dateTime = dateFormatter({ dateStyle: 'medium', timeStyle: 'short' });
@@ -59,7 +71,7 @@ function NotificationsInbox() {
   const readRequest = useRef<AbortController>();
   const confirmedReads = useRef(new Map<string, string | null>());
   const focusAfterRead = useRef<HTMLElement[]>([]);
-  const unreadFilter = useRef<HTMLButtonElement>(null);
+  const filterGroup = useRef<HTMLDivElement>(null);
 
   const clearInbox = useCallback(() => {
     listRequest.current?.abort();
@@ -134,7 +146,7 @@ function NotificationsInbox() {
     (
       target?.querySelector<HTMLButtonElement>('.inbox-mark-read') ??
       target ??
-      unreadFilter.current
+      filterGroup.current?.querySelector<HTMLElement>('[data-value="unread"]')
     )?.focus();
   }, [inbox]);
 
@@ -246,73 +258,74 @@ function NotificationsInbox() {
   const nextPage = inbox?.nextPage ?? null;
 
   return (
-    <section className="buyer-page page-width inbox-page" aria-labelledby="notifications-title">
-      <header className="buyer-page-header">
-        <h1 id="notifications-title">{t('customer:notificationsPage_heading')}</h1>
+    <section className="dc-page inbox-page" aria-labelledby="notifications-title">
+      <header className="inbox-header">
+        <div>
+          <h1 id="notifications-title">{t('customer:notificationsPage_heading')}</h1>
+          <p className="dc-muted">{t('discover:notifications_subtitle')}</p>
+        </div>
         {inbox ? (
           <div className="inbox-header-actions">
             {inbox.items.some((item) => !item.read) ? (
-              <button
-                className="button button-secondary"
-                type="button"
+              <Button
+                icon={<CheckCheck size={17} aria-hidden="true" />}
                 onClick={() => void markAllRead()}
                 aria-disabled={markingAll || undefined}
               >
-                <CheckCheck size={17} aria-hidden="true" />
                 {t(
                   markingAll
                     ? 'customer:notificationsPage_markingAll'
                     : 'customer:notificationsPage_markAll',
                 )}
-              </button>
+              </Button>
             ) : null}
-            <button
-              className="button button-secondary"
-              type="button"
+            <Button
+              icon={
+                <RefreshCw
+                  size={17}
+                  aria-hidden="true"
+                  className={loadingPage === 0 ? 'tb-spin' : undefined}
+                />
+              }
               onClick={refresh}
               aria-disabled={loadingPage !== null || undefined}
             >
-              <RefreshCw
-                size={17}
-                aria-hidden="true"
-                className={loadingPage === 0 ? 'spin' : undefined}
-              />
               {t('customer:notificationsPage_refresh')}
-            </button>
+            </Button>
           </div>
         ) : null}
       </header>
 
-      <div
-        className="buyer-filters"
-        role="group"
-        aria-label={t('customer:notificationsPage_filters')}
-      >
-        <button type="button" aria-pressed={!onlyUnread} onClick={() => setOnlyUnread(false)}>
-          {t('customer:notificationsPage_all')}
-        </button>
-        <button
-          ref={unreadFilter}
-          type="button"
-          aria-pressed={onlyUnread}
-          onClick={() => setOnlyUnread(true)}
-        >
-          {t('customer:notificationsPage_unread')}
-        </button>
+      <div ref={filterGroup}>
+        <SegmentedControl<'all' | 'unread'>
+          label={t('customer:notificationsPage_filters')}
+          appearance="chips"
+          value={onlyUnread ? 'unread' : 'all'}
+          onChange={(value) => setOnlyUnread(value === 'unread')}
+          options={[
+            { value: 'all', label: t('customer:notificationsPage_all') },
+            { value: 'unread', label: t('customer:notificationsPage_unread') },
+          ]}
+        />
       </div>
 
       {failedPage === 0 || failedPage === 'denied' ? (
-        <div className="inbox-feedback">
-          <p role="alert">{t(loadFailure)}</p>
-          <button className="button button-secondary" type="button" onClick={refresh}>
-            {t('customer:notificationsPage_tryAgain')}
-          </button>
-        </div>
+        <BuyerState
+          tone="error"
+          actions={<Button onClick={refresh}>{t('customer:notificationsPage_tryAgain')}</Button>}
+        >
+          {t(loadFailure)}
+        </BuyerState>
       ) : null}
 
       {inbox === null && loadingPage !== null ? (
-        <div className="buyer-state" role="status">
-          {t('customer:notificationsPage_loading')}
+        <div role="status">
+          <span className="sr-only">{t('customer:notificationsPage_loading')}</span>
+          <div className="tb-skeleton-rows" aria-hidden="true">
+            <span className="tb-skeleton inbox-skeleton" />
+            <span className="tb-skeleton inbox-skeleton" />
+            <span className="tb-skeleton inbox-skeleton" />
+          </div>
         </div>
       ) : null}
 
@@ -364,22 +377,25 @@ function NotificationsInbox() {
           })()}
           <p className="inbox-preferences">
             {t('customer:notificationsPage_preferencesHint')}{' '}
-            <Link to="/account/preferences">{t('customer:notificationsPage_preferencesLink')}</Link>
+            <Link className="dc-link" to="/account/preferences">
+              {t('customer:notificationsPage_preferencesLink')}
+            </Link>
           </p>
         </>
       ) : inbox ? (
-        <div className="buyer-state">
-          <h2>
-            {t(
-              inbox.nextPage !== null
-                ? 'notificationsPage_noMatches'
-                : onlyUnread
-                  ? 'notificationsPage_noUnread'
-                  : 'notificationsPage_empty',
-            )}
-          </h2>
-          {inbox.nextPage !== null && <p>{t('customer:notificationsPage_partialEmpty')}</p>}
-        </div>
+        <BuyerState
+          tone="empty"
+          headingLevel={2}
+          title={t(
+            inbox.nextPage !== null
+              ? 'notificationsPage_noMatches'
+              : onlyUnread
+                ? 'notificationsPage_noUnread'
+                : 'notificationsPage_empty',
+          )}
+        >
+          {inbox.nextPage !== null ? t('customer:notificationsPage_partialEmpty') : null}
+        </BuyerState>
       ) : null}
 
       {nextPage !== null ? (
@@ -389,9 +405,7 @@ function NotificationsInbox() {
               {t('customer:notificationsPage_olderError')}
             </p>
           )}
-          <button
-            className="button button-secondary"
-            type="button"
+          <Button
             onClick={() => void loadPage(nextPage)}
             aria-disabled={loadingPage !== null || undefined}
           >
@@ -402,12 +416,28 @@ function NotificationsInbox() {
                   ? 'notificationsPage_tryAgain'
                   : 'notificationsPage_loadOlder',
             )}
-          </button>
+          </Button>
         </div>
       ) : null}
     </section>
   );
 }
+
+const typeIcons: Record<string, LucideIcon> = {
+  PAYMENT_SUCCEEDED: Ticket,
+  CONCERT_REMINDER: Bell,
+  ORDER_REFUNDED: RotateCcw,
+  EVENT_CANCELLED: CalendarX,
+  EVENT_POSTPONED: CalendarClock,
+  TICKET_TRANSFER_OFFERED: Send,
+  TICKET_TRANSFER_ACCEPTED: Send,
+  TICKET_TRANSFER_DECLINED: Send,
+  TICKET_TRANSFER_CANCELLED: Send,
+  TICKET_TRANSFER_EXPIRED: Send,
+  REFUND_REQUEST_RECEIVED: RotateCcw,
+  REFUND_REQUEST_APPROVED: RotateCcw,
+  REFUND_REQUEST_REJECTED: RotateCcw,
+};
 
 function NotificationCard({
   item,
@@ -427,16 +457,25 @@ function NotificationCard({
   const subject = item.subject?.trim() ? item.subject : typeLabel;
   const action = notificationDestination(item.eventType);
   const headingId = useId();
+  const Icon = typeIcons[item.eventType] ?? Bell;
 
   return (
-    <article className="inbox-entry" tabIndex={-1} aria-labelledby={headingId}>
+    <article
+      className="inbox-entry"
+      data-unread={!item.read || undefined}
+      tabIndex={-1}
+      aria-labelledby={headingId}
+    >
+      <span className="inbox-icon" aria-hidden="true">
+        <Icon size={20} />
+      </span>
       <div className="inbox-content">
         <div className="inbox-meta">
           {subject !== typeLabel && <span>{typeLabel}</span>}
           <time dateTime={item.createdAt}>{dateTime.format(new Date(item.createdAt))}</time>
-          <span className="inbox-read-state" data-unread={!item.read}>
+          <Badge tone={item.read ? 'neutral' : 'info'} dot={!item.read}>
             {t(item.read ? 'notificationsPage_read' : 'notificationsPage_unread')}
-          </span>
+          </Badge>
         </div>
         <h3 id={headingId}>{subject}</h3>
         <p>{item.body}</p>
@@ -448,15 +487,11 @@ function NotificationCard({
       </div>
       {(action || !item.read) && (
         <div className="inbox-actions">
-          {action && (
-            <Link className="button button-secondary" to={action.to}>
-              {t(action.label)}
-            </Link>
-          )}
+          {action && <ButtonLink to={action.to}>{t(action.label)}</ButtonLink>}
           {!item.read && (
-            <button
-              className="button inbox-mark-read"
-              type="button"
+            <Button
+              variant="ghost"
+              className="inbox-mark-read"
               aria-describedby={headingId}
               aria-disabled={locked || undefined}
               onClick={(event) => onMarkRead(event.currentTarget)}
@@ -468,7 +503,7 @@ function NotificationCard({
                     ? 'notificationsPage_tryAgain'
                     : 'notificationsPage_markRead',
               )}
-            </button>
+            </Button>
           )}
         </div>
       )}

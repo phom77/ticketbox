@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRightLeft, Send, Undo2 } from 'lucide-react';
 import { ApiClientError, isRequestCanceled } from '../../api/client';
@@ -9,13 +9,15 @@ import {
   offerTransfer,
   type TransferState,
 } from '../../api/tickets';
+import { Button, Card, Field, TextInput } from '../../components/ui';
 import { dateFormatter } from '../../data/formatters';
 import {
   isTransferEmail,
   normalizeEmail,
   transferBlockerKey,
 } from '../../features/ticket/transfer';
-import './TicketTransfer.css';
+import { Note } from './WalletParts';
+import './wallet.css';
 
 const dateTime = dateFormatter({ dateStyle: 'medium', timeStyle: 'short' });
 
@@ -38,8 +40,6 @@ export function TicketTransferPanel({ ticketId }: { ticketId: string }) {
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
-  const emailId = useId();
-  const helpId = useId();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -118,13 +118,14 @@ export function TicketTransferPanel({ ticketId }: { ticketId: string }) {
 
   if (failed && !state) {
     return (
-      <section className="ticket-transfer" aria-labelledby="ticket-transfer-title">
-        <h2 id="ticket-transfer-title">{t('customer:transfer_title')}</h2>
-        <p>{t('customer:transfer_unavailable')}</p>
-        <button className="button button-secondary" type="button" onClick={reload}>
-          {t('customer:myTicketsPage_thuLai')}
-        </button>
-      </section>
+      <Card title={t('customer:transfer_title')} aria-label={t('customer:transfer_title')}>
+        <div className="wl-stack">
+          <p className="wl-muted">{t('customer:transfer_unavailable')}</p>
+          <div className="wl-actions">
+            <Button onClick={reload}>{t('customer:myTicketsPage_thuLai')}</Button>
+          </div>
+        </div>
+      </Card>
     );
   }
   if (!state) return null;
@@ -141,145 +142,128 @@ export function TicketTransferPanel({ ticketId }: { ticketId: string }) {
   if (nothingToShow) return null;
 
   return (
-    <section className="ticket-transfer" aria-labelledby="ticket-transfer-title">
-      <h2 id="ticket-transfer-title">{t('customer:transfer_title')}</h2>
+    <Card title={t('customer:transfer_title')} aria-label={t('customer:transfer_title')}>
+      <div className="wl-stack">
+        {notice ? (
+          <Note
+            tone={notice.tone === 'error' ? 'danger' : 'success'}
+            role={notice.tone === 'error' ? 'alert' : 'status'}
+          >
+            {notice.text}
+          </Note>
+        ) : null}
 
-      {notice ? (
-        <p
-          className="ticket-transfer-notice"
-          data-tone={notice.tone}
-          role={notice.tone === 'error' ? 'alert' : 'status'}
-        >
-          {notice.text}
-        </p>
-      ) : null}
+        {state.receivedFromName ? (
+          <Note
+            tone="info"
+            title={t('customer:transfer_receivedFrom', { name: state.receivedFromName })}
+          >
+            {t('customer:transfer_receivedNote')}
+          </Note>
+        ) : null}
 
-      {state.receivedFromName ? (
-        <p className="ticket-transfer-fact">
-          <strong>{t('customer:transfer_receivedFrom', { name: state.receivedFromName })}</strong>
-          <span>{t('customer:transfer_receivedNote')}</span>
-        </p>
-      ) : null}
+        {state.transferredToName ? (
+          <Note
+            tone="neutral"
+            title={t('customer:transfer_transferredTo', { name: state.transferredToName })}
+          />
+        ) : null}
 
-      {state.transferredToName ? (
-        <p className="ticket-transfer-fact">
-          <strong>{t('customer:transfer_transferredTo', { name: state.transferredToName })}</strong>
-        </p>
-      ) : null}
-
-      {state.pending ? (
-        <div className="ticket-transfer-pending" role="status">
-          <strong>{t('customer:transfer_pendingTitle')}</strong>
-          <span>
+        {state.pending ? (
+          <Note
+            tone="warning"
+            role="status"
+            title={t('customer:transfer_pendingTitle')}
+            actions={
+              <Button
+                icon={<Undo2 size={17} aria-hidden="true" />}
+                loading={busy}
+                onClick={() => void cancel(state.pending!.id)}
+              >
+                {busy ? t('customer:transfer_cancelling') : t('customer:transfer_cancelAction')}
+              </Button>
+            }
+          >
             {t('customer:transfer_pendingBody', {
               name: state.pending.otherPartyName,
               date: dateTime.format(new Date(state.pending.expiresAt)),
             })}
-          </span>
-          <button
-            className="button button-secondary"
-            type="button"
-            aria-disabled={busy}
-            onClick={() => void cancel(state.pending!.id)}
-          >
-            <Undo2 size={17} aria-hidden="true" />
-            {busy ? t('customer:transfer_cancelling') : t('customer:transfer_cancelAction')}
-          </button>
-        </div>
-      ) : null}
+          </Note>
+        ) : null}
 
-      {!state.pending && blockerKey ? <p>{t(blockerKey, { date: cutoff })}</p> : null}
+        {!state.pending && blockerKey ? (
+          <Note tone="neutral">{t(blockerKey, { date: cutoff })}</Note>
+        ) : null}
 
-      {state.canTransfer && step.name === 'closed' ? (
-        <>
-          <p>{t('customer:transfer_intro')}</p>
-          <button
-            className="button button-secondary"
-            type="button"
-            onClick={() => setStep({ name: 'email' })}
-          >
-            <ArrowRightLeft size={18} aria-hidden="true" />
-            {t('customer:transfer_action')}
-          </button>
-        </>
-      ) : null}
+        {state.canTransfer && step.name === 'closed' ? (
+          <>
+            <p className="wl-muted">{t('customer:transfer_intro')}</p>
+            <div className="wl-actions">
+              <Button
+                icon={<ArrowRightLeft size={18} aria-hidden="true" />}
+                onClick={() => setStep({ name: 'email' })}
+              >
+                {t('customer:transfer_action')}
+              </Button>
+            </div>
+          </>
+        ) : null}
 
-      {state.canTransfer && step.name === 'email' ? (
-        <form
-          className="ticket-transfer-form"
-          onSubmit={(event) => void checkRecipient(event)}
-          noValidate
-        >
-          <ul className="ticket-transfer-rules">
-            <li>{t('customer:transfer_ruleCutoff', { date: cutoff })}</li>
-            <li>{t('customer:transfer_ruleNewQr')}</li>
-            <li>{t('customer:transfer_ruleCancel')}</li>
-            <li>{t('customer:transfer_ruleOnce')}</li>
-          </ul>
-          <label htmlFor={emailId}>{t('customer:transfer_emailLabel')}</label>
-          <input
-            id={emailId}
-            type="email"
-            inputMode="email"
-            autoComplete="off"
-            value={email}
-            maxLength={254}
-            aria-describedby={helpId}
-            aria-invalid={step.error ? true : undefined}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-          <p
-            id={helpId}
-            className={step.error ? 'ticket-transfer-error' : undefined}
-            role={step.error ? 'alert' : undefined}
-          >
-            {step.error ?? t('customer:transfer_emailHelp')}
-          </p>
-          <div className="ticket-transfer-actions">
-            <button className="button button-primary" type="submit" aria-disabled={busy}>
-              {busy ? t('customer:transfer_checking') : t('customer:transfer_continue')}
-            </button>
-            <button
-              className="button button-secondary"
-              type="button"
-              onClick={() => setStep({ name: 'closed' })}
+        {state.canTransfer && step.name === 'email' ? (
+          <form className="wl-form" onSubmit={(event) => void checkRecipient(event)} noValidate>
+            <ul className="wl-rules">
+              <li>{t('customer:transfer_ruleCutoff', { date: cutoff })}</li>
+              <li>{t('customer:transfer_ruleNewQr')}</li>
+              <li>{t('customer:transfer_ruleCancel')}</li>
+              <li>{t('customer:transfer_ruleOnce')}</li>
+            </ul>
+            <Field
+              label={t('customer:transfer_emailLabel')}
+              hint={t('customer:transfer_emailHelp')}
+              error={step.error}
             >
-              {t('customer:transfer_close')}
-            </button>
+              <TextInput
+                type="email"
+                inputMode="email"
+                autoComplete="off"
+                value={email}
+                maxLength={254}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </Field>
+            <div className="wl-actions">
+              <Button variant="primary" type="submit" loading={busy}>
+                {busy ? t('customer:transfer_checking') : t('customer:transfer_continue')}
+              </Button>
+              <Button onClick={() => setStep({ name: 'closed' })}>
+                {t('customer:transfer_close')}
+              </Button>
+            </div>
+          </form>
+        ) : null}
+
+        {state.canTransfer && step.name === 'confirm' ? (
+          <div className="wl-form" role="group" aria-labelledby="ticket-transfer-confirm">
+            <h3 className="wl-heading" id="ticket-transfer-confirm">
+              {t('customer:transfer_confirmTitle', { name: step.displayName })}
+            </h3>
+            <p className="wl-muted">{t('customer:transfer_confirmBody', { email: step.email })}</p>
+            <div className="wl-actions">
+              <Button
+                variant="primary"
+                icon={<Send size={17} aria-hidden="true" />}
+                loading={busy}
+                onClick={() => void send(step)}
+              >
+                {busy ? t('customer:transfer_sending') : t('customer:transfer_send')}
+              </Button>
+              <Button onClick={() => setStep({ name: 'email' })}>
+                {t('customer:transfer_back')}
+              </Button>
+            </div>
           </div>
-        </form>
-      ) : null}
-
-      {state.canTransfer && step.name === 'confirm' ? (
-        <div
-          className="ticket-transfer-form"
-          role="group"
-          aria-labelledby="ticket-transfer-confirm"
-        >
-          <h3 id="ticket-transfer-confirm">
-            {t('customer:transfer_confirmTitle', { name: step.displayName })}
-          </h3>
-          <p>{t('customer:transfer_confirmBody', { email: step.email })}</p>
-          <div className="ticket-transfer-actions">
-            <button
-              className="button button-primary"
-              type="button"
-              aria-disabled={busy}
-              onClick={() => void send(step)}
-            >
-              <Send size={17} aria-hidden="true" />
-              {busy ? t('customer:transfer_sending') : t('customer:transfer_send')}
-            </button>
-            <button
-              className="button button-secondary"
-              type="button"
-              onClick={() => setStep({ name: 'email' })}
-            >
-              {t('customer:transfer_back')}
-            </button>
-          </div>
-        </div>
-      ) : null}
-    </section>
+        ) : null}
+      </div>
+    </Card>
   );
 }

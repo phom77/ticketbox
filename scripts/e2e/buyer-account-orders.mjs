@@ -182,11 +182,11 @@ try {
     'A refunded order only links to its detail page.',
   );
   assert.equal(await awaiting.getByRole('link', { name: 'Xem đơn hàng' }).getAttribute('href'), `/account/orders/${awaitingId}`);
-  await history.getByRole('button', { name: 'Cần xử lý' }).click();
+  await history.getByRole('radio', { name: 'Cần xử lý' }).click();
   assert.equal(await history.getByRole('article').count(), 2);
-  await history.getByRole('button', { name: 'Đã đóng' }).click();
+  await history.getByRole('radio', { name: 'Đã đóng' }).click();
   assert.equal(await history.getByRole('article').count(), 3);
-  await history.getByRole('button', { name: 'Đã thanh toán' }).click();
+  await history.getByRole('radio', { name: 'Đã thanh toán' }).click();
   assert.equal(await history.getByRole('article').count(), 1);
   await paid.getByRole('link', { name: 'Xem vé của sự kiện' }).click();
   await page.waitForURL('**/my-tickets?concertId=event-paid');

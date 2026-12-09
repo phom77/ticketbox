@@ -292,7 +292,7 @@
 .tb-ticket-pass-seat {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  grid-auto-columns: minmax(min-content, 1fr);
   gap: var(--tb-gutter-sm);
   margin: 0;
 }
@@ -311,7 +311,7 @@
   font-family: var(--tb-font-display);
   font-size: var(--tb-text-title-md);
   font-weight: 700;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .tb-ticket-pass-qr-wrap {
   display: grid;

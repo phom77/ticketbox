@@ -1,4 +1,5 @@
 import type { Order, OrderStatus } from '../../api/orders';
+import type { BadgeTone } from '../../components/ui/statusTones';
 
 export const orderStatusKeys = {
   AWAITING_PAYMENT: 'customer:profilePage_choThanhToan',
@@ -69,3 +70,12 @@ export function seatSummary(order: Pick<Order, 'items'>) {
     .filter(Boolean);
   return { seats, quantity: order.items.reduce((sum, item) => sum + item.quantity, 0) };
 }
+
+export const orderStatusTones = {
+  AWAITING_PAYMENT: 'warning',
+  PAID: 'success',
+  CANCELLED: 'neutral',
+  EXPIRED: 'neutral',
+  PAYMENT_FAILED: 'danger',
+  REFUNDED: 'info',
+} satisfies Record<OrderStatus, BadgeTone>;
