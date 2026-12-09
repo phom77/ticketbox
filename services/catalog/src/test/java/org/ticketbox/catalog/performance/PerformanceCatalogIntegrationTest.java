@@ -185,6 +185,40 @@ class PerformanceCatalogIntegrationTest {
     }
 
     @Test
+    void eventSummariesListOnlyPublicEventsAndRejectBadOrOversizedIds() throws Exception {
+        var starts = OffsetDateTime.now(ZoneOffset.UTC).plusDays(70).withNano(0);
+        var shown = tx(() -> catalog.createEvent(owner, "Summary shown", "Tour", STAND_UP)).id();
+        discoveryShow(shown, starts, starts.minusDays(4), true);
+        var hidden = tx(() -> catalog.createEvent(owner, "Summary hidden", "Tour", STAND_UP)).id();
+        discoveryShow(hidden, starts, starts.minusDays(4), false);
+        var draftOnly = tx(() -> catalog.createEvent(owner, "Summary draft", "Tour", STAND_UP)).id();
+
+        var path = "/api/v2/events/summaries";
+        var ids = shown + "," + hidden + "," + draftOnly + "," + UUID.randomUUID() + "," + shown;
+        var body = json.readTree(publicCatalog.perform(MockMvcRequestBuilders.get(path).param("ids", ids))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
+        assertThat(body.size()).isEqualTo(1);
+        assertThat(body.get(0).path("id").asText()).isEqualTo(shown.toString());
+        assertThat(body.get(0).path("title").asText()).isEqualTo("Summary shown");
+        assertThat(body.get(0).path("segment").asText()).isEqualTo("arts-theater-comedy");
+        assertThat(body.get(0).path("primaryGenre").asText()).isEqualTo("stand-up");
+        assertThat(body.get(0).has("translations")).isTrue();
+        assertThat(body.get(0).has("posterUrl")).isTrue();
+
+        var empty = json.readTree(publicCatalog.perform(MockMvcRequestBuilders.get(path))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
+        assertThat(empty.isEmpty()).isTrue();
+
+        var fifty = java.util.stream.Stream.generate(UUID::randomUUID).limit(50).map(UUID::toString)
+                .collect(java.util.stream.Collectors.joining(","));
+        publicCatalog.perform(MockMvcRequestBuilders.get(path).param("ids", fifty)).andExpect(status().isOk());
+        publicCatalog.perform(MockMvcRequestBuilders.get(path).param("ids", fifty + "," + UUID.randomUUID()))
+                .andExpect(status().isBadRequest());
+        publicCatalog.perform(MockMvcRequestBuilders.get(path).param("ids", shown + ",nope"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void discoveryCardsCarryPriceCityCategoryAndDateCountAndFilterByThem() throws Exception {
         var starts = OffsetDateTime.now(ZoneOffset.UTC).plusDays(60).withNano(0);
         UUID legacy = UUID.randomUUID();
@@ -203,6 +237,7 @@ class PerformanceCatalogIntegrationTest {
         var legacyCard = discoveryPage(MockMvcRequestBuilders.get(path).param("q", "facet showcase"))
                 .path("content").get(0);
         assertThat(legacyCard.path("minPrice").asLong()).isEqualTo(300000);
+        assertThat(legacyCard.path("currency").asText()).isEqualTo("VND");
         assertThat(legacyCard.path("city").asText()).isEqualTo("Hanoi");
         assertThat(legacyCard.path("performanceCount").asInt()).isEqualTo(1);
 

@@ -32,6 +32,9 @@ public interface PerformanceStore {
 
     Optional<Event> event(UUID id, UUID organizer);
 
+    /** Summaries of the publicly visible events among `ids`; others are omitted. */
+    List<PerformanceViews.EventSummary> eventSummaries(List<UUID> ids);
+
     /** The event with every performance, drafts included; `organizer` null means any owner (platform preview). */
     Optional<Event> previewEvent(UUID id, UUID organizer);
 

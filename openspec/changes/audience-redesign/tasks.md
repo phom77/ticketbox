@@ -7,8 +7,8 @@
 
 ## 2. Backend (additive)
 
-- [ ] 2.1 Ticketing: `currency`, `provider`, `paidAt` on buyer order responses, with tests and `docs/api.md`.
-- [ ] 2.2 Catalog: `currency` on buyer-visible prices; `GET /api/v2/events/summaries` with tests, gateway route if needed, `docs/api.md`.
+- [x] 2.1 Ticketing: `currency`, `provider`, `paidAt` on buyer order responses, with tests and `docs/api.md`.
+- [x] 2.2 Catalog: `currency` on buyer-visible prices; `GET /api/v2/events/summaries` with tests, gateway route if needed, `docs/api.md`.
 - [x] 2.3 Verify the sold-out signal on a real stack and correct `docs/development.md`.
 
 ## 3. Seed
