@@ -739,6 +739,10 @@
   opacity: 0.7;
 }
 .evd-crumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  min-inline-size: 44px;
   color: inherit;
   opacity: 0.85;
   text-decoration: none;

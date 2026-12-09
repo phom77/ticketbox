@@ -10,7 +10,7 @@
   block-size: 100%;
   min-block-size: 4rem;
   background: var(--aud-hero-surface);
-  color: var(--aud-on-primary);
+  color: var(--aud-on-hero);
   font-family: var(--aud-font-display);
   font-size: var(--aud-text-title-md-size);
   font-weight: 700;
