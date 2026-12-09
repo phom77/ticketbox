@@ -1,0 +1,325 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: identity-db
+spec:
+  serviceName: identity-db
+  replicas: 1
+  selector:
+    matchLabels: { app: identity-db }
+  template:
+    metadata:
+      labels: { app: identity-db }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      containers:
+        - name: identity-db
+          image: postgres:16-alpine
+          ports:
+            - { containerPort: 5432 }
+          env:
+            - { name: POSTGRES_DB, value: "ticketbox_identity" }
+            - { name: POSTGRES_USER, value: "identity_owner" }
+            - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: IDENTITY_DB_OWNER_PASSWORD } } }
+            - { name: PGDATA, value: "/var/lib/postgresql/data/pgdata" }
+            - { name: RUNTIME_DB_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: IDENTITY_DB_RUNTIME_PASSWORD } } }
+          readinessProbe:
+            exec: { command: [pg_isready, -h, 127.0.0.1, -U, identity_owner, -d, ticketbox_identity] }
+            periodSeconds: 5
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: init, mountPath: /docker-entrypoint-initdb.d }
+      volumes:
+        - name: init
+          configMap: { name: identity-db-init }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: { storage: 1Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: identity-db
+spec:
+  selector: { app: identity-db }
+  ports:
+    - { port: 5432, targetPort: 5432 }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: catalog-db
+spec:
+  serviceName: catalog-db
+  replicas: 1
+  selector:
+    matchLabels: { app: catalog-db }
+  template:
+    metadata:
+      labels: { app: catalog-db }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      containers:
+        - name: catalog-db
+          image: postgres:16-alpine
+          ports:
+            - { containerPort: 5432 }
+          env:
+            - { name: POSTGRES_DB, value: "ticketbox_catalog" }
+            - { name: POSTGRES_USER, value: "catalog_owner" }
+            - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: CATALOG_DB_OWNER_PASSWORD } } }
+            - { name: PGDATA, value: "/var/lib/postgresql/data/pgdata" }
+            - { name: RUNTIME_DB_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: CATALOG_DB_RUNTIME_PASSWORD } } }
+          readinessProbe:
+            exec: { command: [pg_isready, -h, 127.0.0.1, -U, catalog_owner, -d, ticketbox_catalog] }
+            periodSeconds: 5
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: init, mountPath: /docker-entrypoint-initdb.d }
+      volumes:
+        - name: init
+          configMap: { name: catalog-db-init }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: { storage: 1Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalog-db
+spec:
+  selector: { app: catalog-db }
+  ports:
+    - { port: 5432, targetPort: 5432 }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: ticketing-db
+spec:
+  serviceName: ticketing-db
+  replicas: 1
+  selector:
+    matchLabels: { app: ticketing-db }
+  template:
+    metadata:
+      labels: { app: ticketing-db }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      containers:
+        - name: ticketing-db
+          image: postgres:16-alpine
+          ports:
+            - { containerPort: 5432 }
+          env:
+            - { name: POSTGRES_DB, value: "ticketbox_ticketing" }
+            - { name: POSTGRES_USER, value: "ticketing_owner" }
+            - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: TICKETING_DB_OWNER_PASSWORD } } }
+            - { name: PGDATA, value: "/var/lib/postgresql/data/pgdata" }
+            - { name: RUNTIME_DB_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: TICKETING_DB_RUNTIME_PASSWORD } } }
+          readinessProbe:
+            exec: { command: [pg_isready, -h, 127.0.0.1, -U, ticketing_owner, -d, ticketbox_ticketing] }
+            periodSeconds: 5
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: init, mountPath: /docker-entrypoint-initdb.d }
+      volumes:
+        - name: init
+          configMap: { name: ticketing-db-init }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: { storage: 1Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ticketing-db
+spec:
+  selector: { app: ticketing-db }
+  ports:
+    - { port: 5432, targetPort: 5432 }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: checkin-db
+spec:
+  serviceName: checkin-db
+  replicas: 1
+  selector:
+    matchLabels: { app: checkin-db }
+  template:
+    metadata:
+      labels: { app: checkin-db }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      containers:
+        - name: checkin-db
+          image: postgres:16-alpine
+          ports:
+            - { containerPort: 5432 }
+          env:
+            - { name: POSTGRES_DB, value: "ticketbox_checkin" }
+            - { name: POSTGRES_USER, value: "checkin_owner" }
+            - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: CHECKIN_DB_OWNER_PASSWORD } } }
+            - { name: PGDATA, value: "/var/lib/postgresql/data/pgdata" }
+            - { name: RUNTIME_DB_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: CHECKIN_DB_RUNTIME_PASSWORD } } }
+          readinessProbe:
+            exec: { command: [pg_isready, -h, 127.0.0.1, -U, checkin_owner, -d, ticketbox_checkin] }
+            periodSeconds: 5
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: init, mountPath: /docker-entrypoint-initdb.d }
+      volumes:
+        - name: init
+          configMap: { name: checkin-db-init }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: { storage: 1Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: checkin-db
+spec:
+  selector: { app: checkin-db }
+  ports:
+    - { port: 5432, targetPort: 5432 }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: payment-db
+spec:
+  serviceName: payment-db
+  replicas: 1
+  selector:
+    matchLabels: { app: payment-db }
+  template:
+    metadata:
+      labels: { app: payment-db }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      containers:
+        - name: payment-db
+          image: postgres:16-alpine
+          ports:
+            - { containerPort: 5432 }
+          env:
+            - { name: POSTGRES_DB, value: "ticketbox_payments" }
+            - { name: POSTGRES_USER, value: "payment_owner" }
+            - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: PAYMENT_DB_PASSWORD } } }
+            - { name: PGDATA, value: "/var/lib/postgresql/data/pgdata" }
+          readinessProbe:
+            exec: { command: [pg_isready, -h, 127.0.0.1, -U, payment_owner, -d, ticketbox_payments] }
+            periodSeconds: 5
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: { storage: 1Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment-db
+spec:
+  selector: { app: payment-db }
+  ports:
+    - { port: 5432, targetPort: 5432 }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: notification-db
+spec:
+  serviceName: notification-db
+  replicas: 1
+  selector:
+    matchLabels: { app: notification-db }
+  template:
+    metadata:
+      labels: { app: notification-db }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      containers:
+        - name: notification-db
+          image: postgres:16-alpine
+          ports:
+            - { containerPort: 5432 }
+          env:
+            - { name: POSTGRES_DB, value: "ticketbox_notifications" }
+            - { name: POSTGRES_USER, value: "notification_owner" }
+            - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: NOTIFICATION_DB_PASSWORD } } }
+            - { name: PGDATA, value: "/var/lib/postgresql/data/pgdata" }
+          readinessProbe:
+            exec: { command: [pg_isready, -h, 127.0.0.1, -U, notification_owner, -d, ticketbox_notifications] }
+            periodSeconds: 5
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: { storage: 1Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-db
+spec:
+  selector: { app: notification-db }
+  ports:
+    - { port: 5432, targetPort: 5432 }

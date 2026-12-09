@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkin
+  labels: { app: checkin }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: checkin }
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels: { app: checkin }
+    spec:
+      # Service links would inject variables such as RABBITMQ_PORT=tcp://... over the settings below.
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 40
+      containers:
+        - name: checkin
+          image: ticketbox-checkin:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 8080 }
+          env:
+            - { name: JAVA_TOOL_OPTIONS, value: "-Xms128m -Xmx768m" }
+            - { name: DATABASE_URL, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: CHECKIN_DATABASE_URL } } }
+            - { name: DATABASE_USER, value: "checkin_runtime" }
+            - { name: DATABASE_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: CHECKIN_DB_RUNTIME_PASSWORD } } }
+            - { name: DATABASE_OWNER, value: "checkin_owner" }
+            - { name: DATABASE_OWNER_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: CHECKIN_DB_OWNER_PASSWORD } } }
+            - { name: JWT_SECRET, valueFrom: { secretKeyRef: { name: ticketbox-env, key: JWT_SECRET } } }
+            - { name: SPLIT_SERVICE_TOKEN, valueFrom: { secretKeyRef: { name: ticketbox-env, key: SPLIT_SERVICE_TOKEN } } }
+            - { name: APP_ALLOWED_ORIGINS, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: APP_ALLOWED_ORIGINS } } }
+            - { name: TICKETBOX_STORAGE_TYPE, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: TICKETBOX_STORAGE_TYPE } } }
+            - { name: TICKETBOX_STORAGE_S3_BUCKET, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: TICKETBOX_STORAGE_S3_BUCKET } } }
+            - { name: TICKETBOX_STORAGE_S3_REGION, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: TICKETBOX_STORAGE_S3_REGION } } }
+            - { name: TICKETBOX_STORAGE_S3_ENDPOINT, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: TICKETBOX_STORAGE_S3_ENDPOINT } } }
+            - { name: AWS_ACCESS_KEY_ID, valueFrom: { secretKeyRef: { name: ticketbox-storage, key: S3_ACCESS_KEY_ID, optional: true } } }
+            - { name: AWS_SECRET_ACCESS_KEY, valueFrom: { secretKeyRef: { name: ticketbox-storage, key: S3_SECRET_ACCESS_KEY, optional: true } } }
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          lifecycle:
+            # Lets the Service drop the pod before the server stops accepting requests.
+            preStop:
+              sleep: { seconds: 5 }
+          resources:
+            requests: { cpu: 100m, memory: 420Mi }
+            limits: { memory: 1200Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: checkin
+spec:
+  selector: { app: checkin }
+  ports:
+    - { name: http, port: 8080, targetPort: http }
+

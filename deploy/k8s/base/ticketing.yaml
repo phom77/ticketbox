@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ticketing
+  labels: { app: ticketing }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: ticketing }
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels: { app: ticketing }
+    spec:
+      # Service links would inject variables such as RABBITMQ_PORT=tcp://... over the settings below.
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 40
+      containers:
+        - name: ticketing
+          image: ticketbox-ticketing:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 8080 }
+          env:
+            - { name: JAVA_TOOL_OPTIONS, value: "-Xms128m -Xmx768m" }
+            - { name: SPRING_PROFILES_ACTIVE, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: PAYMENT_PROFILE } } }
+            - { name: DATABASE_URL, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: TICKETING_DATABASE_URL } } }
+            - { name: DATABASE_USER, value: "ticketing_runtime" }
+            - { name: DATABASE_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: TICKETING_DB_RUNTIME_PASSWORD } } }
+            - { name: DATABASE_OWNER, value: "ticketing_owner" }
+            - { name: DATABASE_OWNER_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: TICKETING_DB_OWNER_PASSWORD } } }
+            - { name: RABBITMQ_PASSWORD, valueFrom: { secretKeyRef: { name: ticketbox-env, key: RABBITMQ_PASSWORD } } }
+            - { name: RABBITMQ_HOST, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: RABBITMQ_HOST } } }
+            - { name: REDIS_HOST, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: REDIS_HOST } } }
+            - { name: JWT_SECRET, valueFrom: { secretKeyRef: { name: ticketbox-env, key: JWT_SECRET } } }
+            - { name: SPLIT_SERVICE_TOKEN, valueFrom: { secretKeyRef: { name: ticketbox-env, key: SPLIT_SERVICE_TOKEN } } }
+            - { name: PAYMENT_SERVICE_TOKEN, valueFrom: { secretKeyRef: { name: ticketbox-env, key: PAYMENT_SERVICE_TOKEN } } }
+            - { name: NOTIFICATION_SERVICE_TOKEN, valueFrom: { secretKeyRef: { name: ticketbox-env, key: NOTIFICATION_SERVICE_TOKEN } } }
+            - { name: APP_ALLOWED_ORIGINS, valueFrom: { configMapKeyRef: { name: ticketbox-config, key: APP_ALLOWED_ORIGINS } } }
+            - { name: TICKETBOX_QUEUE_ADAPTIVE_ENABLED, valueFrom: { secretKeyRef: { name: ticketbox-env, key: TICKETBOX_QUEUE_ADAPTIVE_ENABLED, optional: true } } }
+            - { name: TICKETBOX_QUEUE_ADAPTIVE_PRESENCE_TTL, valueFrom: { secretKeyRef: { name: ticketbox-env, key: TICKETBOX_QUEUE_ADAPTIVE_PRESENCE_TTL, optional: true } } }
+            - { name: PURCHASE_GLOBAL_RATE, valueFrom: { secretKeyRef: { name: ticketbox-env, key: PURCHASE_GLOBAL_RATE, optional: true } } }
+            - { name: PURCHASE_GLOBAL_BURST, valueFrom: { secretKeyRef: { name: ticketbox-env, key: PURCHASE_GLOBAL_BURST, optional: true } } }
+            - { name: PAYMENT_GLOBAL_RATE, valueFrom: { secretKeyRef: { name: ticketbox-env, key: PAYMENT_GLOBAL_RATE, optional: true } } }
+            - { name: PAYMENT_GLOBAL_BURST, valueFrom: { secretKeyRef: { name: ticketbox-env, key: PAYMENT_GLOBAL_BURST, optional: true } } }
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          lifecycle:
+            # Lets the Service drop the pod before the server stops accepting requests.
+            preStop:
+              sleep: { seconds: 5 }
+          resources:
+            requests: { cpu: 100m, memory: 500Mi }
+            limits: { memory: 1200Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ticketing
+spec:
+  selector: { app: ticketing }
+  ports:
+    - { name: http, port: 8080, targetPort: http }
+

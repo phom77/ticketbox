@@ -26,7 +26,7 @@ for (const role of ['audience', 'organizer', 'staff', 'admin']) {
   const body = await (await request('/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: `${role}@ticketbox.com`, password: 'password123' }),
+    body: JSON.stringify({ email: `${role}@ticketbox.com`, password: process.env.TICKETBOX_DEMO_PASSWORD || 'password123' }),
   })).json();
   assert.equal(body.data.user.role, role.toUpperCase());
   if (role === 'audience') await request('/api/notifications', {

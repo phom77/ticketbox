@@ -17,6 +17,11 @@ jobs:
       JAVA_TOOL_OPTIONS: -Dapi.version=1.44
     steps:
       - uses: actions/checkout@v4
+      - name: Render Kubernetes manifests
+        run: |
+          kubectl kustomize deploy/k8s/base > /dev/null
+          kubectl kustomize deploy/k8s/overlays/local > /dev/null
+          bash -n scripts/k8s/up.sh scripts/k8s/down.sh
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
