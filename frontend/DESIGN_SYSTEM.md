@@ -3,46 +3,28 @@
 > Workspace screens (Admin, Organizer, Staff) follow [DESIGN.md](../DESIGN.md) and the
 > `src/components/ui` library. This file covers the buyer-facing pages.
 
-The implemented appearance is defined in `src/app/app.css`. Reuse existing page/layout components and tokens rather than introducing a new theme.
+Buyer pages use the same `--tb-*` tokens (`src/app/tokens.css`), the `src/components/ui` library and the same light and dark themes as the workspaces. Colours, type, radius, shadows and spacing come from tokens; `npm run lint` fails on a new literal colour (`scripts/check-colors.mjs`, baseline in `scripts/color-baseline.json`). Every string goes through the i18n catalogs (`en` and `vi`), money is formatted in the data's own currency and prices are all-in.
 
-## Current tokens
+## Tokens and type
 
-| Token                          | Value     |
-| ------------------------------ | --------- |
-| Canvas (`--ink`)               | `#f6f7f9` |
-| Surface                        | `#ffffff` |
-| Secondary surface              | `#f0f3f7` |
-| Border                         | `#d9dee8` |
-| Muted text                     | `#667085` |
-| Primary action (`--coral`)     | `#1457d9` |
-| Supporting accent (`--violet`) | `#003b95` |
-| Text (`--cream`)               | `#182133` |
+- Use the `--tb-*` tokens listed in [DESIGN.md](../DESIGN.md): `--tb-surface` for the page, `--tb-card-bg` with `--tb-card-border` for cards, `--tb-inset-bg` for insets, `--tb-primary` for the one primary action, `--tb-on-surface` and `--tb-on-surface-variant` for text, and the `--tb-tone-*` pairs for status.
+- Headings use `--tb-font-display` (Mulish; the `h1`, `h2` and `h3` rule at the end of `app.css` sets it for every page) and body text uses `--tb-font-body` (Radio Canada, which covers Vietnamese). Do not set another face.
+- Minimum text size is 14 px (`--tb-text-body-sm`), including chips and seat tiles. Interactive controls are at least 44 px tall and wide, show a visible focus ring, and wrap instead of overflowing in Vietnamese at 320 px.
+- Legacy buyer names (`--ink`, `--surface`, `--surface-2`, `--line`, `--muted`, `--cream`, `--coral`, `--coral-light`, `--violet`, `--buyer-primary-hover`, `--buyer-warning-*`, `--buyer-danger-*`, `--buyer-success-text`, `--buyer-skeleton*`) remain only as a bridge at the end of `tokens.css` for the workspace and shared stylesheets that still read them. New styles do not use them.
 
-The token names are historical. The stylesheet loads Manrope, DM Sans and Playfair Display Italic. The general web styles use an Inter/system stack, and component styles may set a different face.
+## Pages and shells
 
-## Buyer tickets and notifications
-
-- Use `.buyer-page.page-width` for both pages and `.buyer-ui` on the ticket dialog in the portal. These scopes share Manrope, 28–36 px page titles, 18–22 px section titles, 16 px body text, and 14 px labels at the default browser font size. Use the scoped sizing variables for feature styles.
-- Use `.buyer-page-header` for a compact title, optional description, and relevant action. Omit decorative lead-in labels and rules. Use `.buyer-filters` with native `aria-pressed` buttons to filter one list. Let buttons wrap at narrow widths and keep primary controls at least 44 CSS px in both dimensions.
-- Use existing button variants and surface and action colors. Show keyboard focus, selected filters and text labels for notification and ticket states. Keep empty, filtered-empty and failed requests distinct. Use `.buyer-state` for a compact message and its available next action.
-
-## Buyer purchase flow
-
-- Use `.buyer-page.purchase-page.page-width` and the existing scoped typography and focus rules. `.purchase-header` groups event context with the current step and its applicable deadline. Use `.purchase-step` for a useful step label and `.purchase-deadline` for the one applicable deadline.
-- Use `.purchase-columns` with a primary region and an adjacent summary at desktop widths. Keep source and keyboard order usable when the page stacks. `.purchase-panel` gives a primary region or summary a readable surface.
-- Use one `.purchase-action-bar` for the total and primary action. The bar docks at the bottom on narrow, tall viewports, with room for scrolling and focus. On short viewports it stays in the page flow. Announce meaningful state transitions without announcing every timer tick.
-
-## Buyer discovery and account
-
-- Use `PublicLayout` for buyer navigation and `AuthLayout` for sign-in, registration and recovery. Use the same header gutter and search across public pages. Keep search and wallet access reachable on narrow screens. Show language and the theme toggle in the header from 761 CSS px; below that, place them in the account disclosure with notifications. Return focus after Escape.
-- Use the homepage for featured and upcoming events. Use `/events` for the searchable catalogue. Show the featured event once, use text labels for sale status and applied filters, and use the total from Catalog for paginated results.
-- Use `.buyer-page` for account typography and status feedback. Keep profile details and order history independently usable. Pair order status with a visible next action when the buyer can continue, verify payment or open tickets.
+- `PublicLayout` is the buyer shell (header search, browse row, account menu, footer) and `AuthLayout` frames sign-in, registration and recovery. Both set `data-theme` on `<html>`. Purchase steps use `BookingHeader` with `PurchaseProgress` and `HoldTimer`.
+- Compose pages from `components/ui`: `EventCard`, `OptionCard`, `PageHeader`, `Card`, `ListItem`, `SegmentedControl`, `Callout`, `Badge`, `BuyerState`, `ResultPanel`, `OrderSummary`, `StickyActionBar`, `TicketPass`, `AuthCard`, `PosterFallback` and `Dialog`. Page stylesheets (`discover.css`, `EventDetail.css`, `wallet.css`, `PurchaseCheckout.css`, `TicketSelection.css`, `WaitingRoomPage.css`) hold only layout that no component covers.
+- One primary action per region. Use `StickyActionBar` for the total and action on narrow purchase screens; it stays in the page flow on short viewports. Announce meaningful state changes, not every timer tick.
+- Keep empty, filtered-empty and failed requests distinct and give each its next action (`BuyerState`, `ResultPanel`).
+- Discovery: the homepage shows featured and upcoming events; `/events` is the searchable catalogue with the total from Catalog. Language and theme sit in the header from 761 CSS px and inside the account disclosure below that.
 
 ## Buyer shell and shared building blocks
 
 - **Header search.** `HeaderSearch` has three parts: Where (city or venue), When (date presets or a calendar range in a disclosure) and What (the `Find events` combobox). Where and What join into `q`; When writes `date`, `from` and `to`. Suggestions use the ARIA combobox pattern with grouped options (recent searches, events, venues); Escape closes the list before it closes the mobile panel. Do not add filters to the header that Catalog does not apply.
 - **Browse row.** `.public-browse` links to catalogue views Catalog supports. Mark the current view with `aria-current="page"`. It scrolls horizontally on narrow screens.
-- **Theme.** `useThemePreference` holds the device-wide light/dark choice for both layouts; `PublicLayout` and `AuthLayout` set `data-theme` on `<html>` so portals follow it. The buyer bridge at the end of `src/app/tokens.css` (`:root[data-theme]`) maps the legacy names (`--ink`, `--surface`, `--surface-2`, `--line`, `--muted`, `--cream`, `--violet`, `--coral`, `--buyer-*`) to `--tb-*`, so unmigrated buyer pages follow the shared palette in light and dark. New buyer styles use `--tb-*` directly and the components in `components/ui` (see the buyer rows in `DESIGN.md`: `TicketPass`, `ResultPanel`, `StickyActionBar`, `OrderSummary`, `PosterFallback`, `AuthCard`). `src/app/buyer-theme.css` keeps the legacy-class overrides (buttons, dark selected states) until each page migrates.
+- **Theme.** `useThemePreference` holds the device-wide light/dark choice for both layouts; `PublicLayout` and `AuthLayout` set `data-theme` on `<html>` so portals follow it. New buyer styles use `--tb-*` directly and the components in `components/ui` (see the buyer rows in `DESIGN.md`: `TicketPass`, `ResultPanel`, `StickyActionBar`, `OrderSummary`, `PosterFallback`, `AuthCard`). The shared shell, logo, button and field rules that still use legacy class names sit in the last block of `src/app/app.css`.
 - **Purchase progress.** Put `PurchaseProgress` at the top of each purchase step's `.purchase-header` (Choose date → Tickets → Checkout → Done). It renders the `.purchase-step` label "Step n of 4" and marks the current step with `aria-current="step"`. Status pages pass `step` to `CheckoutStatusPanel`.
 - **Hold timer.** Use `HoldTimer` for the one deadline of a step. It formats `h:mm:ss` from one hour, keeps the `role="timer"` silent and announces the warning (2 minutes by default) and expiry once through its status message. Pass `expiredMessage=""` when the page already announces expiry with its own alert and next action.
 - **All-in price.** TicketBox charges no service fees. Format amounts with `formatPrice`, show the lowest price as `PriceFrom` ("From ₫X"), and place `AllInPriceNote` ("Price includes all fees") next to totals. Do not add a fee breakdown.

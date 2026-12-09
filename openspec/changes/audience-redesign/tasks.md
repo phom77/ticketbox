@@ -29,6 +29,6 @@
 
 ## 6. Cleanup and verification
 
-- [ ] 6.1 Remove `buyer-theme.css`, dead `app.css` rules, legacy variables; lower the colour baseline; update e2e fixtures.
+- [x] 6.1 Remove `buyer-theme.css`, dead `app.css` rules, legacy variables; lower the colour baseline; update e2e fixtures.
 - [ ] 6.2 Web lint, tests, build; Ticketing and Catalog `verify` and boundary gate.
 - [ ] 6.3 Full buyer journey on seeded data in an isolated Compose project (anonymous and signed in); screenshots 1440 and 390, light and dark.
