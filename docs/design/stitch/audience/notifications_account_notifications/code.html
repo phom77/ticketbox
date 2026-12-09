@@ -1,0 +1,271 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notifications — stagepass</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-blue': '#024DDF',
+        'brand-blue-hover': '#0039AB',
+        'hero-dark': '#121212',
+        'hero-surface': '#1F1F1F',
+        'success': '#0E7C3A',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EC',
+        'on-success-container': '#0A5C2B',
+        'warning': '#9A5B00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFF3DC',
+        'on-warning-container': '#6B3F00',
+        'light-primary': '#024DDF',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0039AB',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#595959',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#EBEBEB',
+        'light-on-secondary-container': '#121212',
+        'light-tertiary': '#024DDF',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#E8F0FE',
+        'light-on-tertiary-container': '#00287E',
+        'light-error': '#C92027',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FDECEC',
+        'light-on-error-container': '#8E1116',
+        'light-background': '#FFFFFF',
+        'light-on-background': '#121212',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#EBEBEB',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F6F6F6',
+        'light-surface-container': '#F0F0F0',
+        'light-surface-container-high': '#E6E6E6',
+        'light-surface-container-highest': '#DCDCDC',
+        'light-on-surface': '#121212',
+        'light-surface-variant': '#F6F6F6',
+        'light-on-surface-variant': '#595959',
+        'light-outline': '#767676',
+        'light-outline-variant': '#D9D9D9',
+        'light-inverse-surface': '#121212',
+        'light-inverse-on-surface': '#FFFFFF',
+        'light-inverse-primary': '#668AFF',
+        'dark-primary': '#668AFF',
+        'dark-on-primary': '#00164F',
+        'dark-primary-container': '#024DDF',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#C8C6C5',
+        'dark-on-secondary': '#121212',
+        'dark-secondary-container': '#2C2C2C',
+        'dark-on-secondary-container': '#E2E2E2',
+        'dark-tertiary': '#8FA7FF',
+        'dark-on-tertiary': '#00164F',
+        'dark-tertiary-container': '#00287E',
+        'dark-on-tertiary-container': '#DCE1FF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121414',
+        'dark-on-background': '#F0F1F1',
+        'dark-surface': '#121414',
+        'dark-surface-dim': '#121414',
+        'dark-surface-bright': '#2A2C2D',
+        'dark-surface-container-lowest': '#0C0D0D',
+        'dark-surface-container-low': '#1B1D1E',
+        'dark-surface-container': '#222425',
+        'dark-surface-container-high': '#2C2E30',
+        'dark-surface-container-highest': '#36383A',
+        'dark-on-surface': '#F0F1F1',
+        'dark-surface-variant': '#2C2E30',
+        'dark-on-surface-variant': '#B8BABC',
+        'dark-outline': '#8E9194',
+        'dark-outline-variant': '#383A3C',
+        'dark-inverse-surface': '#F0F1F1',
+        'dark-inverse-on-surface': '#121414',
+        'dark-inverse-primary': '#024DDF',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '6px',
+        'lg': '8px',
+        'xl': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'display-md': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'display-md-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="bg-hero-dark text-light-on-primary text-body-sm">
+      <div class="max-w-[1280px] mx-auto px-4 md:px-6 py-1.5 flex items-center justify-between gap-4">
+        <button id="lang-toggle" type="button" class="inline-flex items-center gap-1 font-body text-label-md text-light-on-primary hover:underline">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">language</span>
+          <span data-design-text-token="label-md">VN · EN / VI</span>
+        </button>
+        <button id="theme-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle light or dark theme" class="inline-flex items-center justify-center w-7 h-7 rounded bg-hero-surface text-light-on-primary hover:bg-light-primary">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">dark_mode</span>
+        </button>
+      </div>
+    </div>
+
+    <header class="bg-brand-blue text-light-on-primary">
+      <div class="max-w-[1280px] mx-auto px-4 md:px-6 py-3 flex items-center justify-between gap-6">
+        <a href="../home/Home.html" class="font-headline text-headline-md font-extrabold tracking-tight text-light-on-primary" data-design-text-token="headline-md">
+          stagepass<span class="text-label-sm align-top ml-0.5">®</span>
+        </a>
+        <div class="flex items-center gap-4">
+          <a href="../my-tickets/MyTickets.html" class="font-body text-label-lg text-light-on-primary hover:underline" data-design-text-token="label-lg">My tickets</a>
+          <a href="../profile/Profile.html" class="inline-flex items-center gap-1.5 font-body text-label-lg text-light-on-primary hover:underline">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">account_circle</span>
+            <span data-design-text-token="label-lg">Minh Anh</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-[1280px] w-full mx-auto px-4 md:px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <aside class="lg:col-span-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-4 flex flex-col gap-1">
+        <div class="px-3 py-2 border-b border-light-outline-variant dark:border-dark-outline-variant mb-2">
+          <p class="font-headline text-title-md" data-design-text-token="title-md">Minh Anh Nguyen</p>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">minhanh@stagepass.vn</p>
+        </div>
+        <a href="../profile/Profile.html" class="rounded px-3 py-2 font-body text-body-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container" data-design-text-token="body-md">Profile &amp; Preferences</a>
+        <a href="../order-history/OrderHistory.html" class="rounded px-3 py-2 font-body text-body-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container" data-design-text-token="body-md">Order History</a>
+        <a href="../my-tickets/MyTickets.html" class="rounded px-3 py-2 font-body text-body-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container" data-design-text-token="body-md">My Tickets</a>
+        <a href="../notifications/Notifications.html" class="rounded bg-brand-blue text-light-on-primary px-3 py-2 font-body text-label-lg flex items-center justify-between" data-design-text-token="label-lg">
+          <span>Notifications</span>
+          <span class="rounded-full bg-light-on-primary text-brand-blue px-2 py-0.5 text-[11px] font-semibold">2</span>
+        </a>
+      </aside>
+
+      <section class="lg:col-span-9 flex flex-col gap-5">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-light-outline-variant dark:border-dark-outline-variant pb-4">
+          <div class="flex flex-col gap-1">
+            <h1 class="font-headline text-headline-lg uppercase" data-design-text-token="headline-lg">NOTIFICATIONS</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Order updates, ticket transfers, and on-sale reminders.</p>
+          </div>
+          <button type="button" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-4 py-2 font-body text-label-md hover:bg-light-surface-container-low">
+            <span data-design-text-token="label-md">Mark all as read</span>
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <article class="rounded border border-light-primary bg-light-tertiary-container/20 dark:bg-dark-tertiary-container/20 p-5 flex items-start justify-between gap-4">
+            <div class="flex items-start gap-3">
+              <span class="material-symbols-outlined text-[22px] text-brand-blue dark:text-dark-primary mt-0.5" aria-hidden="true">confirmation_number</span>
+              <div class="flex flex-col gap-1">
+                <span class="font-body text-title-sm" data-design-text-token="title-sm">Tickets issued for Mỹ Tâm — Tri Âm Acoustic</span>
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Your 2 VIP Acoustic mobile passes are now available in My Tickets.</p>
+                <span class="font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">2 minutes ago · Unread</span>
+              </div>
+            </div>
+            <a href="../my-tickets/MyTickets.html" class="font-body text-label-md text-brand-blue dark:text-dark-primary hover:underline shrink-0" data-design-text-token="label-md">View</a>
+          </article>
+
+          <article class="rounded border border-light-primary bg-light-tertiary-container/20 dark:bg-dark-tertiary-container/20 p-5 flex items-start justify-between gap-4">
+            <div class="flex items-start gap-3">
+              <span class="material-symbols-outlined text-[22px] text-brand-blue dark:text-dark-primary mt-0.5" aria-hidden="true">send</span>
+              <div class="flex flex-col gap-1">
+                <span class="font-body text-title-sm" data-design-text-token="title-sm">Incoming ticket transfer from Lan Pham</span>
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Accept or decline the transfer offer for Saigon Chamber Symphony.</p>
+                <span class="font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">1 hour ago · Unread</span>
+              </div>
+            </div>
+            <a href="../transfer-offer/TransferOffer.html" class="font-body text-label-md text-brand-blue dark:text-dark-primary hover:underline shrink-0" data-design-text-token="label-md">Review</a>
+          </article>
+
+          <article class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex items-start justify-between gap-4">
+            <div class="flex items-start gap-3">
+              <span class="material-symbols-outlined text-[22px] text-light-on-surface-variant mt-0.5" aria-hidden="true">notifications</span>
+              <div class="flex flex-col gap-1">
+                <span class="font-body text-title-sm" data-design-text-token="title-sm">Doors open reminder: Hanoi Autumn Quartet</span>
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Doors open tonight at 19:30 at Hanoi Opera House.</p>
+                <span class="font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Yesterday · Read</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bg-hero-dark text-light-on-primary mt-auto">
+      <div class="max-w-[1280px] mx-auto px-4 md:px-6 py-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <span class="font-headline text-headline-sm font-extrabold text-light-on-primary" data-design-text-token="headline-sm">stagepass®</span>
+        <p class="font-body text-body-sm text-light-on-primary/80" data-design-text-token="body-sm">© 2026 Stagepass. All rights reserved.</p>
+      </div>
+    </footer>
+  </div>
+  <script>
+    document.getElementById('theme-toggle').addEventListener('click', function () {
+      document.documentElement.classList.toggle('dark');
+    });
+  </script>
+
+
+</body></html>

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Renders each Stitch mockup (docs/design/stitch/<screen>/code.html for admin and
-// docs/design/stitch/organizer/<screen>/code.html for organizer) at 1440px wide, full page, into
-// docs/design/screens/<screen>.png (flat; organizer ids start with organizer_) and reports requests that failed (fonts, images, CDN scripts).
+// docs/design/stitch/organizer/<screen>/code.html for organizer, docs/design/stitch/audience/<screen>/code.html
+// for the buyer pages) at 1440px wide, full page, into docs/design/screens/<screen>.png (flat; organizer ids start
+// with organizer_, buyer ids with audience_) and reports requests that failed (fonts, images, CDN scripts).
 // Uses the Playwright install from scripts/e2e:
 //   npm ci --prefix scripts/e2e && npx --prefix scripts/e2e playwright install chromium
 //   node scripts/design/render-stitch.mjs [screen ...]
@@ -13,7 +14,11 @@ import { pathToFileURL } from 'node:url';
 const require = createRequire(new URL('../e2e/package.json', import.meta.url));
 const { chromium } = require('playwright');
 const root = resolve(new URL('../..', import.meta.url).pathname);
-const sources = [join(root, 'docs/design/stitch'), join(root, 'docs/design/stitch/organizer')];
+const sources = [
+  join(root, 'docs/design/stitch'),
+  join(root, 'docs/design/stitch/organizer'),
+  join(root, 'docs/design/stitch/audience'),
+];
 const target = join(root, 'docs/design/screens');
 const wanted = process.argv.slice(2);
 const screens = sources
@@ -21,6 +26,9 @@ const screens = sources
     readdirSync(dir, { withFileTypes: true })
       .filter((entry) => entry.isDirectory() && existsSync(join(dir, entry.name, 'code.html')))
       .map((entry) => ({ name: entry.name, html: join(dir, entry.name, 'code.html') })),
+  )
+  .map((screen) =>
+    screen.html.includes('/stitch/audience/') ? { ...screen, name: 'audience_' + screen.name } : screen,
   )
   .filter(({ name }) => wanted.length === 0 || wanted.includes(name));
 

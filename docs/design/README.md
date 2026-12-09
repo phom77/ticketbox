@@ -260,3 +260,37 @@ two counts have data. Event steps live inside the event page, with no second sid
   the render shows it open.
 - Every mockup is light only. Dark values come from `tokens.css`.
 - Renders are not byte-stable between runs; re-render only the screens you change.
+
+## Audience (buyer) redesign
+
+Buyer pages move onto the same tokens and `components/ui` library as Admin and Organizer. The 20 Stitch mockups are in `stitch/audience/<screen>/code.html` (visual references, never run; render with `node scripts/design/render-stitch.mjs audience_<screen>`) and the renders are `screens/audience_*.png`. Specification: `openspec/changes/audience-redesign`. The mockups are inspiration: where they conflict with the real workflow, data, accepted decisions or accessibility, they lose.
+
+### Dropped everywhere
+
+- **Brand and invented data:** "Stagepass", names, order codes (`SP-2026-…`), prices, counts and urgency. TicketBox shows real data; money uses the data's own currency.
+- **Fees:** "Service Fee", "Order Processing Fee", "Fees" blocks. TicketBox has no fees; prices are all-in.
+- **No product model:** saved artists and on-sale email alerts, SMS alerts, "Preferred city", Add to Wallet (out of scope since U7), per-ticket "Gate", artist card with photo (only `artistBio` text exists), "Queue ID", "Bot detection is live", a "Help" link without a destination.
+- **Style:** all-caps section titles, text under 14px, off-token colours, the Inter face. We keep Mulish headings and Radio Canada body.
+
+### Per screen (kept / adapted / dropped)
+
+| Mockup | Route | Kept | Adapted or new | Dropped |
+| --- | --- | --- | --- | --- |
+| `home` | `/` | Hero with search, highlight cards, status tabs, event rows with "See all" | Real posters with a fallback, real statuses, sold-out row from Catalog's availability signal | Fake suggestions, "Cities" and "Help" links |
+| `event_catalogue_events` | `/events` | Applied-filter chips, sort, side filter panel, result count | Mobile drawer, real facets (category, genre, city, date, price, sale status), load-more and error states | Hard-coded counts |
+| `event_detail_events_eventid` | `/events/:eventId` | Date cards, ticket-type list with all-in price, "Good to know", map preview | Sticky Get-tickets panel with quantity and one state-driven action; sale states (waiting room, upcoming countdown, sold out, paused, closed, cancelled); organizer preview banner; share and calendar | Artist card and photo |
+| `waiting_room_waiting_room` | `…/waiting-room` | Step bar, large "people ahead" figure, three tip cards | Before-open countdown, ETA range, progress, alerts, checklist, duplicate-tab and reconnect states | Queue ID, bot-detection claim |
+| `choose_tickets_tickets` | `…/tickets` | Compact header with steps and timer, map-first layout, selection panel with subtotal, legend | List tab and accessible route, filters, hold verification and conflict messages, expired-hold recovery | Fixed quantity chips |
+| `checkout_checkout` | `/checkout` | Single-column sections and a sticky summary with the total | Real providers only (test provider outside production), 15-minute deadline, terms, refund policy from the event, failure, recovery and cancel states | Fee lines, "Mobile Entry – Free" decoration |
+| `payment_result_checkout_result` | `/payment/result` | Result card with key facts | Eight real outcomes, progress steps, reconciliation and support reference | Tab-style Succeeded/Pending/Failed switch |
+| `booking_confirmation_booking_confirmation` | `/booking-confirmation`, `/orders/:id/confirmation` | "You're going to…", ticket list with QR, what's next | Real QRs and states (issuing, error, multiple orders), directions, calendar | "Mobile Entry Ready" badge |
+| `my_tickets_my_tickets` | `/my-tickets` | Upcoming/Past tabs, order cards with actions | Grouped by event, status filter, disruption banners, incoming transfer offers, QR dialog | "Transfer" shortcut on the list |
+| `ticket_detail_my_tickets_ticketid` | `/my-tickets/:ticketId` | Pass card (section, row, seat, QR, status) | Offline copy, full-screen QR, how to enter, transfer panel and all its states | Add to Wallet, Gate |
+| `transfer_offer_transfers_token` | `/my-tickets/transfers/:id` | Centered offer card with Accept and Decline | Sender and receiver views, all final states | — |
+| `order_history_account_orders` | `/account/orders` | Row list with status, date, total | Filters (All, Needs action, Closed), continue-payment and check-payment actions | Invented refunded amounts |
+| `order_detail_account_orders_orderid` | `/account/orders/:id` | Receipt layout with items and total | Status timeline, payment method and paid time, refund panel (request, review, decision, progress), print | Fee line, "Void ticket" |
+| `profile_account_profile` | `/account`, `/account/security`, `/account/preferences` | Account side navigation, details form | Personal details, security (reset by email), language and theme | Preferred city, alert toggles |
+| `notifications_account_notifications` | `/notifications` | Grouped list with type icons, mark all as read | The seven real types, links per type, older pages, errors | On-sale reminders |
+| `sign_in_login`, `register_register`, `forgot_password_forgot_password`, `reset_password_reset_password` | auth routes | Centered card, inline errors | Return-to destination, show/hide password, rate-limit and expired-link states | — |
+| `not_found` | `*` | Error code, message, two actions | Inside the buyer shell | — |
+| (no mockup) | event options, disruption banners, organizer preview, empty and error variants, dialogs, mobile | — | Composed from the nearest mockup and existing `components/ui` | — |
