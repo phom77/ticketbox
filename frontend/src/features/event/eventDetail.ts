@@ -65,11 +65,7 @@ export function dateSaleState(
   if (state === 'cancelled' || state === 'closed') return state;
   if (date.salesSuspended) return 'paused';
   if (state === 'sold-out') return state;
-  if (state === 'on-sale' || state === 'waiting-room') {
-    if (soldOut) return 'sold-out';
-    // Only the legacy flow opens its waiting room before the sale starts.
-    if (state === 'waiting-room' && !date.legacyConcertId) return 'upcoming';
-  }
+  if ((state === 'on-sale' || state === 'waiting-room') && soldOut) return 'sold-out';
   return state;
 }
 
