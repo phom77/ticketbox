@@ -81,7 +81,7 @@ function DiscoveryHome() {
   );
 
   return (
-    <div className="dc-page">
+    <div className="dc-page dc-wide">
       <header className="dc-hero">
         <h1 id="discovery-title">{t('public:discovery_title')}</h1>
         <p>{t('public:discovery_subtitle')}</p>
