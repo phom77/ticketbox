@@ -9,11 +9,11 @@
 
 - [ ] 2.1 Ticketing: `currency`, `provider`, `paidAt` on buyer order responses, with tests and `docs/api.md`.
 - [ ] 2.2 Catalog: `currency` on buyer-visible prices; `GET /api/v2/events/summaries` with tests, gateway route if needed, `docs/api.md`.
-- [ ] 2.3 Verify the sold-out signal on a real stack and correct `docs/development.md`.
+- [x] 2.3 Verify the sold-out signal on a real stack and correct `docs/development.md`.
 
 ## 3. Seed
 
-- [ ] 3.1 `scripts/seed/buyer.mjs` for every buyer state, with placeholder posters; document in `docs/development.md`.
+- [x] 3.1 `scripts/seed/buyer.mjs` for every buyer state, with placeholder posters; document in `docs/development.md`.
 
 ## 4. Web foundation
 
