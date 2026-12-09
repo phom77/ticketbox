@@ -29,6 +29,7 @@ export function eventCard(
     image: concert.posterUrl,
     status,
     minPrice: concert.minPrice,
+    currency: concert.currency,
     performanceCount: concert.performanceCount,
     dayBadge: day === 0 ? 'today' : day === 1 ? 'tomorrow' : null,
   };
@@ -39,6 +40,7 @@ export type HomeRows = {
   thisWeek: DiscoveryConcert[];
   onSale: DiscoveryConcert[];
   comingSoon: DiscoveryConcert[];
+  soldOut: DiscoveryConcert[];
 };
 
 /** Splits the upcoming events into the home page groups; no extra Catalog field is needed. */
@@ -65,5 +67,6 @@ export function homeRows(concerts: DiscoveryConcert[], now: number): HomeRows {
     thisWeek,
     onSale,
     comingSoon,
+    soldOut: concerts.filter((concert) => state(concert) === 'sold-out'),
   };
 }

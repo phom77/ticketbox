@@ -138,7 +138,7 @@ export function OfferRowView({
         <strong>{row.sectionLabel}</strong>
         {row.offerName !== row.sectionLabel ? <span>{row.offerName}</span> : null}
         {row.description ? <span className="ts-row-description">{row.description}</span> : null}
-        <span className="ts-row-price">{formatPrice(row.price)}</span>
+        <span className="ts-row-price">{formatPrice(row.price, row.currency)}</span>
         {(row.minPerOrder ?? 1) > 1 ? (
           <span className="ts-row-minimum">
             {t('customer:ticketSelection_minPerOrder', { count: row.minPerOrder })}
@@ -163,12 +163,14 @@ export type SummaryItem = {
   title: string;
   detail: string;
   price: number;
+  currency?: string | null;
   onRemove?: () => void;
 };
 
 export function SelectionSummary({
   items,
   total,
+  currency,
   wanted,
   held,
   timer,
@@ -182,6 +184,7 @@ export function SelectionSummary({
 }: {
   items: SummaryItem[];
   total: number | null;
+  currency?: string | null;
   wanted: number;
   held: number;
   timer: ReactNode;
@@ -215,7 +218,9 @@ export function SelectionSummary({
                 <strong>{item.title}</strong>
                 <span>{item.detail}</span>
               </div>
-              <span className="ts-held-price">{formatPrice(item.price)}</span>
+              <span className="ts-held-price">
+                {formatPrice(item.price, item.currency ?? currency)}
+              </span>
               {item.onRemove ? (
                 <button
                   type="button"
@@ -245,7 +250,9 @@ export function SelectionSummary({
         <div className="purchase-seat-total">
           <span>{t('customer:ticketSelection_ticketCount', { count: held })}</span>
           <strong aria-live="polite">
-            {total == null ? t('customer:ticketSelection_totalUnavailable') : formatPrice(total)}
+            {total == null
+              ? t('customer:ticketSelection_totalUnavailable')
+              : formatPrice(total, currency)}
           </strong>
           <AllInPriceNote />
         </div>

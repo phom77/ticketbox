@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import { getMyTransfers, type TicketTransfer } from '../../api/tickets';
 import { dateFormatter } from '../../data/formatters';
 import { pendingReceivedOffers } from '../../features/ticket/transfer';
-import './TicketTransfer.css';
+import { ButtonLink, Callout } from '../../components/ui';
+import './wallet.css';
 
 const dateTime = dateFormatter({ dateStyle: 'medium', timeStyle: 'short' });
 
@@ -25,11 +25,8 @@ export function ReceivedTransferOffers() {
 
   if (offers.length === 0) return null;
   return (
-    <section className="transfer-offers" aria-labelledby="transfer-offers-title">
-      <h2 id="transfer-offers-title">
-        {t('customer:transferOffers_title', { count: offers.length })}
-      </h2>
-      <ul>
+    <Callout tone="info" title={t('customer:transferOffers_title', { count: offers.length })}>
+      <ul className="wl-offers">
         {offers.map((offer) => (
           <li key={offer.id}>
             <span>
@@ -45,15 +42,15 @@ export function ReceivedTransferOffers() {
                 })}
               </small>
             </span>
-            <Link
-              className="button button-primary"
+            <ButtonLink
+              variant="primary"
               to={`/my-tickets/transfers/${encodeURIComponent(offer.id)}`}
             >
               {t('customer:transferOffers_review')}
-            </Link>
+            </ButtonLink>
           </li>
         ))}
       </ul>
-    </section>
+    </Callout>
   );
 }

@@ -1,28 +1,12 @@
 /* Buyer skeletons and state messages (see DESIGN_SYSTEM.md). */
 
-.buyer-state[data-tone='error'] {
-  border-color: var(--buyer-danger-line);
-}
-
-.buyer-state-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 0.75rem;
-  margin-block-start: 0.875rem;
-}
-
-.buyer-state h1 {
-  margin: 0;
-  font-size: clamp(1.75rem, 4vw, 2.25rem);
-}
-
 .buyer-skeleton-region {
   min-inline-size: 0;
 }
 
 .buyer-skeleton-block {
   display: block;
-  border-radius: 8px;
+  border-radius: var(--tb-radius);
   background: linear-gradient(
     100deg,
     var(--buyer-skeleton) 20%,
@@ -43,9 +27,9 @@
   display: grid;
   gap: 0.625rem;
   padding: 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
+  border: 1px solid var(--tb-outline-variant);
+  border-radius: var(--tb-radius-md);
+  background: var(--tb-surface-container-lowest);
 }
 
 .buyer-skeleton-media {
@@ -107,7 +91,7 @@
   margin-inline: auto;
 }
 .not-found-code {
-  color: var(--violet);
+  color: var(--tb-primary);
   font-size: 0.875rem;
   font-weight: 800;
   letter-spacing: 0.12em;

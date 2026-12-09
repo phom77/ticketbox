@@ -764,7 +764,12 @@ export function CheckoutPage() {
                     : 'customer:checkoutPage_tongTamTinh',
                 )}
               </span>
-              <strong>{formatPrice(displayedTotal)}</strong>
+              <strong>
+                {formatPrice(
+                  displayedTotal,
+                  createdOrder ? createdOrder.currency : selection[0]?.currency,
+                )}
+              </strong>
             </div>
             <AllInPriceNote />
             <button className="button button-primary" type="submit" disabled={paymentDisabled}>

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import { getDisruptionNotices, type DisruptionNotice } from '../../api/refundRequests';
 import { dateFormatter } from '../../data/formatters';
 import { useAuth } from '../../features/auth/AuthContext';
 import { hasKeptTicket } from '../../features/refund/refundRequest';
-import './RefundRequest.css';
+import { ButtonLink } from '../../components/ui';
+import { Note } from './WalletParts';
+import './wallet.css';
 
 const dateTime = dateFormatter({ dateStyle: 'full', timeStyle: 'short' });
 
@@ -41,38 +42,33 @@ export function DisruptionBanners({ concertId }: { concertId?: string }) {
 
   if (notices.length === 0) return null;
   return (
-    <div className="disruption-banners">
+    <div className="wl-stack">
       {notices.map((notice) => (
-        <section
+        <Note
           key={notice.concertId}
-          className="disruption-banner"
-          data-kind={notice.kind}
-          aria-label={notice.concertTitle}
+          inline
+          tone={notice.kind === 'CANCEL' ? 'danger' : 'warning'}
+          title={t(
+            notice.kind === 'CANCEL'
+              ? 'customer:refundBanner_cancelled'
+              : 'customer:refundBanner_postponed',
+            { event: notice.concertTitle },
+          )}
+          actions={
+            <ButtonLink
+              variant="primary"
+              to={`/my-tickets/events/${encodeURIComponent(notice.concertId)}/options`}
+            >
+              {t('customer:refundBanner_options')}
+            </ButtonLink>
+          }
         >
-          <span>
-            <strong>
-              {t(
-                notice.kind === 'CANCEL'
-                  ? 'customer:refundBanner_cancelled'
-                  : 'customer:refundBanner_postponed',
-                { event: notice.concertTitle },
-              )}
-            </strong>
-            <small>
-              {notice.kind === 'POSTPONE' && notice.newEventDate
-                ? t('customer:refundBanner_newDate', {
-                    date: dateTime.format(new Date(notice.newEventDate)),
-                  })
-                : t('customer:refundBanner_cancelledHelp')}
-            </small>
-          </span>
-          <Link
-            className="button button-primary"
-            to={`/my-tickets/events/${encodeURIComponent(notice.concertId)}/options`}
-          >
-            {t('customer:refundBanner_options')}
-          </Link>
-        </section>
+          {notice.kind === 'POSTPONE' && notice.newEventDate
+            ? t('customer:refundBanner_newDate', {
+                date: dateTime.format(new Date(notice.newEventDate)),
+              })
+            : t('customer:refundBanner_cancelledHelp')}
+        </Note>
       ))}
     </div>
   );

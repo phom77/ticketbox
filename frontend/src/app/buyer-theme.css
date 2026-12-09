@@ -19,32 +19,6 @@
   --buyer-primary-hover: #0f47b5;
 }
 
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  color: #eef2fa;
-  background: #0e141e;
-  --ink: #0e141e;
-  --surface: #161f2d;
-  --surface-2: #1f2a3c;
-  --line: #3a4960;
-  --muted: #b3c0d4;
-  --coral: #8fb6ff;
-  --coral-light: #b5ceff;
-  --violet: #b0ccff;
-  --cream: #eef2fa;
-  --buyer-warning-bg: #3b2d17;
-  --buyer-warning-line: #8a6a2d;
-  --buyer-warning-text: #fbd491;
-  --buyer-danger-bg: #422229;
-  --buyer-danger-line: #8c4048;
-  --buyer-danger-text: #ffbcb7;
-  --buyer-success-text: #8be0b8;
-  --buyer-selected-bg: #20385d;
-  --buyer-skeleton: #222d40;
-  --buyer-skeleton-highlight: #2c3a52;
-  --buyer-on-primary: #0d1b34;
-}
-
 :root[data-theme='dark'] select {
   color-scheme: dark;
 }
@@ -72,20 +46,31 @@
   color: var(--coral);
 }
 
-:root[data-theme='dark'] .button-secondary {
-  border-color: var(--line);
-  background: var(--surface);
-  color: var(--cream);
+/* Legacy buyer buttons on the shared tokens, in both themes. */
+:root[data-theme] .button {
+  border-radius: var(--tb-radius);
+  font-family: var(--tb-font-body);
+  font-weight: 600;
 }
-:root[data-theme='dark'] .button-secondary:hover {
-  border-color: var(--muted);
-  background: var(--surface-2);
+:root[data-theme] .button-primary {
+  background: var(--tb-primary);
+  color: var(--tb-on-primary);
 }
-:root[data-theme='dark'] .button-disabled,
-:root[data-theme='dark'] .button:disabled {
-  border-color: var(--line);
-  background: var(--surface-2);
-  color: var(--muted);
+:root[data-theme] .button-primary:hover {
+  background: var(--buyer-primary-hover);
+}
+:root[data-theme] .button-secondary {
+  border-color: var(--tb-outline);
+  background: var(--tb-surface-container-lowest);
+  color: var(--tb-on-surface);
+}
+:root[data-theme] .button-secondary:hover {
+  background: var(--tb-surface-container-low);
+}
+:root[data-theme] :is(.button-disabled, .button:disabled) {
+  border-color: var(--tb-outline-variant);
+  background: var(--tb-surface-container);
+  color: var(--tb-on-surface-variant);
 }
 
 :root[data-theme='dark'] .buyer-filters button[aria-pressed='true'] {
@@ -144,4 +129,20 @@
   border-color: var(--buyer-danger-line);
   background: var(--buyer-danger-bg);
   color: var(--buyer-danger-text);
+}
+
+/* app.css hard-codes light form surfaces; follow the shared tokens in both themes. */
+:root[data-theme] :is(.auth-form, .auth-card, .auth-content) {
+  border-color: var(--tb-outline-variant);
+  background: transparent;
+}
+:root[data-theme] :is(.field, .promo-field) :is(input, select, textarea) {
+  border-color: var(--tb-outline);
+  border-radius: var(--tb-radius);
+  background: var(--tb-surface-container-lowest);
+  color: var(--tb-on-surface);
+}
+:root[data-theme] :is(.field, .promo-field) input:focus {
+  border-color: var(--tb-primary);
+  box-shadow: var(--tb-focus-ring);
 }

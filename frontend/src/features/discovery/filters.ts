@@ -58,6 +58,7 @@ export type DiscoveryFilters = {
 export type DiscoveryConcert = ConcertSummary & {
   performance?: { eventId: string; salesSuspended: boolean };
   minPrice?: number | null;
+  currency?: string | null;
   city?: string | null;
   segment?: string | null;
   primaryGenre?: string | null;

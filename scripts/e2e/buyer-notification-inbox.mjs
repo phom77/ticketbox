@@ -165,7 +165,7 @@ try {
   await page.locator('select[data-language-select]').selectOption('en');
   await accountMenu(page).press('Escape');
 
-  await page.getByRole('button', { name: 'Unread', exact: true }).click();
+  await page.getByRole('radio', { name: 'Unread', exact: true }).click();
   const originalPatch = state.patch;
   state.patch = async () => 503;
   await notice(page, payment).getByRole('button', { name: 'Mark as read' }).click();
@@ -191,9 +191,9 @@ try {
   assert(await nextRead.evaluate((button) => document.activeElement === button), 'Focus must follow the removed notification');
   refreshResponse.resolve();
   await notice(page, unknown).waitFor({ state: 'detached' });
-  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await page.getByRole('radio', { name: 'All', exact: true }).click();
   await notice(page, payment).getByText('Read', { exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Unread', exact: true }).click();
+  await page.getByRole('radio', { name: 'Unread', exact: true }).click();
   assert.equal(await notice(page, payment).count(), 0, 'A late refresh must not undo a confirmed read');
 
   state.list = async () => 503;
@@ -215,12 +215,12 @@ try {
   empty.state.list = async () => pageData(0, [email], false);
   await empty.page.getByRole('button', { name: 'Try again' }).click();
   await empty.page.getByText('There are no matching notifications in the pages loaded so far.').waitFor();
-  await empty.page.getByRole('button', { name: 'Unread', exact: true }).click();
+  await empty.page.getByRole('radio', { name: 'Unread', exact: true }).click();
   await empty.page.getByRole('button', { name: 'Load older notifications' }).waitFor();
   empty.state.list = async () => pageData(1, [email], true);
   await empty.page.getByRole('button', { name: 'Load older notifications' }).click();
   await empty.page.getByRole('heading', { name: 'No unread notifications' }).waitFor();
-  await empty.page.getByRole('button', { name: 'All', exact: true }).click();
+  await empty.page.getByRole('radio', { name: 'All', exact: true }).click();
   await empty.page.getByRole('heading', { name: 'No notifications yet' }).waitFor();
   await empty.close();
 

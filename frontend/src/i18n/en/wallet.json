@@ -1,0 +1,17 @@
+{
+  "myTickets_intro": "Your QR passes, transfers and past events in one place.",
+  "ticket_pageTitle": "Ticket",
+  "ticket_qrCaption": "Show this code at the entrance",
+  "ticket_details": "Ticket details",
+  "options_pageTitle": "Your options",
+  "options_cancelledBadge": "Cancelled",
+  "options_postponedBadge": "Postponed",
+  "step_done": "Done",
+  "step_current": "In progress",
+  "step_upcoming": "Not started",
+  "order_paidAt": "Paid on",
+  "account_intro": "Manage your details, orders, security and display preferences.",
+  "account_emailFixed": "Your email address is how you sign in, so it cannot be changed here.",
+  "orders_intro": "Follow your orders, finish a payment or open your tickets.",
+  "preferences_help": "Language and theme are saved on this device."
+}

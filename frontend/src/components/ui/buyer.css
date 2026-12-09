@@ -1,0 +1,357 @@
+/* Buyer building blocks (TicketPass, ResultPanel, StickyActionBar, OrderSummary, PosterFallback, AuthCard). Tokens only. */
+
+/* ---------- PosterFallback ---------- */
+.tb-poster-fallback {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--tb-gutter-xs);
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 4rem;
+  background: var(--tb-accent-violet-container);
+  color: var(--tb-on-accent-violet-container);
+  font-family: var(--tb-font-display);
+  font-size: var(--tb-text-title-md);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.tb-poster-fallback > svg {
+  inline-size: 2rem;
+  block-size: 2rem;
+  opacity: 0.75;
+}
+.tb-poster-fallback[data-tint='teal'] {
+  background: var(--tb-accent-teal-container);
+  color: var(--tb-on-accent-teal-container);
+}
+.tb-poster-fallback[data-tint='orange'] {
+  background: var(--tb-accent-orange-container);
+  color: var(--tb-on-accent-orange-container);
+}
+.tb-poster-fallback[data-tint='green'] {
+  background: var(--tb-accent-green-container);
+  color: var(--tb-on-accent-green-container);
+}
+.tb-poster-fallback[data-tint='blue'] {
+  background: var(--tb-accent-blue-container);
+  color: var(--tb-on-accent-blue-container);
+}
+
+/* ---------- AuthCard ---------- */
+.tb-auth-card .buyer-auth-heading h1 {
+  font-family: var(--tb-font-display);
+  color: var(--tb-on-surface);
+}
+
+/* ---------- ResultPanel ---------- */
+.tb-result {
+  --tb-result-bg: var(--tb-surface-container-low);
+  --tb-result-fg: var(--tb-on-surface-variant);
+  display: grid;
+  justify-items: center;
+  gap: var(--tb-gutter-md);
+  max-inline-size: 40rem;
+  margin-inline: auto;
+  padding: var(--tb-gutter-xl);
+  border: 1px solid var(--tb-card-border);
+  border-radius: var(--tb-radius-lg);
+  background: var(--tb-surface-container-lowest);
+  box-shadow: var(--tb-shadow-card);
+  color: var(--tb-on-surface);
+  text-align: center;
+}
+.tb-result[data-tone='success'] {
+  --tb-result-bg: var(--tb-success-container);
+  --tb-result-fg: var(--tb-on-success-container);
+}
+.tb-result[data-tone='warning'] {
+  --tb-result-bg: var(--tb-warning-container);
+  --tb-result-fg: var(--tb-on-warning-container);
+}
+.tb-result[data-tone='danger'] {
+  --tb-result-bg: var(--tb-error-container);
+  --tb-result-fg: var(--tb-on-error-container);
+}
+.tb-result[data-tone='info'] {
+  --tb-result-bg: var(--tb-primary-container);
+  --tb-result-fg: var(--tb-on-primary-container);
+}
+.tb-result-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 4rem;
+  block-size: 4rem;
+  border-radius: var(--tb-radius-full);
+  background: var(--tb-result-bg);
+  color: var(--tb-result-fg);
+}
+.tb-result-icon > svg {
+  inline-size: 2rem;
+  block-size: 2rem;
+}
+.tb-result-title {
+  margin: 0;
+  font-family: var(--tb-font-display);
+  font-size: var(--tb-text-headline-md);
+  line-height: var(--tb-text-headline-md--line-height);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.tb-result-body {
+  margin: 0;
+  max-inline-size: 32rem;
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-md);
+  line-height: var(--tb-text-body-md--line-height);
+}
+.tb-result-facts {
+  display: grid;
+  inline-size: 100%;
+  margin: 0;
+  padding: var(--tb-gutter-md);
+  border: 1px solid var(--tb-inset-border);
+  border-radius: var(--tb-radius-md);
+  background: var(--tb-inset-bg);
+  text-align: start;
+}
+.tb-result-facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--tb-gutter-xs) var(--tb-gutter-md);
+  padding-block: var(--tb-gutter-sm);
+}
+.tb-result-facts > div + div {
+  border-block-start: 1px solid var(--tb-divider);
+}
+.tb-result-facts dt {
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-sm);
+}
+.tb-result-facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.tb-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--tb-gutter-sm) var(--tb-gutter-md);
+}
+
+/* ---------- StickyActionBar ---------- */
+.tb-action-bar {
+  display: grid;
+  gap: var(--tb-gutter-md);
+  min-inline-size: 0;
+  padding-block-start: var(--tb-gutter-md);
+  border-block-start: 1px solid var(--tb-divider);
+  overflow-wrap: anywhere;
+}
+.tb-action-bar-total {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.tb-action-bar-total > span,
+.tb-action-bar-total > small {
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-sm);
+}
+.tb-action-bar-total > strong {
+  font-family: var(--tb-font-display);
+  font-size: var(--tb-text-title-md);
+  font-variant-numeric: tabular-nums;
+}
+.tb-action-bar-action .tb-button,
+.tb-action-bar-action .button {
+  inline-size: 100%;
+  white-space: normal;
+}
+@media (max-width: 767px) and (min-height: 580px) {
+  html:has(.tb-action-bar) {
+    --tb-action-clearance: calc(9rem + env(safe-area-inset-bottom));
+    scroll-padding-block-end: var(--tb-action-clearance);
+  }
+  [data-has-action-bar] {
+    padding-block-end: var(--tb-action-clearance, 0);
+  }
+  .tb-action-bar {
+    position: fixed;
+    z-index: 25;
+    inset-inline: 0;
+    inset-block-end: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    align-items: center;
+    padding: var(--tb-gutter-md) max(1rem, env(safe-area-inset-right))
+      calc(var(--tb-gutter-md) + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+    background: var(--tb-surface-container-lowest);
+    box-shadow: var(--tb-shadow-panel);
+  }
+}
+
+/* ---------- OrderSummary ---------- */
+.tb-order-summary {
+  display: grid;
+  gap: var(--tb-gutter-md);
+  padding: var(--tb-gutter-xl);
+  border: 1px solid var(--tb-card-border);
+  border-radius: var(--tb-radius-lg);
+  background: var(--tb-surface-container-lowest);
+  box-shadow: var(--tb-shadow-card);
+  color: var(--tb-on-surface);
+}
+.tb-order-summary-title {
+  margin: 0;
+  font-weight: 700;
+  font-family: var(--tb-font-display);
+  font-size: var(--tb-text-title-md);
+}
+.tb-order-summary-lines {
+  display: grid;
+  gap: var(--tb-gutter-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tb-order-summary-lines > li,
+.tb-order-summary-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--tb-gutter-md);
+  margin: 0;
+}
+.tb-order-summary-label {
+  display: grid;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.tb-order-summary-label small {
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-sm);
+}
+.tb-order-summary-amount {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.tb-order-summary-total {
+  padding-block-start: var(--tb-gutter-md);
+  border-block-start: 1px solid var(--tb-divider);
+  font-size: var(--tb-text-title-md);
+  font-weight: 700;
+}
+.tb-order-summary-note {
+  margin: 0;
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-sm);
+}
+
+/* ---------- TicketPass ---------- */
+.tb-ticket-pass {
+  display: grid;
+  gap: var(--tb-gutter-md);
+  max-inline-size: 26rem;
+  padding: var(--tb-gutter-xl);
+  border: 1px solid var(--tb-card-border);
+  border-radius: var(--tb-radius-xl);
+  background: var(--tb-surface-container-lowest);
+  box-shadow: var(--tb-shadow-panel);
+  color: var(--tb-on-surface);
+}
+.tb-ticket-pass-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--tb-gutter-sm) var(--tb-gutter-md);
+}
+.tb-ticket-pass-title {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-family: var(--tb-font-display);
+  font-size: var(--tb-text-headline-md);
+  line-height: var(--tb-text-headline-md--line-height);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.tb-ticket-pass-meta {
+  display: grid;
+  gap: 2px;
+  color: var(--tb-on-surface-variant);
+}
+.tb-ticket-pass-meta > p {
+  margin: 0;
+}
+.tb-ticket-pass-meta > p:first-child {
+  color: var(--tb-on-surface);
+  font-weight: 600;
+}
+.tb-ticket-pass-seat {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(min-content, 1fr);
+  gap: var(--tb-gutter-sm);
+  margin: 0;
+}
+.tb-ticket-pass-seat > div {
+  padding: var(--tb-gutter-sm) var(--tb-gutter-md);
+  border-radius: var(--tb-radius-md);
+  background: var(--tb-inset-bg);
+  text-align: center;
+}
+.tb-ticket-pass-seat dt {
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-sm);
+}
+.tb-ticket-pass-seat dd {
+  margin: 0;
+  font-family: var(--tb-font-display);
+  font-size: var(--tb-text-title-md);
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+.tb-ticket-pass-qr-wrap {
+  display: grid;
+  justify-items: center;
+  gap: var(--tb-gutter-sm);
+  padding-block: var(--tb-gutter-md);
+  border-block: 1px dashed var(--tb-outline-variant);
+}
+.tb-ticket-pass-qr {
+  display: grid;
+  place-items: center;
+  inline-size: min(100%, 13rem);
+  aspect-ratio: 1;
+  padding: var(--tb-gutter-md);
+  border-radius: var(--tb-radius-md);
+  background: var(--tb-qr-surface);
+  color: var(--tb-qr-ink);
+}
+.tb-ticket-pass-qr > :is(img, svg, canvas) {
+  inline-size: 100%;
+  block-size: 100%;
+}
+.tb-ticket-pass-qr-wrap > p {
+  margin: 0;
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-sm);
+  text-align: center;
+}
+.tb-ticket-pass-reference {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--tb-gutter-xs) var(--tb-gutter-md);
+  margin: 0;
+}
+.tb-ticket-pass-reference > span {
+  color: var(--tb-on-surface-variant);
+  font-size: var(--tb-text-body-sm);
+}
+.tb-ticket-pass > .tb-button {
+  inline-size: 100%;
+}

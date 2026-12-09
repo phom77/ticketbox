@@ -1,25 +1,39 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Printer } from 'lucide-react';
+import { useParams } from 'react-router-dom';
+import { Printer } from 'lucide-react';
 import { ApiClientError, isRequestCanceled } from '../../api/client';
 import { getOrder, getPaymentStatus, type Order, type PaymentProvider } from '../../api/orders';
 import { BuyerState } from '../../components/feedback/BuyerState';
 import { DetailSkeleton } from '../../components/feedback/Skeleton';
-import { currency, dateFormatter } from '../../data/formatters';
+import {
+  Badge,
+  Button,
+  ButtonLink,
+  Card,
+  DescriptionList,
+  PageHeader,
+  Timeline,
+  type TimelineItem,
+} from '../../components/ui';
+import { dateFormatter } from '../../data/formatters';
+import { formatPrice } from '../../features/price/price';
 import { useAuth } from '../../features/auth/AuthContext';
 import {
   buildOrderTimeline,
   displayedOrderStatus,
   orderDeadline,
   orderStatusKeys,
+  orderStatusTones,
   seatSummary,
 } from '../../features/account/orders';
 import { orderView } from '../../features/event/eventView';
+import { useEventPosters } from '../../features/event/useEventPosters';
 import { seatDescription } from '../../features/performance/checkoutPresentation';
 import { OrderTransfers } from './OrderTransfers';
 import { RefundRequestPanel } from './RefundRequestPanel';
-import './OrderDetailPage.css';
+import { Poster } from './WalletParts';
+import './wallet.css';
 
 const dateTime = dateFormatter({ dateStyle: 'medium', timeStyle: 'short' });
 const providerLabels: Record<PaymentProvider, string> = {
@@ -50,6 +64,7 @@ function OrderDetail({ orderId }: { orderId: string }) {
   const [provider, setProvider] = useState<PaymentProvider | null>(null);
   const [failure, setFailure] = useState<'notFound' | 'error' | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const posterFor = useEventPosters([order?.eventId ?? order?.concertId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -72,17 +87,12 @@ function OrderDetail({ orderId }: { orderId: string }) {
     return () => controller.abort();
   }, [orderId, attempt]);
 
-  const back = (
-    <Link className="ticket-detail-back order-detail-noprint" to="/account/orders">
-      <ArrowLeft size={18} aria-hidden="true" />
-      {t('customer:account_backToOrders')}
-    </Link>
-  );
+  const backLink = { to: '/account/orders', label: t('customer:account_backToOrders') };
 
   if (failure) {
     return (
-      <div className="buyer-page page-width order-detail">
-        {back}
+      <div className="wl-page" data-width="narrow">
+        <PageHeader back={backLink} title={t('customer:account_orderTitle')} />
         <BuyerState
           tone={failure === 'error' ? 'error' : 'empty'}
           title={t(
@@ -92,20 +102,18 @@ function OrderDetail({ orderId }: { orderId: string }) {
           )}
           actions={
             failure === 'error' ? (
-              <button
-                className="button button-secondary"
-                type="button"
+              <Button
                 onClick={() => {
                   setFailure(null);
                   setAttempt((value) => value + 1);
                 }}
               >
                 {t('customer:profilePage_thuLai')}
-              </button>
+              </Button>
             ) : (
-              <Link className="button button-primary" to="/account/orders">
+              <ButtonLink variant="primary" to="/account/orders">
                 {t('customer:account_backToOrders')}
-              </Link>
+              </ButtonLink>
             )
           }
         >
@@ -121,8 +129,8 @@ function OrderDetail({ orderId }: { orderId: string }) {
 
   if (!order) {
     return (
-      <div className="buyer-page page-width order-detail">
-        {back}
+      <div className="wl-page" data-width="narrow">
+        <PageHeader back={backLink} title={t('customer:account_orderTitle')} />
         <DetailSkeleton rows={4} label={t('customer:account_orderLoading')} />
       </div>
     );
@@ -131,138 +139,135 @@ function OrderDetail({ orderId }: { orderId: string }) {
   const status = displayedOrderStatus(order, Date.now());
   const view = orderView(order);
   const startsAt = Date.parse(view.date);
-  const timeline = buildOrderTimeline(order, status);
+  const steps = buildOrderTimeline(order, status);
+  const timeline: TimelineItem[] = steps.map((step) => ({
+    id: step.key,
+    title: t(timelineKeys[step.key]),
+    time: step.at ? dateTime.format(new Date(step.at)) : undefined,
+    dateTime: step.at,
+    tone: step.state === 'problem' ? 'danger' : step.state === 'current' ? 'warning' : 'success',
+  }));
   const { quantity } = seatSummary(order);
   const encoded = encodeURIComponent(order.id);
   const canResume = status === 'AWAITING_PAYMENT' && Number.isFinite(orderDeadline(order));
   const concertParam = order.concertId ? `?concertId=${encodeURIComponent(order.concertId)}` : '';
+  const method = order.provider ?? provider;
+  const paidAt = order.paidAt && Number.isFinite(Date.parse(order.paidAt)) ? order.paidAt : null;
+  const receipt = status === 'PAID' || status === 'REFUNDED';
 
   return (
-    <div className="buyer-page page-width order-detail">
-      {back}
-      <header className="buyer-page-header">
-        <div>
-          <h1>{t('customer:account_orderTitle')}</h1>
-          {order.referenceCode ? (
-            <p className="order-detail-ref">
-              {t('customer:profilePage_order')} {order.referenceCode}
-            </p>
-          ) : null}
-        </div>
-        <span className={`buyer-order-status status-${status.toLowerCase()}`}>
-          {t(orderStatusKeys[status])}
-        </span>
-      </header>
-
-      <div className="order-detail-layout">
-        <div className="order-detail-main">
-          <section
-            className="buyer-account-panel order-receipt"
-            aria-labelledby="order-receipt-title"
-          >
-            <h2 id="order-receipt-title">{view.title}</h2>
-            <dl className="buyer-account-facts">
-              {Number.isFinite(startsAt) ? (
-                <div>
-                  <dt>{t('customer:account_eventDate')}</dt>
-                  <dd>
-                    <time dateTime={view.date}>{dateTime.format(startsAt)}</time>
-                  </dd>
-                </div>
-              ) : null}
-              {view.venue ? (
-                <div>
-                  <dt>{t('customer:account_venue')}</dt>
-                  <dd>{view.venue}</dd>
-                </div>
-              ) : null}
-              <div>
-                <dt>{t('customer:profilePage_orderDate')}</dt>
-                <dd>
-                  <time dateTime={order.createdAt}>
-                    {dateTime.format(new Date(order.createdAt))}
-                  </time>
-                </dd>
-              </div>
-              {provider ? (
-                <div>
-                  <dt>{t('customer:account_paymentMethod')}</dt>
-                  <dd>{t(providerLabels[provider])}</dd>
-                </div>
-              ) : null}
-            </dl>
-
-            <h3>{t('customer:account_items', { count: quantity })}</h3>
-            <ul className="buyer-order-items">
-              {order.items.map((item) => (
-                <li key={item.id ?? item.ticketTypeId}>
-                  <span>
-                    {item.ticketTypeName} × {item.quantity}
-                    {seatDescription(item) ? (
-                      <small className="order-detail-seat">{seatDescription(item)}</small>
-                    ) : null}
-                  </span>
-                  <span>{currency.format(item.subtotal ?? item.unitPrice * item.quantity)}</span>
-                </li>
-              ))}
-            </ul>
-            {status === 'PAID' ? <OrderTransfers orderId={order.id} /> : null}
-            <div className="buyer-order-total order-detail-total">
-              <span>{t('customer:profilePage_orderTotal')}</span>
-              <strong>{currency.format(order.totalAmount)}</strong>
-            </div>
-            <p className="order-detail-fees">{t('shared:price_feesIncluded')}</p>
-          </section>
-
-          {status === 'PAID' || status === 'REFUNDED' ? (
-            <RefundRequestPanel orderId={order.id} concertId={order.concertId} />
-          ) : null}
-
-          <div className="buyer-account-actions order-detail-noprint">
+    <div className="wl-page">
+      <PageHeader
+        back={backLink}
+        title={t('customer:account_orderTitle')}
+        description={
+          order.referenceCode
+            ? `${t('customer:profilePage_order')} ${order.referenceCode}`
+            : undefined
+        }
+        badges={<Badge tone={orderStatusTones[status]}>{t(orderStatusKeys[status])}</Badge>}
+        actions={
+          <div className="wl-actions wl-noprint">
             {canResume ? (
-              <Link className="button button-primary" to={`/checkout?orderId=${encoded}`}>
+              <ButtonLink variant="primary" to={`/checkout?orderId=${encoded}`}>
                 {t('customer:profilePage_tiepTucThanhToan')}
-              </Link>
+              </ButtonLink>
             ) : null}
             {status === 'PAID' ? (
-              <Link className="button button-primary" to={`/my-tickets${concertParam}`}>
+              <ButtonLink variant="primary" to={`/my-tickets${concertParam}`}>
                 {t('customer:myTicketsPage_myTickets')}
-              </Link>
+              </ButtonLink>
             ) : null}
             {!canResume && (status === 'AWAITING_PAYMENT' || status === 'EXPIRED') ? (
-              <Link className="button button-secondary" to={`/payment/result?orderId=${encoded}`}>
+              <ButtonLink to={`/payment/result?orderId=${encoded}`}>
                 {t('customer:profilePage_checkPayment')}
-              </Link>
+              </ButtonLink>
             ) : null}
-            {status === 'PAID' || status === 'REFUNDED' ? (
-              <button
-                className="button button-secondary"
-                type="button"
+            {receipt ? (
+              <Button
+                icon={<Printer size={18} aria-hidden="true" />}
                 onClick={() => window.print()}
               >
-                <Printer size={18} aria-hidden="true" />
                 {t('customer:account_printReceipt')}
-              </button>
+              </Button>
             ) : null}
           </div>
+        }
+      />
+
+      <div className="wl-order-detail-layout">
+        <div className="wl-order-detail-main">
+          <Card>
+            <div className="wl-stack">
+              <div className="wl-receipt-head">
+                <Poster
+                  src={view.image ?? posterFor(order.eventId ?? order.concertId)}
+                  title={view.title}
+                />
+                <h2 className="wl-group-title">{view.title}</h2>
+              </div>
+              <DescriptionList
+                items={[
+                  {
+                    label: t('customer:account_eventDate'),
+                    hidden: !Number.isFinite(startsAt),
+                    value: Number.isFinite(startsAt) ? (
+                      <time dateTime={view.date}>{dateTime.format(startsAt)}</time>
+                    ) : null,
+                  },
+                  { label: t('customer:account_venue'), hidden: !view.venue, value: view.venue },
+                  {
+                    label: t('customer:profilePage_orderDate'),
+                    value: (
+                      <time dateTime={order.createdAt}>
+                        {dateTime.format(new Date(order.createdAt))}
+                      </time>
+                    ),
+                  },
+                  {
+                    label: t('wallet:order_paidAt'),
+                    hidden: !paidAt,
+                    value: paidAt ? (
+                      <time dateTime={paidAt}>{dateTime.format(new Date(paidAt))}</time>
+                    ) : null,
+                  },
+                  {
+                    label: t('customer:account_paymentMethod'),
+                    hidden: !method,
+                    value: method ? t(providerLabels[method]) : null,
+                  },
+                ]}
+              />
+
+              <h3 className="wl-heading">{t('customer:account_items', { count: quantity })}</h3>
+              <ul className="wl-lines">
+                {order.items.map((item) => (
+                  <li key={item.id ?? item.ticketTypeId}>
+                    <span>
+                      {item.ticketTypeName} × {item.quantity}
+                      {seatDescription(item) ? <small>{seatDescription(item)}</small> : null}
+                    </span>
+                    <span>
+                      {formatPrice(item.subtotal ?? item.unitPrice * item.quantity, order.currency)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {status === 'PAID' ? <OrderTransfers orderId={order.id} /> : null}
+              <div className="wl-total">
+                <span>{t('customer:profilePage_orderTotal')}</span>
+                <strong>{formatPrice(order.totalAmount, order.currency)}</strong>
+              </div>
+              <p className="wl-muted">{t('shared:price_feesIncluded')}</p>
+            </div>
+          </Card>
+
+          {receipt ? <RefundRequestPanel orderId={order.id} concertId={order.concertId} /> : null}
         </div>
 
-        <section
-          className="buyer-account-panel order-detail-noprint"
-          aria-labelledby="order-timeline-title"
-        >
-          <h2 id="order-timeline-title">{t('customer:account_timeline')}</h2>
-          <ol className="order-timeline">
-            {timeline.map((step) => (
-              <li key={step.key} data-state={step.state}>
-                <strong>{t(timelineKeys[step.key])}</strong>
-                {step.at ? (
-                  <time dateTime={step.at}>{dateTime.format(new Date(step.at))}</time>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        </section>
+        <Card className="wl-noprint" title={t('customer:account_timeline')}>
+          <Timeline items={timeline} label={t('customer:account_timeline')} />
+        </Card>
       </div>
     </div>
   );

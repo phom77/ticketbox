@@ -9,23 +9,23 @@
 
 - [x] 2.1 Ticketing: `currency`, `provider`, `paidAt` on buyer order responses, with tests and `docs/api.md`.
 - [x] 2.2 Catalog: `currency` on buyer-visible prices; `GET /api/v2/events/summaries` with tests, gateway route if needed, `docs/api.md`.
-- [ ] 2.3 Verify the sold-out signal on a real stack and correct `docs/development.md`.
+- [x] 2.3 Verify the sold-out signal on a real stack and correct `docs/development.md`.
 
 ## 3. Seed
 
-- [ ] 3.1 `scripts/seed/buyer.mjs` for every buyer state, with placeholder posters; document in `docs/development.md`.
+- [x] 3.1 `scripts/seed/buyer.mjs` for every buyer state, with placeholder posters; document in `docs/development.md`.
 
 ## 4. Web foundation
 
-- [ ] 4.1 Buyer money helper, summaries client, order and ticket types updated.
-- [ ] 4.2 New `components/ui` patterns with tests and design-system page; PublicLayout and AuthLayout on tokens.
+- [x] 4.1 Buyer money helper, summaries client, order and ticket types updated.
+- [x] 4.2 New `components/ui` patterns with tests and design-system page; PublicLayout and AuthLayout on tokens.
 
 ## 5. Web pages
 
-- [ ] 5.1 Discover: home, catalogue, event detail (incl. organizer preview), 404.
-- [ ] 5.2 Access: sign-in, registration, recovery, account, notifications.
+- [x] 5.1 Discover: home, catalogue, event detail (incl. organizer preview), 404.
+- [ ] 5.2 Access: sign-in, registration, recovery, account, notifications. (sign-in, registration, recovery and notifications done; account is in another group.)
 - [ ] 5.3 Purchase: waiting room, ticket selection, checkout, payment result, confirmation.
-- [ ] 5.4 Wallet and orders: My tickets, ticket detail, transfers, event options, order history and detail, refunds.
+- [x] 5.4 Wallet and orders: My tickets, ticket detail, transfers, event options, order history and detail, refunds.
 
 ## 6. Cleanup and verification
 

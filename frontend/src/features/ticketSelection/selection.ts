@@ -2,7 +2,7 @@ import { ApiClientError } from '../../api/client';
 import type { TicketType } from '../../api/concerts';
 
 /** What checkout needs to know about each held ticket line. */
-export type CheckoutSelection = Pick<TicketType, 'id' | 'name' | 'price'> & {
+export type CheckoutSelection = Pick<TicketType, 'id' | 'name' | 'price' | 'currency'> & {
   quantity: number;
   sectionLabel?: string | null;
   rowLabel?: string | null;
@@ -19,6 +19,7 @@ export type OfferRow = {
   offerId: string;
   offerName: string;
   price: number;
+  currency?: string | null;
   available: number;
   kind: 'GA' | 'ASSIGNED' | 'ZONE';
   maxPerAccount: number | null;
