@@ -79,6 +79,8 @@ export type OptionsOrder = {
   orderId: string;
   referenceCode?: string | null;
   amount: number;
+  /** ISO 4217 code; older backends omit it, so default to VND. */
+  currency?: string;
   status: string;
   refundStage: RefundStage;
   canRequest: boolean;

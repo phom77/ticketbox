@@ -1,0 +1,17 @@
+{
+  "myTickets_intro": "Vé QR, chuyển nhượng và các sự kiện đã qua của bạn ở cùng một nơi.",
+  "ticket_pageTitle": "Vé",
+  "ticket_qrCaption": "Đưa mã này cho nhân viên soát vé tại cổng",
+  "ticket_details": "Thông tin vé",
+  "options_pageTitle": "Lựa chọn của bạn",
+  "options_cancelledBadge": "Đã hủy",
+  "options_postponedBadge": "Dời lịch",
+  "step_done": "Đã xong",
+  "step_current": "Đang xử lý",
+  "step_upcoming": "Chưa bắt đầu",
+  "order_paidAt": "Thanh toán lúc",
+  "account_intro": "Quản lý thông tin cá nhân, đơn hàng, bảo mật và giao diện.",
+  "account_emailFixed": "Email là tên đăng nhập của bạn nên không thể đổi tại đây.",
+  "orders_intro": "Theo dõi đơn hàng, hoàn tất thanh toán hoặc mở vé của bạn.",
+  "preferences_help": "Ngôn ngữ và giao diện được lưu trên thiết bị này."
+}
