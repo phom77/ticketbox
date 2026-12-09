@@ -90,6 +90,9 @@
 
   /* Elevation: tonal contrast plus hairlines first; shadows stay ultra-diffused */
   --tb-shadow-card: 0 1px 2px rgb(15 23 42 / 0.06), 0 2px 8px rgb(15 23 42 / 0.05);
+  /* A QR code is always dark on light, whatever the theme, so scanners can read it. */
+  --tb-qr-surface: #ffffff;
+  --tb-qr-ink: #000000;
   --tb-shadow-header: 0 1px 3px rgb(15 23 42 / 0.05);
   --tb-shadow-panel: 0 6px 24px rgb(15 23 42 / 0.07);
   --tb-shadow-popover: 0 12px 32px rgb(15 23 42 / 0.09);
@@ -460,4 +463,47 @@
   background: var(--tb-surface);
   color: var(--tb-on-surface);
   font-family: var(--tb-font-body);
+}
+
+/*
+ * Buyer bridge: the buyer site (PublicLayout, AuthLayout) sets data-theme on <html>, so every buyer page,
+ * dialog and toast reads the shared palette in light and dark. Unmigrated buyer styles still read the
+ * legacy names (--ink, --surface, --cream, --coral, --buyer-*); each mapping goes once no buyer
+ * stylesheet reads it. Workspaces never set data-theme on <html>; .tb-shell scopes its own copy above.
+ */
+:root[data-theme] {
+  color-scheme: light;
+  --ink: var(--tb-surface);
+  --surface: var(--tb-surface-container-lowest);
+  --surface-2: var(--tb-surface-container-low);
+  --cream: var(--tb-on-surface);
+  --muted: var(--tb-on-surface-variant);
+  --line: var(--tb-outline-variant);
+  --coral: var(--tb-primary);
+  --coral-light: var(--tb-primary);
+  --violet: var(--tb-primary);
+  --buyer-primary: var(--tb-primary);
+  --buyer-primary-hover: color-mix(in srgb, var(--tb-primary) 88%, var(--tb-on-surface));
+  --buyer-on-primary: var(--tb-on-primary);
+  --buyer-selected-bg: var(--tb-selected-bg);
+  --buyer-warning-bg: var(--tb-warning-container);
+  --buyer-warning-line: var(--tb-warning);
+  --buyer-warning-text: var(--tb-on-warning-container);
+  --buyer-danger-bg: var(--tb-error-container);
+  --buyer-danger-line: var(--tb-error);
+  --buyer-danger-text: var(--tb-on-error-container);
+  --buyer-success-text: var(--tb-on-success-container);
+  --buyer-skeleton: var(--tb-surface-container);
+  --buyer-skeleton-highlight: color-mix(
+    in srgb,
+    var(--tb-surface-container) 70%,
+    var(--tb-on-surface-variant)
+  );
+  background: var(--tb-surface);
+  color: var(--tb-on-surface);
+  font-family: var(--tb-font-body);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }

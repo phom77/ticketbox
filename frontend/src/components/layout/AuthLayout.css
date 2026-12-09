@@ -1,17 +1,13 @@
 .buyer-auth {
   min-height: 100dvh;
-  color: var(--cream);
-  background: var(--ink);
-  font:
-    400 1rem/1.5 'Manrope',
-    ui-sans-serif,
-    system-ui,
-    sans-serif;
+  color: var(--tb-on-surface);
+  background: var(--tb-surface);
+  font: 400 1rem/1.5 var(--tb-font-body);
 }
 
 .buyer-auth-top {
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  background: var(--tb-surface-container-lowest);
+  border-bottom: 1px solid var(--tb-outline-variant);
 }
 
 .buyer-auth-top > div {
@@ -39,9 +35,10 @@
 
 .buyer-auth-card {
   padding: 32px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
+  border: 1px solid var(--tb-card-border);
+  border-radius: var(--tb-radius-lg);
+  box-shadow: var(--tb-shadow-card);
+  background: var(--tb-surface-container-lowest);
 }
 
 .buyer-auth-heading {
@@ -50,18 +47,14 @@
 
 .buyer-auth-heading h1 {
   margin: 0;
-  font:
-    800 2rem/1.18 'Manrope',
-    ui-sans-serif,
-    system-ui,
-    sans-serif;
+  font: 800 2rem/1.18 var(--tb-font-body);
   letter-spacing: -0.025em;
   text-wrap: wrap;
 }
 
 .buyer-auth-heading p {
   margin: 8px 0 0;
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
 }
 
 .buyer-auth .auth-form {
@@ -72,7 +65,7 @@
 .buyer-auth .field {
   gap: 6px;
   min-width: 0;
-  color: var(--cream);
+  color: var(--tb-on-surface);
   font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: normal;
@@ -81,30 +74,30 @@
 
 .buyer-auth .field :is(input, textarea) {
   min-height: 48px;
-  border-radius: 6px;
+  border-radius: var(--tb-radius);
   font-size: 1rem;
   font-weight: 400;
 }
 
 .buyer-auth .field textarea {
   padding: 0.75rem;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--cream);
+  border: 1px solid var(--tb-outline-variant);
+  background: var(--tb-surface-container-lowest);
+  color: var(--tb-on-surface);
   resize: vertical;
 }
 
 .buyer-auth .field input[aria-invalid='true'] {
-  border-color: #a32631;
+  border-color: var(--tb-error);
 }
 
 .buyer-auth .field-hint {
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
   font-weight: 400;
 }
 
 .buyer-auth .buyer-auth-field-error {
-  color: #a32631;
+  color: var(--tb-error);
   font-weight: 600;
 }
 
@@ -117,29 +110,29 @@
   min-width: 64px;
   min-height: 44px;
   padding: 0 8px;
-  border-radius: 5px;
-  color: var(--violet);
+  border-radius: var(--tb-radius);
+  color: var(--tb-primary);
   font: inherit;
 }
 
 .buyer-auth .password-field button:hover {
-  background: var(--surface-2);
+  background: var(--tb-surface-container-low);
 }
 
 .buyer-auth a:not(.logo, .button) {
-  color: var(--violet);
+  color: var(--tb-primary);
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 0.18em;
 }
 
 .buyer-auth a:not(.logo, .button):hover {
-  color: var(--coral);
+  color: var(--tb-primary);
 }
 
 .buyer-auth-alternate {
   margin: 24px 0 0;
-  color: var(--muted);
+  color: var(--tb-on-surface-variant);
   font-size: 0.9375rem;
 }
 
@@ -158,11 +151,7 @@
 
 .buyer-auth .button {
   min-height: 48px;
-  font:
-    800 1rem/1.25 'Manrope',
-    ui-sans-serif,
-    system-ui,
-    sans-serif;
+  font: 800 1rem/1.25 var(--tb-font-body);
   text-align: center;
 }
 
@@ -170,7 +159,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--cream);
+  color: var(--tb-on-surface);
   font-size: 0.875rem;
   min-height: 44px;
 }
@@ -179,7 +168,7 @@
   flex: 0 0 18px;
   width: 18px;
   height: 18px;
-  accent-color: var(--coral);
+  accent-color: var(--tb-primary);
 }
 
 .buyer-auth-checkbox label,
@@ -190,10 +179,10 @@
 
 .buyer-auth-feedback {
   padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface-2);
-  color: var(--cream);
+  border: 1px solid var(--tb-outline-variant);
+  border-radius: var(--tb-radius);
+  background: var(--tb-surface-container-low);
+  color: var(--tb-on-surface);
 }
 
 .buyer-auth-feedback p {
@@ -201,14 +190,14 @@
 }
 
 .buyer-auth-feedback[role='alert'] {
-  border-color: #e8babf;
-  background: #fff3f4;
-  color: #8e1b2b;
+  border-color: var(--tb-error);
+  background: var(--tb-error-container);
+  color: var(--tb-on-error-container);
 }
 
 .buyer-auth :focus-visible,
 .buyer-auth-feedback:focus {
-  outline: 2px solid var(--coral);
+  outline: 2px solid var(--tb-primary);
   outline-offset: 2px;
 }
 
@@ -222,4 +211,17 @@
   .buyer-auth-heading h1 {
     font-size: 1.75rem;
   }
+}
+
+.buyer-auth-top-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--tb-gutter-sm);
+}
+.buyer-auth-top .public-header-action {
+  min-height: 44px;
+}
+.buyer-auth :focus-visible,
+.buyer-auth-feedback:focus {
+  outline: 2px solid var(--tb-primary);
 }
