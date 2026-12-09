@@ -1063,3 +1063,96 @@
   justify-content: center;
   gap: var(--tb-gutter-sm) var(--tb-gutter-md);
 }
+
+/* ---------- Sign in, registration and recovery forms ---------- */
+.dc-form {
+  display: grid;
+  gap: var(--tb-gutter-md);
+  min-inline-size: 0;
+}
+.dc-form .tb-input {
+  min-block-size: var(--tb-control-height-lg);
+}
+.dc-form .tb-button {
+  min-block-size: var(--tb-control-height-lg);
+  inline-size: 100%;
+}
+.dc-password {
+  position: relative;
+}
+.dc-password .tb-input {
+  inline-size: 100%;
+  padding-inline-end: 3.25rem;
+}
+.dc-password-toggle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 3rem;
+  border: 0;
+  border-radius: var(--tb-radius);
+  background: none;
+  color: var(--tb-on-surface-variant);
+  cursor: pointer;
+}
+.dc-password-toggle:hover {
+  color: var(--tb-on-surface);
+}
+.dc-password-toggle:focus-visible,
+.dc-check input:focus-visible {
+  outline: 2px solid var(--tb-primary);
+  outline-offset: 2px;
+}
+.dc-form-link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  min-block-size: 44px;
+  color: var(--tb-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.dc-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tb-gutter-sm);
+  min-block-size: 44px;
+  font-size: var(--tb-text-body-sm);
+}
+.dc-check input {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin-block-start: 0.625rem;
+  accent-color: var(--tb-primary);
+}
+.dc-check label,
+.dc-check a {
+  display: inline-block;
+  padding-block: 0.625rem;
+}
+.dc-check a {
+  color: var(--tb-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.dc-form-alt {
+  margin: var(--tb-gutter-xl) 0 0;
+  color: var(--tb-on-surface-variant);
+}
+.dc-form-alt a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--tb-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.dc-form-note {
+  margin-block-end: var(--tb-gutter-md);
+}

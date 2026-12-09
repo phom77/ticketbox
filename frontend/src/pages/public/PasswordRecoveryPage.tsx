@@ -6,6 +6,9 @@ import { ApiClientError, publicApi } from '../../api/client';
 import { AuthError, AuthLayout } from '../../components/layout/AuthLayout';
 import { authReturnPath } from '../../features/auth/authReturn';
 import { clearAuthToken } from '../../features/auth/tokenCookie';
+import { Button, ButtonLink, Callout, Field, TextInput } from '../../components/ui';
+import { PasswordInput } from './PasswordInput';
+import './discover.css';
 
 const minimumPasswordLength = 8;
 const maximumPasswordBytes = 72;
@@ -41,34 +44,31 @@ export function RequestPasswordResetPage() {
     <AuthLayout
       title={translate('public:passwordRecoveryPage_datLaiMatKhau')}
       description={
-        accepted ? (
-          <div role="status">
-            <p>{translate('public:passwordRecoveryPage_neuEmailDuDieuKienTicketboxSe')}</p>
-          </div>
-        ) : (
+        accepted ? undefined : (
           <p>{translate('public:passwordRecoveryPage_nhapDiaChiEmailDungDeDang')}</p>
         )
       }
     >
-      {!accepted ? (
-        <form className="auth-form" onSubmit={submit}>
+      {accepted ? (
+        <Callout
+          tone="success"
+          role="status"
+          title={translate('public:passwordRecoveryPage_neuEmailDuDieuKienTicketboxSe')}
+        />
+      ) : (
+        <form className="dc-form" onSubmit={submit}>
           <AuthError message={error} />
-          <label className="field">
-            <span>{translate('public:passwordRecoveryPage_diaChiEmail')}</span>
-            <input type="email" name="email" autoComplete="email" spellCheck={false} required />
-          </label>
-          <button
-            className="button button-primary button-block"
-            disabled={submitting}
-            type="submit"
-          >
+          <Field label={translate('public:passwordRecoveryPage_diaChiEmail')}>
+            <TextInput type="email" name="email" autoComplete="email" spellCheck={false} required />
+          </Field>
+          <Button variant="primary" type="submit" loading={submitting}>
             {submitting
               ? translate('public:passwordRecoveryPage_dangGuiYeuCau')
               : translate('public:passwordRecoveryPage_guiLienKetDatLaiMatKhau')}
-          </button>
+          </Button>
         </form>
-      ) : null}
-      <p className="buyer-auth-alternate">
+      )}
+      <p className="dc-form-alt">
         <Link to="/login" state={{ from: authReturnPath(state) }}>
           {translate('public:passwordRecoveryPage_quayLaiDangNhap')}
         </Link>
@@ -141,31 +141,35 @@ export function ResetPasswordPage() {
 
   if (complete) {
     return (
-      <AuthLayout
-        title={translate('public:passwordRecoveryPage_matKhauDaDuocCapNhat')}
-        description={
-          <p role="status">{translate('public:passwordRecoveryPage_dangNhapBangMatKhauMoiDe')}</p>
-        }
-      >
-        <Link className="button button-primary button-block" to="/login" reloadDocument>
-          {translate('public:passwordRecoveryPage_dangNhap')}
-        </Link>
+      <AuthLayout title={translate('public:passwordRecoveryPage_matKhauDaDuocCapNhat')}>
+        <div className="dc-form">
+          <Callout
+            tone="success"
+            role="status"
+            title={translate('public:passwordRecoveryPage_dangNhapBangMatKhauMoiDe')}
+          />
+          <ButtonLink variant="primary" to="/login" reloadDocument>
+            {translate('public:passwordRecoveryPage_dangNhap')}
+          </ButtonLink>
+        </div>
       </AuthLayout>
     );
   }
 
   if (!token) {
     return (
-      <AuthLayout
-        title={translate('public:passwordRecoveryPage_lienKetKhongKhaDung')}
-        description={
-          <p role="status">{translate('public:passwordRecoveryPage_lienKetDatLaiMatKhauKhong')}</p>
-        }
-      >
-        <Link className="button button-primary button-block" to="/forgot-password">
-          {translate('public:passwordRecoveryPage_yeuCauLienKetMoi')}
-        </Link>
-        <p className="buyer-auth-alternate">
+      <AuthLayout title={translate('public:passwordRecoveryPage_lienKetKhongKhaDung')}>
+        <div className="dc-form">
+          <Callout
+            tone="warning"
+            role="status"
+            title={translate('public:passwordRecoveryPage_lienKetDatLaiMatKhauKhong')}
+          />
+          <ButtonLink variant="primary" to="/forgot-password">
+            {translate('public:passwordRecoveryPage_yeuCauLienKetMoi')}
+          </ButtonLink>
+        </div>
+        <p className="dc-form-alt">
           <Link to="/login">{translate('public:passwordRecoveryPage_quayLaiDangNhap')}</Link>
         </p>
       </AuthLayout>
@@ -181,67 +185,50 @@ export function ResetPasswordPage() {
         </p>
       }
     >
-      <form className="auth-form" onSubmit={submit}>
+      <form className="dc-form" onSubmit={submit}>
         <AuthError message={error} />
-        <div className="field">
-          <label htmlFor="reset-password">
-            {translate('public:passwordRecoveryPage_matKhauMoi')}
-          </label>
-          <input
-            id="reset-password"
+        <Field
+          label={translate('public:passwordRecoveryPage_matKhauMoi')}
+          error={
+            passwordIssue === 'length'
+              ? translate('public:passwordRecoveryPage_matKhauPhaiCoItNhat8')
+              : undefined
+          }
+        >
+          <PasswordInput
             ref={passwordInput}
-            type="password"
             name="password"
             autoComplete="new-password"
-            aria-describedby={
-              passwordIssue === 'length' ? 'reset-password-length-error' : 'reset-password-policy'
-            }
-            aria-invalid={passwordIssue === 'length' || undefined}
+            aria-describedby="reset-password-policy"
             minLength={minimumPasswordLength}
             onChange={() => setPasswordIssue(null)}
             required
           />
-          {passwordIssue === 'length' ? (
-            <span className="buyer-auth-field-error" id="reset-password-length-error" role="alert">
-              {translate('public:passwordRecoveryPage_matKhauPhaiCoItNhat8')}
-            </span>
-          ) : null}
-        </div>
-        <div className="field">
-          <label htmlFor="reset-confirmation">
-            {translate('public:passwordRecoveryPage_xacNhanMatKhauMoi')}
-          </label>
-          <input
-            id="reset-confirmation"
+        </Field>
+        <Field
+          label={translate('public:passwordRecoveryPage_xacNhanMatKhauMoi')}
+          error={
+            passwordIssue === 'mismatch'
+              ? translate('public:passwordRecoveryPage_matKhauXacNhanKhongKhop')
+              : undefined
+          }
+        >
+          <PasswordInput
             ref={confirmationInput}
-            type="password"
             name="confirmPassword"
             autoComplete="new-password"
-            aria-describedby={
-              passwordIssue === 'mismatch' ? 'reset-password-confirmation-error' : undefined
-            }
-            aria-invalid={passwordIssue === 'mismatch' || undefined}
             minLength={minimumPasswordLength}
             onChange={() => setPasswordIssue(null)}
             required
           />
-          {passwordIssue === 'mismatch' ? (
-            <span
-              className="buyer-auth-field-error"
-              id="reset-password-confirmation-error"
-              role="alert"
-            >
-              {translate('public:passwordRecoveryPage_matKhauXacNhanKhongKhop')}
-            </span>
-          ) : null}
-        </div>
-        <button className="button button-primary button-block" disabled={submitting} type="submit">
+        </Field>
+        <Button variant="primary" type="submit" loading={submitting}>
           {submitting
             ? translate('public:passwordRecoveryPage_dangLuuMatKhau')
             : translate('public:passwordRecoveryPage_luuMatKhauMoi')}
-        </button>
+        </Button>
       </form>
-      <p className="buyer-auth-alternate">
+      <p className="dc-form-alt">
         <Link to="/login">{translate('public:passwordRecoveryPage_quayLaiDangNhap')}</Link>
       </p>
     </AuthLayout>
