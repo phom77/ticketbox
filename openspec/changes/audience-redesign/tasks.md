@@ -40,4 +40,4 @@
 - [x] 7.3 Re-skin the purchase, wallet and order pages.
   - [x] 7.3b Wallet and account (my tickets, ticket, transfer offer, orders, profile, notifications, event options) follow the Stitch mockups.
   - [x] 7.3a Purchase flow: waiting room, choose tickets, checkout, payment result and booking confirmation follow the Stitch mockups.
-- [ ] 7.4 Full buyer journey check on a real stack, light and dark, 1440 and 390.
+- [x] 7.4 Full buyer journey check on a real stack, light and dark, 1440 and 390.

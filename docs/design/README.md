@@ -322,3 +322,11 @@ The notes below describe the first pass on the workspace tokens, which the produ
 - **Adopted from the mockups:** the Tailwind palette (light and dark) as `--aud-*`, 4px corners, black utility strip, cobalt header with segmented Where/When/What search, black hero, uppercase tracked section headings, dark footer, minimal booking bar.
 - **Adapted:** text below 14px raised to 14px; 44px touch targets and visible focus added; language, theme and account sit in the strip and header; search keeps the real filters Catalog applies; icons are `lucide-react` instead of Material Symbols; prices are all-in with no fee lines.
 - **Dropped:** invented data, fees, the "Stagepass" name, features without a product model (see the list above).
+
+### Final verification
+
+- **Dark mode:** text on black or cobalt surfaces (strip, header, footer, dark buttons, ticket tiles) uses `--aud-on-brand` and `--aud-on-hero`, never `--aud-on-primary`, which flips to dark navy in dark mode because it belongs to the lighter dark primary.
+- **Touch targets:** tabs, category links, breadcrumb links and the footer wordmark are at least 44px in both directions. The legacy `.notification-badge` (10px) is overridden for the Audience surface.
+- **Kept on purpose:** the segmented search bar stays on the account and wallet pages, which the mockups show without it. The header alignment fixture (`buyer-navigation-auth`) protects one consistent header across catalogue, wallet and profile, and search stays reachable from every page.
+- **Selected payment method:** the checkout option keeps its 2px cobalt border (a specificity bug made it grey).
+- **Workspace:** the 14px-minimum pass had also raised about 45 legacy font sizes in `app.css` that Admin, Organizer and Staff still use; those are restored to the values on `main`, so the workspace renders as before.
