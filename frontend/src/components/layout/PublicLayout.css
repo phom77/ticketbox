@@ -27,6 +27,7 @@
   display: inline-flex;
   align-items: center;
   min-block-size: 44px;
+  min-inline-size: 44px;
   color: var(--aud-on-brand);
   font: 600 var(--aud-text-label-lg-size) / var(--aud-text-label-lg-line) var(--aud-font-body);
   white-space: nowrap;
@@ -83,10 +84,12 @@
 .public-main-nav a.active {
   background: var(--aud-brand-blue-hover);
 }
-.notification-badge {
+html[data-surface='audience'] .notification-badge {
   display: inline-grid;
   place-items: center;
   min-inline-size: 1.25rem;
+  min-block-size: 0;
+  block-size: auto;
   padding: 0 5px;
   border-radius: var(--aud-radius-full);
   background: var(--aud-on-brand);
@@ -175,7 +178,7 @@
   align-items: center;
   gap: var(--aud-gutter-sm);
 }
-.public-menu-links .notification-badge {
+html[data-surface='audience'] .public-menu-links .notification-badge {
   background: var(--aud-primary);
   color: var(--aud-on-primary);
 }

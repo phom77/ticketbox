@@ -154,6 +154,7 @@ html[data-theme='dark'] :is(.co-page, .co-status-page, .pr-page, .bc-page) {
   border-color: var(--aud-outline-variant);
 }
 .co-page .aud-option-card[aria-checked='true'] {
+  border-color: var(--aud-primary);
   border-width: 2px;
   box-shadow: none;
   padding: calc(var(--aud-gutter-md) - 1px);

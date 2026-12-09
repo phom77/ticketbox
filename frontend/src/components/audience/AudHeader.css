@@ -16,7 +16,6 @@
 }
 .aud-footer .aud-wordmark {
   font-size: var(--aud-text-headline-sm-size);
-  min-block-size: 0;
 }
 
 /* Utility strip */

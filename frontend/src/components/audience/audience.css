@@ -79,7 +79,7 @@
 }
 .aud-button-dark {
   background: var(--aud-hero-dark);
-  color: var(--aud-on-primary);
+  color: var(--aud-on-hero);
   border-color: var(--aud-hero-surface);
 }
 .aud-button-dark:hover:not(:disabled) {
@@ -387,7 +387,9 @@
   display: inline-flex;
   align-items: center;
   gap: var(--aud-gutter-sm);
+  justify-content: center;
   min-block-size: 44px;
+  min-inline-size: 44px;
   padding: 0 0 var(--aud-gutter-sm);
   border: 0;
   border-block-end: 2px solid transparent;

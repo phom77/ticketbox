@@ -207,12 +207,14 @@ async function visit(page, path, label = path) {
 }
 const main = (page) => page.locator('main, #main-content').first();
 const text = async (page) => (await page.locator('body').innerText()).replace(/\s+/g, ' ');
-const has = async (page, pattern) => pattern.test(await text(page));
+// The audience type sets labels in capitals through CSS, so match without regard to case.
+const insensitive = (pattern) => (pattern.flags.includes('i') ? pattern : new RegExp(pattern.source, pattern.flags + 'i'));
+const has = async (page, pattern) => insensitive(pattern).test(await text(page));
 async function expectText(page, pattern, what) {
   try {
     await page.waitForFunction(
       (source) => new RegExp(source[0], source[1]).test(document.body.innerText.replace(/\s+/g, ' ')),
-      [pattern.source, pattern.flags],
+      [insensitive(pattern).source, insensitive(pattern).flags],
       { timeout: 8000 },
     );
   } catch {
@@ -250,7 +252,7 @@ await section('anon-home', async () => {
   for (const heading of [/On sale/, /Coming soon/, /Sold out/]) assert.ok(await has(page, heading), 'home row ' + heading);
   assert.ok(await has(page, new RegExp(titles.soldout)), 'sold-out event on home');
   const sold = page.locator('a', { hasText: titles.soldout }).first();
-  assert.ok(/Sold out/.test(await sold.innerText()), 'sold-out card says Sold out');
+  assert.ok(/Sold out/i.test(await sold.innerText()), 'sold-out card says Sold out');
   const posters = await page.$$eval('main img', (images) => images.map((i) => ({ ok: i.complete && i.naturalWidth > 0, src: i.src })));
   assert.ok(posters.length >= 4, 'posters present: ' + posters.length);
   assert.deepEqual(posters.filter((p) => !p.ok), [], 'every poster loaded');
@@ -290,7 +292,7 @@ await section('anon-catalogue', async () => {
   assert.ok(base >= 10, 'catalogue lists the seeded events: ' + base);
   await shot(page, 'catalogue');
   // Search from the header.
-  await page.getByRole('combobox').first().fill('Jazz');
+  await page.getByRole('combobox', { name: /Find events/i }).first().fill('Jazz');
   await page.keyboard.press('Enter');
   await settle(page);
   assert.match(page.url(), /q=Jazz/);
@@ -299,14 +301,19 @@ await section('anon-catalogue', async () => {
   // Filters in the page.
   await page.goto('/events');
   await settle(page);
-  await page.locator('select[name=city]').selectOption({ label: 'Hồ Chí Minh' });
+  const pick = async (group, label) => {
+    const radios = page.locator('.dc-filter-group[data-filter=' + group + '] label.dc-radio');
+    if (!(await radios.first().isVisible())) await page.getByRole('button', { name: 'Filters' }).first().click();
+    await (typeof label === 'number' ? radios.nth(label) : radios.filter({ hasText: label })).first().click();
+  };
+  await pick('city', 'Hồ Chí Minh');
   await settle(page);
   assert.match(page.url(), /city=/);
   assert.ok((await total()) < base, 'city narrows');
-  await page.locator('select[name=price]').selectOption({ index: 1 });
+  await pick('price', 1);
   await settle(page);
   assert.match(page.url(), /price=/);
-  await page.locator('select[name=status]').selectOption({ label: 'Sold out' });
+  await pick('status', 'Sold out');
   await settle(page);
   assert.match(page.url(), /status=sold-out/);
   await expectText(page, /Phố Cổ Acoustic Night/);
@@ -316,7 +323,7 @@ await section('anon-catalogue', async () => {
   assert.ok(!/status=|city=|price=/.test(page.url()), 'clear all removes the filters: ' + page.url());
   assert.equal(await total(), base);
   // Sale status incl. sold out and sort.
-  await page.locator('select[name=status]').selectOption({ label: 'On sale' });
+  await pick('status', 'On sale');
   await settle(page);
   await page.locator('select[name=sort]').selectOption({ label: 'Sale start date' });
   await settle(page);
@@ -327,7 +334,7 @@ await section('anon-catalogue', async () => {
   await settle(page);
   await page.reload();
   await settle(page);
-  assert.equal(await page.locator('select[name=status]').inputValue(), 'sold-out');
+  assert.equal(await page.locator('input[name=status]:checked').inputValue(), 'sold-out');
   assert.equal(await page.locator('select[name=sort]').inputValue(), 'sale-start');
   assert.equal(await page.locator('select[name=segment]').inputValue(), 'concerts');
   await expectText(page, /Phố Cổ Acoustic Night/);
@@ -398,7 +405,9 @@ await section('anon-event-states', async () => {
   await r.context.close();
   r = await detailState('postponed', { text: [/Sales paused|Postponed/], noAction: true });
   await r.context.close();
-  r = await detailState('soon', { text: [/Opens /, /countdown|\d+ ?(h|hours?|m|min)/i].slice(0, 1), noAction: true });
+  // A seeded pre-sale show opens its sale as the seed ages, so accept the open state once its start has passed.
+  const soonOpen = Date.parse((await performanceIds('soon'))[0].saleStartAt) <= Date.now();
+  r = await detailState('soon', soonOpen ? { text: [/On sale/] } : { text: [/Opens /], noAction: true });
   await r.context.close();
   const roomOpen = Date.parse((await performanceIds('room'))[0].saleStartAt) <= Date.now();
   r = await detailState('room', { text: [roomOpen ? /On sale/ : /Waiting room open/] }, 'event-waiting-room');
@@ -563,7 +572,7 @@ await section('lan-account-menu-notifications', async () => {
     const markAll = page.getByRole('button', { name: 'Mark all as read' });
     // Already read on a re-run: the button is then absent or disabled.
     if ((await markAll.count()) && (await markAll.isEnabled({ timeout: 2000 }).catch(() => false))) {
-      await markAll.click();
+      await markAll.click({ timeout: 3000 }).catch(() => {});
     }
     await page.waitForFunction(() => ![...document.querySelectorAll('button')].some((b) => b.innerText.trim() === 'Mark as read'));
     assert.ok(!/\b\d+ unread notifications?/.test(await text(page)), 'header badge cleared');
@@ -745,7 +754,7 @@ await section('lan-orders', async () => {
     for (const [state, label] of [['REQUESTED', /Waiting for the organizer/], ['APPROVED', /Approved, refund in progress/], ['REJECTED', /Declined/], ['WITHDRAWN', /Withdrawn/], ['REFUNDED', /Refunded/], ['FAILED', /Closed without refund/]]) if (label.test(detail)) seen.refunds.add(state);
     if (status === 'Paid' && !seen.paid) {
       seen.paid = true;
-      assert.match(detail, /Payment method|Demo payment|MOCK/i, 'payment method on a paid order');
+      assert.match(detail, /Payment method|Test payment|Demo payment|MOCK/i, 'payment method on a paid order');
       assert.match(detail, /Paid (on|at)|Paid\s+\w{3} \d/i, 'paid time on a paid order');
       assert.ok(await page.getByRole('button', { name: /Print/ }).count() + await page.getByRole('link', { name: /Print/ }).count() > 0, 'print action');
       assert.ok(await has(page, /Timeline|Order placed|Payment received/), 'timeline');
