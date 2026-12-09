@@ -13,5 +13,20 @@
   "account_intro": "Quản lý thông tin cá nhân, đơn hàng, bảo mật và giao diện.",
   "account_emailFixed": "Email là tên đăng nhập của bạn nên không thể đổi tại đây.",
   "orders_intro": "Theo dõi đơn hàng, hoàn tất thanh toán hoặc mở vé của bạn.",
-  "preferences_help": "Ngôn ngữ và giao diện được lưu trên thiết bị này."
+  "preferences_help": "Ngôn ngữ và giao diện được lưu trên thiết bị này.",
+  "offer_tagReceived": "Lời mời nhận vé",
+  "offer_tagSent": "Đang chờ nhận vé",
+  "offer_status_ACCEPTED": "Đã nhận",
+  "offer_status_DECLINED": "Đã từ chối",
+  "offer_status_CANCELLED": "Đã hủy",
+  "offer_status_EXPIRED": "Đã hết hạn",
+  "offer_headlineReceived": "{{name}} đã gửi vé cho bạn",
+  "offer_headlineSent": "Bạn đã gửi lời mời nhận vé cho {{name}}",
+  "offer_bodyReceived": "Hãy nhận vé này để thêm vào tài khoản ticketbox của bạn. Sau khi bạn nhận, mã QR của người gửi sẽ không còn dùng được.",
+  "account_sideLabel": "Tài khoản",
+  "account_myTickets": "Vé của tôi",
+  "account_notifications": "Thông báo",
+  "account_signOut": "Đăng xuất",
+  "account_unread": "{{count}} chưa đọc",
+  "profile_intro": "Thông tin liên hệ dùng cho vé và biên nhận."
 }
