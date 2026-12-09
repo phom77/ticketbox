@@ -12,6 +12,19 @@ export const stateLabels: Record<DateSaleState, string> = {
   closed: 'state_closed',
 };
 
+export const stateTones: Record<
+  DateSaleState,
+  'success' | 'info' | 'warning' | 'danger' | 'neutral'
+> = {
+  'on-sale': 'success',
+  'waiting-room': 'info',
+  upcoming: 'info',
+  'sold-out': 'warning',
+  cancelled: 'danger',
+  paused: 'warning',
+  closed: 'neutral',
+};
+
 export function formatInZone(
   value: string,
   timezone: string | null,

@@ -37,6 +37,7 @@ describe('homeRows', () => {
     expect(rows.thisWeek.map(({ id }) => id)).toEqual(['tonight', 'sold']);
     expect(rows.onSale.map(({ id }) => id)).toEqual(['tonight', 'later', 'plain']);
     expect(rows.comingSoon.map(({ id }) => id)).toEqual(['soon']);
+    expect(rows.soldOut.map(({ id }) => id)).toEqual(['sold']);
   });
 });
 

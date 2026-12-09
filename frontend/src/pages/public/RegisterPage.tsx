@@ -1,6 +1,9 @@
 import { translate } from '../../i18n';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Button, Field, TextInput } from '../../components/ui';
+import { PasswordInput } from './PasswordInput';
+import './discover.css';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthError, AuthLayout } from '../../components/layout/AuthLayout';
 import { configuredHttpsUrl } from '../../config/configuredHttpsUrl';
@@ -77,59 +80,45 @@ export function RegisterPage() {
       title={translate('public:registerPage_taoTaiKhoan')}
       description={<p>{translate('public:registerPage_taoTaiKhoanDeDatSuKien')}</p>}
     >
-      <form className="auth-form" onSubmit={submit}>
+      <form className="dc-form" onSubmit={submit}>
         <AuthError message={error} />
-        <label className="field">
-          <span>{translate('public:registerPage_hoVaTen')}</span>
-          <input name="fullName" autoComplete="name" required />
-        </label>
-        <label className="field">
-          <span>{translate('public:registerPage_diaChiEmail')}</span>
-          <input type="email" name="email" autoComplete="email" spellCheck={false} required />
-        </label>
-        <label className="field">
-          <span>{translate('public:registerPage_soDienThoaiTuyChon')}</span>
-          <input type="tel" name="phone" autoComplete="tel" />
-        </label>
-        <div className="field">
-          <label htmlFor="new-account-password">{translate('public:registerPage_matKhau')}</label>
-          <input
-            id="new-account-password"
-            type="password"
+        <Field label={translate('public:registerPage_hoVaTen')}>
+          <TextInput name="fullName" autoComplete="name" required />
+        </Field>
+        <Field label={translate('public:registerPage_diaChiEmail')}>
+          <TextInput type="email" name="email" autoComplete="email" spellCheck={false} required />
+        </Field>
+        <Field label={translate('public:registerPage_soDienThoaiTuyChon')}>
+          <TextInput type="tel" name="phone" autoComplete="tel" />
+        </Field>
+        <Field
+          label={translate('public:registerPage_matKhau')}
+          hint={translate('public:registerPage_itNhat8KyTu')}
+        >
+          <PasswordInput
             name="password"
             autoComplete="new-password"
-            aria-describedby="new-account-password-hint"
             minLength={8}
             onChange={() => setPasswordMismatch(false)}
             required
           />
-          <span className="field-hint" id="new-account-password-hint">
-            {translate('public:registerPage_itNhat8KyTu')}
-          </span>
-        </div>
-        <div className="field">
-          <label htmlFor="new-account-confirmation">
-            {translate('public:registerPage_xacNhanMatKhau')}
-          </label>
-          <input
+        </Field>
+        <Field
+          label={translate('public:registerPage_xacNhanMatKhau')}
+          error={
+            passwordMismatch ? translate('public:registerPage_matKhauXacNhanKhongKhop') : undefined
+          }
+        >
+          <PasswordInput
             ref={confirmPassword}
-            id="new-account-confirmation"
-            type="password"
             name="confirmPassword"
             autoComplete="new-password"
-            aria-invalid={passwordMismatch || undefined}
-            aria-describedby={passwordMismatch ? 'new-account-password-error' : undefined}
             minLength={8}
             onChange={() => setPasswordMismatch(false)}
             required
           />
-          {passwordMismatch ? (
-            <span className="buyer-auth-field-error" id="new-account-password-error" role="alert">
-              {translate('public:registerPage_matKhauXacNhanKhongKhop')}
-            </span>
-          ) : null}
-        </div>
-        <div className="buyer-auth-checkbox">
+        </Field>
+        <div className="dc-check">
           <input
             id="account-terms"
             type="checkbox"
@@ -147,17 +136,13 @@ export function RegisterPage() {
             .
           </div>
         </div>
-        <button
-          className="button button-primary button-block"
-          type="submit"
-          disabled={loading || submitting}
-        >
+        <Button variant="primary" type="submit" loading={submitting} disabled={loading}>
           {submitting
             ? translate('public:registerPage_dangTaoTaiKhoan')
             : translate('public:registerPage_taoTaiKhoan')}
-        </button>
+        </Button>
       </form>
-      <p className="buyer-auth-alternate">
+      <p className="dc-form-alt">
         {translate('public:registerPage_daCoTaiKhoan')}{' '}
         <Link to="/login" state={{ from: authReturnPath(state) }}>
           {translate('public:registerPage_dangNhap')}
