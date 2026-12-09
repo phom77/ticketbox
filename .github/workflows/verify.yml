@@ -1,9 +1,7 @@
 name: Verify TicketBox
-# Temporarily disabled during the audience redesign (feat/audience-redesign).
-# Restore the push and pull_request triggers before the final PR into main.
 on:
-  # push:
-  # pull_request:
+  push:
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
