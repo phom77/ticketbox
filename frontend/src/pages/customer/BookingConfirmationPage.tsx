@@ -157,7 +157,7 @@ function useIssuedTickets(order: Order) {
 }
 
 const maxTicketPreviews = 4;
-const dateTime = dateFormatter({ weekday: 'short', dateStyle: 'medium', timeStyle: 'short' });
+const dateTime = dateFormatter({ dateStyle: 'medium', timeStyle: 'short' });
 
 const ticketStatusTone: Record<string, { label: string; tone: BadgeTone }> = {
   VALID: { label: 'customer:myTicketsPage_conHieuLuc', tone: 'success' },

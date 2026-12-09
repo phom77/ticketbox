@@ -1,6 +1,7 @@
 /* Choose tickets: sticky booking header, map and list panes, and the selection summary. Tokens only. */
 .ts-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--tb-gutter-lg);
   inline-size: min(100% - 2 * var(--tb-gutter-md), 80rem);
   margin-inline: auto;

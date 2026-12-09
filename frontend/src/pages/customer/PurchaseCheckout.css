@@ -4,6 +4,7 @@
 .pr-page,
 .bc-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--tb-gutter-lg);
   inline-size: min(100% - 2 * var(--tb-page-margin), 72rem);
   margin-inline: auto;

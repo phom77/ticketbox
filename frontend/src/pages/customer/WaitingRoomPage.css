@@ -1,6 +1,7 @@
 /* Waiting room: status card with the queue figure, and a side column with the checklist and tips. Tokens only. */
 .wr-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--tb-gutter-lg);
   inline-size: min(100% - 2 * var(--tb-page-margin), 64rem);
   margin-inline: auto;
