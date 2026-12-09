@@ -188,7 +188,7 @@ function PaymentResult({
       <PurchaseProgress current="checkout" />
       {/* Announce only the outcome as it changes, not the whole panel with its steps and links. */}
       <p className="sr-only" role="status">
-        {tone === 'danger' ? null : `${t(copy.title)} ${t(copy.body)}`}
+        {t(copy.title)} {t(copy.body)}
       </p>
       <div>
         <ResultPanel
