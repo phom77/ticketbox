@@ -262,6 +262,9 @@
 }
 
 /* Booking confirmation */
+.bc-result {
+  max-inline-size: none;
+}
 .bc-result .tb-result-facts {
   max-inline-size: 28rem;
 }
@@ -289,7 +292,7 @@
 }
 .bc-tickets {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 26rem));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   gap: var(--tb-gutter-lg);
   margin: 0;
   padding: 0;
@@ -317,10 +320,28 @@
   display: grid;
   gap: var(--tb-gutter-sm);
   margin: 0 0 var(--tb-gutter-md);
-  padding-inline-start: var(--tb-gutter-lg);
+  padding-inline-start: var(--tb-gutter-xl);
+  list-style: disc;
 }
 .bc-links {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tb-gutter-sm);
+}
+
+.tb-option-card .tb-option-icon:has(.co-provider-mark),
+.tb-option-card[aria-checked='true'] .tb-option-icon:has(.co-provider-mark) {
+  inline-size: auto;
+  block-size: auto;
+  background: none;
+}
+.co-contact > div {
+  display: grid;
+  gap: var(--tb-gutter-xs);
+}
+@media (min-width: 480px) {
+  .co-contact > div {
+    grid-template-columns: 7rem minmax(0, 1fr);
+    align-items: baseline;
+  }
 }
