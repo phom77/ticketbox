@@ -153,7 +153,7 @@ export function CheckoutPage() {
   const idempotencyKey = useRef<string | null>(null);
   const creationStarted = useRef(false);
   const paymentCountdown = useCountdown(createdOrder?.expiresAt, 180);
-  const { poster, refundPolicy } = useOrderEventInfo(createdOrder, event?.image);
+  const { refundPolicy } = useOrderEventInfo(createdOrder, event?.image);
   const displayedTotal =
     createdOrder?.totalAmount ??
     selection.reduce((total, item) => total + item.price * item.quantity, 0);
@@ -337,7 +337,6 @@ export function CheckoutPage() {
   if (restoringOrder) {
     return (
       <CheckoutStatusPanel
-        step="checkout"
         announce
         title={translate('customer:checkoutPage_dangKhoiPhucDonThanhToan')}
         body={translate('customer:checkoutPage_ticketboxDangKiemTraTrangThaiMoi')}
@@ -365,7 +364,6 @@ export function CheckoutPage() {
 
     return (
       <CheckoutStatusPanel
-        step="checkout"
         tone={expired ? 'warning' : pending ? 'info' : 'danger'}
         title={title}
         body={body}
@@ -396,7 +394,6 @@ export function CheckoutPage() {
   if (!event || !selection.length) {
     return (
       <CheckoutStatusPanel
-        step="tickets"
         title={translate('customer:checkoutPage_chuaChonVe')}
         body={translate('customer:checkoutPage_chonKhuVeVaSoLuongTruoc')}
       >
@@ -605,13 +602,10 @@ export function CheckoutPage() {
   const busy = processing || cancelling || creatingOrder;
 
   return (
-    <section className="co-page" aria-labelledby="checkout-title">
+    <section className="co-page" aria-label={translate('customer:checkoutPage_thanhToan')}>
       <BookingHeader
-        titleAs="p"
-        title={concertTitle(event)}
-        posterUrl={poster ?? undefined}
-        step="checkout"
-        meta={<CheckoutEventTime date={event.date || undefined} venue={event.venue || undefined} />}
+        variant="title"
+        title={translate('customer:checkoutPage_thanhToan')}
         timer={
           createdOrder && !paymentFailed ? (
             <HoldTimer
@@ -623,9 +617,6 @@ export function CheckoutPage() {
           ) : null
         }
       />
-      <h1 id="checkout-title" className="co-title">
-        {translate('customer:checkoutPage_thanhToan')}
-      </h1>
 
       {paymentFailed && createdOrder && (
         <PaymentFailedBanner provider={lockedProvider ?? provider}>
@@ -734,6 +725,12 @@ export function CheckoutPage() {
           aria-label={translate('customer:checkoutPage_orderSummary')}
           data-has-action-bar
         >
+          <div className="co-event">
+            <strong>{concertTitle(event)}</strong>
+            <span>
+              <CheckoutEventTime date={event.date || undefined} venue={event.venue || undefined} />
+            </span>
+          </div>
           <CheckoutOrderReference code={createdOrder?.referenceCode} />
           <OrderSummary
             title={translate('customer:checkoutPage_orderSummary')}

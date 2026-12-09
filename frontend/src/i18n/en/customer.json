@@ -237,6 +237,8 @@
   "purchaseProgress_chooseDate": "Choose date",
   "purchaseProgress_tickets": "Tickets",
   "purchaseProgress_checkout": "Checkout",
+  "purchaseProgress_queue": "Waiting room",
+  "purchaseProgress_payment": "Payment",
   "purchaseProgress_done": "Done",
   "purchaseProgress_completed": "(completed)",
   "holdTimer_expired": "Time is up",

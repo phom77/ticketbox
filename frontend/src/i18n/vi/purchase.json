@@ -5,6 +5,8 @@
   "waitingDuplicateTitle": "Trang này đang mở ở một tab khác",
   "waitingAdmittedBody": "Đang chuyển bạn đến bước chọn vé.",
   "waitingOpensOn": "Mở bán lúc {{date}}",
+  "waitingSeatsTitle": "Chọn vé",
+  "waitingSeatsNote": "Tự động mở khi đến lượt của bạn",
   "waitingTipsTitle": "Trong lúc chờ",
   "tipOneTabTitle": "Mỗi buổi diễn một tab",
   "tipOneTabBody": "Mở cùng một buổi diễn trong nhiều tab có thể khiến bạn mất vị trí trong hàng chờ.",
@@ -23,5 +25,15 @@
   "confirmIssuingTitle": "Vé đang được phát hành",
   "confirmSeveralTitle": "Bạn có nhiều đơn cho sự kiện này",
   "confirmTicketsErrorTitle": "Chưa tải được vé",
-  "confirmSentToLabel": "Đã gửi tới"
+  "confirmSentToLabel": "Đã gửi tới",
+  "paymentStatusTitle": "Trạng thái thanh toán",
+  "orderConfirmedTitle": "Đơn hàng đã xác nhận",
+  "confirmGoingTo": "Hẹn gặp bạn tại {{event}}!",
+  "confirmOrderLabel": "Đơn {{reference}}",
+  "resultEvent": "Sự kiện",
+  "resultMethod": "Phương thức thanh toán",
+  "resultAmount": "Số tiền",
+  "confirmDate": "Ngày và giờ",
+  "confirmVenue": "Địa điểm",
+  "confirmTotalPaid": "Tổng đã thanh toán"
 }
