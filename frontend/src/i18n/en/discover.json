@@ -6,5 +6,6 @@
   "home_emptyGroupHint": "Pick another group or browse every upcoming event.",
   "home_seeAllIn": "See all events in {{title}}",
   "catalogue_showing": "Showing {{shown}} of {{total}} events",
-  "notifications_subtitle": "Order updates, ticket transfers, event changes and refunds."
+  "notifications_subtitle": "Order updates, ticket transfers, event changes and refunds.",
+  "home_eyebrow": "Live music across Vietnam"
 }

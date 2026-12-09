@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button, Callout, Field, TextInput } from '../../components/audience';
 import { PasswordInput } from './PasswordInput';
-import './discover.css';
+import './audience-discover.css';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthError, AuthLayout } from '../../components/layout/AuthLayout';
 import { useAuth } from '../../features/auth/AuthContext';
@@ -49,7 +49,14 @@ export function LoginPage() {
   return (
     <AuthLayout
       title={translate('public:loginPage_dangNhap')}
-      description={<p>{translate('public:loginPage_dangNhapDeXemVeDonHang')}</p>}
+      description={
+        <p>
+          {translate('public:loginPage_moiDungTicketbox')}{' '}
+          <Link to="/register" state={returnState}>
+            {translate('public:loginPage_taoTaiKhoan')}
+          </Link>
+        </p>
+      }
     >
       {registeredEmail ? (
         <div className="dc-form-note">
@@ -84,12 +91,6 @@ export function LoginPage() {
             : translate('public:loginPage_dangNhap')}
         </Button>
       </form>
-      <p className="dc-form-alt">
-        {translate('public:loginPage_moiDungTicketbox')}{' '}
-        <Link to="/register" state={returnState}>
-          {translate('public:loginPage_taoTaiKhoan')}
-        </Link>
-      </p>
     </AuthLayout>
   );
 }

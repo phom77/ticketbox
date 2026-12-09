@@ -4,7 +4,7 @@ import { useLocation } from 'react-router-dom';
 import { ButtonLink } from '../../components/audience';
 import { useAuth } from '../../features/auth/AuthContext';
 import { getRoleHome, getRoleHomeLabel } from '../../features/auth/roleRoutes';
-import './discover.css';
+import './audience-discover.css';
 
 /** Shown for any URL that matches no route, keeping the address so it can be reported or fixed. */
 export function NotFoundPage() {
@@ -23,7 +23,7 @@ export function NotFoundPage() {
     <section className="dc-page" aria-labelledby="not-found-title">
       <div className="dc-notfound">
         <p className="dc-notfound-code" aria-hidden="true">
-          404
+          {t('shared:notFound_code')}
         </p>
         <h1 id="not-found-title" ref={heading} tabIndex={-1}>
           {t('shared:notFound_title')}

@@ -222,5 +222,6 @@
   "noOrgStepInvite": "Open the invitation link from your email.",
   "noOrgStepPartner": "Ask TicketBox for a partner link to register your organization.",
   "noOrgContact": "Contact TicketBox",
-  "noOrgLoadErrorTitle": "Could not load your organizations"
+  "noOrgLoadErrorTitle": "Could not load your organizations",
+  "notFound_code": "Error 404"
 }

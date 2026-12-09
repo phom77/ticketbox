@@ -79,5 +79,10 @@
   "infoAge": "Age rating",
   "refundTitle": "Refund policy",
   "previewRevisionBanner": "Organizer preview of your pending changes. Buyers see the live version until TicketBox approves them; purchasing is turned off.",
-  "genres": "Genres"
+  "genres": "Genres",
+  "breadcrumb": "Breadcrumb",
+  "breadcrumbHome": "Home",
+  "breadcrumbEvents": "Events",
+  "allInShort": "All-in price",
+  "seeAll": "See all"
 }

@@ -106,6 +106,7 @@ html[data-surface='audience'] {
   /* Brand, status and hero (the same in light and dark) */
   --aud-brand-blue: #024ddf;
   --aud-brand-blue-hover: #0039ab;
+  --aud-on-brand: #ffffff; /* text on the cobalt header and the black bands, in both themes */
   --aud-hero-dark: #121212;
   --aud-hero-surface: #1f1f1f;
   --aud-success: #0e7c3a;
@@ -266,6 +267,14 @@ html[data-surface='audience'][data-theme='dark'] {
   --aud-on-tertiary: #00164f;
   --aud-tertiary-container: #00287e;
   --aud-on-tertiary-container: #dce1ff;
+  --aud-success: #4cc27d;
+  --aud-on-success: #00210e;
+  --aud-success-container: #0f3b21;
+  --aud-on-success-container: #b8f0ce;
+  --aud-warning: #f0b14a;
+  --aud-on-warning: #2b1a00;
+  --aud-warning-container: #3d2a00;
+  --aud-on-warning-container: #ffddaa;
   --aud-error: #ffb4ab;
   --aud-on-error: #690005;
   --aud-error-container: #93000a;

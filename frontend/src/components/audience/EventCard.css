@@ -27,7 +27,7 @@
   overflow: hidden;
   border-radius: var(--aud-radius);
   background: var(--aud-hero-dark);
-  color: var(--aud-on-primary);
+  color: var(--aud-on-brand);
 }
 .concert-card-media img {
   inline-size: 100%;
@@ -43,44 +43,6 @@
     transform: none;
   }
 }
-.concert-card-media .concert-card-badges {
-  position: absolute;
-  inset: var(--aud-gutter-sm) auto auto var(--aud-gutter-sm);
-  max-inline-size: calc(100% - 1rem);
-}
-.concert-card-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--aud-gutter-xs);
-}
-.concert-card-status {
-  justify-self: start;
-  max-inline-size: 100%;
-  padding: 2px var(--aud-gutter-sm);
-  border-radius: var(--aud-radius-sm);
-  background: var(--aud-hero-dark);
-  color: var(--aud-on-primary);
-  font: 600 var(--aud-text-label-sm-size) / var(--aud-text-label-sm-line) var(--aud-font-body);
-  letter-spacing: var(--aud-text-label-sm-tracking);
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-.concert-card-status[data-sale-state='on-sale'] {
-  background: var(--aud-success);
-  color: var(--aud-on-success);
-}
-.concert-card-status:is(
-  [data-sale-state='sold-out'],
-  [data-sale-state='paused'],
-  [data-sale-state='day']
-) {
-  background: var(--aud-warning-container);
-  color: var(--aud-on-warning-container);
-}
-.concert-card-status:is([data-sale-state='upcoming'], [data-sale-state='waiting-room']) {
-  background: var(--aud-brand-blue);
-  color: var(--aud-on-primary);
-}
 .concert-card-body {
   display: flex;
   flex-direction: column;
@@ -88,10 +50,28 @@
   min-inline-size: 0;
 }
 .concert-card-category {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--aud-gutter-sm);
   color: var(--aud-on-surface-variant);
   font: 600 var(--aud-text-label-md-size) / var(--aud-text-label-md-line) var(--aud-font-body);
   letter-spacing: var(--aud-text-label-md-tracking);
   text-transform: uppercase;
+}
+.concert-card-category > span + span::before {
+  content: '·';
+  margin-inline-end: var(--aud-gutter-sm);
+}
+.concert-card-category[data-sale-state] .concert-card-state {
+  color: var(--aud-warning);
+}
+.concert-card-category:is([data-sale-state='sold-out'], [data-sale-state='cancelled'])
+  .concert-card-state {
+  color: var(--aud-error);
+}
+.concert-card-category:is([data-sale-state='upcoming'], [data-sale-state='waiting-room'])
+  .concert-card-state {
+  color: var(--aud-primary);
 }
 .concert-card .concert-card-body :is(h2, h3) {
   margin: 0;
@@ -109,38 +89,24 @@
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.concert-card-body p svg {
-  flex: none;
-  inline-size: 14px;
-  block-size: 14px;
-  margin-block-start: 0.2em;
-}
 .event-date-block {
   font-variant-numeric: tabular-nums;
 }
-.concert-card-meta {
-  flex-wrap: wrap;
-  gap: 2px var(--aud-gutter-md);
+.concert-card-body .concert-card-meta {
+  display: block;
+}
+.concert-card-meta > span + span::before,
+.concert-card-meta > time + span::before {
+  content: ' · ';
+  white-space: pre;
 }
 .concert-card-price {
+  white-space: nowrap;
   color: var(--aud-on-surface);
   font-weight: 600;
 }
 .concert-card-dates {
   font-weight: 600;
-}
-.concert-card-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-block-start: var(--aud-gutter-xs);
-  color: var(--aud-primary);
-  font: 600 var(--aud-text-label-lg-size) / var(--aud-text-label-lg-line) var(--aud-font-body);
-}
-.concert-card-action svg {
-  flex: none;
-  inline-size: 16px;
-  block-size: 16px;
 }
 
 /* Row: the poster beside the text (lists, search results). */
@@ -172,7 +138,7 @@
   min-block-size: 340px;
   border-radius: var(--aud-radius);
   background: var(--aud-hero-surface);
-  color: var(--aud-on-primary);
+  color: var(--aud-on-brand);
   overflow: hidden;
 }
 .concert-card[data-variant='hero'] .concert-card-media {
@@ -195,15 +161,29 @@
   padding: var(--aud-gutter-lg);
 }
 .concert-card[data-variant='hero'] .concert-card-body :is(h2, h3) {
-  color: var(--aud-on-primary);
+  color: var(--aud-on-brand);
   font: 700 var(--aud-text-display-md-size) / var(--aud-text-display-md-line)
     var(--aud-font-display);
   letter-spacing: var(--aud-text-display-md-tracking);
 }
 .concert-card[data-variant='hero']
   :is(.concert-card-category, .concert-card-body p, .concert-card-price) {
-  color: var(--aud-on-primary);
+  color: var(--aud-on-brand);
 }
-.concert-card[data-variant='hero'] .concert-card-action {
-  color: var(--aud-on-primary);
+
+/* Catalogue layout: the price sits at the end of the label line. */
+.concert-card-category[data-status-line] > span {
+  white-space: nowrap;
+}
+.concert-card-category[data-status-line] .concert-card-price {
+  margin-inline-start: auto;
+  padding-inline-start: var(--aud-gutter-sm);
+  white-space: nowrap;
+  text-transform: none;
+}
+.concert-card-category[data-status-line] .concert-card-price::before {
+  content: none;
+}
+.concert-card-category[data-sale-state='on-sale'] .concert-card-state {
+  color: var(--aud-success);
 }

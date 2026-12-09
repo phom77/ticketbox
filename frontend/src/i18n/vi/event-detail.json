@@ -79,5 +79,10 @@
   "infoAge": "Độ tuổi",
   "refundTitle": "Chính sách hoàn vé",
   "previewRevisionBanner": "Bản xem trước của nhà tổ chức cho các thay đổi đang chờ. Người mua vẫn thấy phiên bản đang hiển thị cho đến khi TicketBox duyệt; chức năng mua vé đang tắt.",
-  "genres": "Thể loại"
+  "genres": "Thể loại",
+  "breadcrumb": "Đường dẫn",
+  "breadcrumbHome": "Trang chủ",
+  "breadcrumbEvents": "Sự kiện",
+  "allInShort": "Giá trọn gói",
+  "seeAll": "Xem tất cả"
 }

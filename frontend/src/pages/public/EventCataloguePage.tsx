@@ -24,7 +24,7 @@ import {
 import { useDiscoveryFacets } from '../../features/discovery/useDiscoveryFacets';
 import { classificationText } from '../../features/discovery/classification';
 import { SegmentGenres } from '../../features/discovery/SegmentGenres';
-import './discover.css';
+import './audience-discover.css';
 
 const filterDateLabel = dateFormatter({ dateStyle: 'medium', timeZone: 'UTC' });
 const resetFilters = {
@@ -212,7 +212,7 @@ export default function EventCataloguePage() {
         : t('public:discovery_upcomingEvents');
 
   return (
-    <div className="dc-page dc-wide" data-discovery-restore={restored ? true : undefined}>
+    <div className="dc-page" data-discovery-restore={restored ? true : undefined}>
       <section
         className="dc-catalogue"
         id="discover-concerts"
@@ -221,6 +221,7 @@ export default function EventCataloguePage() {
       >
         <div className="dc-catalogue-head">
           <div className="dc-catalogue-title">
+            <span className="dc-rule" aria-hidden="true" />
             <h1 id="discovery-results-heading" ref={heading} tabIndex={-1}>
               {resultsTitle}
             </h1>
@@ -238,31 +239,49 @@ export default function EventCataloguePage() {
             />
           ) : null}
 
-          {chips.length > 0 ? (
-            <ul className="dc-chips" aria-label={t('public:discovery_appliedFilters')}>
-              {chips.map(({ key, label, clear }) => (
-                <li key={key}>
+          <div className="dc-bar">
+            {chips.length > 0 ? (
+              <ul className="dc-chips" aria-label={t('public:discovery_appliedFilters')}>
+                {chips.map(({ key, label, clear }) => (
+                  <li key={key}>
+                    <button
+                      type="button"
+                      aria-label={t('public:discovery_removeFilter', { filter: label })}
+                      onClick={() => applyFilters(clear)}
+                    >
+                      <span>{label}</span>
+                      <X aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+                <li>
                   <button
+                    className="dc-clear"
                     type="button"
-                    aria-label={t('public:discovery_removeFilter', { filter: label })}
-                    onClick={() => applyFilters(clear)}
+                    onClick={() => applyFilters(resetFilters)}
                   >
-                    <span>{label}</span>
-                    <X aria-hidden="true" />
+                    {t('public:discovery_clearAll')}
                   </button>
                 </li>
-              ))}
-              <li>
-                <button
-                  className="dc-clear"
-                  type="button"
-                  onClick={() => applyFilters(resetFilters)}
-                >
-                  {t('public:discovery_clearAll')}
-                </button>
-              </li>
-            </ul>
-          ) : null}
+              </ul>
+            ) : null}
+            <label className="dc-sort">
+              <span>{t('public:discovery_sort')}</span>
+              <select
+                name="sort"
+                value={filters.sort}
+                onChange={(event) =>
+                  applyFilters({ sort: event.target.value as DiscoveryFilters['sort'] })
+                }
+              >
+                {Object.entries(sortOptions).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {t(label)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </div>
 
         <div className="dc-layout">
@@ -280,22 +299,6 @@ export default function EventCataloguePage() {
                   ? t('discover:catalogue_showing', { shown: matches.length, total })
                   : ''}
               </p>
-              <label className="dc-sort">
-                <span>{t('public:discovery_sort')}</span>
-                <select
-                  name="sort"
-                  value={filters.sort}
-                  onChange={(event) =>
-                    applyFilters({ sort: event.target.value as DiscoveryFilters['sort'] })
-                  }
-                >
-                  {Object.entries(sortOptions).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {t(label)}
-                    </option>
-                  ))}
-                </select>
-              </label>
             </div>
 
             {loadingFirst && matches.length === 0 ? (
@@ -327,6 +330,7 @@ export default function EventCataloguePage() {
                   const card = eventCard(concert, now);
                   return (
                     <EventCard
+                      showStatus
                       key={concert.id}
                       event={card}
                       priority={index < 2}

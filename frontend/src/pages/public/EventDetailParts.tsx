@@ -11,6 +11,7 @@ import {
   BuyerState,
   Callout,
   EventCard,
+  SectionHeading,
 } from '../../components/audience';
 import { concertSaleState, type ConcertSaleState } from '../../features/concert/concertSale';
 import {
@@ -63,27 +64,43 @@ export function DateCards({
                     data-state={state}
                     onClick={() => onSelect(date.id)}
                   >
-                    <span className="evd-date-day">
-                      {formatInZone(date.startsAt, date.timezone, 'day')}
+                    <span className="evd-date-block" aria-hidden="true">
+                      <span>{formatInZone(date.startsAt, date.timezone, 'month')}</span>
+                      <strong>{formatInZone(date.startsAt, date.timezone, 'dayNumber')}</strong>
                     </span>
-                    <span className="evd-date-time">
-                      {formatInZone(date.startsAt, date.timezone, 'time')}
+                    <span className="evd-date-text">
+                      <span className="evd-date-day">
+                        {formatInZone(date.startsAt, date.timezone, 'day')}
+                        {' · '}
+                        {formatInZone(date.startsAt, date.timezone, 'time')}
+                      </span>
+                      <span className="evd-date-venue">
+                        {[
+                          date.venueName,
+                          date.doorsOpenAt
+                            ? t('event-detail:doors', {
+                                time: formatInZone(date.doorsOpenAt, date.timezone, 'time'),
+                              })
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                      {info?.minPrice != null ? (
+                        <PriceFrom
+                          amount={info.minPrice}
+                          currency={info.currency}
+                          className="evd-date-price"
+                        />
+                      ) : null}
+                      <span className="evd-date-state" data-tone={stateTones[state]}>
+                        {state === 'upcoming'
+                          ? t('event-detail:state_upcoming', {
+                              time: formatInZone(date.saleStartAt, date.timezone, 'full'),
+                            })
+                          : t(stateLabels[state])}
+                      </span>
                     </span>
-                    <span className="evd-date-venue">{date.venueName}</span>
-                    {info?.minPrice != null ? (
-                      <PriceFrom
-                        amount={info.minPrice}
-                        currency={info.currency}
-                        className="evd-date-price"
-                      />
-                    ) : null}
-                    <Badge tone={stateTones[state]}>
-                      {state === 'upcoming'
-                        ? t('event-detail:state_upcoming', {
-                            time: formatInZone(date.saleStartAt, date.timezone, 'full'),
-                          })
-                        : t(stateLabels[state])}
-                    </Badge>
                   </button>
                 </li>
               );
@@ -156,22 +173,23 @@ export function TicketList({
                   : 'success';
           return (
             <li key={row.id} className="evd-ticket" data-soldout={row.available <= 0 || undefined}>
-              <span
-                className="evd-swatch"
-                style={{ background: row.color ?? zoneColor(row.group ?? row.name) }}
-                aria-hidden="true"
-              />
+              <span className="evd-dot" data-tone={tone} aria-hidden="true" />
               <div className="evd-ticket-body">
-                <strong>{row.name}</strong>
+                <span className="evd-ticket-name">
+                  <strong>{row.name}</strong>
+                  <Badge tone={tone}>{label}</Badge>
+                </span>
                 <span className="evd-muted">{[row.group, limit].filter(Boolean).join(' · ')}</span>
               </div>
-              <Badge tone={tone}>{label}</Badge>
-              <strong className="evd-ticket-price">{formatPrice(row.price, row.currency)}</strong>
+              <span className="evd-ticket-price">
+                <strong>{formatPrice(row.price, row.currency)}</strong>
+                <small>{t('event-detail:allInShort')}</small>
+              </span>
             </li>
           );
         })}
       </ul>
-      <AllInPriceNote />
+      <p className="sr-only">{t('shared:price_feesIncluded')}</p>
     </>
   );
 }
@@ -204,7 +222,7 @@ export function VenueMap({ date, svg }: { date: DetailDate; svg: string | null }
   const label = t('event-detail:mapLabel', { venue: date.venueName });
   return (
     <section className="evd-section" aria-labelledby="evd-map-title">
-      <h2 id="evd-map-title">{t('event-detail:mapTitle')}</h2>
+      <SectionHeading id="evd-map-title" title={t('event-detail:mapTitle')} />
       {clean ? (
         <div
           className="evd-map"
@@ -458,7 +476,15 @@ export function RelatedEvents({ excludeIds }: { excludeIds: string[] }) {
   if (items && !related.length) return null;
   return (
     <section className="evd-section" aria-labelledby="evd-related-title">
-      <h2 id="evd-related-title">{t('event-detail:relatedTitle')}</h2>
+      <SectionHeading
+        id="evd-related-title"
+        title={t('event-detail:relatedTitle')}
+        action={
+          <ButtonLink to="/events" variant="secondary">
+            {t('event-detail:seeAll')}
+          </ButtonLink>
+        }
+      />
       {items ? (
         <div className="dc-grid" data-columns="3">
           {related.map((item) => (

@@ -2,7 +2,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { forwardRef, useState, type InputHTMLAttributes } from 'react';
 import { translate } from '../../i18n';
 import { TextInput } from '../../components/audience';
-import './discover.css';
+import './audience-discover.css';
 
 /** A password field with a show/hide toggle. Field supplies id, aria-describedby and aria-invalid. */
 export const PasswordInput = forwardRef<

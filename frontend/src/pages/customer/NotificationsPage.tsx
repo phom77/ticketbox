@@ -22,9 +22,9 @@ import type { PublicLayoutContext } from '../../components/layout/PublicLayout';
 import { dateFormatter } from '../../data/formatters';
 import { useAuth } from '../../features/auth/AuthContext';
 import { groupByDay, notificationDestination } from '../../features/notification/inbox';
-import { Badge, Button, ButtonLink, BuyerState, SegmentedControl } from '../../components/audience';
-import '../public/discover.css';
-import './NotificationsPage.css';
+import { Button, ButtonLink, BuyerState, SegmentedControl } from '../../components/audience';
+import '../public/audience-discover.css';
+import './audience-notifications.css';
 
 const dateTime = dateFormatter({ dateStyle: 'medium', timeStyle: 'short' });
 const noticesPerPage = 50;
@@ -299,7 +299,6 @@ function NotificationsInbox() {
       <div ref={filterGroup}>
         <SegmentedControl<'all' | 'unread'>
           label={t('customer:notificationsPage_filters')}
-          appearance="chips"
           value={onlyUnread ? 'unread' : 'all'}
           onChange={(value) => setOnlyUnread(value === 'unread')}
           options={[
@@ -473,9 +472,9 @@ function NotificationCard({
         <div className="inbox-meta">
           {subject !== typeLabel && <span>{typeLabel}</span>}
           <time dateTime={item.createdAt}>{dateTime.format(new Date(item.createdAt))}</time>
-          <Badge tone={item.read ? 'neutral' : 'info'} dot={!item.read}>
+          <span className="inbox-state" data-unread={!item.read || undefined}>
             {t(item.read ? 'notificationsPage_read' : 'notificationsPage_unread')}
-          </Badge>
+          </span>
         </div>
         <h3 id={headingId}>{subject}</h3>
         <p>{item.body}</p>

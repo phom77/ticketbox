@@ -36,6 +36,6 @@
 ## 7. Audience foundation (replaces the workspace-style skin)
 
 - [x] 7.1 Tokens, self-hosted fonts, `components/audience` library, shells re-skinned, workspace coupling removed, docs updated.
-- [ ] 7.2 Re-skin the discover and access pages on the Audience library.
+- [x] 7.2 Re-skin the discover and access pages on the Audience library.
 - [ ] 7.3 Re-skin the purchase, wallet and order pages.
 - [ ] 7.4 Full buyer journey check on a real stack, light and dark, 1440 and 390.

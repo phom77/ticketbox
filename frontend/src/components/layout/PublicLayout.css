@@ -27,7 +27,7 @@
   display: inline-flex;
   align-items: center;
   min-block-size: 44px;
-  color: var(--aud-on-primary);
+  color: var(--aud-on-brand);
   font: 600 var(--aud-text-label-lg-size) / var(--aud-text-label-lg-line) var(--aud-font-body);
   white-space: nowrap;
   text-decoration: none;
@@ -54,7 +54,7 @@
   border: 0;
   border-radius: var(--aud-radius);
   background: transparent;
-  color: var(--aud-on-primary);
+  color: var(--aud-on-brand);
   font: 600 var(--aud-text-label-lg-size) / var(--aud-text-label-lg-line) var(--aud-font-body);
   cursor: pointer;
 }
@@ -74,7 +74,7 @@
   min-inline-size: 44px;
   padding: 0 var(--aud-gutter-sm);
   border-radius: var(--aud-radius);
-  color: var(--aud-on-primary);
+  color: var(--aud-on-brand);
   font: 600 var(--aud-text-label-lg-size) / var(--aud-text-label-lg-line) var(--aud-font-body);
   text-decoration: none;
   white-space: nowrap;
@@ -89,7 +89,7 @@
   min-inline-size: 1.25rem;
   padding: 0 5px;
   border-radius: var(--aud-radius-full);
-  background: var(--aud-on-primary);
+  background: var(--aud-on-brand);
   color: var(--aud-brand-blue);
   font: 700 var(--aud-text-label-md-size) / 1.4 var(--aud-font-body);
 }
@@ -112,7 +112,7 @@
   inline-size: 28px;
   block-size: 28px;
   border-radius: var(--aud-radius-full);
-  background: var(--aud-on-primary);
+  background: var(--aud-on-brand);
   color: var(--aud-brand-blue);
   font: 700 var(--aud-text-label-md-size) / 1 var(--aud-font-body);
 }
