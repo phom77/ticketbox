@@ -6,7 +6,8 @@ import { ApiClientError, isRequestCanceled } from '../../api/client';
 import { getOrder, getPaymentStatus, type Order, type PaymentProvider } from '../../api/orders';
 import { BuyerState } from '../../components/feedback/BuyerState';
 import { DetailSkeleton } from '../../components/feedback/Skeleton';
-import { currency, dateFormatter } from '../../data/formatters';
+import { dateFormatter } from '../../data/formatters';
+import { formatPrice } from '../../features/price/price';
 import { useAuth } from '../../features/auth/AuthContext';
 import {
   buildOrderTimeline,
@@ -202,14 +203,16 @@ function OrderDetail({ orderId }: { orderId: string }) {
                       <small className="order-detail-seat">{seatDescription(item)}</small>
                     ) : null}
                   </span>
-                  <span>{currency.format(item.subtotal ?? item.unitPrice * item.quantity)}</span>
+                  <span>
+                    {formatPrice(item.subtotal ?? item.unitPrice * item.quantity, order.currency)}
+                  </span>
                 </li>
               ))}
             </ul>
             {status === 'PAID' ? <OrderTransfers orderId={order.id} /> : null}
             <div className="buyer-order-total order-detail-total">
               <span>{t('customer:profilePage_orderTotal')}</span>
-              <strong>{currency.format(order.totalAmount)}</strong>
+              <strong>{formatPrice(order.totalAmount, order.currency)}</strong>
             </div>
             <p className="order-detail-fees">{t('shared:price_feesIncluded')}</p>
           </section>

@@ -9,6 +9,7 @@ import {
   performanceView,
   purchasePaths,
   ticketView,
+  transferView,
 } from './eventView';
 
 const getConcert = vi.hoisted(() => vi.fn());
@@ -34,6 +35,27 @@ const order = {
   createdAt: '2027-01-01T00:00:00Z',
   items: [],
 } satisfies Order;
+
+describe('posters in views', () => {
+  it('supplies a poster to order and ticket views', () => {
+    const perfOrder = {
+      ...order,
+      performanceId: 'perf-1',
+      eventId: 'event-1',
+      performanceStartsAt: '2027-01-10T12:30:00Z',
+    } satisfies Order;
+    expect(orderView(perfOrder, null, 'https://img.example/p.jpg').image).toBe(
+      'https://img.example/p.jpg',
+    );
+    expect(orderView(perfOrder).image).toBeNull();
+    expect(
+      transferView(
+        { concertId: 'c', concertTitle: 'T', eventDate: null, venueName: null },
+        'https://img.example/p.jpg',
+      ).image,
+    ).toBe('https://img.example/p.jpg');
+  });
+});
 
 describe('EventView adapter', () => {
   beforeEach(() => {

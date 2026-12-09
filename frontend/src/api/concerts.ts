@@ -36,6 +36,7 @@ export type TicketType = {
   concertId: string;
   name: string;
   price: number;
+  currency?: string | null;
   totalQuantity: number;
   availableQty: number;
   maxPerAccount: number;

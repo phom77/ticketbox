@@ -326,6 +326,7 @@ export function PerformanceTickets({ id, eventId }: { id: string; eventId: strin
         offerId: offer.id,
         offerName: offer.name,
         price: offer.price,
+        currency: offer.currency ?? availability?.currency,
         available: group.available,
         kind: group.kind,
         maxPerAccount: performance?.maxPerAccount ?? null,
@@ -385,12 +386,12 @@ export function PerformanceTickets({ id, eventId }: { id: string; eventId: strin
     if (pendingSet.has(seatId)) return t('customer:ticketSelection_pendingState');
     const held = hold.items.find((item) => item.seatId === seatId);
     if (held)
-      return `${held.offerName} · ${formatPrice(held.unitPrice)} · ${t('customer:ticketSelection_selectedState')}`;
+      return `${held.offerName} · ${formatPrice(held.unitPrice, hold.currency ?? availability?.currency)} · ${t('customer:ticketSelection_selectedState')}`;
     const current = stock.get(seatId);
     const offer = current && offerByGroup.get(current.groupId);
     if (!offer) return t('performances:seatNotOnSale');
     if (!current.available) return t('performances:seatUnavailable');
-    return `${offer.name} · ${formatPrice(offer.price)} · ${t('customer:ticketSelection_legendAvailable')}`;
+    return `${offer.name} · ${formatPrice(offer.price, offer.currency ?? availability?.currency)} · ${t('customer:ticketSelection_legendAvailable')}`;
   }
 
   function selectSection(sectionId: string | null) {
@@ -690,6 +691,7 @@ export function PerformanceTickets({ id, eventId }: { id: string; eventId: strin
             selectedSection={selectedSection}
             onSelect={selectSection}
             onTip={setTip}
+            currency={availability?.currency}
           />
         </MapViewport>
       ) : mapFailed ? (
@@ -811,7 +813,8 @@ export function PerformanceTickets({ id, eventId }: { id: string; eventId: strin
                 >
                   {offers.map((offer) => (
                     <option key={offer.id} value={offer.id}>
-                      {offer.name} · {formatPrice(offer.price)}
+                      {offer.name} ·{' '}
+                      {formatPrice(offer.price, offer.currency ?? availability?.currency)}
                     </option>
                   ))}
                 </select>
@@ -907,6 +910,7 @@ export function PerformanceTickets({ id, eventId }: { id: string; eventId: strin
         <SelectionSummary
           items={items}
           total={hold.totalAmount}
+          currency={hold.currency ?? availability?.currency}
           wanted={filters.quantity}
           held={heldCount}
           busy={busy}

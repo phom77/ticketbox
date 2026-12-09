@@ -1,7 +1,7 @@
 import { getConcert, type ConcertSummary, type ConcertTranslations } from '../../api/concerts';
 import type { Order } from '../../api/orders';
 import { eventPath, performancePath, type Performance } from '../../api/performances';
-import type { Ticket } from '../../api/tickets';
+import type { Ticket, TicketTransfer } from '../../api/tickets';
 
 /**
  * One buyer-facing shape for the legacy Concert and the Event + Performance model.
@@ -57,7 +57,11 @@ export function hasPerformanceDetails(
   return Boolean(record.performanceId && record.performanceStartsAt);
 }
 
-export function orderView(order: Order, concert?: EventView | null): EventView {
+export function orderView(
+  order: Order,
+  concert?: EventView | null,
+  poster: string | null = null,
+): EventView {
   if (hasPerformanceDetails(order)) {
     return {
       id: order.performanceId!,
@@ -65,7 +69,7 @@ export function orderView(order: Order, concert?: EventView | null): EventView {
       title: order.performanceTitle ?? order.concertTitle,
       venue: order.performanceVenueName ?? '',
       date: order.performanceStartsAt!,
-      image: null,
+      image: poster,
     };
   }
   return concert?.id === order.concertId
@@ -73,7 +77,11 @@ export function orderView(order: Order, concert?: EventView | null): EventView {
     : { id: order.concertId, title: order.concertTitle, venue: '', date: '', image: null };
 }
 
-export function ticketView(ticket: Ticket, concert?: EventView | null): EventView {
+export function ticketView(
+  ticket: Ticket,
+  concert?: EventView | null,
+  poster: string | null = null,
+): EventView {
   if (hasPerformanceDetails(ticket)) {
     return {
       id: ticket.performanceId!,
@@ -81,12 +89,26 @@ export function ticketView(ticket: Ticket, concert?: EventView | null): EventVie
       title: ticket.concertTitle,
       venue: ticket.performanceVenueName ?? '',
       date: ticket.performanceStartsAt!,
-      image: null,
+      image: poster,
     };
   }
   return concert?.id === ticket.concertId
     ? concert
     : { id: ticket.concertId, title: ticket.concertTitle, venue: '', date: '', image: null };
+}
+
+/** Transfers carry only the legacy concert id and event date; a poster can be supplied. */
+export function transferView(
+  transfer: Pick<TicketTransfer, 'concertId' | 'concertTitle' | 'eventDate' | 'venueName'>,
+  poster: string | null = null,
+): EventView {
+  return {
+    id: transfer.concertId,
+    title: transfer.concertTitle,
+    venue: transfer.venueName ?? '',
+    date: transfer.eventDate ?? '',
+    image: poster,
+  };
 }
 
 /** The buyer routes for an event in either catalog model. */

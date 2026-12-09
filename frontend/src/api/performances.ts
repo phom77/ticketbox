@@ -46,6 +46,8 @@ type DiscoveryEvent = ConcertSummary & {
   eventId: string | null;
   salesSuspended: boolean;
   minPrice: number | null;
+  /** ISO 4217 code of minPrice. Older backends omit it, so default to VND. */
+  currency?: string | null;
   city: string | null;
   segment?: string | null;
   primaryGenre?: string | null;
@@ -101,6 +103,7 @@ export type Offer = {
   id: string;
   name: string;
   price: number;
+  currency?: string | null;
   active: boolean;
   /** Perks the organizer describes for buyers. */
   description?: string | null;
@@ -118,6 +121,8 @@ export type AvailableGroup = {
 export type Availability = {
   layoutVersion: number | null;
   saleVersion: number;
+  /** ISO 4217 code of the offer prices; VND when absent. */
+  currency?: string | null;
   groups: AvailableGroup[];
 };
 export type SectionAvailability = {
@@ -142,6 +147,7 @@ export type PerformanceHold = {
   expiresAt: string | null;
   items: HeldItem[];
   totalAmount: number;
+  currency?: string | null;
 };
 
 export const eventPath = (id: string) => '/events/' + encodeURIComponent(id);

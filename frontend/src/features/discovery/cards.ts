@@ -29,6 +29,7 @@ export function eventCard(
     image: concert.posterUrl,
     status,
     minPrice: concert.minPrice,
+    currency: concert.currency,
     performanceCount: concert.performanceCount,
     dayBadge: day === 0 ? 'today' : day === 1 ? 'tomorrow' : null,
   };

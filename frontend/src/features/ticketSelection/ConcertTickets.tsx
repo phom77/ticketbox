@@ -408,6 +408,7 @@ export function ConcertTickets({ id }: { id: string }) {
     offerId: type.id,
     offerName: type.name,
     price: type.price,
+    currency: type.currency,
     available: type.availableQty,
     kind: 'ZONE',
     maxPerAccount: type.maxPerAccount,
@@ -475,13 +476,14 @@ export function ConcertTickets({ id }: { id: string }) {
     title: item.name,
     detail: '× ' + item.quantity,
     price: item.price * item.quantity,
+    currency: pickerTypes.find((type) => type.id === item.id)?.currency,
   }));
   const updating = Object.keys(zoneLoading).length > 0;
   const zoneTip = (typeId: string | null) => {
     const type = typeId ? pickerTypes.find((entry) => entry.id === typeId) : null;
     setTip(
       type
-        ? `${type.name} · ${formatPrice(type.price)} · ${
+        ? `${type.name} · ${formatPrice(type.price, type.currency)} · ${
             type.availableQty > 0
               ? translate('customer:seatSelectionPage_conVe')
               : translate('customer:seatSelectionPage_hetVe')
