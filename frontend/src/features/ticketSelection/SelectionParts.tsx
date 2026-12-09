@@ -202,8 +202,7 @@ export function SelectionSummary({
   if (closed && items.length === 0)
     return (
       <aside className="ts-summary ts-card" aria-label={t('customer:ticketSelection_summary')}>
-        <h2>{closed.title}</h2>
-        <p className="ts-empty">{closed.body}</p>
+        {/* The reason is already stated once in the ticket list; here only the way back. */}
         <Button variant="secondary" disabled={leaving} onClick={onLeave}>
           {closed.backLabel}
         </Button>

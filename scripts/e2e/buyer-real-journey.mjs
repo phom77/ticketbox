@@ -821,7 +821,8 @@ await section('purchase-tickets-and-pay', async () => {
   await page.waitForURL(/waiting-room/);
   await settle(page);
   await audit(page, 'waiting-room-queue');
-  await expectText(page, /in line|waiting room/i);
+  // An empty queue admits at once, so the page may already be on ticket selection.
+  await expectText(page, /in line|waiting room|Choose tickets/i);
   await variants(page, 'queue');
   await page.waitForURL(/\/tickets/, { timeout: 120000 });
   await settle(page);

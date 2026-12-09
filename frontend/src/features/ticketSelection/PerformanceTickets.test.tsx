@@ -182,7 +182,9 @@ describe('PerformanceTickets', () => {
     } as never);
     renderPage();
     const summary = await screen.findByRole('complementary', { name: 'Your selection' });
-    expect(within(summary).getByRole('heading', { name: title })).toBeVisible();
+    // The reason is stated once, in the ticket list; the summary only offers the way back.
+    expect(title).toBeTruthy();
+    expect(within(summary).queryByRole('heading')).toBeNull();
     expect(within(summary).getByRole('button', { name: 'Back to the event' })).toBeVisible();
     expect(within(summary).queryByRole('button', { name: 'Continue' })).toBeNull();
     expect(within(summary).queryByText(/₫/)).toBeNull();
