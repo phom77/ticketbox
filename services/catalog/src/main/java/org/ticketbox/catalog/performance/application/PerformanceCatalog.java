@@ -70,6 +70,12 @@ public class PerformanceCatalog {
         return store.discover(query, page);
     }
 
+    /** Public summaries of the given events; unknown and unpublished ids are omitted. */
+    @Transactional(readOnly = true)
+    public List<EventSummary> eventSummaries(List<UUID> ids) {
+        return store.eventSummaries(ids.stream().distinct().toList());
+    }
+
     @Transactional(readOnly = true)
     public Event event(UUID id, UUID owner) {
         return store.event(id, owner).orElseThrow(PerformanceCatalog::missing);

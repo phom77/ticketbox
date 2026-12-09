@@ -9,6 +9,9 @@ import org.ticketbox.catalog.performance.domain.PerformanceLayout;
 import org.ticketbox.catalog.performance.domain.PerformanceSale;
 
 public final class PerformanceViews {
+    /** Currency of every buyer-visible price; Catalog sells in VND only. */
+    public static final String CURRENCY = "VND";
+
     private PerformanceViews() {}
 
     /**
@@ -40,13 +43,17 @@ public final class PerformanceViews {
     public record DiscoveryCard(UUID id, UUID eventId, String title, String venueName, OffsetDateTime eventDate,
                                 OffsetDateTime saleStartAt, OffsetDateTime saleEndAt, String status, String posterUrl,
                                 boolean salesSuspended, Map<String, DiscoveryText> translations, Long minPrice,
-                                String city, String segment, String primaryGenre, int performanceCount) {
+                                String currency, String city, String segment, String primaryGenre, int performanceCount) {
         /** Deprecated: the segment id, kept for one release. */
         @JsonProperty("category")
         public String category() {
             return segment;
         }
     }
+
+    /** The few fields a buyer page needs to label an event, e.g. in a saved list. */
+    public record EventSummary(UUID id, String title, Map<String, DiscoveryText> translations, String posterUrl,
+                               String segment, String primaryGenre) {}
 
     public record ConcertCategory(String category) {}
 

@@ -18,8 +18,7 @@ The default gateway is `http://localhost:18091`. Most APIs return an envelope co
 | Current holds | `GET`, `DELETE /api/reservations/concerts/{id}/holds` | Audience + queue token |
 | Create order | `POST /api/orders` | Audience + queue token + idempotency key |
 | Recover order | `GET /api/orders/by-idempotency-key` | Audience + idempotency key |
-| Orders | `GET /api/orders/my`, `GET /api/orders/{id}`, `DELETE /api/orders/{id}` | Owning audience |
-| Initiate / status | `POST /api/payments/{orderId}/initiate`, `GET .../status` | Owning audience |
+| Orders | `GET /api/orders/my`, `GET /api/orders/{id}`, `DELETE /api/orders/{id}`; every response carries `currency` (ISO 4217, `VND`), `provider` (`MOCK`, `VNPAY` or `MOMO`, absent until a payment attempt exists) and `paidAt` (absent until paid) | Owning audience || Initiate / status | `POST /api/payments/{orderId}/initiate`, `GET .../status` | Owning audience |
 | Demo payment | `POST /api/mock-payments/{orderId}/success`, `POST .../fail` | Owning audience, dev only |
 | Tickets | `GET /api/tickets`, `GET /api/tickets/{id}` | Owning audience |
 | Notifications | `GET /api/notifications`, `GET .../unread-count`, `PATCH .../{id}/read` | Authenticated owner |
@@ -137,6 +136,7 @@ Platform admins can recover an organization without an active manager via `PUT /
 | --- | --- |
 | `GET /api/v2/events`, `GET /api/v2/events/{eventId}` | Public published schedule |
 | `GET /api/v2/events/discovery` | Public event cards across legacy and native listings |
+| `GET /api/v2/events/summaries?ids=<uuid>,...` | Public event summaries for saved lists |
 | `GET /api/v2/performances/{id}/layout`, `GET .../layout/sections/{sectionId}` | Public published geometry |
 | `GET /api/v2/performances/{id}/availability`, `GET .../availability/sections/{sectionId}` | Public sellable groups and available seats |
 | `PUT`, `GET`, `DELETE /api/v2/performances/{id}/hold` | Buyer with a queue token for that performance |
@@ -144,7 +144,9 @@ Platform admins can recover an organization without an active manager via `PUT /
 | `/api/organizer/manage/v2/events/**`, `.../venues/**`, `.../performances/**` | Organizer with matching grants and organization |
 | `/api/v2/staff/performances/**` | Active staff with organization access and performance assignment |
 
-Discovery accepts `q` (up to 160 characters after trimming), `date` (`today`, `weekend`, `next-30`, or `custom`), `status` (`on-sale`, `upcoming`, `sold-out`, or `closed`), and `sort` (`sale-start`, otherwise event date when omitted). With `date=custom`, either or both of `from` and `to` may be supplied as inclusive `YYYY-MM-DD` dates. Date filters use `Asia/Ho_Chi_Minh`. Search matches the event title, translated titles and venue with or without Vietnamese accents. With no keyword, date or status filter, discovery lists future events. Pagination starts at `page=0` and defaults to `size=24`, bounded to 1–100. Invalid filters return HTTP 400.
+Discovery accepts `q` (up to 160 characters after trimming), `date` (`today`, `weekend`, `next-30`, or `custom`), `status` (`on-sale`, `upcoming`, `sold-out`, or `closed`), and `sort` (`sale-start`, otherwise event date when omitted). With `date=custom`, either or both of `from` and `to` may be supplied as inclusive `YYYY-MM-DD` dates. Date filters use `Asia/Ho_Chi_Minh`. Search matches the event title, translated titles and venue with or without Vietnamese accents. With no keyword, date or status filter, discovery lists future events. Pagination starts at `page=0` and defaults to `size=24`, bounded to 1–100. Invalid filters return HTTP 400. Each card carries `currency` (ISO 4217, `VND`) next to `minPrice`; sale offers already carry their own `currency`.
+
+`GET /api/v2/events/summaries?ids=` takes up to 50 comma-separated event ids and returns a JSON array in the usual `data` envelope of `{id, title, translations, posterUrl, segment, primaryGenre}` for publicly visible events only. Unknown or unpublished ids are omitted and duplicates collapse; more than 50 ids or an unparsable id returns HTTP 400 `error.invalid-value`. It needs no authentication.
 
 The response counts matching public events before paging and returns one card per event. The card uses a performance that matches all filters and comes first in the selected order. For legacy concerts `id` identifies the concert and `eventId` is null. For native events `id` identifies the performance and `eventId` identifies its event. The card returns the raw sale `status`, `salesSuspended`, `title`, `venueName`, `eventDate`, `saleStartAt`, `saleEndAt`, `posterUrl`, and available `translations`.
 
