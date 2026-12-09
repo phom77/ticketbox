@@ -3,9 +3,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'r
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { translate } from '../../i18n';
-import { BuyerState } from '../../components/feedback/BuyerState';
-import { CardGridSkeleton } from '../../components/feedback/Skeleton';
-import { EventCard } from '../../components/EventCard';
+import { Button, BuyerState, EventCard } from '../../components/ui';
+import { EventGridSkeleton } from './DiscoverParts';
 import { dateFormatter } from '../../data/formatters';
 import { eventCard } from '../../features/discovery/cards';
 import { DiscoveryFilterPanel } from '../../features/discovery/DiscoveryFilterPanel';
@@ -25,7 +24,7 @@ import {
 import { useDiscoveryFacets } from '../../features/discovery/useDiscoveryFacets';
 import { classificationText } from '../../features/discovery/classification';
 import { SegmentGenres } from '../../features/discovery/SegmentGenres';
-import './HomePage.css';
+import './discover.css';
 
 const filterDateLabel = dateFormatter({ dateStyle: 'medium', timeZone: 'UTC' });
 const resetFilters = {
@@ -213,17 +212,14 @@ export default function EventCataloguePage() {
         : t('public:discovery_upcomingEvents');
 
   return (
-    <div
-      className="buyer-page discovery-page page-width"
-      data-discovery-restore={restored ? true : undefined}
-    >
+    <div className="dc-page" data-discovery-restore={restored ? true : undefined}>
       <section
-        className="discovery-results"
+        className="dc-catalogue-head"
         id="discover-concerts"
         aria-labelledby="discovery-results-heading"
         aria-busy={loadingFirst || stale}
       >
-        <div className="discovery-results-title">
+        <div className="dc-catalogue-title">
           <h1 id="discovery-results-heading" ref={heading} tabIndex={-1}>
             {resultsTitle}
           </h1>
@@ -241,33 +237,8 @@ export default function EventCataloguePage() {
           />
         ) : null}
 
-        <div className="discovery-controls">
-          <DiscoveryFilterPanel
-            filters={filters}
-            facets={facets}
-            count={countKnown ? total : 0}
-            onApply={applyFilters}
-          />
-          <label className="discovery-sort">
-            <span>{t('public:discovery_sort')}</span>
-            <select
-              name="sort"
-              value={filters.sort}
-              onChange={(event) =>
-                applyFilters({ sort: event.target.value as DiscoveryFilters['sort'] })
-              }
-            >
-              {Object.entries(sortOptions).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {t(label)}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
         {chips.length > 0 ? (
-          <ul className="discovery-chips" aria-label={t('public:discovery_appliedFilters')}>
+          <ul className="dc-chips" aria-label={t('public:discovery_appliedFilters')}>
             {chips.map(({ key, label, clear }) => (
               <li key={key}>
                 <button
@@ -281,89 +252,122 @@ export default function EventCataloguePage() {
               </li>
             ))}
             <li>
-              <button
-                className="discovery-clear"
-                type="button"
-                onClick={() => applyFilters(resetFilters)}
-              >
+              <button className="dc-clear" type="button" onClick={() => applyFilters(resetFilters)}>
                 {t('public:discovery_clearAll')}
               </button>
             </li>
           </ul>
         ) : null}
-
-        {loadingFirst && matches.length === 0 ? (
-          <CardGridSkeleton count={8} label={t('public:discovery_loading')} />
-        ) : null}
-        {failedPage === 0 ? (
-          <BuyerState tone="error">{t('public:discovery_loadError')}</BuyerState>
-        ) : null}
-        {!loadingFirst && !stale && failedPage !== 0 && matches.length === 0 ? (
-          <BuyerState
-            tone="empty"
-            headingLevel={3}
-            title={t(hasFilters ? 'public:discovery_noMatches' : 'public:discovery_noEvents')}
-            actions={
-              hasFilters ? (
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  onClick={() => applyFilters(resetFilters)}
-                >
-                  {t('public:discovery_clearAll')}
-                </button>
-              ) : undefined
-            }
-          >
-            {t(hasFilters ? 'public:discovery_adjustFilters' : 'public:discovery_returnLater')}
-          </BuyerState>
-        ) : null}
-
-        {matches.length > 0 ? (
-          <div className="discovery-grid" data-stale={stale ? 'true' : undefined}>
-            {matches.map((concert, index) => {
-              const card = eventCard(concert, now);
-              return (
-                <EventCard
-                  key={concert.id}
-                  event={card}
-                  priority={index < 2}
-                  action={
-                    card.status === 'on-sale'
-                      ? t('public:discovery_findTickets')
-                      : t('public:discovery_viewEvent')
-                  }
-                  heading="h2"
-                  linkId={`discovery-event-${concert.id}`}
-                  onOpen={savePosition}
-                />
-              );
-            })}
-          </div>
-        ) : null}
-
-        {failedPage === 0 || (catalog.nextPage !== null && !loadingFirst && !stale) ? (
-          <div className="discovery-load-more">
-            {failedPage !== null && failedPage > 0 ? (
-              <p role="alert">{t('public:discovery_nextPageError')}</p>
-            ) : null}
-            <button
-              type="button"
-              className="button button-secondary"
-              onClick={failedPage !== null ? retry : loadMore}
-              disabled={requestedPage !== null}
-            >
-              {t(
-                failedPage !== null
-                  ? 'public:discovery_tryAgain'
-                  : requestedPage !== null
-                    ? 'public:discovery_loading'
-                    : 'public:discovery_loadMore',
-              )}
-            </button>
-          </div>
-        ) : null}
       </section>
+
+      <div className="dc-layout">
+        <DiscoveryFilterPanel
+          filters={filters}
+          facets={facets}
+          count={countKnown ? total : 0}
+          onApply={applyFilters}
+        />
+
+        <div className="dc-results" aria-busy={loadingFirst || stale}>
+          <div className="dc-toolbar">
+            <p className="dc-muted" role="status">
+              {countKnown && matches.length > 0
+                ? t('discover:catalogue_showing', { shown: matches.length, total })
+                : ''}
+            </p>
+            <label className="dc-sort">
+              <span>{t('public:discovery_sort')}</span>
+              <select
+                name="sort"
+                value={filters.sort}
+                onChange={(event) =>
+                  applyFilters({ sort: event.target.value as DiscoveryFilters['sort'] })
+                }
+              >
+                {Object.entries(sortOptions).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {t(label)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {loadingFirst && matches.length === 0 ? (
+            <EventGridSkeleton count={8} label={t('public:discovery_loading')} />
+          ) : null}
+          {failedPage === 0 ? (
+            <BuyerState
+              tone="error"
+              actions={<Button onClick={retry}>{t('public:discovery_tryAgain')}</Button>}
+            >
+              {t('public:discovery_loadError')}
+            </BuyerState>
+          ) : null}
+          {!loadingFirst && !stale && failedPage !== 0 && matches.length === 0 ? (
+            <BuyerState
+              tone="empty"
+              headingLevel={2}
+              title={t(hasFilters ? 'public:discovery_noMatches' : 'public:discovery_noEvents')}
+              actions={
+                hasFilters ? (
+                  <Button onClick={() => applyFilters(resetFilters)}>
+                    {t('public:discovery_clearAll')}
+                  </Button>
+                ) : undefined
+              }
+            >
+              {t(hasFilters ? 'public:discovery_adjustFilters' : 'public:discovery_returnLater')}
+            </BuyerState>
+          ) : null}
+
+          {matches.length > 0 ? (
+            <div className="dc-grid" data-stale={stale ? 'true' : undefined}>
+              {matches.map((concert, index) => {
+                const card = eventCard(concert, now);
+                return (
+                  <EventCard
+                    key={concert.id}
+                    event={card}
+                    priority={index < 2}
+                    action={
+                      card.status === 'on-sale'
+                        ? t('public:discovery_findTickets')
+                        : t('public:discovery_viewEvent')
+                    }
+                    heading="h2"
+                    linkId={`discovery-event-${concert.id}`}
+                    onOpen={savePosition}
+                  />
+                );
+              })}
+            </div>
+          ) : null}
+
+          {failedPage === 0 || (catalog.nextPage !== null && !loadingFirst && !stale) ? (
+            <div className="dc-more">
+              {failedPage !== null && failedPage > 0 ? (
+                <p role="alert" className="dc-muted">
+                  {t('public:discovery_nextPageError')}
+                </p>
+              ) : null}
+              <Button
+                onClick={failedPage !== null ? retry : loadMore}
+                disabled={requestedPage !== null}
+                loading={requestedPage !== null}
+              >
+                {t(
+                  failedPage !== null
+                    ? 'public:discovery_tryAgain'
+                    : requestedPage !== null
+                      ? 'public:discovery_loading'
+                      : 'public:discovery_loadMore',
+                )}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 }

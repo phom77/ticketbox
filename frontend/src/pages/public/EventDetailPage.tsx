@@ -4,8 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CalendarDays, CalendarPlus, Clock, MapPin, Share2 } from 'lucide-react';
 import { RemoteImage } from '../../components/RemoteImage';
 import { BuyerInformationLinks } from '../../components/BuyerInformationLinks';
-import { BuyerState } from '../../components/feedback/BuyerState';
-import { DetailSkeleton } from '../../components/feedback/Skeleton';
+import { DetailSkeleton } from './DiscoverParts';
 import { useAuth } from '../../features/auth/AuthContext';
 import { waitingRoomLeadMs } from '../../features/concert/concertSale';
 import { classificationText, primaryLabel } from '../../features/discovery/classification';
@@ -20,7 +19,7 @@ import {
   quantityLimit,
   type DateSaleState,
 } from '../../features/event/eventDetail';
-import { formatInZone } from '../../features/event/eventFormat';
+import { formatInZone, stateLabels, stateTones } from '../../features/event/eventFormat';
 import { useDateInfos, useEventDetail, useTicketRows } from '../../features/event/useEventDetail';
 import { useOrganization } from '../../features/organizations/OrganizationProvider';
 import { lowestPrice } from '../../features/price/price';
@@ -33,8 +32,16 @@ import {
   type PanelRole,
 } from './EventDetailParts';
 import './ConcertDetailPage.css';
+import './discover.css';
 import './EventDetail.css';
-import { ButtonLink, Callout } from '../../components/ui';
+import {
+  Badge,
+  Button,
+  ButtonLink,
+  BuyerState,
+  Callout,
+  PosterFallback,
+} from '../../components/ui';
 
 export function EventDetailPage({ preview = false }: { preview?: boolean }) {
   const { eventId, id } = useParams();
@@ -132,7 +139,7 @@ function EventDetailView({ id, preview }: { id: string; preview: boolean }) {
   const returnPath = preview ? '/organizer/events/' + encodeURIComponent(id) : '/events';
   if (error)
     return (
-      <div className="buyer-page page-width ed-page">
+      <div className="dc-page evd-page">
         <BuyerState
           tone="error"
           headingLevel={1}
@@ -140,13 +147,11 @@ function EventDetailView({ id, preview }: { id: string; preview: boolean }) {
           actions={
             <>
               {error === 'temporary' ? (
-                <button type="button" className="button button-primary" onClick={retry}>
+                <Button variant="primary" onClick={retry}>
                   {t('event-detail:retry')}
-                </button>
+                </Button>
               ) : null}
-              <Link className="button button-secondary" to={returnPath}>
-                {t(preview ? 'backPreview' : 'back')}
-              </Link>
+              <ButtonLink to={returnPath}>{t(preview ? 'backPreview' : 'back')}</ButtonLink>
             </>
           }
         >
@@ -156,7 +161,7 @@ function EventDetailView({ id, preview }: { id: string; preview: boolean }) {
     );
   if (!source)
     return (
-      <div className="buyer-page page-width ed-page">
+      <div className="dc-page evd-page">
         <DetailSkeleton label={t('event-detail:loading')} />
       </div>
     );
@@ -201,9 +206,9 @@ function EventDetailView({ id, preview }: { id: string; preview: boolean }) {
   }
 
   return (
-    <div className="buyer-page page-width ed-page" data-preview={preview || undefined}>
+    <div className="dc-page evd-page" data-preview={preview || undefined}>
       {preview ? (
-        <div className="ed-preview-bar">
+        <div className="evd-preview-bar">
           <ButtonLink
             to={returnPath}
             variant="ghost"
@@ -219,29 +224,41 @@ function EventDetailView({ id, preview }: { id: string; preview: boolean }) {
           />
         </div>
       ) : (
-        <Link className="concert-purchase-back" to={returnPath}>
-          <ArrowLeft size={17} aria-hidden="true" /> {t('event-detail:back')}
-        </Link>
+        <ButtonLink
+          to={returnPath}
+          variant="ghost"
+          className="evd-back"
+          icon={<ArrowLeft size={17} aria-hidden="true" />}
+        >
+          {t('event-detail:back')}
+        </ButtonLink>
       )}
 
-      <header className="ed-hero">
-        {source.posterUrl ? (
-          <RemoteImage
-            className="ed-poster"
-            src={source.posterUrl}
-            alt=""
-            width={384}
-            height={432}
-          />
-        ) : null}
-        <div className="ed-hero-body">
+      <header className="evd-hero">
+        <div className="evd-poster">
+          {source.posterUrl ? (
+            <RemoteImage src={source.posterUrl} alt="" width={384} height={432} />
+          ) : (
+            <PosterFallback title={source.title} />
+          )}
+        </div>
+        <div className="evd-hero-body">
+          <p className="evd-badges">
+            <Badge tone={stateTones[state]}>
+              {state === 'upcoming' && heroDate
+                ? t('event-detail:state_upcoming', {
+                    time: formatInZone(heroDate.saleStartAt, heroDate.timezone, 'full'),
+                  })
+                : t(stateLabels[state])}
+            </Badge>
+          </p>
           {source.segment || source.primaryGenre ? (
-            <p className="ed-category">
+            <p className="evd-category">
               {primaryLabel({ segment: source.segment, primaryGenre: source.primaryGenre }, t)}
             </p>
           ) : null}
           {source.genres.length > 0 ? (
-            <ul className="ed-tags" aria-label={t('event-detail:genres')}>
+            <ul className="evd-tags" aria-label={t('event-detail:genres')}>
               {source.genres.map((genre) => (
                 <li key={genre}>{classificationText(genre, 'genre', t)}</li>
               ))}
@@ -249,14 +266,14 @@ function EventDetailView({ id, preview }: { id: string; preview: boolean }) {
           ) : null}
           <h1>{source.title}</h1>
           {source.organizer ? (
-            <p className="ed-muted">{t('event-detail:organizer', { name: source.organizer })}</p>
+            <p className="evd-muted">{t('event-detail:organizer', { name: source.organizer })}</p>
           ) : null}
           {heroDate ? (
-            <ul className="ed-facts">
+            <ul className="evd-facts">
               <li>
                 <CalendarDays size={19} aria-hidden="true" />
                 <span>
-                  <span className="ed-muted">{t('event-detail:nextDate')}</span>{' '}
+                  <span className="evd-muted">{t('event-detail:nextDate')}</span>{' '}
                   <time dateTime={heroDate.startsAt}>
                     {formatInZone(heroDate.startsAt, heroDate.timezone, 'full')}
                   </time>
@@ -288,16 +305,15 @@ function EventDetailView({ id, preview }: { id: string; preview: boolean }) {
               ) : null}
             </ul>
           ) : (
-            <p className="ed-muted">{t('event-detail:dateTba')}</p>
+            <p className="evd-muted">{t('event-detail:dateTba')}</p>
           )}
-          <div className="ed-actions">
-            <button type="button" className="button button-secondary" onClick={() => void share()}>
-              <Share2 size={17} aria-hidden="true" /> {t('event-detail:share')}
-            </button>
+          <div className="evd-actions">
+            <Button onClick={() => void share()} icon={<Share2 size={17} aria-hidden="true" />}>
+              {t('event-detail:share')}
+            </Button>
             {selectedDate ? (
-              <button
-                type="button"
-                className="button button-secondary"
+              <Button
+                icon={<CalendarPlus size={17} aria-hidden="true" />}
                 onClick={() =>
                   downloadIcs(
                     {
@@ -315,20 +331,20 @@ function EventDetailView({ id, preview }: { id: string; preview: boolean }) {
                   )
                 }
               >
-                <CalendarPlus size={17} aria-hidden="true" /> {t('event-detail:addToCalendar')}
-              </button>
+                {t('event-detail:addToCalendar')}
+              </Button>
             ) : null}
-            <span className="ed-muted" role="status">
+            <span className="evd-muted" role="status">
               {notice}
             </span>
           </div>
         </div>
       </header>
 
-      <div className="ed-layout">
-        <div className="ed-main">
-          <section className="ed-section" aria-labelledby="ed-dates-title">
-            <h2 id="ed-dates-title">{t('event-detail:datesTitle')}</h2>
+      <div className="evd-layout">
+        <div className="evd-main">
+          <section className="evd-section tb-card" aria-labelledby="evd-dates-title">
+            <h2 id="evd-dates-title">{t('event-detail:datesTitle')}</h2>
             <DateCards
               dates={dates}
               selectedId={selectedDate?.id}
@@ -339,8 +355,8 @@ function EventDetailView({ id, preview }: { id: string; preview: boolean }) {
           </section>
 
           {selectedDate ? (
-            <section className="ed-section" aria-labelledby="ed-tickets-title">
-              <h2 id="ed-tickets-title">{t('event-detail:ticketsTitle')}</h2>
+            <section className="evd-section tb-card" aria-labelledby="evd-tickets-title">
+              <h2 id="evd-tickets-title">{t('event-detail:ticketsTitle')}</h2>
               <TicketList
                 rows={live.rows}
                 loading={live.loading}
@@ -356,34 +372,34 @@ function EventDetailView({ id, preview }: { id: string; preview: boolean }) {
           ) : null}
 
           {source.description ? (
-            <details className="ed-section ed-collapse" open>
+            <details className="evd-section evd-collapse tb-card" open>
               <summary>
                 <h2>{t('event-detail:aboutTitle')}</h2>
               </summary>
-              <p className="ed-prose">{source.description}</p>
+              <p className="evd-prose">{source.description}</p>
             </details>
           ) : null}
           {source.artistBio ? (
-            <details className="ed-section ed-collapse" open>
+            <details className="evd-section evd-collapse tb-card" open>
               <summary>
                 <h2>{t('event-detail:artistTitle')}</h2>
               </summary>
-              <p className="ed-prose">{source.artistBio}</p>
+              <p className="evd-prose">{source.artistBio}</p>
             </details>
           ) : null}
           {source.refundPolicy ? (
-            <details className="ed-section ed-collapse" open>
+            <details className="evd-section evd-collapse tb-card" open>
               <summary>
                 <h2>{t('event-detail:refundTitle')}</h2>
               </summary>
-              <p className="ed-prose">{source.refundPolicy}</p>
+              <p className="evd-prose">{source.refundPolicy}</p>
             </details>
           ) : null}
 
           {selectedDate ? (
-            <section className="ed-section" aria-labelledby="ed-info-title">
-              <h2 id="ed-info-title">{t('event-detail:infoTitle')}</h2>
-              <dl className="ed-info">
+            <section className="evd-section tb-card" aria-labelledby="evd-info-title">
+              <h2 id="evd-info-title">{t('event-detail:infoTitle')}</h2>
+              <dl className="evd-info">
                 {selectedDate.doorsOpenAt ? (
                   <div>
                     <dt>{t('event-detail:infoDoors')}</dt>
