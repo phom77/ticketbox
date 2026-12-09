@@ -1,5 +1,9 @@
 # Development and testing
 
+## Kubernetes
+
+[Chạy trên Kubernetes bằng kind](kubernetes-local.md) covers the local cluster, its scripts and troubleshooting.
+
 ## Run locally
 
 Install Docker Desktop with Compose v2. From the repository root:
@@ -355,3 +359,4 @@ Phase 5–6: see [replication and partitioning lab](lab-replication-partitioning
 ## Web staff check-in
 
 Staff accounts (role `STAFF`, `ADMISSION` in the selected organization, active assignment) use `/staff`, `/staff/check-in`, `/staff/guests` and `/staff/history`. The pages call only `/api/v2/staff/performances`, the routes the Android scanner uses, and never `checkin-dataset` or `sync`. The web app is a desk and backup tool: it is online only, never queues scans, and shows "Allowed in" only after Check-in confirms. Live camera scanning needs `getUserMedia` and `BarcodeDetector` (Chromium browsers); manual entry and image upload always work. Organizers with `EVENTS` see a Check-in panel in each released performance (refreshed every 15 seconds while visible). Verify with `npm --prefix frontend test` and `scripts/mvnw-docker.sh -B -ntp -f services/checkin/pom.xml verify`.
+
