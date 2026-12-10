@@ -2,7 +2,7 @@
 
 ## Kubernetes
 
-[Run TicketBox on Kubernetes with kind](kubernetes-local.md) covers the local cluster, its scripts and troubleshooting.
+[Run TicketBox on Kubernetes with kind](kubernetes-local.md) covers the local cluster, its scripts and troubleshooting. [Demo deployment on Amazon EKS](aws-eks-demo.md) is the console walkthrough for the AWS demo.
 
 ## Run locally
 

@@ -1,0 +1,15 @@
+# Notification accepts a password reset origin only over https (or localhost) and fails to start otherwise.
+# The demo is served over plain http from the ALB, so the reset and organizer link emails are switched off.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification
+spec:
+  template:
+    spec:
+      containers:
+        - name: notification
+          env:
+            - name: PASSWORD_RESET_WEB_ORIGIN
+              value: ""
+              valueFrom: null

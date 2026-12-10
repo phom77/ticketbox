@@ -21,7 +21,8 @@ jobs:
         run: |
           kubectl kustomize deploy/k8s/base > /dev/null
           kubectl kustomize deploy/k8s/overlays/local > /dev/null
-          bash -n scripts/k8s/up.sh scripts/k8s/down.sh
+          kubectl kustomize deploy/k8s/overlays/aws > /dev/null
+          bash -n scripts/k8s/up.sh scripts/k8s/down.sh scripts/aws/deploy.sh scripts/aws/push-images.sh scripts/aws/teardown.sh
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

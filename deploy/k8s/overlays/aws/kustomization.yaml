@@ -1,0 +1,74 @@
+# Demo deployment on Amazon EKS. Databases, Redis and RabbitMQ run as pods on EBS volumes,
+# object storage is a real S3 bucket reached through EKS Pod Identity, and an ALB fronts the gateway.
+# __REGISTRY__, __TAG__, __BUCKET__ and __PUBLIC_URL__ are replaced by scripts/aws/deploy.sh.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ticketbox
+resources:
+  - ../local
+  - storage-class.yaml
+  - service-account.yaml
+  - ingress.yaml
+patches:
+  - path: notification-no-reset-links.yaml
+  # S3 replaces the test object store.
+  - target: { kind: StatefulSet, name: object-store }
+    patch: |-
+      $patch: delete
+      apiVersion: apps/v1
+      kind: StatefulSet
+      metadata:
+        name: object-store
+  - target: { kind: Service, name: object-store }
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: object-store
+  # The ALB sends traffic straight to pod IPs, so the gateway needs no NodePort.
+  - target: { kind: Service, name: gateway }
+    patch: |-
+      - op: replace
+        path: /spec
+        value:
+          type: ClusterIP
+          selector: { app: gateway }
+          ports:
+            - { name: http, port: 80, targetPort: http }
+  - target: { kind: StatefulSet }
+    patch: |-
+      - op: add
+        path: /spec/volumeClaimTemplates/0/spec/storageClassName
+        value: gp3
+  - target: { kind: Deployment, name: "catalog|checkin" }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/serviceAccountName
+        value: storage-access
+images:
+  - { name: ticketbox-identity, newName: __REGISTRY__/ticketbox-identity, newTag: __TAG__ }
+  - { name: ticketbox-catalog, newName: __REGISTRY__/ticketbox-catalog, newTag: __TAG__ }
+  - { name: ticketbox-ticketing, newName: __REGISTRY__/ticketbox-ticketing, newTag: __TAG__ }
+  - { name: ticketbox-checkin, newName: __REGISTRY__/ticketbox-checkin, newTag: __TAG__ }
+  - { name: ticketbox-payment, newName: __REGISTRY__/ticketbox-payment, newTag: __TAG__ }
+  - { name: ticketbox-notification, newName: __REGISTRY__/ticketbox-notification, newTag: __TAG__ }
+  - { name: ticketbox-web, newName: __REGISTRY__/ticketbox-web, newTag: __TAG__ }
+configMapGenerator:
+  - name: ticketbox-config
+    behavior: merge
+    literals:
+      - TICKETBOX_STORAGE_S3_BUCKET=__BUCKET__
+      - TICKETBOX_STORAGE_S3_REGION=ap-southeast-2
+      # Empty means the real S3 endpoint.
+      - TICKETBOX_STORAGE_S3_ENDPOINT=
+      - APP_PUBLIC_URL=__PUBLIC_URL__
+      - APP_ALLOWED_ORIGINS=__PUBLIC_URL__
+      # CoreDNS address of an EKS cluster; scripts/aws/deploy.sh replaces it with the real one.
+      - NGINX_RESOLVER=172.20.0.10
+secretGenerator:
+  # No access keys: the AWS SDK falls back to the Pod Identity credentials.
+  - name: ticketbox-storage
+    behavior: replace
+    literals:
+      - note=credentials-come-from-pod-identity
