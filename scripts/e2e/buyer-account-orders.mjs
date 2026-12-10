@@ -191,7 +191,7 @@ try {
   await paid.getByRole('link', { name: 'Xem vé của sự kiện' }).click();
   await page.waitForURL('**/my-tickets?concertId=event-paid');
   const group = main.getByRole('article', { name: paidEvent });
-  const openTicket = group.getByRole('link', { name: /^Mở mã QR · Vé tiêu chuẩn/ });
+  const openTicket = group.getByRole('link', { name: /^Chi tiết · / });
   await openTicket.waitFor();
   assert.equal(await openTicket.getAttribute('href'), '/my-tickets/ticket-event-paid');
   assert.equal(await main.getByRole('article').first().getAttribute('aria-labelledby'), await group.getAttribute('aria-labelledby'));

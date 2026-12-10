@@ -141,7 +141,18 @@ await page.getByRole('radio', { name: /^Past/ }).click();
 assert.equal(await page.getByRole('article').count(), 1, 'past tab lists one event');
 await page.getByRole('radio', { name: /^Upcoming/ }).click();
 
-await page.getByRole('link', { name: /VE-000101/ }).click();
+const soonCard = page.getByRole('article', { name: 'Riverside concert' });
+assert.equal(await soonCard.getByRole('button', { name: /^Show QR/ }).count() > 0, true, 'rows offer Show QR');
+await soonCard.getByRole('button', { name: /^View tickets/ }).click();
+const viewer = page.getByRole('dialog');
+await viewer.getByText(/^Ticket 1 of \d+$/).waitFor();
+await page.keyboard.press('ArrowRight');
+await viewer.getByText(/^Ticket 2 of \d+$/).waitFor();
+await viewer.getByRole('img', { name: /Ticket QR code/ }).waitFor();
+await page.keyboard.press('Escape');
+await viewer.waitFor({ state: 'detached' });
+
+await page.getByRole('link', { name: /Details · VE-000101/ }).click();
 await page.waitForURL('**/my-tickets/soon-1');
 await page.getByRole('heading', { name: 'Riverside concert' }).waitFor();
 await page.getByRole('img', { name: /Ticket QR code/ }).first().waitFor();
