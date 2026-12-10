@@ -162,9 +162,8 @@ Open `http://<alb address>`. Accounts and passwords are the same as in [kubernet
 
 Order matters, because leftovers keep billing and block the VPC from being deleted.
 
-1. `kubectl delete ingress gateway -n ticketbox`, then wait until the ALB disappears in EC2 > Load Balancers.
-2. `kubectl delete namespace ticketbox`, then confirm the EBS volumes are gone (EC2 > Volumes). Delete leftovers by hand.
-3. `helm uninstall aws-load-balancer-controller -n kube-system`.
+1. Run `scripts/aws/teardown.sh`. It deletes the Ingress (and so the ALB), the namespace (and so the EBS volumes) and the controller, in that order. Do the three steps by hand if you prefer: `kubectl delete ingress gateway -n ticketbox`, `kubectl delete namespace ticketbox`, `helm uninstall aws-load-balancer-controller -n kube-system`.
+2. Confirm the ALB is gone in EC2 > Load Balancers and the EBS volumes are gone in EC2 > Volumes. Delete leftovers by hand.
 4. Delete the node group, wait, then delete the cluster.
 5. Delete the NAT gateway, then release its **Elastic IP**, then delete the VPC (the wizard-created subnets, route tables and endpoint go with it).
 6. Empty and delete the S3 bucket; delete the seven ECR repositories (with their images).
