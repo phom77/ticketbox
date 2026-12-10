@@ -18,7 +18,7 @@ html[data-surface='audience'] .aud-shell[data-stage] #main-content {
   align-items: center;
   gap: var(--aud-gutter-lg);
   min-block-size: calc(100dvh - 56px);
-  inline-size: min(100% - 2 * var(--aud-gutter-md), 960px);
+  inline-size: min(100% - 2 * var(--aud-gutter-md), 1200px);
   margin-inline: auto;
   padding-block-start: var(--aud-gutter-md);
 }

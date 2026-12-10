@@ -6,7 +6,7 @@
   align-content: start;
   box-sizing: border-box;
   inline-size: 100%;
-  max-inline-size: var(--aud-page-max);
+  max-inline-size: var(--aud-page-outer);
   min-block-size: 26rem;
   margin-inline: auto;
   padding: var(--aud-gutter-xl) var(--aud-page-margin) var(--aud-section);

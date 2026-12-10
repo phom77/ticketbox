@@ -9,7 +9,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--aud-gutter-lg);
   align-items: center;
-  inline-size: min(100%, 1040px);
+  inline-size: var(--aud-content-width);
   margin-inline: auto;
   padding-block: var(--aud-gutter-md);
 }

@@ -3,7 +3,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--aud-gutter-lg);
-  inline-size: min(100% - 2 * var(--aud-page-margin), 77rem);
+  inline-size: var(--aud-content-width);
   margin-inline: auto;
   padding-block: var(--aud-gutter-lg) var(--aud-section);
   color: var(--aud-on-surface);
@@ -58,7 +58,7 @@
 
 /* The cobalt bar lines up with the page columns on this page. */
 .aud-shell:has(.ts-page) .aud-bar-inner {
-  max-inline-size: var(--aud-page-max);
+  max-inline-size: var(--aud-page-outer);
 }
 
 /* Layout: map | list on wide screens, tabs below */

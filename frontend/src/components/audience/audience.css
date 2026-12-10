@@ -470,7 +470,7 @@
   display: grid;
   gap: var(--aud-gutter-lg);
   inline-size: 100%;
-  max-inline-size: var(--aud-page-max);
+  max-inline-size: var(--aud-page-outer);
   margin-inline: auto;
   padding: var(--aud-gutter-xl) var(--aud-page-margin);
 }
@@ -834,11 +834,6 @@ html[data-surface='audience'] .aud-shell {
 .aud-shell > main {
   flex: 1;
   min-inline-size: 0;
-}
-.aud-strip-language {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--aud-gutter-xs);
 }
 .aud-callout-body,
 .aud-dialog-body {
