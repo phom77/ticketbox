@@ -10,6 +10,7 @@ resources:
   - service-account.yaml
   - ingress.yaml
 patches:
+  - path: notification-no-reset-links.yaml
   # S3 replaces the test object store.
   - target: { kind: StatefulSet, name: object-store }
     patch: |-
