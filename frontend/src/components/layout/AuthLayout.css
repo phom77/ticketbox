@@ -1,25 +1,122 @@
-/* Sign-in, registration and recovery: cobalt bar, then a centred card on the low surface (Stitch sign_in_login). */
+/* Sign-in, registration and recovery: a centred split card on a plain page, no header (Stitch sign_in_login). */
 html[data-surface='audience'] .buyer-auth.aud-shell {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-block-size: 100dvh;
-  background: var(--aud-surface-container-low);
+  background: var(--aud-background);
   color: var(--aud-on-surface);
   font: 400 var(--aud-text-body-md-size) / var(--aud-text-body-md-line) var(--aud-font-body);
 }
-html[data-surface='audience'][data-theme='dark'] .buyer-auth.aud-shell {
+.buyer-auth-tools {
+  position: absolute;
+  inset-block-start: var(--aud-gutter-sm);
+  inset-inline-end: var(--aud-page-margin);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--aud-gutter-xs);
+}
+html[data-surface='audience'] .buyer-auth-tools .language-select {
+  min-block-size: 44px;
+  padding: 0 var(--aud-gutter-sm);
+  border: 0;
+  border-radius: var(--aud-radius);
+  background: transparent;
+  color: var(--aud-on-surface);
+  font: 600 var(--aud-text-label-md-size) / var(--aud-text-label-md-line) var(--aud-font-body);
+  letter-spacing: var(--aud-text-label-md-tracking);
+  cursor: pointer;
+}
+.buyer-auth-tools .language-select option {
   background: var(--aud-surface);
+  color: var(--aud-on-surface);
+}
+.buyer-auth-tools .aud-theme-toggle {
+  color: var(--aud-on-surface);
+}
+.buyer-auth-tools .aud-theme-toggle:hover,
+.buyer-auth-tools .language-select:hover {
+  background: var(--aud-surface-container);
+}
+.buyer-auth-tools :focus-visible {
+  outline: 2px solid var(--aud-primary);
+  outline-offset: 2px;
 }
 .buyer-auth-main {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--aud-section) var(--aud-gutter-md);
+  padding: calc(var(--aud-section) + var(--aud-gutter-lg)) var(--aud-page-margin) var(--aud-section);
 }
-.buyer-auth-main > .aud-auth-card {
+.buyer-auth-split {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   inline-size: 100%;
-  max-inline-size: 28rem;
+  max-inline-size: 64rem;
+  min-block-size: 32rem;
+  overflow: hidden;
+  border: 1px solid var(--aud-outline-variant);
+  border-radius: var(--aud-radius-lg);
+  background: var(--aud-surface-container-lowest);
+  box-shadow: var(--aud-shadow-auth);
+}
+html[data-surface='audience'][data-theme='dark'] .buyer-auth-split {
+  box-shadow: var(--aud-shadow-menu);
+}
+.buyer-auth-aside {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--aud-section);
+  padding: var(--aud-section);
+  background: var(--aud-hero-dark);
+  color: var(--aud-on-hero);
+}
+.buyer-auth-welcome {
+  display: grid;
+  gap: var(--aud-gutter-md);
+}
+.buyer-auth-welcome p {
+  margin: 0;
+}
+.buyer-auth-welcome-title {
+  font: 800 var(--aud-text-display-lg-size) / var(--aud-text-display-lg-line)
+    var(--aud-font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.buyer-auth-welcome-title::after {
+  content: '';
+  display: block;
+  inline-size: 48px;
+  block-size: 4px;
+  margin-block-start: var(--aud-gutter-md);
+  background: var(--aud-primary);
+}
+.buyer-auth-welcome-text {
+  max-inline-size: 24rem;
+  color: var(--aud-on-hero-muted);
+  font: 400 var(--aud-text-body-lg-size) / var(--aud-text-body-lg-line) var(--aud-font-body);
+}
+.buyer-auth-main .buyer-auth-aside a.aud-wordmark {
+  align-self: flex-end;
+  color: var(--aud-on-hero);
+  font-weight: 800;
+}
+.buyer-auth-aside :focus-visible {
+  outline: 2px solid var(--aud-on-hero);
+  outline-offset: 2px;
+}
+.buyer-auth-split > .aud-auth-card {
+  justify-content: center;
+  min-inline-size: 0;
+  padding: var(--aud-section);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .buyer-auth-main a:not(.aud-button) {
   color: var(--aud-primary);
@@ -44,8 +141,37 @@ html[data-surface='audience'][data-theme='dark'] .buyer-auth.aud-shell {
   background: var(--aud-error-container);
   color: var(--aud-on-error-container);
 }
-@media (max-width: 560px) {
+@media (max-width: 760px) {
   .buyer-auth-main {
-    padding-block: var(--aud-gutter-lg) var(--aud-section);
+    align-items: flex-start;
+    padding-block: calc(var(--aud-section) + var(--aud-gutter-md)) var(--aud-section);
+  }
+  .buyer-auth-split {
+    grid-template-columns: minmax(0, 1fr);
+    min-block-size: 0;
+  }
+  /* The dark panel becomes a compact band: title, mark, no paragraph. */
+  .buyer-auth-aside {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--aud-gutter-md);
+    padding: var(--aud-gutter-md) var(--aud-gutter-lg);
+  }
+  .buyer-auth-welcome-title {
+    font-size: var(--aud-text-headline-md-size);
+    line-height: var(--aud-text-headline-md-line);
+  }
+  .buyer-auth-welcome-title::after {
+    margin-block-start: var(--aud-gutter-xs);
+    inline-size: 32px;
+  }
+  .buyer-auth-welcome-text {
+    display: none;
+  }
+  .buyer-auth-main .buyer-auth-aside a.aud-wordmark {
+    align-self: center;
+  }
+  .buyer-auth-split > .aud-auth-card {
+    padding: var(--aud-gutter-lg) var(--aud-gutter-md);
   }
 }
