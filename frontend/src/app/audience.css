@@ -170,8 +170,10 @@ html[data-surface='audience'] {
   --aud-gutter-lg: 24px;
   --aud-gutter-xl: 32px;
   --aud-section: 48px;
-  --aud-page-margin: 24px;
-  --aud-page-max: 1280px;
+  --aud-page-margin: clamp(16px, 0.5rem + 2vw, 48px);
+  --aud-page-max: 1600px;
+  --aud-page-outer: calc(var(--aud-page-max) + 2 * var(--aud-page-margin));
+  --aud-content-width: min(100% - 2 * var(--aud-page-margin), var(--aud-page-max));
   --aud-font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
   --aud-font-body: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --aud-font-mono: 'Spline Sans Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
@@ -321,6 +323,8 @@ html[data-surface='audience'] {
   --aud-shadow-popover: 0 8px 24px rgb(18 18 18 / 0.18);
   --aud-shadow-panel: 0 -4px 16px rgb(18 18 18 / 0.12);
   --aud-shadow-card: none;
+  --aud-shadow-menu: 0 16px 32px rgb(0 0 0 / 0.35);
+  --aud-shadow-auth: 0 12px 40px rgb(18 18 18 / 0.14);
   --aud-shadow-header: none;
   --aud-accent-violet-container: var(--aud-tertiary-container);
   --aud-on-accent-violet-container: var(--aud-on-tertiary-container);
@@ -329,7 +333,6 @@ html[data-surface='audience'] {
   --aud-on-accent-blue-container: var(--aud-on-tertiary-container);
   --aud-header-height: 0px;
   --aud-control-height: 44px;
-  --aud-strip-height: 44px;
   --aud-control-height-lg: 48px;
 
   background: var(--aud-background);
@@ -531,4 +534,17 @@ html[data-surface='audience'] .toast-viewport:not([data-surface='workspace']) .t
   background: transparent;
   color: var(--aud-on-surface-variant);
   cursor: pointer;
+}
+
+/* Wide monitors: the content column is capped at --aud-page-max, so scale the whole audience surface up instead of
+   leaving empty margins. Text never goes below the 14px minimum. */
+@media (min-width: 1920px) {
+  html[data-surface='audience'] {
+    zoom: 1.1;
+  }
+}
+@media (min-width: 2400px) {
+  html[data-surface='audience'] {
+    zoom: 1.25;
+  }
 }

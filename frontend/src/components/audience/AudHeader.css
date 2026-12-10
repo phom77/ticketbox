@@ -18,41 +18,6 @@
   font-size: var(--aud-text-headline-sm-size);
 }
 
-/* Utility strip */
-.aud-strip {
-  background: var(--aud-hero-dark);
-  color: var(--aud-on-brand);
-}
-.aud-strip-inner {
-  box-sizing: border-box;
-  block-size: var(--aud-strip-height);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--aud-gutter-md);
-  max-inline-size: var(--aud-page-max);
-  margin-inline: auto;
-  padding-inline: var(--aud-page-margin);
-}
-.aud-strip-group {
-  display: flex;
-  align-items: center;
-  gap: var(--aud-gutter-md);
-  min-inline-size: 0;
-}
-.aud-strip a,
-.aud-strip .aud-strip-link {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
-  color: var(--aud-on-brand);
-  font: 600 var(--aud-text-label-md-size) / var(--aud-text-label-md-line) var(--aud-font-body);
-  letter-spacing: var(--aud-text-label-md-tracking);
-  text-decoration: none;
-}
-.aud-strip a:hover {
-  text-decoration: underline;
-}
 .aud-theme-toggle {
   display: inline-grid;
   place-items: center;
@@ -65,20 +30,21 @@
   cursor: pointer;
 }
 .aud-theme-toggle:hover {
-  background: var(--aud-hero-surface);
-}
-.aud-bar .aud-theme-toggle:hover {
   background: var(--aud-brand-blue-hover);
+}
+.aud-bar[data-tone='dark'] .aud-theme-toggle:hover {
+  background: var(--aud-hero-surface);
 }
 
 /* Cobalt header */
-/* The masthead sticks with the strip scrolled out of view: only the cobalt header stays on screen. */
+/* The masthead (one cobalt header) sticks to the top; its category panel opens beneath the bar. */
 .aud-masthead {
   position: sticky;
-  inset-block-start: calc(-1 * var(--aud-strip-height));
+  inset-block-start: 0;
   z-index: 180;
 }
 .aud-header {
+  position: relative;
   background: var(--aud-brand-blue);
   color: var(--aud-on-brand);
 }
@@ -86,9 +52,12 @@
   display: flex;
   flex-direction: column;
   gap: var(--aud-gutter-md);
-  max-inline-size: var(--aud-page-max);
+  max-inline-size: var(--aud-page-outer);
   margin-inline: auto;
-  padding: var(--aud-gutter-sm) var(--aud-page-margin) var(--aud-gutter-lg);
+  padding: var(--aud-gutter-xs) var(--aud-page-margin);
+}
+.aud-header[data-search='true'] .aud-header-inner {
+  padding-block: var(--aud-gutter-xs) var(--aud-gutter-lg);
 }
 .aud-header-row {
   display: flex;
@@ -106,7 +75,7 @@
   display: flex;
   align-items: center;
   flex: none;
-  gap: var(--aud-gutter-md);
+  gap: var(--aud-gutter-sm);
 }
 
 /* Minimal bars (sign-in, registration, booking) */
@@ -119,12 +88,12 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--aud-gutter-md);
-  max-inline-size: var(--aud-page-max);
+  max-inline-size: var(--aud-page-outer);
   margin-inline: auto;
   padding: var(--aud-gutter-xs) var(--aud-page-margin);
 }
 .aud-bar[data-width='checkout'] .aud-bar-inner {
-  max-inline-size: 1140px;
+  max-inline-size: var(--aud-page-outer);
 }
 .aud-bar[data-tone='dark'] {
   background: var(--aud-hero-dark);
@@ -160,7 +129,7 @@
   margin-inline-start: auto;
 }
 html[data-surface='audience'] .aud-bar .language-select,
-html[data-surface='audience'] .aud-strip .language-select {
+html[data-surface='audience'] .aud-header .language-select {
   min-block-size: 44px;
   max-inline-size: 100%;
   padding: 0 var(--aud-gutter-sm);
@@ -174,7 +143,7 @@ html[data-surface='audience'] .aud-strip .language-select {
   cursor: pointer;
 }
 .aud-bar .language-select option,
-.aud-strip .language-select option {
+.aud-header .language-select option {
   background: var(--aud-hero-dark);
   color: var(--aud-on-brand);
 }
@@ -191,7 +160,7 @@ html[data-surface='audience'] .aud-strip .language-select {
   align-items: center;
   justify-content: space-between;
   gap: var(--aud-gutter-lg);
-  max-inline-size: var(--aud-page-max);
+  max-inline-size: var(--aud-page-outer);
   margin-inline: auto;
   padding: var(--aud-section) var(--aud-page-margin);
 }
@@ -225,13 +194,11 @@ html[data-surface='audience'] .aud-strip .language-select {
   text-decoration: underline;
 }
 .aud-footer :focus-visible,
-.aud-strip :focus-visible,
 .aud-header :focus-visible,
 .aud-bar :focus-visible {
   outline-color: var(--aud-on-brand);
 }
 @media (max-width: 640px) {
-  .aud-strip-inner,
   .aud-header-inner,
   .aud-bar-inner,
   .aud-footer-inner {

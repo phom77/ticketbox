@@ -1,7 +1,7 @@
 /* Buyer discovery pages (home, catalogue, event detail, 404) on the shared tokens. Tokens only. */
 
 .dc-page {
-  inline-size: min(100% - 2rem, 80rem);
+  inline-size: var(--aud-content-width);
   margin-inline: auto;
   padding-block: var(--aud-gutter-xl) var(--aud-section);
   color: var(--aud-on-surface);
@@ -9,7 +9,7 @@
 }
 @media (min-width: 768px) {
   .dc-page {
-    inline-size: min(100% - 3rem, 80rem);
+    inline-size: var(--aud-content-width);
     padding-block: var(--aud-section) calc(var(--aud-section) * 2);
   }
 }
@@ -74,13 +74,13 @@
 .ad-hero-inner {
   display: grid;
   gap: var(--aud-gutter-md);
-  inline-size: min(100% - 2rem, var(--aud-page-max));
+  inline-size: var(--aud-content-width);
   margin-inline: auto;
   padding-block: var(--aud-gutter-lg);
 }
 @media (min-width: 768px) {
   .ad-hero-inner {
-    inline-size: min(100% - 3rem, var(--aud-page-max));
+    inline-size: var(--aud-content-width);
   }
 }
 @media (min-width: 1024px) {
@@ -284,6 +284,14 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+@media (min-width: 1680px) {
+  .ad-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .ad-grid[data-columns='3'] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 .dc-grid {
   display: grid;
   gap: var(--aud-gutter-lg);
@@ -469,6 +477,11 @@
 @media (min-width: 1280px) {
   .dc-results .dc-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1680px) {
+  .dc-results .dc-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -687,7 +700,7 @@
 .evd-preview-bar {
   display: grid;
   gap: var(--aud-gutter-sm);
-  inline-size: min(100% - 2rem, var(--aud-page-max));
+  inline-size: var(--aud-content-width);
   margin: var(--aud-gutter-md) auto 0;
 }
 .evd-preview-bar > .aud-callout {
@@ -702,7 +715,7 @@
 .evd-band-inner {
   display: grid;
   gap: var(--aud-gutter-lg);
-  inline-size: min(100% - 2rem, var(--aud-page-max));
+  inline-size: var(--aud-content-width);
   margin-inline: auto;
   padding-block: var(--aud-gutter-lg);
 }
@@ -710,7 +723,7 @@
   .evd-band-inner,
   .evd-preview-bar,
   .evd-content {
-    inline-size: min(100% - 3rem, var(--aud-page-max));
+    inline-size: var(--aud-content-width);
   }
 }
 .evd-band :focus-visible {
@@ -880,7 +893,7 @@
 .evd-content {
   display: grid;
   gap: var(--aud-section);
-  inline-size: min(100% - 2rem, var(--aud-page-max));
+  inline-size: var(--aud-content-width);
   margin-inline: auto;
   padding-block: var(--aud-gutter-xl) calc(var(--aud-section) * 1.5);
 }

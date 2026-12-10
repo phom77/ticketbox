@@ -511,3 +511,19 @@ html[data-surface='audience'][data-theme='dark']
     gap: var(--aud-gutter-xs);
   }
 }
+
+@media (max-width: 480px) {
+  /* Language, theme, search, tickets and account all fit one row at 320px. */
+  .public-wallet-short-label {
+    display: none;
+  }
+  .aud-header-actions {
+    gap: 0;
+  }
+  html[data-surface='audience'] .aud-header .language-select {
+    padding-inline: 2px;
+  }
+  .public-header-action {
+    padding-inline: 4px;
+  }
+}

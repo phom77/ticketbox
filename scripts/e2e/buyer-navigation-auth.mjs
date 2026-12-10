@@ -98,47 +98,47 @@ const cases = [
       assert.equal(new URL(page.url()).searchParams.get('status'), 'on-sale');
     });
   }],
-  ['Header stays aligned through catalogue, wallet and profile navigation', async () => {
+  ['Search bar shows only on discovery pages; account pages keep one compact aligned header', async () => {
     for (const width of [1920, 320]) {
       await fixture({ authenticated: true, width }, async (page) => {
-        await page.goto('/');
         const header = page.getByRole('banner');
         const logo = header.getByRole('link', { name: 'Back to events' });
         const search = header.getByRole('combobox', { name: 'Find events' });
         const searchButton = header.getByRole('button', { name: 'Find events' });
         const wallet = header.getByRole('link', { name: 'My tickets' });
         const account = header.getByRole('button', { name: 'Open account menu' });
+
+        await page.goto('/');
         await wallet.waitFor();
         assert(await logo.isVisible(), 'The ticketbox wordmark stays visible on the buyer header.');
-        await page.evaluate(() => document.fonts.ready);
-        const controls = Object.entries({ logo, wallet, account, search: width === 320 ? searchButton : search });
-        const positions = await Promise.all(controls.map(([, control]) => control.boundingBox()));
-        async function assertAligned(path) {
-          // The cobalt header sticks while the utility strip above it scrolls away, so the vertical position
-          // legitimately changes when the catalogue scrolls to its results: compare the horizontal axis.
-          for (const [index, [name, control]] of controls.entries()) {
-            const before = positions[index];
-            await control.waitFor();
-            const after = await control.boundingBox();
-            assert(before && after && ['x', 'width'].every((key) => Math.abs(after[key] - before[key]) <= 1),
-              `Header ${name} stays aligned on ${path} at ${width}px.`);
-          }
-        }
+        assert.equal(await header.getByRole('button', { name: 'Find events' }).count() + await search.count() > 0, true, 'Home offers search.');
+        await page.goto('/events');
+        await wallet.waitFor();
+        assert.equal(await header.getByRole('button', { name: 'Find events' }).count() + await search.count() > 0, true, 'The catalogue offers search.');
 
-        await wallet.click();
-        await page.waitForURL('**/my-tickets');
+        await page.goto('/my-tickets');
         await page.getByRole('heading', { name: 'My tickets' }).waitFor();
-        await assertAligned('/my-tickets');
+        assert.equal(await search.count() + await searchButton.count(), 0, 'My tickets has no search bar.');
+        await page.evaluate(() => document.fonts.ready);
+        const controls = Object.entries({ logo, wallet, account });
+        const positions = await Promise.all(controls.map(([, control]) => control.boundingBox()));
         await account.click();
         await header.getByRole('link', { name: 'Profile' }).click();
         await page.waitForURL('**/account');
         await page.getByRole('heading', { level: 1 }).waitFor();
-        await assertAligned('/account');
-        if (width === 320) await searchButton.click();
-        await search.fill('Jazz');
-        await search.press('Enter');
-        await page.waitForURL('**/events?q=Jazz#discover-concerts');
-        await assertAligned('/events');
+        assert.equal(await search.count() + await searchButton.count(), 0, 'Profile has no search bar.');
+        for (const [index, [name, control]] of controls.entries()) {
+          await control.waitFor();
+          const after = await control.boundingBox();
+          const before = positions[index];
+          assert(before && after && ['x', 'y', 'width'].every((key) => Math.abs(after[key] - before[key]) <= 1),
+            `Header ${name} stays aligned on /account at ${width}px.`);
+        }
+        for (const path of ['/account/orders', '/notifications', '/checkout?orderId=fixture-order']) {
+          await page.goto(path);
+          await page.getByRole('main').waitFor();
+          assert.equal(await search.count() + await searchButton.count(), 0, `${path} has no search bar.`);
+        }
       });
     }
   }],
@@ -162,6 +162,7 @@ const cases = [
       assert.equal(new URL(page.url()).pathname, '/events', 'Mobile header search opens the catalogue.');
       assert.equal(await searchButton.getAttribute('aria-expanded'), 'false');
 
+      await page.getByRole('heading', { level: 1 }).waitFor();
       const menu = header.getByRole('button', { name: 'Open account menu' });
       await menu.press('Enter');
       assert.equal(await header.getByRole('link', { name: 'Organizer workspace' }).count(), 0);
@@ -276,10 +277,40 @@ const cases = [
       await page.waitForURL((value) => value.searchParams.get('q') === 'jazz' && value.searchParams.get('city') === 'Hanoi');
 
       const browse = header.getByRole('navigation', { name: 'Browse events' });
-      await browse.getByRole('link', { name: 'Concerts' }).click();
+      const concerts = browse.getByRole('button', { name: 'Concerts' });
+      await concerts.click();
+      const panel = header.getByRole('region', { name: 'Concerts categories' });
+      await panel.waitFor();
+      assert.equal(new URL(page.url()).pathname, '/events', 'Opening a category does not navigate.');
+      await panel.getByRole('link', { name: 'See all Concerts' }).click();
       await page.waitForURL((value) => value.pathname === '/events' && value.searchParams.get('segment') === 'concerts');
-      assert.equal(await browse.getByRole('link', { name: 'Concerts' }).getAttribute('aria-current'), 'page');
+      assert.equal(await panel.count(), 0, 'Choosing a link closes the panel.');
+      assert.equal(await concerts.getAttribute('aria-current'), 'true');
       assert.equal(await browse.getByRole('link', { name: 'All events' }).getAttribute('aria-current'), null);
+    });
+  }],
+  ['Category mega-menu opens on click, moves by keyboard, closes on Escape and outside click', async () => {
+    await fixture({}, async (page) => {
+      await page.goto('/');
+      const header = page.getByRole('banner');
+      const browse = header.getByRole('navigation', { name: 'Browse events' });
+      const festivals = browse.getByRole('button', { name: 'Festivals' });
+      const panel = header.getByRole('region', { name: 'Festivals categories' });
+      await festivals.focus();
+      await page.keyboard.press('Enter');
+      await panel.waitFor();
+      assert.equal(await festivals.getAttribute('aria-expanded'), 'true');
+      assert.equal(await panel.getByRole('link', { name: 'All Festivals', exact: true }).count(), 1);
+      await page.keyboard.press('Escape');
+      assert.equal(await panel.count(), 0);
+      await assertFocused(festivals);
+      await page.keyboard.press('ArrowRight');
+      await assertFocused(browse.getByRole('button', { name: 'Sports' }));
+      await page.keyboard.press('ArrowDown');
+      await header.getByRole('region', { name: 'Sports categories' }).waitFor();
+      assert(await page.evaluate(() => document.activeElement?.closest('.aud-mega') !== null), 'Arrow down moves focus into the panel.');
+      await page.mouse.click(5, 600);
+      assert.equal(await header.getByRole('region', { name: 'Sports categories' }).count(), 0, 'Click outside closes the panel.');
     });
   }],
   ['Unknown addresses show a not-found page instead of redirecting', async () => {

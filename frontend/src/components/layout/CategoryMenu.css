@@ -1,0 +1,158 @@
+/* Category mega-menu: full-width dark panel under the cobalt bar. Audience tokens only. */
+.public-category-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--aud-on-brand);
+  font: 600 var(--aud-text-label-lg-size) / var(--aud-text-label-lg-line) var(--aud-font-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.public-category-trigger:hover,
+.public-category-trigger[aria-expanded='true'] {
+  text-decoration: underline;
+}
+.public-category-trigger[aria-current='true'] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+.public-category-trigger svg {
+  transition: transform var(--aud-motion-fast, 150ms) ease;
+}
+.public-category-trigger svg[data-open='true'] {
+  transform: rotate(180deg);
+}
+
+.aud-mega {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 100%;
+  z-index: 190;
+  max-block-size: calc(100dvh - 100%);
+  overflow-y: auto;
+  background: var(--aud-hero-dark);
+  color: var(--aud-on-hero);
+  border-block-start: 1px solid var(--aud-hero-surface);
+  box-shadow: var(--aud-shadow-menu);
+}
+.aud-mega-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--aud-section);
+  inline-size: var(--aud-content-width);
+  margin-inline: auto;
+  padding-block: var(--aud-gutter-xl);
+}
+.aud-mega-heading {
+  margin: 0 0 var(--aud-gutter-md);
+  padding-block-start: var(--aud-gutter-sm);
+  border-block-start: 2px solid var(--aud-on-hero);
+  inline-size: max-content;
+  min-inline-size: 3rem;
+  font: 700 var(--aud-text-label-lg-size) / var(--aud-text-label-lg-line) var(--aud-font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.aud-mega-popular {
+  display: grid;
+  align-content: start;
+  gap: var(--aud-gutter-sm);
+}
+.aud-mega-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  gap: var(--aud-gutter-md);
+  margin: 0 0 var(--aud-gutter-md);
+  padding: 0;
+  list-style: none;
+}
+.aud-mega-tile {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--aud-radius);
+  background: var(--aud-hero-surface);
+  color: var(--aud-on-hero);
+  text-decoration: none;
+}
+.aud-mega-tile[data-poster='false'] {
+  background: linear-gradient(135deg, var(--aud-brand-blue-hover), var(--aud-hero-surface));
+}
+.aud-mega-tile img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.aud-mega-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, var(--aud-hero-dark), transparent 65%);
+}
+.aud-mega-tile span {
+  position: relative;
+  z-index: 1;
+  padding: var(--aud-gutter-sm) var(--aud-gutter-md);
+  font: 700 var(--aud-text-title-md-size) / var(--aud-text-title-md-line) var(--aud-font-display);
+  overflow-wrap: anywhere;
+}
+.aud-mega-tile:hover span {
+  text-decoration: underline;
+}
+.aud-mega-see-all {
+  justify-self: start;
+}
+.aud-mega-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  gap: 0 var(--aud-gutter-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aud-mega-list a {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--aud-on-hero);
+  font: 400 var(--aud-text-body-md-size) / var(--aud-text-body-md-line) var(--aud-font-body);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.aud-mega-list li:first-child a {
+  font-weight: 700;
+}
+.aud-mega-list a:hover {
+  text-decoration: underline;
+}
+.aud-mega :focus-visible {
+  outline: 2px solid var(--aud-on-hero);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  /* Small screens: the panel opens in flow under the bar, like an accordion. */
+  .aud-mega {
+    position: static;
+    max-block-size: 70dvh;
+    box-shadow: none;
+  }
+  .aud-mega-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--aud-gutter-lg);
+    padding-block: var(--aud-gutter-lg);
+  }
+  .aud-mega-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -7,6 +7,7 @@ import {
   readRecentSearches,
   recentSearchLabel,
   rememberSearchSplit,
+  showsHeaderSearch,
   splitQuery,
   type SuggestionItem,
 } from './headerSearch';
@@ -77,5 +78,23 @@ describe('header search helpers', () => {
     ]);
     // Like Catalog, every word must appear in the venue name.
     expect(suggestions.venues).toEqual(['Nhà hát Lớn Hà Nội', 'Hanoi Arena']);
+  });
+});
+
+describe('showsHeaderSearch', () => {
+  it('shows the search bar on discovery pages only', () => {
+    expect(showsHeaderSearch('/')).toBe(true);
+    expect(showsHeaderSearch('/events')).toBe(true);
+    expect(showsHeaderSearch('/events/')).toBe(true);
+    for (const path of [
+      '/events/abc',
+      '/checkout',
+      '/my-tickets',
+      '/account',
+      '/notifications',
+      '/login',
+      '/x',
+    ])
+      expect(showsHeaderSearch(path)).toBe(false);
   });
 });

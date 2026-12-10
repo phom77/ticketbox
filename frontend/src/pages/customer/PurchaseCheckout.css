@@ -17,7 +17,7 @@ html[data-surface='audience'][data-theme='dark']
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--aud-gutter-lg);
-  inline-size: min(100% - 2 * var(--aud-page-margin), 68.25rem);
+  inline-size: min(100% - 2 * var(--aud-page-margin), 88rem);
   margin-inline: auto;
   padding-block: var(--aud-gutter-lg) var(--aud-section);
   color: var(--aud-on-surface);
@@ -30,11 +30,11 @@ html[data-theme='dark'] :is(.co-page, .co-status-page, .pr-page, .bc-page) {
   border-radius: var(--aud-radius);
 }
 .bc-page {
-  inline-size: min(100% - 2 * var(--aud-page-margin), 57rem);
+  inline-size: min(100% - 2 * var(--aud-page-margin), 72rem);
 }
 .co-status-page,
 .pr-page {
-  inline-size: min(100% - 2 * var(--aud-page-margin), 34rem);
+  inline-size: min(100% - 2 * var(--aud-page-margin), 40rem);
   padding-block-start: var(--aud-gutter-xl);
 }
 .co-page :is(h1, h2, h3, p),

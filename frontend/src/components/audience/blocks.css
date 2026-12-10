@@ -62,6 +62,7 @@ html[data-surface='audience'][data-theme='dark'] .aud-auth-heading::before {
   font: 700 var(--aud-text-headline-lg-size) / var(--aud-text-headline-lg-line)
     var(--aud-font-display);
   letter-spacing: var(--aud-text-headline-lg-tracking);
+  text-transform: uppercase;
   overflow-wrap: anywhere;
 }
 .aud-auth-heading p {

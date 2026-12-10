@@ -11,19 +11,7 @@ export function AudWordmark({ to = '/', label }: { to?: string; label: string })
   );
 }
 
-/** The thin black strip above the header: language and links on the left, links and theme on the right. */
-export function AudUtilityStrip({ start, end }: { start?: ReactNode; end?: ReactNode }) {
-  return (
-    <div className="aud-strip">
-      <div className="aud-strip-inner">
-        <div className="aud-strip-group">{start}</div>
-        <div className="aud-strip-group">{end}</div>
-      </div>
-    </div>
-  );
-}
-
-/** The light/dark switch used in the strip and in the minimal bars. The caller owns the preference. */
+/** The light/dark switch used in the header and in the minimal bars. The caller owns the preference. */
 export function AudThemeToggle({
   dark,
   label,
@@ -49,8 +37,9 @@ export function AudThemeToggle({
 }
 
 /**
- * The cobalt header: wordmark and category navigation on the left, account and actions on the right,
- * and the segmented search bar on its own row below.
+ * The cobalt header: wordmark and category navigation on the left, language, theme and account on the right.
+ * The segmented search bar (only on discovery pages) sits on its own row below, and the category panel
+ * opens under the bar, over the page.
  */
 export const AudHeader = forwardRef<
   HTMLDivElement,
@@ -59,10 +48,12 @@ export const AudHeader = forwardRef<
     nav?: ReactNode;
     actions?: ReactNode;
     search?: ReactNode;
+    /** The open category panel; positioned under the bar across the full width. */
+    panel?: ReactNode;
   }
->(function AudHeader({ brand, nav, actions, search }, ref) {
+>(function AudHeader({ brand, nav, actions, search, panel }, ref) {
   return (
-    <div className="aud-header" ref={ref}>
+    <div className="aud-header" ref={ref} data-search={search ? 'true' : undefined}>
       <div className="aud-header-inner">
         <div className="aud-header-row">
           <div className="aud-header-start">
@@ -73,11 +64,12 @@ export const AudHeader = forwardRef<
         </div>
         {search}
       </div>
+      {panel}
     </div>
   );
 });
 
-/** The page banner: the utility strip and the cobalt header together form one landmark. */
+/** The page banner landmark around the cobalt header. */
 export function AudMasthead({ children }: { children: ReactNode }) {
   return <header className="aud-masthead">{children}</header>;
 }
