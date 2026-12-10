@@ -2,8 +2,8 @@
 
 ## 1. Docs and proposals
 
-- [ ] 1.1 Copy the Stitch audience mockups, render them, record kept/adapted/dropped per screen in `docs/design/README.md`.
-- [ ] 1.2 `openspec validate audience-redesign --type change --strict`.
+- [x] 1.1 Copy the Stitch audience mockups, render them, record kept/adapted/dropped per screen in `docs/design/README.md`.
+- [x] 1.2 `openspec validate audience-redesign --type change --strict`.
 
 ## 2. Backend (additive)
 
@@ -23,14 +23,14 @@
 ## 5. Web pages
 
 - [x] 5.1 Discover: home, catalogue, event detail (incl. organizer preview), 404.
-- [ ] 5.2 Access: sign-in, registration, recovery, account, notifications. (sign-in, registration, recovery and notifications done; account is in another group.)
+- [x] 5.2 Access: sign-in, registration, recovery, account, notifications. (sign-in, registration, recovery and notifications done; account is in another group.)
 - [x] 5.3 Purchase: waiting room, ticket selection, checkout, payment result, confirmation.
 - [x] 5.4 Wallet and orders: My tickets, ticket detail, transfers, event options, order history and detail, refunds.
 
 ## 6. Cleanup and verification
 
 - [x] 6.1 Remove `buyer-theme.css`, dead `app.css` rules, legacy variables; lower the colour baseline; update e2e fixtures.
-- [ ] 6.2 Web lint, tests, build; Ticketing and Catalog `verify` and boundary gate.
+- [x] 6.2 Web lint, tests, build; Ticketing and Catalog `verify` and boundary gate.
 - [x] 6.3 Full buyer journey on seeded data in an isolated Compose project (anonymous and signed in); screenshots 1440 and 390, light and dark.
 
 ## 7. Audience foundation (replaces the workspace-style skin)
