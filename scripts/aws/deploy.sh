@@ -44,10 +44,17 @@ for service in identity catalog ticketing checkin; do
 done
 apply_configmap smtp-app --from-file=server.cjs=infra/smtp/server.cjs
 
+existing=$(kn get deployment -o name 2>/dev/null || true)
 kubectl kustomize deploy/k8s/overlays/aws \
   | sed -e "s|__REGISTRY__|$registry|g" -e "s|__TAG__|$tag|g" -e "s|__BUCKET__|$bucket|g" \
         -e "s|__PUBLIC_URL__|$public_url|g" -e "s|172.20.0.10|$resolver|g" \
   | kubectl apply -f -
+
+# The placeholders are replaced after Kustomize names the ConfigMap, so a changed value keeps the same
+# ConfigMap name and pods do not restart on their own. Restart them when this is not the first run.
+if [[ -n "$existing" ]]; then
+  kn rollout restart deployment identity catalog ticketing checkin payment notification gateway
+fi
 
 for workload in $(kn get statefulset -o name); do
   kn rollout status "$workload" --timeout=420s
