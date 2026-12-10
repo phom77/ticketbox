@@ -272,14 +272,32 @@
 }
 .wl-group {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 6fr) minmax(0, auto);
+  grid-template-areas:
+    'poster body action'
+    'list list list';
+  gap: var(--aud-gutter-md) var(--aud-gutter-lg);
   align-items: start;
-  padding: 20px;
+  padding: var(--aud-gutter-lg);
+}
+.wl-group > .wl-poster {
+  grid-area: poster;
 }
 .wl-group-body {
+  grid-area: body;
   display: grid;
   gap: 6px;
+  min-inline-size: 0;
+}
+.wl-group-action {
+  grid-area: action;
+  display: grid;
+  align-self: center;
+}
+.wl-group-list {
+  grid-area: list;
+  display: grid;
+  gap: var(--aud-gutter-xs);
   min-inline-size: 0;
 }
 .wl-group-tags {
@@ -301,41 +319,177 @@
   line-height: var(--aud-text-body-sm-line);
   font-variant-numeric: tabular-nums;
 }
+.wl-text-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--aud-gutter-xs);
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding: 0 var(--aud-gutter-xs);
+  border: 0;
+  background: none;
+  color: var(--aud-primary);
+  font: 600 var(--aud-text-label-lg-size) / var(--aud-text-label-lg-line) var(--aud-font-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.wl-text-action:hover {
+  text-decoration-thickness: 2px;
+}
+.wl-text-action:focus-visible {
+  outline: 2px solid var(--aud-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--aud-radius);
+}
+.wl-text-action svg {
+  transition: transform 150ms ease;
+}
+.wl-text-action svg[data-open] {
+  transform: rotate(180deg);
+}
 .wl-tickets {
   display: grid;
-  margin: var(--aud-gutter-sm) 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 .wl-ticket {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 12.5rem);
-  gap: var(--aud-gutter-sm) var(--aud-gutter-lg);
+  grid-template-columns: max-content minmax(0, 1fr) minmax(0, 9rem) max-content;
+  gap: var(--aud-gutter-xs) var(--aud-gutter-md);
   align-items: center;
-  padding-block: var(--aud-gutter-md);
+  min-block-size: 44px;
+  padding-block: var(--aud-gutter-xs);
   border-block-start: 1px solid var(--aud-divider);
-}
-.wl-ticket-info {
-  display: grid;
-  gap: 6px;
-  min-inline-size: 0;
   overflow-wrap: anywhere;
-}
-.wl-ticket-ref {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--aud-gutter-sm);
-}
-.wl-ticket-ref .wl-mono {
-  color: var(--aud-on-surface-variant);
 }
 .wl-ticket-seat {
   font-size: var(--aud-text-body-sm-size);
   font-weight: 500;
 }
-.wl-ticket .aud-button {
+.wl-ticket-code {
+  color: var(--aud-on-surface-variant);
+}
+.wl-ticket-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--aud-gutter-xs) var(--aud-gutter-sm);
+}
+
+/* ---------- Multi-ticket pass viewer (dialog) ---------- */
+.wl-viewer {
+  display: grid;
+  justify-items: center;
+  gap: var(--aud-gutter-md);
+}
+.wl-viewer-count {
+  margin: 0;
+  color: var(--aud-on-surface-variant);
+  font: 600 var(--aud-text-label-lg-size) / var(--aud-text-label-lg-line) var(--aud-font-body);
+}
+.wl-viewer-stage {
+  display: grid;
+  grid-template-columns: auto minmax(0, 24rem) auto;
+  justify-content: center;
+  align-items: center;
+  gap: var(--aud-gutter-md);
   inline-size: 100%;
+  touch-action: pan-y;
+}
+.wl-viewer-stage > :only-child {
+  grid-column: 2;
+}
+.wl-viewer-pass {
+  display: grid;
+  gap: var(--aud-gutter-md);
+  justify-items: center;
+  min-inline-size: 0;
+}
+.wl-viewer-pass header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aud-gutter-sm);
+  inline-size: 100%;
+}
+.wl-viewer-pass header > div {
+  display: grid;
+  min-inline-size: 0;
+  font-size: var(--aud-text-body-sm-size);
+  color: var(--aud-on-surface-variant);
+}
+.wl-viewer-type {
+  color: var(--aud-on-surface);
+  font-family: var(--aud-font-display);
+  font-size: var(--aud-text-title-md-size, 18px);
+  font-weight: 700;
+}
+.wl-viewer-seat {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--aud-gutter-sm) var(--aud-gutter-lg);
+  margin: 0;
+}
+.wl-viewer-seat dt {
+  color: var(--aud-on-surface-variant);
+  font: 600 var(--aud-text-label-md-size) / var(--aud-text-label-md-line) var(--aud-font-body);
+  text-transform: uppercase;
+  letter-spacing: var(--aud-text-label-md-tracking);
+}
+.wl-viewer-seat dd {
+  margin: 0;
+  font-weight: 700;
+}
+.wl-viewer-qr {
+  box-sizing: border-box;
+  inline-size: min(100%, 22rem);
+  aspect-ratio: 1;
+  padding: var(--aud-gutter-md);
+  border: 1px solid var(--aud-outline-variant);
+  border-radius: var(--aud-radius);
+  background: var(--aud-qr-surface);
+  color: var(--aud-qr-ink);
+}
+.wl-viewer-qr svg {
+  inline-size: 100%;
+  block-size: 100%;
+}
+.wl-viewer-code {
+  margin: 0;
+}
+.wl-viewer-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--aud-gutter-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wl-viewer-strip button {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 1px solid var(--aud-outline-variant);
+  border-radius: var(--aud-radius);
+  background: var(--aud-card-bg);
+  color: var(--aud-on-surface);
+  font: 600 var(--aud-text-label-lg-size) / 1 var(--aud-font-body);
+  cursor: pointer;
+}
+.wl-viewer-strip button[aria-current='true'] {
+  border-color: var(--aud-primary);
+  background: var(--aud-primary);
+  color: var(--aud-on-primary);
+}
+.wl-viewer-strip button:focus-visible {
+  outline: 2px solid var(--aud-focus-ring);
+  outline-offset: 2px;
 }
 .wl-filters {
   display: flex;
@@ -1009,9 +1163,29 @@
   }
   .wl-group {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'poster'
+      'body'
+      'action'
+      'list';
+  }
+  .wl-group-action .aud-button {
+    inline-size: 100%;
   }
   .wl-ticket {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+  .wl-ticket-code {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+  .wl-ticket-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .wl-viewer-stage {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--aud-gutter-xs);
   }
   .wl-panel,
   .wl-receipt {

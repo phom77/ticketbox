@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -113,6 +113,8 @@ describe('My tickets', () => {
 
     expect(await screen.findByRole('heading', { name: 'Event c1' })).toBeInTheDocument();
     expect(screen.getAllByText('VIP')).toHaveLength(2);
+    expect(screen.getByText('1 valid')).toBeInTheDocument();
+    expect(screen.getByText('1 cancelled')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /Upcoming/ })).toBeChecked();
 
     await userEvent.click(screen.getByRole('radio', { name: 'Cancelled' }));
@@ -122,6 +124,50 @@ describe('My tickets', () => {
     expect(screen.getByText('No matching tickets')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Clear filter' }));
     await waitFor(() => expect(screen.getByRole('radio', { name: 'All' })).toHaveFocus());
+  });
+
+  it('has one primary action per event and a collapsed list for many tickets', async () => {
+    api.getMyTickets.mockResolvedValue([
+      ticket('a', 'VALID', future),
+      ticket('b', 'VALID', future),
+      ticket('c', 'USED', future),
+      ticket('d', 'VALID', future, 'c2'),
+    ]);
+    renderAt('/my-tickets', '/my-tickets', <MyTicketsPage />);
+    await screen.findByRole('heading', { name: 'Event c1' });
+    const many = screen.getByRole('article', { name: 'Event c1' });
+    expect(within(many).getByText('2 valid')).toBeInTheDocument();
+    expect(within(many).getByText('1 used')).toBeInTheDocument();
+    expect(within(many).getAllByRole('button')).toHaveLength(2); // View tickets + list toggle
+    expect(within(many).queryByRole('list')).not.toBeInTheDocument();
+    await userEvent.click(within(many).getByRole('button', { name: 'Show all 3 tickets' }));
+    expect(within(many).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(many).getByText('TB-c')).toBeInTheDocument();
+    // The used ticket has no Show QR action.
+    expect(within(many).getAllByRole('button', { name: /^Show QR/ })).toHaveLength(2);
+
+    const single = screen.getByRole('article', { name: 'Event c2' });
+    expect(within(single).getByRole('button', { name: /^Show QR · Event c2/ })).toBeInTheDocument();
+    expect(within(single).queryByRole('button', { name: /View tickets/ })).not.toBeInTheDocument();
+    expect(within(single).getByRole('link', { name: /^Details/ })).toHaveAttribute(
+      'href',
+      '/my-tickets/d',
+    );
+  });
+
+  it('opens the pass viewer from the event action and from a row', async () => {
+    api.getMyTickets.mockResolvedValue([
+      ticket('a', 'VALID', future),
+      ticket('b', 'VALID', future),
+    ]);
+    renderAt('/my-tickets', '/my-tickets', <MyTicketsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: /^View tickets/ }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByText('Ticket 1 of 2')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^Show QR · TB-b/ }));
+    expect(screen.getByText('Ticket 2 of 2')).toBeInTheDocument();
   });
 
   it('opens on the past tab when nothing is upcoming', async () => {

@@ -620,7 +620,15 @@ await section('lan-my-tickets', async () => {
   assert.ok(await has(page, /Transferred/), 'transferred filter shows transferred tickets');
   await pick('Valid');
   await settle(page);
-  assert.ok(await has(page, /Show QR code/), 'valid filter shows QR actions');
+  assert.ok(await has(page, /Show QR|View tickets/), 'valid filter shows QR actions');
+  // One primary action per event opens the multi-ticket viewer.
+  const open = page.getByRole('button', { name: /^(View tickets|Show QR) · / }).first();
+  await open.click();
+  await page.getByRole('dialog').waitFor();
+  assert.ok((await page.getByRole('dialog').locator('svg title').count()) > 0, 'viewer shows a QR');
+  await shot(page, 'ticket-viewer');
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
   // Incoming offer.
   await visit(page, '/my-tickets', 'my-tickets-again');
   await page.getByRole('link', { name: 'Review offer' }).click();
@@ -645,7 +653,9 @@ await section('lan-my-tickets', async () => {
 await section('lan-ticket-detail', async () => {
   const { page, context } = await newPage({ token: lanToken });
   await visit(page, '/my-tickets', 'wallet');
-  const links = await page.$$eval('a[href^="/my-tickets/"]', (as) => as.map((a) => ({ href: a.getAttribute('href'), text: a.innerText.trim() })).filter((a) => /^\/my-tickets\/[0-9a-f-]{36}$/.test(a.href)));
+  for (const toggle of await page.getByRole('button', { name: /^Show all \d+ tickets/ }).all()) await toggle.click();
+  // Rows with a Show QR action are valid tickets; their Details link opens the ticket page.
+  const links = await page.$$eval('li.wl-ticket', (rows) => rows.map((row) => ({ href: row.querySelector('a[href^="/my-tickets/"]')?.getAttribute('href'), text: row.querySelector('button.wl-text-action') ? 'Show QR' : 'Details' })).filter((a) => /^\/my-tickets\/[0-9a-f-]{36}$/.test(a.href ?? '')));
   const valid = links.find((l) => /Show QR/.test(l.text));
   assert.ok(valid, 'a valid ticket link');
   await visit(page, valid.href, 'ticket-detail');
@@ -673,7 +683,9 @@ await section('lan-ticket-detail', async () => {
   await phone.context.close();
   // Blocked reasons: used, cancelled and transferred tickets explain why they cannot be sent on.
   await visit(page, '/my-tickets', 'wallet-all');
-  const blocked = await page.$$eval('a[href^="/my-tickets/"]', (as) => as.map((a) => ({ href: a.getAttribute('href'), text: a.innerText.trim() })).filter((a) => /^\/my-tickets\/[0-9a-f-]{36}$/.test(a.href) && /View details/.test(a.text)));
+  // Collapsed lists hide rows: expand every list first.
+  for (const toggle of await page.getByRole('button', { name: /^Show all \d+ tickets/ }).all()) await toggle.click();
+  const blocked = await page.$$eval('li.wl-ticket', (rows) => rows.filter((row) => !row.querySelector('button.wl-text-action')).map((row) => ({ href: row.querySelector('a[href^="/my-tickets/"]')?.getAttribute('href') })).filter((a) => /^\/my-tickets\/[0-9a-f-]{36}$/.test(a.href ?? '')));
   assert.ok(blocked.length >= 2, 'used, cancelled or transferred tickets listed: ' + blocked.length);
   const reasons = new Set();
   for (const link of blocked.slice(0, 4)) {
