@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
-import { RefreshCw } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ChevronDown, QrCode, RefreshCw } from 'lucide-react';
 import { ApiClientError, isRequestCanceled } from '../../api/client';
 import { getMyTickets, type Ticket, type TicketStatus } from '../../api/tickets';
 import { BuyerState } from '../../components/audience';
@@ -14,23 +14,24 @@ import { seatDescription } from '../../features/performance/checkoutPresentation
 import {
   hasPerformanceDetails,
   loadConcertView,
-  ticketView,
   type EventView,
 } from '../../features/event/eventView';
 import { useEventPosters } from '../../features/event/useEventPosters';
-import {
-  isUpcomingEvent,
-  ticketStatusKeys,
-  ticketStatusTones,
-} from '../../features/ticket/walletTabs';
+import { ticketStatusKeys, ticketStatusTones } from '../../features/ticket/walletTabs';
 import { DisruptionBanners } from './DisruptionBanners';
 import { ReceivedTransferOffers } from './ReceivedTransferOffers';
+import {
+  eventTimestamp,
+  groupTickets,
+  summarizeStatuses,
+  type ConcertTicketGroup,
+} from '../../features/ticket/walletGroups';
+import { TicketPassViewer } from './TicketPassViewer';
 import { Poster, StatusTag, WalletHeader } from './WalletParts';
 import './wallet.css';
 
 type TicketFilter = 'all' | TicketStatus;
 type WalletTab = 'upcoming' | 'past';
-type ConcertTicketGroup = { id: string; tickets: Ticket[]; event: EventView };
 
 const filters = [
   ['all', 'customer:myTicketsPage_tatCa'],
@@ -278,6 +279,12 @@ function ConcertTicketCard({
   const name = concertTitle(group.event);
   const timestamp = eventTimestamp(group.event);
   const headingId = `wallet-event-${encodeURIComponent(group.id)}`;
+  const listId = `wallet-list-${encodeURIComponent(group.id)}`;
+  const collapsible = tickets.length > 2;
+  const [expanded, setExpanded] = useState(false);
+  const [viewer, setViewer] = useState<{ startId?: string } | null>(null);
+  const valid = tickets.filter((ticket) => ticket.status === 'VALID');
+  const showList = !collapsible || expanded;
 
   return (
     <article className="wl-card wl-group" aria-labelledby={headingId}>
@@ -285,8 +292,13 @@ function ConcertTicketCard({
       <div className="wl-group-body">
         <div className="wl-group-tags">
           <StatusTag tone="info">
-            {t('customer:myTicketsPage_ticketCount', { count: group.tickets.length })}
+            {t('customer:myTicketsPage_ticketCount', { count: tickets.length })}
           </StatusTag>
+          {summarizeStatuses(tickets).map(({ status, count }) => (
+            <StatusTag key={status} tone={ticketStatusTones[status]}>
+              {t(`wallet:summary_${status}`, { count })}
+            </StatusTag>
+          ))}
         </div>
         <h2 className="wl-group-title" id={headingId}>
           {name}
@@ -300,108 +312,121 @@ function ConcertTicketCard({
             {group.event.venue}
           </p>
         ) : null}
-        <ul className="wl-tickets">
-          {tickets.map((ticket) => (
-            <TicketRow
-              key={ticket.id}
-              ticket={ticket}
-              position={group.tickets.indexOf(ticket) + 1}
-            />
-          ))}
-        </ul>
       </div>
+      {valid.length ? (
+        <div className="wl-group-action">
+          <Button
+            variant="primary"
+            icon={<QrCode size={18} aria-hidden="true" />}
+            aria-label={t('wallet:group_actionNamed', {
+              action: t(valid.length === 1 ? 'wallet:group_showQr' : 'wallet:group_viewTickets'),
+              name,
+            })}
+            onClick={() => setViewer({})}
+          >
+            {t(valid.length === 1 ? 'wallet:group_showQr' : 'wallet:group_viewTickets')}
+          </Button>
+        </div>
+      ) : null}
+      <div className="wl-group-list">
+        {collapsible ? (
+          <button
+            type="button"
+            className="wl-text-action"
+            aria-expanded={expanded}
+            aria-controls={listId}
+            onClick={() => setExpanded((value) => !value)}
+          >
+            <ChevronDown size={16} aria-hidden="true" data-open={expanded ? '' : undefined} />
+            {t(expanded ? 'wallet:group_hideList' : 'wallet:group_showList', {
+              count: tickets.length,
+            })}
+          </button>
+        ) : null}
+        {showList ? (
+          <ul className="wl-tickets" id={listId}>
+            {tickets.map((ticket) => (
+              <TicketRow
+                key={ticket.id}
+                ticket={ticket}
+                position={group.tickets.indexOf(ticket) + 1}
+                onShowQr={() => setViewer({ startId: ticket.id })}
+              />
+            ))}
+          </ul>
+        ) : null}
+      </div>
+      {viewer && valid.length ? (
+        <TicketPassViewer
+          tickets={valid}
+          startId={viewer.startId}
+          eventTitle={name}
+          onClose={() => setViewer(null)}
+        />
+      ) : null}
     </article>
   );
 }
 
-function TicketRow({ ticket, position }: { ticket: Ticket; position: number }) {
+function TicketRow({
+  ticket,
+  position,
+  onShowQr,
+}: {
+  ticket: Ticket;
+  position: number;
+  onShowQr: () => void;
+}) {
   const { t } = useTranslation();
-  const action = t(
-    ticket.status === 'VALID'
-      ? 'customer:myTicketsPage_openQr'
-      : 'customer:myTicketsPage_viewDetails',
-  );
   const seat = seatDescription(ticket);
-  const name =
-    ticket.referenceCode ||
-    [ticket.ticketTypeName, seat || t('customer:myTicketsPage_ticketNumber', { position })].join(
-      ' · ',
-    );
+  const detail = `/my-tickets/${encodeURIComponent(ticket.id)}`;
+  const name = [
+    ticket.ticketTypeName,
+    seat || (ticket.referenceCode ? '' : t('customer:myTicketsPage_ticketNumber', { position })),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const label = ticket.referenceCode || name;
+  const valid = ticket.status === 'VALID';
   return (
     <li className="wl-ticket">
-      <div className="wl-ticket-info">
-        <div className="wl-ticket-ref">
-          <StatusTag tone={ticketStatusTones[ticket.status]}>
-            {t(ticketStatusKeys[ticket.status])}
-          </StatusTag>
-          {ticket.referenceCode ? (
-            <span className="wl-mono">
-              {t('customer:myTicketsPage_maVe')} {ticket.referenceCode}
-            </span>
-          ) : null}
-        </div>
-        <span className="wl-ticket-seat">
-          {[
-            ticket.ticketTypeName,
-            seat ||
-              (ticket.referenceCode ? '' : t('customer:myTicketsPage_ticketNumber', { position })),
-          ]
-            .filter(Boolean)
-            .join(' · ')}
+      <StatusTag tone={ticketStatusTones[ticket.status]}>
+        {t(ticketStatusKeys[ticket.status])}
+      </StatusTag>
+      <span className="wl-ticket-seat">{name}</span>
+      {ticket.referenceCode ? (
+        <span className="wl-mono wl-ticket-code">
+          <span className="sr-only">{t('customer:myTicketsPage_maVe')} </span>
+          {ticket.referenceCode}
         </span>
-      </div>
-      <ButtonLink
-        variant={ticket.status === 'VALID' ? 'primary' : 'secondary'}
-        to={`/my-tickets/${encodeURIComponent(ticket.id)}`}
-        aria-label={t('customer:myTicketsPage_namedAction', { action, name })}
-      >
-        {action}
-      </ButtonLink>
+      ) : (
+        <span />
+      )}
+      <span className="wl-ticket-actions">
+        {valid ? (
+          <button
+            type="button"
+            className="wl-text-action"
+            aria-label={t('customer:myTicketsPage_namedAction', {
+              action: t('wallet:row_showQr'),
+              name: label,
+            })}
+            onClick={onShowQr}
+          >
+            {t('wallet:row_showQr')}
+          </button>
+        ) : null}
+        <Link
+          className="wl-text-action"
+          to={detail}
+          aria-label={t('customer:myTicketsPage_namedAction', {
+            action: t('wallet:row_details'),
+            name: label,
+          })}
+        >
+          {t('wallet:row_details')}
+        </Link>
+      </span>
     </li>
   );
-}
-
-function eventTimestamp(event: EventView) {
-  const timestamp = Date.parse(event.date);
-  return Number.isFinite(timestamp) ? timestamp : null;
-}
-
-function groupTickets(
-  tickets: Ticket[],
-  concerts: Map<string, EventView>,
-  preferredConcertId: string | null,
-) {
-  const groups = new Map<string, ConcertTicketGroup & { upcoming: boolean }>();
-  for (const ticket of tickets) {
-    const current = groups.get(ticket.concertId);
-    if (current) current.tickets.push(ticket);
-    else
-      groups.set(ticket.concertId, {
-        id: ticket.concertId,
-        event: ticketView(ticket, concerts.get(ticket.concertId)),
-        tickets: [ticket],
-        upcoming: false,
-      });
-  }
-
-  const now = Date.now();
-  const list = [...groups.values()];
-  for (const group of list) {
-    group.upcoming = isUpcomingEvent(
-      eventTimestamp(group.event),
-      group.tickets.map((ticket) => ticket.status),
-      now,
-    );
-  }
-
-  return list.sort((left, right) => {
-    if (left.id === preferredConcertId) return -1;
-    if (right.id === preferredConcertId) return 1;
-    const leftDate = eventTimestamp(left.event);
-    const rightDate = eventTimestamp(right.event);
-    if (leftDate === rightDate) return 0;
-    // Upcoming events: soonest first. Past events: most recent first.
-    if (left.upcoming) return (leftDate ?? Infinity) - (rightDate ?? Infinity);
-    return (rightDate ?? -Infinity) - (leftDate ?? -Infinity);
-  });
 }
