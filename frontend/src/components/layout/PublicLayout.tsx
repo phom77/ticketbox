@@ -1,7 +1,7 @@
 import { translate } from '../../i18n';
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, CircleUserRound, Globe, LogOut, Search, Ticket } from 'lucide-react';
+import { ChevronDown, CircleUserRound, LogOut, Search, Ticket } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { getUnreadNotificationCount, isNotificationAccessDenied } from '../../api/notifications';
 import { useAuth, type UserSummary } from '../../features/auth/AuthContext';
@@ -15,6 +15,7 @@ import {
   matchCity,
   rememberSearchSplit,
   splitQuery,
+  showsHeaderSearch,
   type HeaderSearchValues,
 } from '../../features/discovery/headerSearch';
 import { readDiscoveryFilters, writeDiscoveryFilters } from '../../features/discovery/filters';
@@ -26,12 +27,12 @@ import {
   AudHeader,
   AudMasthead,
   AudThemeToggle,
-  AudUtilityStrip,
   AudWordmark,
 } from '../audience';
 import { HeaderSearch } from './HeaderSearch';
 import { useDiscoveryFacets } from '../../features/discovery/useDiscoveryFacets';
-import { headerSegmentIds, segmentLabelKey } from '../../features/discovery/classification';
+import { headerSegmentIds } from '../../features/discovery/classification';
+import { CategoryNav, CategoryPanel } from './CategoryMenu';
 import './PublicLayout.css';
 
 export function Wordmark({ to = '/', label }: { to?: string; label?: string }) {
@@ -128,50 +129,8 @@ export function ThemeToggle({ className }: { className?: string }) {
   return <AudThemeToggle dark={dark} label={label} onToggle={toggleTheme} className={className} />;
 }
 
-function BrowseRow({ current }: { current: URLSearchParams | null }) {
-  const activeSegment = current ? readDiscoveryFilters(current).segment : null;
-  const onlySegment =
-    current !== null &&
-    [...current.keys()].every((key) => ['segment', 'category', 'page'].includes(key));
-  const links = [
-    {
-      id: 'all',
-      label: translate('shared:browse_allEvents'),
-      params: {} as Record<string, string>,
-    },
-    ...headerSegmentIds.map((id) => ({
-      id,
-      label: translate(segmentLabelKey(id)),
-      params: { segment: id } as Record<string, string>,
-    })),
-  ];
-  return (
-    <nav className="public-browse page-width" aria-label={translate('shared:browse_label')}>
-      <ul>
-        {links.map((link) => {
-          const params = new URLSearchParams(link.params);
-          const active =
-            current !== null &&
-            (link.id === 'all'
-              ? [...current.keys()].filter((key) => key !== 'page').length === 0
-              : onlySegment && activeSegment === link.id);
-          return (
-            <li key={link.id}>
-              <Link
-                to={{ pathname: '/events', search: params.toString() }}
-                aria-current={active ? 'page' : undefined}
-              >
-                {link.label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
-}
-
-type Disclosure = 'account' | 'search';
+/** 'account', 'search', or `segment:<id>` for an open category panel. */
+type Disclosure = string;
 
 function PublicHeader({
   user,
@@ -188,11 +147,14 @@ function PublicHeader({
   const [open, setOpen] = useState<Disclosure | null>(null);
   const header = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>();
+  const [focusPanel, setFocusPanel] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const canBrowseCatalogue = !user || user.role === 'AUDIENCE' || user.role === 'ORGANIZER';
   const isAudience = user?.role === 'AUDIENCE';
+  const showSearch = canBrowseCatalogue && showsHeaderSearch(location.pathname);
+  const openSegment = open?.startsWith('segment:') ? open.slice('segment:'.length) : null;
   const onCatalogue = location.pathname === '/events' || location.pathname === '/events/';
   const catalogParams = new URLSearchParams(onCatalogue ? location.search : '');
   const catalogFilters = readDiscoveryFilters(catalogParams);
@@ -207,6 +169,7 @@ function PublicHeader({
 
   useEffect(() => {
     setOpen(null);
+    setFocusPanel(false);
   }, [location.key]);
 
   // Sticky page parts and anchor scrolling sit just below the header, whatever its height.
@@ -225,7 +188,7 @@ function PublicHeader({
 
   useEffect(() => {
     if (!open) return;
-    if (open === 'search') searchInput.current?.focus();
+    if (open === 'search' && showSearch) searchInput.current?.focus();
 
     function escape(event: KeyboardEvent) {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
@@ -244,15 +207,22 @@ function PublicHeader({
       document.removeEventListener('keydown', escape);
       document.removeEventListener('pointerdown', dismissOutside);
     };
-  }, [open]);
+  }, [open, showSearch]);
 
   function toggle(next: Disclosure, button: HTMLButtonElement) {
     trigger.current = button;
+    setFocusPanel(false);
     setOpen((current) => (current === next ? null : next));
   }
 
   function close() {
     setOpen(null);
+    setFocusPanel(false);
+  }
+
+  function openPanel(id: string) {
+    setFocusPanel(true);
+    setOpen(`segment:${id}`);
   }
 
   function search(values: HeaderSearchValues) {
@@ -337,31 +307,37 @@ function PublicHeader({
 
   return (
     <AudMasthead>
-      <AudUtilityStrip
-        start={
-          <span className="aud-strip-language">
-            <Globe size={16} aria-hidden="true" />
-            <LanguageSelect compact />
-          </span>
-        }
-        end={
-          <>
-            {canBrowseCatalogue ? (
-              <Link to="/events" className="aud-strip-link aud-strip-browse">
-                {translate('shared:publicLayout_khamPhaSuKien')}
-              </Link>
-            ) : null}
-            <ThemeToggle />
-          </>
-        }
-      />
       <AudHeader
         ref={header}
         brand={<Wordmark to={getRoleHome(user?.role)} label={getRoleHomeLabel(user?.role)} />}
-        nav={canBrowseCatalogue ? <BrowseRow current={onCatalogue ? catalogParams : null} /> : null}
+        nav={
+          canBrowseCatalogue ? (
+            <CategoryNav
+              segments={headerSegmentIds}
+              openId={openSegment}
+              activeSegment={onCatalogue ? catalogFilters.segment || null : null}
+              allActive={onCatalogue && [...catalogParams.keys()].every((key) => key === 'page')}
+              onToggle={(id, button) => toggle(`segment:${id}`, button)}
+              onOpenPanel={openPanel}
+            />
+          ) : null
+        }
+        panel={
+          openSegment ? (
+            <CategoryPanel
+              key={openSegment}
+              segment={openSegment}
+              onNavigate={close}
+              triggerRef={trigger}
+              focusFirst={focusPanel}
+            />
+          ) : null
+        }
         actions={
           <>
-            {canBrowseCatalogue ? (
+            <LanguageSelect compact />
+            <ThemeToggle />
+            {showSearch ? (
               <button
                 className="public-header-action public-search-trigger"
                 type="button"
@@ -397,7 +373,7 @@ function PublicHeader({
           </>
         }
         search={
-          canBrowseCatalogue ? (
+          showSearch ? (
             <div
               id="public-header-search"
               className="public-search-panel"

@@ -142,7 +142,7 @@
   "browse_label": "Duyệt sự kiện",
   "browse_allEvents": "Tất cả sự kiện",
   "notFound_title": "Không tìm thấy trang này",
-  "notFound_body": "Liên kết có thể đã cũ hoặc trang đã được chuyển đi. Hãy tìm sự kiện ở phía trên hoặc chọn nơi muốn đến.",
+  "notFound_body": "Liên kết có thể đã cũ hoặc trang đã được chuyển đi. Hãy duyệt sự kiện hoặc chọn nơi muốn đến.",
   "notFound_browse": "Xem sự kiện",
   "notFound_path": "Địa chỉ: {{path}}",
   "operationsRefundRequests": "Yêu cầu hoàn tiền",
@@ -221,5 +221,12 @@
   "noOrgStepPartner": "Nhờ TicketBox gửi liên kết đối tác để đăng ký tổ chức của bạn.",
   "noOrgContact": "Liên hệ TicketBox",
   "noOrgLoadErrorTitle": "Không thể tải danh sách tổ chức",
-  "notFound_code": "Lỗi 404"
+  "notFound_code": "Lỗi 404",
+  "megaMenu_label": "Danh mục {{segment}}",
+  "megaMenu_popular": "Phổ biến",
+  "megaMenu_discoverMore": "Khám phá thêm",
+  "megaMenu_seeAll": "Xem tất cả {{segment}}",
+  "megaMenu_all": "Tất cả {{segment}}",
+  "authLayout_welcome": "Chào mừng",
+  "authLayout_pitch": "Tìm sự kiện trực tiếp, mua vé nhanh gọn và giữ mọi vé của bạn ở một nơi."
 }
