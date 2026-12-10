@@ -1,60 +1,52 @@
 .segment-genres {
   display: grid;
-  gap: 0.75rem;
-  margin-block: 0.5rem 1.25rem;
+  gap: var(--aud-gutter-sm);
 }
-
 .segment-genres h2 {
-  font-size: 1.5rem;
-  line-height: 1.2;
+  margin: 0;
+  font-family: var(--aud-font-display);
+  font-size: var(--aud-text-headline-md-size);
+  line-height: var(--aud-text-headline-md-line);
 }
-
 .segment-genres-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--aud-gutter-sm);
   padding: 0;
   margin: 0;
   list-style: none;
 }
-
 .segment-genres-chips[hidden] {
   display: none;
 }
-
 .segment-genres-chips button,
 .segment-genres-more {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--aud-gutter-sm);
   min-block-size: 44px;
-  padding: 0 0.875rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--cream);
-  font-size: 0.875rem;
-  font-weight: 700;
+  padding: 0 var(--aud-gutter-md);
+  border: 1px solid var(--aud-outline-variant);
+  border-radius: var(--aud-radius-full);
+  background: var(--aud-surface-container-lowest);
+  color: var(--aud-on-surface);
+  font: 600 var(--aud-text-label-md-size) / 1.2 var(--aud-font-body);
   cursor: pointer;
 }
-
 .segment-genres-chips button[aria-pressed='true'] {
-  border-color: var(--coral);
-  background: var(--buyer-selected-bg);
-  color: var(--violet);
+  border-color: color-mix(in srgb, var(--aud-primary) 30%, transparent);
+  background: var(--aud-selected-bg);
+  color: var(--aud-on-primary-container);
 }
-
 .segment-genres-more {
   justify-self: start;
   border-style: dashed;
 }
-
 .segment-genres-count {
-  color: var(--muted);
-  font-size: 0.8125rem;
+  color: var(--aud-on-surface-variant);
+  font-size: var(--aud-text-body-sm-size);
 }
-
 .segment-genres button:focus-visible {
-  outline: 2px solid var(--coral);
+  outline: 2px solid var(--aud-primary);
   outline-offset: 2px;
 }

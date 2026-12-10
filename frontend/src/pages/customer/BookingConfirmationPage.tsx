@@ -1,11 +1,20 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CircleCheck, MapPin } from 'lucide-react';
+import { BadgeCheck, CalendarDays, CalendarPlus, MapPin } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { getMyOrders, getOrder, type Order } from '../../api/orders';
 import { getMyTickets, type Ticket } from '../../api/tickets';
-import { PurchaseProgress } from '../../components/purchase/PurchaseProgress';
+import {
+  Button,
+  ButtonLink,
+  Callout,
+  Card,
+  TicketPass,
+  type BadgeTone,
+} from '../../components/audience';
+import { buildIcs, downloadIcs } from '../../features/ticket/calendar';
+import { dateFormatter, formatMoney } from '../../data/formatters';
 import { useAuth } from '../../features/auth/AuthContext';
 import { concertTitle } from '../../features/concert/concertText';
 import {
@@ -14,14 +23,12 @@ import {
   orderView,
   type EventView,
 } from '../../features/event/eventView';
-import { AllInPriceNote } from '../../features/price/AllInPrice';
-import { formatPrice } from '../../features/price/price';
 import { useOrderPoster } from '../../features/performance/useOrderPoster';
 import { confirmationPath, resolveOrderOutcome } from '../../features/ticket/orderOutcome';
 import { ticketsForOrder } from '../../features/ticket/orderTickets';
-import { seatDescription } from '../../features/performance/checkoutPresentation';
-import { SummaryEvent } from './CheckoutParts';
-import { CheckoutOrderLines, CheckoutOrderReference, CheckoutStatusPanel } from './CheckoutDetails';
+import { BookingHeader } from './BookingHeader';
+import { CheckoutEventTime, CheckoutStatusPanel } from './CheckoutDetails';
+import './PurchaseCheckout.css';
 
 type LegacyConfirmationState = { orderId?: string; order?: Pick<Order, 'id'> };
 
@@ -60,15 +67,10 @@ function VerifyConfirmation({ orderId }: { orderId: string }) {
     return (
       <CheckoutStatusPanel
         announce
-        step="done"
         title={t('customer:orderOutcome_verifyingOrderTitle')}
         body={t('customer:orderOutcome_verifyingOrderBody')}
       >
-        <div className="purchase-status-actions">
-          <Link className="button button-secondary" to="/account/orders">
-            {t('customer:orderOutcome_viewOrderHistory')}
-          </Link>
-        </div>
+        <ButtonLink to="/account/orders">{t('customer:orderOutcome_viewOrderHistory')}</ButtonLink>
       </CheckoutStatusPanel>
     );
   }
@@ -84,17 +86,15 @@ function UnconfirmedOrder({ expired }: { expired?: boolean }) {
   const { t } = useTranslation();
   return (
     <CheckoutStatusPanel
-      step="done"
+      tone={expired ? 'warning' : 'neutral'}
       title={t(
         expired ? 'customer:orderOutcome_expiredTitle' : 'customer:orderOutcome_unconfirmedTitle',
       )}
       body={t('customer:orderOutcome_checkHistoryBody')}
     >
-      <div className="purchase-status-actions">
-        <Link className="button button-primary" to="/account/orders">
-          {t('customer:orderOutcome_viewOrderHistory')}
-        </Link>
-      </div>
+      <ButtonLink variant="primary" to="/account/orders">
+        {t('customer:orderOutcome_viewOrderHistory')}
+      </ButtonLink>
     </CheckoutStatusPanel>
   );
 }
@@ -152,63 +152,121 @@ function useIssuedTickets(order: Order) {
 }
 
 const maxTicketPreviews = 4;
+const dateTime = dateFormatter({ dateStyle: 'medium', timeStyle: 'short' });
 
-function TicketPreviews({ order }: { order: Order }) {
+const ticketStatusTone: Record<string, { label: string; tone: BadgeTone }> = {
+  VALID: { label: 'customer:myTicketsPage_conHieuLuc', tone: 'success' },
+  USED: { label: 'customer:myTicketsPage_daDung', tone: 'neutral' },
+  CANCELLED: { label: 'customer:myTicketsPage_daHuy', tone: 'danger' },
+  TRANSFERRED: { label: 'customer:myTicketsPage_daChuyen', tone: 'neutral' },
+};
+
+function TicketPreviews({ order, view }: { order: Order; view: EventView }) {
   const { t } = useTranslation();
   const { state, retry } = useIssuedTickets(order);
 
   if (state.status === 'loading')
-    return <p role="status">{t('customer:confirm2_ticketsLoading')}</p>;
+    return (
+      <div className="bc-skeleton" role="status">
+        <span className="sr-only">{t('customer:confirm2_ticketsLoading')}</span>
+      </div>
+    );
   if (state.status === 'pending')
-    return <p role="status">{t('customer:confirm2_ticketsPending')}</p>;
+    return (
+      <Callout
+        tone="info"
+        role="status"
+        title={t('purchase:confirmIssuingTitle')}
+        description={t('customer:confirm2_ticketsPending')}
+        actions={
+          <ButtonLink to="/my-tickets">
+            {t('customer:bookingConfirmationPage_xemVeCuaToi')}
+          </ButtonLink>
+        }
+      />
+    );
   if (state.status === 'ambiguous')
     return (
-      <p>
-        {t('customer:confirm2_ticketsInMyTickets')}{' '}
-        <Link to="/my-tickets">{t('customer:bookingConfirmationPage_xemVeCuaToi')}</Link>
-      </p>
+      <Callout
+        tone="info"
+        title={t('purchase:confirmSeveralTitle')}
+        description={t('customer:confirm2_ticketsInMyTickets')}
+        actions={
+          <ButtonLink variant="primary" to="/my-tickets">
+            {t('customer:bookingConfirmationPage_xemVeCuaToi')}
+          </ButtonLink>
+        }
+      />
     );
   if (state.status === 'error')
     return (
-      <div>
-        <p role="alert">{t('customer:confirm2_ticketsError')}</p>
-        <button className="button button-secondary" type="button" onClick={retry}>
-          {t('customer:confirm2_ticketsRetry')}
-        </button>
-      </div>
+      <Callout
+        tone="danger"
+        role="alert"
+        title={t('purchase:confirmTicketsErrorTitle')}
+        description={t('customer:confirm2_ticketsError')}
+        actions={<Button onClick={retry}>{t('customer:confirm2_ticketsRetry')}</Button>}
+      />
     );
 
   const shown = state.tickets.slice(0, maxTicketPreviews);
   const hidden = state.tickets.length - shown.length;
+  const when = Number.isFinite(Date.parse(view.date)) ? dateTime.format(new Date(view.date)) : '';
   return (
     <>
-      <ul className="purchase-ticket-grid">
+      <ul className="bc-tickets">
         {shown.map((ticket) => {
-          const seat = seatDescription(ticket);
+          const status = ticketStatusTone[ticket.status] ?? ticketStatusTone.VALID;
           return (
-            <li className="purchase-ticket-card" key={ticket.id}>
-              <QRCodeSVG
-                value={ticket.qrCode}
-                size={132}
-                level="M"
-                marginSize={3}
-                bgColor="#fff"
-                fgColor="#101828"
-                role="img"
-                title={t('customer:confirm2_qrFor', { name: ticket.ticketTypeName })}
+            <li key={ticket.id}>
+              <TicketPass
+                headingLevel={3}
+                eventTitle={concertTitle(view)}
+                date={when || ticket.ticketTypeName}
+                venue={view.venue || ticket.ticketTypeName}
+                seat={{
+                  section: ticket.sectionLabel,
+                  row: ticket.rowLabel,
+                  seat: ticket.seatLabel,
+                }}
+                seatLabels={{
+                  section: t('customer:ticketDetail_section'),
+                  row: t('customer:ticketDetail_row'),
+                  seat: t('customer:ticketDetail_seat'),
+                }}
+                referenceLabel={t('customer:myTicketsPage_maVe')}
+                referenceCode={ticket.referenceCode ?? ticket.id.slice(0, 8).toUpperCase()}
+                status={{ label: t(status.label), tone: status.tone }}
+                qrCaption={t('customer:myTicketsPage_xuatTrinhTaiCong')}
+                qr={
+                  <QRCodeSVG
+                    value={ticket.qrCode}
+                    size={160}
+                    level="M"
+                    marginSize={0}
+                    bgColor="transparent"
+                    fgColor="currentColor"
+                    role="img"
+                    title={t('customer:confirm2_qrFor', {
+                      name: [
+                        ticket.ticketTypeName,
+                        ticket.seatLabel,
+                        ticket.referenceCode ?? ticket.id.slice(0, 8).toUpperCase(),
+                      ]
+                        .filter(Boolean)
+                        .join(' · '),
+                    })}
+                  />
+                }
               />
-              <div>
-                <strong>{ticket.ticketTypeName}</strong>
-                {seat && <span>{seat}</span>}
-                {ticket.referenceCode && <span>{ticket.referenceCode}</span>}
-              </div>
             </li>
           );
         })}
       </ul>
       {hidden > 0 && (
-        <p className="purchase-method-note">
-          {t('customer:confirm2_ticketMore', { number: hidden })}
+        <p className="co-note">
+          {t('customer:confirm2_ticketMore', { number: hidden })}{' '}
+          <Link to="/my-tickets">{t('customer:bookingConfirmationPage_xemVeCuaToi')}</Link>
         </p>
       )}
     </>
@@ -240,96 +298,122 @@ function ConfirmedOrder({ order }: { order: Order }) {
   const directions = view.venue
     ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(view.venue)
     : null;
+  const hasDate = Number.isFinite(Date.parse(view.date));
 
+  function addToCalendar() {
+    const ics = buildIcs({
+      uid: order.id,
+      title: eventTitle,
+      start: view.date,
+      venue: view.venue || undefined,
+    });
+    if (ics) downloadIcs(`${eventTitle.replace(/[^\p{L}\p{N}]+/gu, '-')}.ics`, ics);
+  }
+
+  const total = formatMoney(order.totalAmount, order.currency);
   return (
-    <section
-      className="buyer-page purchase-page page-width purchase-feedback purchase-confirmed-page"
-      aria-labelledby="booking-confirmation-title"
-    >
-      <PurchaseProgress current="done" />
-      <header className="purchase-header purchase-confirmed-header">
-        <CircleCheck size={32} aria-hidden="true" />
-        <div>
-          <h1 id="booking-confirmation-title">
-            {t('customer:bookingConfirmationPage_datVeThanhCong')}
-          </h1>
-          <p>{t('customer:bookingConfirmationPage_thanhToanDaDuocXacNhanBan')}</p>
-          {user?.email && (
-            <p className="purchase-sent-to">
-              {t('customer:confirm2_sentTo', { email: user.email })}
+    <section className="bc-page" aria-labelledby="booking-confirmation-title">
+      <BookingHeader variant="title" titleAs="p" title={t('purchase:orderConfirmedTitle')} />
+      <div className="bc-hero">
+        <span className="bc-hero-icon" aria-hidden="true">
+          <BadgeCheck />
+        </span>
+        <div className="bc-hero-text">
+          {order.referenceCode ? (
+            <p className="bc-order aud-mono-md">
+              {t('purchase:confirmOrderLabel', { reference: order.referenceCode })}
             </p>
-          )}
+          ) : null}
+          <h1 id="booking-confirmation-title" className="bc-title">
+            {t('purchase:confirmGoingTo', { event: eventTitle })}
+          </h1>
+          <p className="bc-lead">
+            {t('customer:bookingConfirmationPage_thanhToanDaDuocXacNhanBan')}
+            {user?.email ? (
+              <>
+                {' '}
+                {t('purchase:confirmSentToLabel')} <strong>{user.email}</strong>.
+              </>
+            ) : null}
+          </p>
         </div>
-      </header>
+        <ButtonLink variant="primary" to="/my-tickets">
+          {t('customer:bookingConfirmationPage_xemVeCuaToi')}
+        </ButtonLink>
+      </div>
 
-      <div className="purchase-confirmed-grid">
-        <div className="purchase-confirmed-main">
-          <section
-            className="purchase-panel purchase-confirmed-tickets"
-            aria-labelledby="confirmed-tickets-title"
-          >
-            <h2 id="confirmed-tickets-title">{t('customer:confirm2_ticketsTitle')}</h2>
-            <TicketPreviews order={order} />
+      <div className="bc-grid">
+        <div className="bc-side">
+          <section className="bc-event" aria-label={eventTitle}>
+            {poster ? <img className="bc-event-poster" src={poster} alt="" /> : null}
+            <div className="bc-event-body">
+              <h2 className="bc-event-title">{eventTitle}</h2>
+              <ul className="bc-event-facts">
+                {hasDate && (
+                  <li>
+                    <CalendarDays size={18} aria-hidden="true" />
+                    <span>
+                      <span className="sr-only">{t('purchase:confirmDate')}: </span>
+                      <CheckoutEventTime date={view.date || undefined} />
+                    </span>
+                  </li>
+                )}
+                {view.venue && (
+                  <li>
+                    <MapPin size={18} aria-hidden="true" />
+                    <span>
+                      <span className="sr-only">{t('purchase:confirmVenue')}: </span>
+                      {view.venue}
+                    </span>
+                  </li>
+                )}
+              </ul>
+              <div className="bc-links">
+                {hasDate && (
+                  <Button
+                    icon={<CalendarPlus size={18} aria-hidden="true" />}
+                    onClick={addToCalendar}
+                  >
+                    {t('customer:ticketDetail_addToCalendar')}
+                  </Button>
+                )}
+                <ButtonLink to={`/account/orders/${encodeURIComponent(order.id)}`}>
+                  {t('customer:confirm2_orderDetails')}
+                </ButtonLink>
+                {directions && (
+                  <a
+                    className="aud-button aud-button-secondary"
+                    href={directions}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <MapPin size={18} aria-hidden="true" />
+                    <span>{t('customer:confirm2_directions')}</span>
+                  </a>
+                )}
+              </div>
+            </div>
           </section>
-          <section
-            className="purchase-panel purchase-confirmed-next"
-            aria-labelledby="confirmed-next-title"
-          >
-            <h2 id="confirmed-next-title">{t('customer:confirm2_whatsNext')}</h2>
-            <ul className="purchase-next-list">
+          <Card title={t('customer:confirm2_whatsNext')}>
+            <ul className="bc-next">
               <li>{t('customer:confirm2_next1')}</li>
               <li>{t('customer:confirm2_next2')}</li>
               <li>{t('customer:confirm2_next3')}</li>
             </ul>
-            {directions && (
-              <div className="purchase-status-actions">
-                <a
-                  className="button button-secondary"
-                  href={directions}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <MapPin size={18} aria-hidden="true" />
-                  {t('customer:confirm2_directions')}
-                </a>
-              </div>
-            )}
-          </section>
+          </Card>
         </div>
 
-        <section
-          className="purchase-panel purchase-confirmed-summary"
-          aria-labelledby="confirmed-event-title"
-        >
-          <h2 id="confirmed-event-title" className="sr-only">
-            {t('customer:checkoutPage_orderSummary')}
+        <section className="bc-main bc-tickets-card" aria-labelledby="confirmed-tickets-title">
+          <h2 id="confirmed-tickets-title" className="bc-heading">
+            {t('customer:confirm2_ticketsTitle')}
           </h2>
-          <SummaryEvent
-            title={eventTitle}
-            poster={poster}
-            date={view.date || undefined}
-            venue={view.venue || undefined}
-          />
-          <CheckoutOrderReference code={order.referenceCode} />
-          <CheckoutOrderLines order={order} />
-          <div className="purchase-order-total">
-            <span>{t('customer:bookingConfirmationPage_paidAmount')}</span>
-            <strong>{formatPrice(order.totalAmount)}</strong>
-          </div>
-          <AllInPriceNote />
+          <TicketPreviews order={order} view={view} />
+          <p className="bc-total">
+            <span>{t('purchase:confirmTotalPaid')}</span>
+            <strong>{total}</strong>
+          </p>
+          <p className="bc-total-note">{t('shared:price_feesIncluded')}</p>
         </section>
-      </div>
-
-      <div className="purchase-status-actions">
-        <Link className="button button-primary" to="/my-tickets">
-          {t('customer:bookingConfirmationPage_xemVeCuaToi')}
-        </Link>
-        <Link
-          className="button button-secondary"
-          to={`/account/orders/${encodeURIComponent(order.id)}`}
-        >
-          {t('customer:confirm2_orderDetails')}
-        </Link>
       </div>
     </section>
   );

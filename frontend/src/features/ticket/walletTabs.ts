@@ -1,4 +1,5 @@
 import type { TicketStatus } from '../../api/tickets';
+import type { BadgeTone } from '../../components/audience';
 
 export const ticketStatusKeys = {
   VALID: 'customer:myTicketsPage_hopLe',
@@ -12,3 +13,10 @@ export function isUpcomingEvent(startsAt: number | null, statuses: readonly stri
   if (!statuses.includes('VALID')) return false;
   return startsAt === null || startsAt >= now;
 }
+
+export const ticketStatusTones = {
+  VALID: 'success',
+  USED: 'neutral',
+  CANCELLED: 'danger',
+  TRANSFERRED: 'info',
+} satisfies Record<TicketStatus, BadgeTone>;

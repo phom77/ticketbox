@@ -1,0 +1,311 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Waiting Room — stagepass</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-blue': '#024DDF',
+        'brand-blue-hover': '#0039AB',
+        'hero-dark': '#121212',
+        'hero-surface': '#1F1F1F',
+        'success': '#0E7C3A',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EC',
+        'on-success-container': '#0A5C2B',
+        'warning': '#9A5B00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFF3DC',
+        'on-warning-container': '#6B3F00',
+        'light-primary': '#024DDF',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0039AB',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#595959',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#EBEBEB',
+        'light-on-secondary-container': '#121212',
+        'light-tertiary': '#024DDF',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#E8F0FE',
+        'light-on-tertiary-container': '#00287E',
+        'light-error': '#C92027',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FDECEC',
+        'light-on-error-container': '#8E1116',
+        'light-background': '#FFFFFF',
+        'light-on-background': '#121212',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#EBEBEB',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F6F6F6',
+        'light-surface-container': '#F0F0F0',
+        'light-surface-container-high': '#E6E6E6',
+        'light-surface-container-highest': '#DCDCDC',
+        'light-on-surface': '#121212',
+        'light-surface-variant': '#F6F6F6',
+        'light-on-surface-variant': '#595959',
+        'light-outline': '#767676',
+        'light-outline-variant': '#D9D9D9',
+        'light-inverse-surface': '#121212',
+        'light-inverse-on-surface': '#FFFFFF',
+        'light-inverse-primary': '#668AFF',
+        'dark-primary': '#668AFF',
+        'dark-on-primary': '#00164F',
+        'dark-primary-container': '#024DDF',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#C8C6C5',
+        'dark-on-secondary': '#121212',
+        'dark-secondary-container': '#2C2C2C',
+        'dark-on-secondary-container': '#E2E2E2',
+        'dark-tertiary': '#8FA7FF',
+        'dark-on-tertiary': '#00164F',
+        'dark-tertiary-container': '#00287E',
+        'dark-on-tertiary-container': '#DCE1FF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121414',
+        'dark-on-background': '#F0F1F1',
+        'dark-surface': '#121414',
+        'dark-surface-dim': '#121414',
+        'dark-surface-bright': '#2A2C2D',
+        'dark-surface-container-lowest': '#0C0D0D',
+        'dark-surface-container-low': '#1B1D1E',
+        'dark-surface-container': '#222425',
+        'dark-surface-container-high': '#2C2E30',
+        'dark-surface-container-highest': '#36383A',
+        'dark-on-surface': '#F0F1F1',
+        'dark-surface-variant': '#2C2E30',
+        'dark-on-surface-variant': '#B8BABC',
+        'dark-outline': '#8E9194',
+        'dark-outline-variant': '#383A3C',
+        'dark-inverse-surface': '#F0F1F1',
+        'dark-inverse-on-surface': '#121414',
+        'dark-inverse-primary': '#024DDF',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '6px',
+        'lg': '8px',
+        'xl': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'display-md': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'display-md-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-hero-dark text-light-on-primary font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Ticketmaster-style Dark Queue Stage -->
+    <div class="bg-hero-dark text-light-on-primary flex-1 flex flex-col">
+      <!-- Top Bar -->
+      <header class="max-w-[1280px] w-full mx-auto px-4 md:px-6 pt-4 pb-2 flex items-center justify-between gap-4">
+        <a href="../home/Home.html" class="font-headline text-headline-md font-extrabold tracking-tight text-light-on-primary" data-design-text-token="headline-md">
+          stagepass<span class="text-label-sm align-top ml-0.5">®</span>
+        </a>
+        <div class="flex items-center gap-3">
+          <button type="button" class="font-body text-label-md text-light-on-primary/80 hover:text-light-on-primary"><span data-design-text-token="label-md">EN / VI</span></button>
+          <button id="theme-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle light or dark theme" class="inline-flex items-center justify-center w-8 h-8 rounded bg-hero-surface text-light-on-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Event Context Banner with Right-Aligned Artist Photo -->
+      <section class="max-w-[1040px] w-full mx-auto px-4 md:px-6 py-4 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+        <div class="md:col-span-6 flex flex-col gap-1">
+          <h1 class="font-headline text-headline-md text-light-on-primary text-balance" data-design-text-token="headline-md">Mỹ Tâm — Tri Âm Acoustic</h1>
+          <p class="font-body text-body-md text-light-on-primary/80 tabular-nums" data-design-text-token="body-md">Fri · Apr 10, 2026 · 20:00</p>
+          <p class="font-body text-body-sm text-light-on-primary/70" data-design-text-token="body-sm">Hoa Binh Theatre · Ho Chi Minh City</p>
+        </div>
+        <div class="md:col-span-6 relative h-32 md:h-36 rounded overflow-hidden bg-hero-surface">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrD4t-w8EEXZFLSmfifZQdqggV0COg4xe2q5Sax2DyXh3o6iaN1X5hIPSRZiaqeCV-qmz23JQ3Zee6MSKRIHlCPWxDOhlyc5wKhe6WCPohvedXwHU3J24rgN69pKjGzUGGC9E0oftu73yVmpgFH7FbKFiMakFMa5uzUCjVrIuUWWsdillBwZSXFAxVNqukTmEDMO3ciau4IgaOLLEQGnx5YG6SnNEvRBk1UHDhjlQtSAE0EH43YXMw" alt="Mỹ Tâm — Tri Âm Acoustic" class="w-full h-full object-cover object-center opacity-75">
+          <div class="absolute inset-0 bg-gradient-to-r from-hero-dark via-transparent to-hero-dark/80"></div>
+        </div>
+      </section>
+
+      <!-- 4-Step Horizontal Stepper -->
+      <nav aria-label="Purchase progress" class="max-w-[720px] w-full mx-auto px-4 pt-3 pb-6">
+        <div class="relative flex items-center justify-between">
+          <div class="absolute left-6 right-6 top-2.5 h-px bg-light-on-primary/25" aria-hidden="true"></div>
+          <div class="relative flex flex-col items-center gap-2 z-10">
+            <span class="w-5 h-5 rounded-full bg-light-on-primary border-4 border-hero-dark inline-block"></span>
+            <span class="font-body text-label-sm uppercase text-light-on-primary" data-design-text-token="label-sm">THE LOBBY</span>
+          </div>
+          <div class="relative flex flex-col items-center gap-2 z-10">
+            <span class="w-5 h-5 rounded-full bg-light-on-primary border-4 border-hero-dark inline-block"></span>
+            <span class="font-body text-label-sm uppercase text-light-on-primary" data-design-text-token="label-sm">WAITING ROOM</span>
+          </div>
+          <div class="relative flex flex-col items-center gap-2 z-10">
+            <span class="w-5 h-5 rounded-full bg-brand-blue border-4 border-hero-dark inline-block"></span>
+            <span class="font-body text-label-sm uppercase text-light-on-primary font-bold" data-design-text-token="label-sm">QUEUE</span>
+          </div>
+          <div class="relative flex flex-col items-center gap-2 z-10">
+            <span class="w-5 h-5 rounded-full bg-light-outline border-4 border-hero-dark inline-block"></span>
+            <span class="font-body text-label-sm uppercase text-light-on-primary/50" data-design-text-token="label-sm">PICK YOUR SEATS</span>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Center White Queue Card with Top Cobalt Bar -->
+      <section class="max-w-[540px] w-full mx-auto px-4">
+        <div class="rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border-t-4 border-brand-blue p-6 md:p-8 flex flex-col items-center text-center gap-5">
+          <div class="w-full flex items-center justify-between">
+            <span class="w-6" aria-hidden="true"></span>
+            <h2 class="font-headline text-headline-sm uppercase tracking-wide" data-design-text-token="headline-sm">YOU ARE NOW IN THE QUEUE</h2>
+            <button type="button" aria-label="Queue help" class="w-6 h-6 rounded-full border border-light-outline-variant text-light-on-surface-variant inline-flex items-center justify-center font-body text-label-md">?</button>
+          </div>
+
+          <div class="flex flex-col items-center gap-1">
+            <span class="font-headline text-display-lg text-brand-blue dark:text-dark-primary tabular-nums" data-design-text-token="display-lg">1</span>
+            <span class="font-body text-label-md uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant tracking-wider" data-design-text-token="label-md">PERSON AHEAD OF YOU</span>
+          </div>
+
+          <!-- Progress Track with Circular Marker -->
+          <div class="w-full relative h-4 flex items-center">
+            <div class="w-full h-2.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high overflow-hidden">
+              <div class="h-full bg-brand-blue rounded-full" style="width: 78%;"></div>
+            </div>
+            <span class="absolute w-6 h-6 rounded-full bg-brand-blue text-light-on-primary font-headline text-label-md italic inline-flex items-center justify-center" style="left: calc(78% - 12px);">s</span>
+          </div>
+
+          <div class="w-full border-t border-light-outline-variant dark:border-dark-outline-variant pt-4 flex flex-col gap-3">
+            <p class="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase" data-design-text-token="mono-md">QUEUE ID: SP8F29A4-FA65-4DFA-8D5C-A147CD8B2C9F</p>
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <a href="../event-detail/EventDetail.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-4 py-2 font-body text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low">
+                <span data-design-text-token="label-md">Leave queue</span>
+              </a>
+              <a href="../choose-tickets/ChooseTickets.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="rounded bg-brand-blue text-light-on-primary px-5 py-2 font-body text-label-lg hover:bg-brand-blue-hover">
+                <span data-design-text-token="label-lg">Enter seat map →</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 Dark Queue Tip Cards with Cobalt Carousel Arrows -->
+      <section class="max-w-[960px] w-full mx-auto px-4 md:px-6 py-8 flex flex-col items-center gap-4">
+        <div class="relative w-full grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+          <button type="button" aria-label="Previous tip" class="hidden md:inline-flex items-center justify-center w-9 h-9 rounded bg-brand-blue text-light-on-primary absolute -left-5 top-1/2 -translate-y-1/2 z-10 hover:bg-brand-blue-hover">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          </button>
+
+          <article class="rounded bg-hero-surface p-5 flex items-start gap-3.5 h-full">
+            <span class="material-symbols-outlined text-[28px] text-dark-primary shrink-0 mt-0.5" aria-hidden="true">smartphone</span>
+            <div class="flex flex-col gap-1">
+              <h3 class="font-headline text-title-sm text-light-on-primary" data-design-text-token="title-sm">Stick To One Device</h3>
+              <p class="font-body text-body-sm text-light-on-primary/75 text-pretty" data-design-text-token="body-sm">Join the queue from one browser on one device. Additional attempts to join could kick you out of the queue.</p>
+            </div>
+          </article>
+
+          <article class="rounded bg-hero-surface p-5 flex items-start gap-3.5 h-full">
+            <span class="material-symbols-outlined text-[28px] text-dark-primary shrink-0 mt-0.5" aria-hidden="true">tab</span>
+            <div class="flex flex-col gap-1">
+              <h3 class="font-headline text-title-sm text-light-on-primary" data-design-text-token="title-sm">One Tab Only</h3>
+              <p class="font-body text-body-sm text-light-on-primary/75 text-pretty" data-design-text-token="body-sm">Accessing the sale from multiple tabs may cause you to lose your place in line.</p>
+            </div>
+          </article>
+
+          <article class="rounded bg-hero-surface p-5 flex items-start gap-3.5 h-full">
+            <span class="material-symbols-outlined text-[28px] text-dark-primary shrink-0 mt-0.5" aria-hidden="true">verified_user</span>
+            <div class="flex flex-col gap-1">
+              <h3 class="font-headline text-title-sm text-light-on-primary" data-design-text-token="title-sm">Bot Detection Is Live</h3>
+              <p class="font-body text-body-sm text-light-on-primary/75 text-pretty" data-design-text-token="body-sm">Disable any browser extensions that may cause you to be flagged as a bot.</p>
+            </div>
+          </article>
+
+          <button type="button" aria-label="Next tip" class="hidden md:inline-flex items-center justify-center w-9 h-9 rounded bg-brand-blue text-light-on-primary absolute -right-5 top-1/2 -translate-y-1/2 z-10 hover:bg-brand-blue-hover">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2" aria-hidden="true">
+          <span class="w-2 h-2 rounded-full bg-light-on-primary/40"></span>
+          <span class="w-2 h-2 rounded-full bg-light-on-primary/40"></span>
+          <span class="w-2 h-2 rounded-full bg-light-on-primary"></span>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom White Seat Map Preview Strip -->
+    <div class="bg-light-surface-container-lowest dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border-t border-light-outline-variant dark:border-dark-outline-variant">
+      <div class="max-w-[960px] mx-auto px-4 md:px-6 py-5 flex items-center justify-between">
+        <span class="font-headline text-title-lg uppercase tracking-wide" data-design-text-token="title-lg">SEAT MAP</span>
+        <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Opens automatically when it is your turn</span>
+      </div>
+    </div>
+  </div>
+  <script>
+    document.getElementById('theme-toggle').addEventListener('click', function () {
+      document.documentElement.classList.toggle('dark');
+    });
+  </script>
+
+
+</body></html>

@@ -1,6 +1,9 @@
 import { translate } from '../../i18n';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useState, type FormEvent } from 'react';
+import { Button, Callout, Field, TextInput } from '../../components/audience';
+import { PasswordInput } from './PasswordInput';
+import './audience-discover.css';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthError, AuthLayout } from '../../components/layout/AuthLayout';
 import { useAuth } from '../../features/auth/AuthContext';
@@ -16,7 +19,6 @@ export function LoginPage() {
   const returnState = { from: authReturnPath(authState) };
   const registeredEmail =
     typeof authState?.registeredEmail === 'string' ? authState.registeredEmail : '';
-  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,18 +50,27 @@ export function LoginPage() {
     <AuthLayout
       title={translate('public:loginPage_dangNhap')}
       description={
-        registeredEmail ? (
-          <p role="status">{translate('public:loginPage_taiKhoanDaTao')}</p>
-        ) : (
-          <p>{translate('public:loginPage_dangNhapDeXemVeDonHang')}</p>
-        )
+        <p>
+          {translate('public:loginPage_moiDungTicketbox')}{' '}
+          <Link to="/register" state={returnState}>
+            {translate('public:loginPage_taoTaiKhoan')}
+          </Link>
+        </p>
       }
     >
-      <form className="auth-form" onSubmit={submit}>
+      {registeredEmail ? (
+        <div className="dc-form-note">
+          <Callout
+            tone="success"
+            role="status"
+            title={translate('public:loginPage_taiKhoanDaTao')}
+          />
+        </div>
+      ) : null}
+      <form className="dc-form" onSubmit={submit}>
         <AuthError message={error} />
-        <label className="field">
-          <span>{translate('public:loginPage_diaChiEmail')}</span>
-          <input
+        <Field label={translate('public:loginPage_diaChiEmail')}>
+          <TextInput
             type="email"
             name="email"
             defaultValue={registeredEmail}
@@ -67,50 +78,19 @@ export function LoginPage() {
             spellCheck={false}
             required
           />
-        </label>
-        <div className="field">
-          <label htmlFor="login-password">{translate('public:loginPage_matKhau')}</label>
-          <div className="password-field">
-            <input
-              id="login-password"
-              type={showPassword ? 'text' : 'password'}
-              name="password"
-              autoComplete="current-password"
-              required
-            />
-            <button
-              type="button"
-              aria-label={
-                showPassword
-                  ? translate('public:loginPage_anMatKhau')
-                  : translate('public:loginPage_hienMatKhau')
-              }
-              aria-controls="login-password"
-              onClick={() => setShowPassword((value) => !value)}
-            >
-              {showPassword ? translate('public:loginPage_an') : translate('public:loginPage_hien')}
-            </button>
-          </div>
-        </div>
-        <Link className="buyer-auth-recovery" to="/forgot-password" state={returnState}>
+        </Field>
+        <Field label={translate('public:loginPage_matKhau')}>
+          <PasswordInput name="password" autoComplete="current-password" required />
+        </Field>
+        <Link className="dc-form-link" to="/forgot-password" state={returnState}>
           {translate('public:loginPage_quenMatKhau')}
         </Link>
-        <button
-          className="button button-primary button-block"
-          type="submit"
-          disabled={loading || submitting}
-        >
+        <Button variant="primary" type="submit" loading={submitting} disabled={loading}>
           {submitting
             ? translate('public:loginPage_dangDangNhap')
             : translate('public:loginPage_dangNhap')}
-        </button>
+        </Button>
       </form>
-      <p className="buyer-auth-alternate">
-        {translate('public:loginPage_moiDungTicketbox')}{' '}
-        <Link to="/register" state={returnState}>
-          {translate('public:loginPage_taoTaiKhoan')}
-        </Link>
-      </p>
     </AuthLayout>
   );
 }

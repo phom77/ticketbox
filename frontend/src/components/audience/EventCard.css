@@ -1,0 +1,189 @@
+/* Event card, as the Stitch home and catalogue cards: flat 16:9 poster, uppercase category, headline title, plain meta line. */
+.concert-card {
+  position: relative;
+  min-inline-size: 0;
+  color: var(--aud-on-surface);
+  font: 400 var(--aud-text-body-md-size) / var(--aud-text-body-md-line) var(--aud-font-body);
+}
+.concert-card > a {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aud-gutter-sm);
+  min-inline-size: 0;
+  block-size: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+.concert-card > a:hover :is(h2, h3) {
+  color: var(--aud-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+.concert-card-media {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--aud-radius);
+  background: var(--aud-hero-dark);
+  color: var(--aud-on-brand);
+}
+.concert-card-media img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  transition: transform var(--aud-duration-enter) var(--aud-ease-enter);
+}
+.concert-card > a:hover .concert-card-media img {
+  transform: scale(1.03);
+}
+@media (prefers-reduced-motion: reduce) {
+  .concert-card > a:hover .concert-card-media img {
+    transform: none;
+  }
+}
+.concert-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.concert-card-category {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--aud-gutter-sm);
+  color: var(--aud-on-surface-variant);
+  font: 600 var(--aud-text-label-md-size) / var(--aud-text-label-md-line) var(--aud-font-body);
+  letter-spacing: var(--aud-text-label-md-tracking);
+  text-transform: uppercase;
+}
+.concert-card-category > span + span::before {
+  content: '·';
+  margin-inline-end: var(--aud-gutter-sm);
+}
+.concert-card-category[data-sale-state] .concert-card-state {
+  color: var(--aud-warning);
+}
+.concert-card-category:is([data-sale-state='sold-out'], [data-sale-state='cancelled'])
+  .concert-card-state {
+  color: var(--aud-error);
+}
+.concert-card-category:is([data-sale-state='upcoming'], [data-sale-state='waiting-room'])
+  .concert-card-state {
+  color: var(--aud-primary);
+}
+.concert-card .concert-card-body :is(h2, h3) {
+  margin: 0;
+  color: var(--aud-on-surface);
+  font: 700 var(--aud-text-title-lg-size) / var(--aud-text-title-lg-line) var(--aud-font-display);
+  overflow-wrap: anywhere;
+}
+.concert-card-body p {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--aud-on-surface-variant);
+  font: 400 var(--aud-text-body-sm-size) / var(--aud-text-body-sm-line) var(--aud-font-body);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.event-date-block {
+  font-variant-numeric: tabular-nums;
+}
+.concert-card-body .concert-card-meta {
+  display: block;
+}
+.concert-card-meta > span + span::before,
+.concert-card-meta > time + span::before {
+  content: ' · ';
+  white-space: pre;
+}
+.concert-card-price {
+  white-space: nowrap;
+  color: var(--aud-on-surface);
+  font-weight: 600;
+}
+.concert-card-dates {
+  font-weight: 600;
+}
+
+/* Row: the poster beside the text (lists, search results). */
+.concert-card[data-variant='row'] > a {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--aud-gutter-md);
+}
+.concert-card[data-variant='row'] .concert-card-media {
+  flex: 0 0 min(40%, 14rem);
+}
+.concert-card[data-variant='row'] .concert-card-body {
+  flex: 1;
+}
+@media (max-width: 480px) {
+  .concert-card[data-variant='row'] > a {
+    flex-direction: column;
+  }
+  .concert-card[data-variant='row'] .concert-card-media {
+    flex: none;
+    inline-size: 100%;
+  }
+}
+
+/* Hero: the large home tile; the text sits on the poster over a hero-dark gradient. */
+.concert-card[data-variant='hero'] > a {
+  position: relative;
+  justify-content: flex-end;
+  min-block-size: 340px;
+  border-radius: var(--aud-radius);
+  background: var(--aud-hero-surface);
+  color: var(--aud-on-brand);
+  overflow: hidden;
+}
+.concert-card[data-variant='hero'] .concert-card-media {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto;
+  border-radius: 0;
+  opacity: 0.85;
+}
+.concert-card[data-variant='hero'] .concert-card-media + .concert-card-body::before {
+  content: '';
+  position: absolute;
+  inset: -4rem 0 0;
+  z-index: -1;
+  background: linear-gradient(to top, var(--aud-hero-dark), transparent);
+}
+.concert-card[data-variant='hero'] .concert-card-body {
+  position: relative;
+  z-index: 1;
+  padding: var(--aud-gutter-lg);
+}
+.concert-card[data-variant='hero'] .concert-card-body :is(h2, h3) {
+  color: var(--aud-on-brand);
+  font: 700 var(--aud-text-display-md-size) / var(--aud-text-display-md-line)
+    var(--aud-font-display);
+  letter-spacing: var(--aud-text-display-md-tracking);
+}
+.concert-card[data-variant='hero']
+  :is(.concert-card-category, .concert-card-body p, .concert-card-price) {
+  color: var(--aud-on-brand);
+}
+
+/* Catalogue layout: the price sits at the end of the label line. */
+.concert-card-category[data-status-line] > span {
+  white-space: nowrap;
+}
+.concert-card-category[data-status-line] .concert-card-price {
+  margin-inline-start: auto;
+  padding-inline-start: var(--aud-gutter-sm);
+  white-space: nowrap;
+  text-transform: none;
+}
+.concert-card-category[data-status-line] .concert-card-price::before {
+  content: none;
+}
+.concert-card-category[data-sale-state='on-sale'] .concert-card-state {
+  color: var(--aud-success);
+}

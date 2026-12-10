@@ -109,7 +109,7 @@ try {
   state.ordersStatus = 503;
   await page.goto(origin + '/account');
   const main = page.getByRole('main');
-  await main.getByText(buyer.email, { exact: true }).waitFor();
+  await main.locator('dd', { hasText: buyer.email }).waitFor();
   const profileReads = state.profileReads;
   assert(profileReads > 0);
   assert.equal(state.orderReads, 0);
@@ -182,16 +182,16 @@ try {
     'A refunded order only links to its detail page.',
   );
   assert.equal(await awaiting.getByRole('link', { name: 'Xem đơn hàng' }).getAttribute('href'), `/account/orders/${awaitingId}`);
-  await history.getByRole('button', { name: 'Cần xử lý' }).click();
+  await history.getByRole('radio', { name: 'Cần xử lý' }).click();
   assert.equal(await history.getByRole('article').count(), 2);
-  await history.getByRole('button', { name: 'Đã đóng' }).click();
+  await history.getByRole('radio', { name: 'Đã đóng' }).click();
   assert.equal(await history.getByRole('article').count(), 3);
-  await history.getByRole('button', { name: 'Đã thanh toán' }).click();
+  await history.getByRole('radio', { name: 'Đã thanh toán' }).click();
   assert.equal(await history.getByRole('article').count(), 1);
   await paid.getByRole('link', { name: 'Xem vé của sự kiện' }).click();
   await page.waitForURL('**/my-tickets?concertId=event-paid');
   const group = main.getByRole('article', { name: paidEvent });
-  const openTicket = group.getByRole('link', { name: /^Mở mã QR · Vé tiêu chuẩn/ });
+  const openTicket = group.getByRole('link', { name: /^Chi tiết · / });
   await openTicket.waitFor();
   assert.equal(await openTicket.getAttribute('href'), '/my-tickets/ticket-event-paid');
   assert.equal(await main.getByRole('article').first().getAttribute('aria-labelledby'), await group.getAttribute('aria-labelledby'));
@@ -237,7 +237,7 @@ try {
     await swapMain.getByRole('button', { name: 'Lưu thay đổi' }).click();
     await swap.state.patchStarted.promise;
     await swap.page.getByRole('button', { name: /menu tài khoản/i }).click();
-    await swap.page.getByRole('button', { name: 'Đăng xuất' }).click();
+    await swap.page.locator('#public-account-panel').getByRole('button', { name: 'Đăng xuất' }).click();
     await swap.page.waitForFunction(() => !document.cookie.includes('ticketbox_auth_token='));
     await swap.page.evaluate(() => {
       history.replaceState(window.history.state, '', '/account');
@@ -268,7 +268,7 @@ try {
       await preview.page.goto(origin + path);
       const previewMain = preview.page.getByRole('main');
       await previewMain.getByRole('heading', { name: title, exact: true }).waitFor();
-      await (pageName === 'orders' ? previewMain.getByRole('heading', { name: mainEvent }) : previewMain.getByText(buyer.email, { exact: true })).waitFor();
+      await (pageName === 'orders' ? previewMain.getByRole('heading', { name: mainEvent }) : previewMain.locator('dd', { hasText: buyer.email })).waitFor();
       for (const width of [320, 390, 834, 1440]) {
         await preview.page.setViewportSize({ width, height: width < 834 ? 820 : 920 });
         const overflow = await preview.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

@@ -167,3 +167,9 @@ export function matchCity(value: string, cities: readonly string[]) {
   if (!wanted) return null;
   return cities.find((city) => compact(city) === wanted) ?? null;
 }
+
+/** The segmented search bar only belongs on discovery pages: the home page and the catalogue. */
+export function showsHeaderSearch(pathname: string) {
+  const path = pathname.replace(/\/$/, '') || '/';
+  return path === '/' || path === '/events';
+}

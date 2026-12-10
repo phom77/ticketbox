@@ -1,0 +1,170 @@
+/* Booking headers: the waiting-room stage banner and the content portalled into the cobalt bar. */
+.booking-stage {
+  display: grid;
+  gap: var(--aud-gutter-lg);
+  min-inline-size: 0;
+}
+.booking-stage-banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--aud-gutter-lg);
+  align-items: center;
+  inline-size: var(--aud-content-width);
+  margin-inline: auto;
+  padding-block: var(--aud-gutter-md);
+}
+@media (min-width: 768px) {
+  .booking-stage-banner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.booking-stage-text {
+  display: grid;
+  gap: var(--aud-gutter-xs);
+  min-inline-size: 0;
+}
+.booking-stage-title {
+  margin: 0;
+  color: var(--aud-on-brand);
+  font: var(--aud-text-headline-md-weight) var(--aud-text-headline-md-size) /
+    var(--aud-text-headline-md-line) var(--aud-font-display);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.booking-stage-meta {
+  margin: 0;
+  color: color-mix(in srgb, var(--aud-on-brand) 80%, transparent);
+  font: 400 var(--aud-text-body-md-size) / var(--aud-text-body-md-line) var(--aud-font-body);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.booking-stage-poster {
+  position: relative;
+  block-size: 9rem;
+  overflow: hidden;
+  border-radius: var(--aud-radius);
+  background: var(--aud-hero-surface);
+}
+.booking-stage-poster::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    var(--aud-hero-dark),
+    transparent,
+    color-mix(in srgb, var(--aud-hero-dark) 80%, transparent)
+  );
+}
+.booking-stage-poster > img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  opacity: 0.75;
+}
+
+/* In the cobalt bar */
+.booking-bar-event {
+  display: grid;
+  gap: 0;
+  min-inline-size: 0;
+  margin-inline-end: auto;
+  padding-inline-start: var(--aud-gutter-md);
+  border-inline-start: 1px solid color-mix(in srgb, var(--aud-on-brand) 35%, transparent);
+}
+.booking-bar-title {
+  margin: 0;
+  text-wrap: balance;
+  font: 700 var(--aud-text-title-md-size) / var(--aud-text-title-md-line) var(--aud-font-display);
+  overflow-wrap: anywhere;
+}
+.booking-bar-meta {
+  margin: 0;
+  font: 600 var(--aud-text-body-sm-size) / var(--aud-text-body-sm-line) var(--aud-font-body);
+  opacity: 0.9;
+  overflow-wrap: anywhere;
+}
+.booking-bar-heading {
+  flex: 1 1 auto;
+  margin: 0;
+  text-align: center;
+  font: 700 var(--aud-text-title-lg-size) / var(--aud-text-title-lg-line) var(--aud-font-display);
+  overflow-wrap: anywhere;
+}
+.aud-bar-slot .purchase-progress {
+  margin-inline: var(--aud-gutter-lg);
+}
+@media (min-width: 900px) {
+  .booking-bar-event {
+    flex: 0 1 26rem;
+  }
+  .booking-bar-title,
+  .booking-bar-meta {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.aud-bar-slot .purchase-progress-label {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+.aud-bar-slot .purchase-progress {
+  flex: none;
+}
+.booking-bar-timer {
+  flex: none;
+  margin-inline-start: auto;
+}
+@media (max-width: 899px) {
+  .booking-bar-event {
+    margin-inline-end: 0;
+    flex: 1 1 12rem;
+  }
+  .aud-bar-slot {
+    flex-wrap: wrap;
+    row-gap: var(--aud-gutter-sm);
+  }
+  .aud-bar-slot .purchase-progress {
+    margin-inline: 0;
+  }
+}
+
+/* The deadline chip: the one timer of the step (HoldTimer markup). */
+.booking-bar-timer .purchase-hold-timer {
+  justify-items: end;
+}
+.booking-bar-timer .purchase-deadline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aud-gutter-sm);
+  min-block-size: 32px;
+  padding: 0 var(--aud-gutter-sm);
+  border: 0;
+  border-radius: var(--aud-radius);
+  background: var(--aud-brand-blue-hover);
+  color: var(--aud-on-brand);
+  font: 600 var(--aud-text-label-md-size) / var(--aud-text-label-md-line) var(--aud-font-body);
+  font-variant-numeric: tabular-nums;
+}
+.booking-bar-timer .purchase-deadline strong {
+  font-size: var(--aud-text-label-md-size);
+}
+.booking-bar-timer .purchase-deadline[data-state='warning'] {
+  background: var(--aud-warning-container);
+  color: var(--aud-on-warning-container);
+}
+.booking-bar-timer .purchase-deadline[data-state='expired'] {
+  background: var(--aud-error-container);
+  color: var(--aud-on-error-container);
+}
+/* The message is announced (role=status) but the chip's colour is the visible signal. */
+.booking-bar-timer .purchase-hold-timer-message {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}

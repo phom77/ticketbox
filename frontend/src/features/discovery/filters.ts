@@ -1,5 +1,5 @@
 import type { ConcertSummary } from '../../api/concerts';
-import { concertSaleState } from '../concert/concertSale';
+import { concertSaleState, type ConcertSaleState } from '../concert/concertSale';
 import { aliasForCategory, isGenreId, isSegmentId } from './classification';
 
 export const dateOptions = {
@@ -58,16 +58,18 @@ export type DiscoveryFilters = {
 export type DiscoveryConcert = ConcertSummary & {
   performance?: { eventId: string; salesSuspended: boolean };
   minPrice?: number | null;
+  currency?: string | null;
   city?: string | null;
   segment?: string | null;
   primaryGenre?: string | null;
   performanceCount?: number;
 };
 
-export function discoverySaleState(concert: DiscoveryConcert, now: number) {
+export function discoverySaleState(concert: DiscoveryConcert, now: number): ConcertSaleState {
   const state = concertSaleState(concert, now);
   if (!concert.performance || state === 'cancelled') return state;
-  if (concert.performance.salesSuspended) return 'closed';
+  if (concert.performance.salesSuspended && state !== 'closed' && state !== 'sold-out')
+    return 'paused';
   return state === 'waiting-room' ? 'upcoming' : state;
 }
 

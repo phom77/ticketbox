@@ -30,27 +30,26 @@ function renderPanel(query = '', scoped = facets) {
 describe('DiscoveryFilterPanel', () => {
   it('offers the cities, segments and genres that have events and applies a choice immediately', async () => {
     const { onApply, user } = renderPanel();
-    const city = screen.getByRole('combobox', { name: /City/ });
-    expect(screen.getByRole('option', { name: 'Hanoi' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Jazz' })).toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: 'V-Pop' })).not.toBeInTheDocument();
-    await user.selectOptions(city, 'Hanoi');
+    expect(screen.getByRole('radio', { name: 'Hanoi' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Jazz' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'V-Pop' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Hanoi' }));
     expect(onApply).toHaveBeenCalledWith({ city: 'Hanoi' });
     await user.selectOptions(screen.getByRole('combobox', { name: /Category/ }), 'sports');
     expect(onApply).toHaveBeenLastCalledWith({ segment: 'sports', genre: '' });
-    await user.selectOptions(screen.getByRole('combobox', { name: /Genre/ }), 'jazz');
+    await user.click(screen.getByRole('button', { name: 'Jazz' }));
     expect(onApply).toHaveBeenLastCalledWith({ genre: 'jazz' });
-    await user.selectOptions(screen.getByRole('combobox', { name: /Price/ }), '500000-1000000');
+    await user.click(screen.getByRole('radio', { name: /^500,000/ }));
     expect(onApply).toHaveBeenLastCalledWith({ price: '500000-1000000' });
   });
 
   it('applies date presets and shows a calendar range only for custom dates', async () => {
     const { onApply, user } = renderPanel();
     expect(screen.queryByLabelText(/From date/)).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'This weekend' }));
+    await user.click(screen.getByRole('radio', { name: 'This weekend' }));
     expect(onApply).toHaveBeenLastCalledWith({ date: 'weekend', from: '', to: '' });
 
-    await user.click(screen.getByRole('button', { name: 'Choose dates' }));
+    await user.click(screen.getByRole('radio', { name: 'Choose dates' }));
     fireEvent.change(screen.getByLabelText(/From date/), { target: { value: '2026-12-01' } });
     expect(onApply).toHaveBeenLastCalledWith({ date: 'custom', from: '2026-12-01', to: '' });
   });
@@ -61,8 +60,8 @@ describe('DiscoveryFilterPanel', () => {
       ...facets,
       genres: [{ id: 'jazz', segmentId: 'concerts', count: 2 }],
     });
-    expect(screen.getByRole('option', { name: 'Jazz' })).toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: 'Football' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Jazz' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Football' })).not.toBeInTheDocument();
     await user.selectOptions(screen.getByRole('combobox', { name: /Category/ }), 'sports');
     expect(onApply).toHaveBeenLastCalledWith({ segment: 'sports', genre: '' });
   });
@@ -84,15 +83,15 @@ describe('DiscoveryFilterPanel', () => {
         onApply={onApply}
       />,
     );
-    expect(screen.getByRole('option', { name: 'Rock' })).toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: 'Jazz' })).not.toBeInTheDocument();
-    await user.selectOptions(screen.getByRole('combobox', { name: /Genre/ }), 'rock');
+    expect(screen.getByRole('button', { name: 'Rock' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Jazz' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Rock' }));
     expect(onApply).toHaveBeenLastCalledWith({ genre: 'rock' });
   });
 
   it('keeps a city from the URL selectable and opens as a sheet with a result count', async () => {
     const { user } = renderPanel('city=Da+Nang');
-    expect(screen.getByRole('option', { name: 'Da Nang' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Da Nang' })).toBeChecked();
     const trigger = screen.getByRole('button', { name: /Filters/ });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     await user.click(trigger);

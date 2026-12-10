@@ -23,11 +23,11 @@ public record OrderResponse(
         @JsonInclude(JsonInclude.Include.NON_NULL) String performanceVenueName,
         @JsonInclude(JsonInclude.Include.NON_NULL) OffsetDateTime performanceStartsAt,
         @JsonInclude(JsonInclude.Include.NON_NULL) String referenceCode,
-        /** Admin responses only: payment time, provider and buyer account. */
+        /** Payment time (null until paid), provider (null until a payment attempt) and, for admins only, the buyer account. */
         @JsonInclude(JsonInclude.Include.NON_NULL) OffsetDateTime paidAt,
         @JsonInclude(JsonInclude.Include.NON_NULL) String provider,
         @JsonInclude(JsonInclude.Include.NON_NULL) UUID buyerId,
-        /** Admin responses only: ISO 4217 code; every order is priced in VND today. */
+        /** ISO 4217 code; every order is priced in VND today. */
         @JsonInclude(JsonInclude.Include.NON_NULL) String currency) {
 
     public static final String CURRENCY = "VND";

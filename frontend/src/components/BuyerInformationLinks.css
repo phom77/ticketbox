@@ -1,0 +1,15 @@
+.buyer-information-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 14px;
+}
+.buyer-information-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--aud-primary);
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

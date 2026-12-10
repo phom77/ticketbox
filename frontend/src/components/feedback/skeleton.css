@@ -1,0 +1,84 @@
+/* Workspace loading skeletons (the audience has its own in components/audience). */
+
+.tb-skeleton-region {
+  min-inline-size: 0;
+}
+
+.tb-skeleton-block {
+  display: block;
+  border-radius: var(--tb-radius);
+  background: linear-gradient(
+    100deg,
+    var(--tb-skeleton) 20%,
+    var(--tb-skeleton-highlight) 40%,
+    var(--tb-skeleton) 60%
+  );
+  background-size: 200% 100%;
+  animation: tb-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.tb-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+}
+
+.tb-skeleton-card {
+  display: grid;
+  gap: 0.625rem;
+  padding: 0.75rem;
+  border: 1px solid var(--tb-outline-variant);
+  border-radius: var(--tb-radius-md);
+  background: var(--tb-surface-container-lowest);
+}
+
+.tb-skeleton-media {
+  aspect-ratio: 16 / 10;
+}
+.tb-skeleton-line {
+  block-size: 1rem;
+}
+.tb-skeleton-line.is-short {
+  inline-size: 60%;
+}
+.tb-skeleton-title {
+  inline-size: min(28rem, 80%);
+  block-size: 2.25rem;
+  margin-block-end: 1rem;
+}
+.tb-skeleton-detail .tb-skeleton-line {
+  inline-size: min(40rem, 100%);
+  margin-block-end: 0.5rem;
+}
+.tb-skeleton-detail .tb-skeleton-line.is-short {
+  inline-size: min(24rem, 60%);
+}
+.tb-skeleton-rows {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 1.25rem;
+}
+.tb-skeleton-row {
+  block-size: 4.5rem;
+}
+.tb-skeleton-panel .tb-skeleton-rows {
+  margin: 0;
+}
+.tb-skeleton-panel .tb-skeleton-row {
+  block-size: 3rem;
+}
+
+@keyframes tb-skeleton-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-skeleton-block {
+    animation: none;
+  }
+}

@@ -40,6 +40,9 @@ async function fixture(options={}) {
  const fixtureToken=fixtureUser===user?jwt:'eyJhbGciOiJIUzI1NiJ9.'+Buffer.from(JSON.stringify({...fixtureUser,sub:fixtureUser.id,exp:Math.floor(Date.now()/1000)+3600})).toString('base64url')+'.fixture';
  if(options.authenticated!==false) await context.addCookies([{name:'ticketbox_auth_token',value:fixtureToken,url:origin}]);
  const page=await context.newPage();
+ // The page repeats status text in a screen-reader-only live region; match the visible copy.
+ const getByText=page.getByText.bind(page);
+ page.getByText=(text,opts)=>getByText(text,opts).and(page.locator(':not(.sr-only)'));
  const state={attempt:'FAILED',committed:false,postKeys:[],paymentAttempts:0,cancelCalls:0,orderStatus:'AWAITING_PAYMENT',resetRequests:[],resetConfirmations:[],...options};
  const currentOrder=()=>({...order,...state.orderDetails,status:state.orderStatus});
  const reply=(route,data,status=200)=>route.fulfill({status,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'},body:JSON.stringify({code:status,data,message:status===409?'Request has already been processed':'OK'})});
@@ -103,7 +106,7 @@ const cancelFailed=async page=>{await page.getByRole('button',{name:'Hủy đơn
 const waitFor=async check=>{for(let n=0;n<100;n++){if(await check())return;await new Promise(r=>setTimeout(r,50));}throw Error('Timed out waiting for test condition');};
 async function assertOrderReference(page, expected) {
  const main=page.getByRole('main');
- assert.equal(await main.getByText(orderCode,{exact:true}).count(),expected?1:0,'Use the issued order code when available.');
+ assert.equal((await main.getByText(orderCode).count())>0,expected,'Use the issued order code when available.');
  const prefix=orderId.slice(0,8);
  assert.doesNotMatch(await main.innerText(),new RegExp(prefix,'i'));
  assert.equal(await main.locator(`[title*="${prefix}" i], [aria-label*="${prefix}" i]`).count(),0);
@@ -148,7 +151,7 @@ try {
   await assertOrderReference(f.page,true);
   assert.equal(await f.page.getByText(/^(Hạn|Thời gian) thanh toán$/i).count(),1,'Checkout must show one payment deadline');
   const amountLabel=new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND'}).format(amount);
-  const action=f.page.locator('.purchase-action-bar');
+  const action=f.page.locator('.aud-action-bar');
   await action.getByText(amountLabel,{exact:true}).waitFor();
   assert.equal(await action.getByRole('button',{name:'Tiếp tục với thanh toán demo'}).count(),1);
   for(const [language,name] of [['vi','Ngôn ngữ'],['en','Ngôn ngữ']]) {
@@ -199,8 +202,8 @@ try {
  {
   const f=await fixture({orderStatus:'PAID',attempt:'SUCCEEDED',concertStatus:503,paymentStatusCode:503});
   await f.page.goto(origin+`/payment/result?orderId=${orderId}`);
-  await f.page.getByRole('heading',{name:'Đặt vé thành công'}).waitFor();
-  await f.page.getByRole('heading',{name:concert.title}).waitFor();
+  await f.page.locator('#booking-confirmation-title').waitFor();
+  await f.page.getByRole('heading',{name:concert.title,exact:true,level:2}).waitFor();
   assert.equal(await f.page.locator('.mini-qr').count(),0);
   assert.equal(await f.page.getByLabel('Minh họa mã QR vé').count(),0);
   await assertOrderReference(f.page,true);
@@ -268,7 +271,7 @@ try {
  {
   const f=await fixture({authenticated:false,organizationName:'Ban tổ chức hòa nhạc thử nghiệm'});
   await f.page.goto(origin+`/concerts/${concertId}`);
-  await f.page.getByText('Ban tổ chức hòa nhạc thử nghiệm',{exact:true}).waitFor();
+  await f.page.getByText('Ban tổ chức hòa nhạc thử nghiệm',{exact:true}).first().waitFor();
   await f.page.setViewportSize({width:390,height:844});
   await checkBuyerInformation(f.page.getByRole('contentinfo'));
   await checkBuyerInformation(f.page.locator('section[aria-labelledby="ed-info-title"]'));

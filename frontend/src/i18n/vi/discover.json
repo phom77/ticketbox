@@ -1,0 +1,11 @@
+{
+  "home_statusTabs": "Lọc sự kiện theo tình trạng bán vé",
+  "home_tabAll": "Tất cả",
+  "home_soldOutRow": "Hết vé",
+  "home_emptyGroup": "Hiện chưa có sự kiện nào trong nhóm này.",
+  "home_emptyGroupHint": "Hãy chọn nhóm khác hoặc xem tất cả sự kiện sắp diễn ra.",
+  "home_seeAllIn": "Xem tất cả sự kiện trong mục {{title}}",
+  "catalogue_showing": "Đang hiển thị {{shown}}/{{total}} sự kiện",
+  "notifications_subtitle": "Cập nhật đơn hàng, chuyển nhượng vé, thay đổi sự kiện và hoàn tiền.",
+  "home_eyebrow": "Âm nhạc trực tiếp khắp Việt Nam"
+}

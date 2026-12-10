@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CalendarDays, MapPin, RefreshCw, Ticket as TicketIcon } from 'lucide-react';
+import { ChevronDown, QrCode, RefreshCw } from 'lucide-react';
 import { ApiClientError, isRequestCanceled } from '../../api/client';
 import { getMyTickets, type Ticket, type TicketStatus } from '../../api/tickets';
-import { BuyerState } from '../../components/feedback/BuyerState';
-import { CardGridSkeleton } from '../../components/feedback/Skeleton';
-import { RemoteImage } from '../../components/RemoteImage';
+import { BuyerState } from '../../components/audience';
+import { CardGridSkeleton } from '../../components/audience';
+import { Button, ButtonLink, SegmentedControl } from '../../components/audience';
 import { dateFormatter } from '../../data/formatters';
 import { useAuth } from '../../features/auth/AuthContext';
 import { concertTitle } from '../../features/concert/concertText';
@@ -14,17 +14,24 @@ import { seatDescription } from '../../features/performance/checkoutPresentation
 import {
   hasPerformanceDetails,
   loadConcertView,
-  ticketView,
   type EventView,
 } from '../../features/event/eventView';
-import { isUpcomingEvent, ticketStatusKeys } from '../../features/ticket/walletTabs';
+import { useEventPosters } from '../../features/event/useEventPosters';
+import { ticketStatusKeys, ticketStatusTones } from '../../features/ticket/walletTabs';
 import { DisruptionBanners } from './DisruptionBanners';
 import { ReceivedTransferOffers } from './ReceivedTransferOffers';
-import './MyTicketsPage.css';
+import {
+  eventTimestamp,
+  groupTickets,
+  summarizeStatuses,
+  type ConcertTicketGroup,
+} from '../../features/ticket/walletGroups';
+import { TicketPassViewer } from './TicketPassViewer';
+import { Poster, StatusTag, WalletHeader } from './WalletParts';
+import './wallet.css';
 
 type TicketFilter = 'all' | TicketStatus;
 type WalletTab = 'upcoming' | 'past';
-type ConcertTicketGroup = { id: string; tickets: Ticket[]; event: EventView };
 
 const filters = [
   ['all', 'customer:myTicketsPage_tatCa'],
@@ -34,9 +41,14 @@ const filters = [
   ['TRANSFERRED', ticketStatusKeys.TRANSFERRED],
 ] as const;
 
-const eventDateTime = dateFormatter({ dateStyle: 'full', timeStyle: 'short' });
-const monthFormat = dateFormatter({ month: 'short' });
-const dayFormat = dateFormatter({ day: 'numeric' });
+const eventDateTime = dateFormatter({
+  weekday: 'short',
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
 
 export function MyTicketsPage() {
   const { user } = useAuth();
@@ -59,6 +71,7 @@ function TicketWallet({ preferredConcertId }: { preferredConcertId: string | nul
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const filterGroup = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -104,6 +117,8 @@ function TicketWallet({ preferredConcertId }: { preferredConcertId: string | nul
     () => groupTickets(tickets ?? [], concerts, preferredConcertId),
     [tickets, concerts, preferredConcertId],
   );
+  const posterIds = useMemo(() => groups.map((group) => group.event.eventId ?? group.id), [groups]);
+  const posterFor = useEventPosters(posterIds);
   const upcoming = groups.filter((group) => group.upcoming);
   const past = groups.filter((group) => !group.upcoming);
   const tab: WalletTab =
@@ -117,22 +132,32 @@ function TicketWallet({ preferredConcertId }: { preferredConcertId: string | nul
     setReloadKey((key) => key + 1);
   }
 
+  const cards = inTab
+    .map((group) => ({
+      group,
+      visible: group.tickets.filter((ticket) => filter === 'all' || ticket.status === filter),
+    }))
+    .filter(({ visible }) => visible.length > 0);
+
   return (
-    <div className="buyer-page page-width wallet-page">
-      <header className="buyer-page-header">
-        <h1>{t('customer:myTicketsPage_myTickets')}</h1>
-        {tickets?.length ? (
-          <button
-            className="button button-secondary"
-            type="button"
-            onClick={reload}
-            aria-disabled={loading}
-          >
-            <RefreshCw size={17} aria-hidden="true" />
-            {t('customer:myTicketsPage_lamMoi')}
-          </button>
-        ) : null}
-      </header>
+    <div className="wl-page">
+      <WalletHeader
+        title={t('customer:myTicketsPage_myTickets')}
+        description={t('wallet:myTickets_intro')}
+        aside={
+          tickets?.length ? (
+            <SegmentedControl<WalletTab>
+              label={t('customer:wallet_tabs')}
+              value={tab}
+              onChange={setChosenTab}
+              options={[
+                { value: 'upcoming', label: t('customer:wallet_upcoming'), count: upcoming.length },
+                { value: 'past', label: t('customer:wallet_past'), count: past.length },
+              ]}
+            />
+          ) : null
+        }
+      />
 
       <ReceivedTransferOffers />
       <DisruptionBanners />
@@ -140,7 +165,7 @@ function TicketWallet({ preferredConcertId }: { preferredConcertId: string | nul
       {loading && !tickets ? (
         <CardGridSkeleton count={2} label={t('customer:myTicketsPage_dangTaiVe')} />
       ) : loading ? (
-        <p className="wallet-progress" role="status">
+        <p className="wl-muted" role="status">
           {t('customer:myTicketsPage_dangCapNhat')}
         </p>
       ) : null}
@@ -148,13 +173,8 @@ function TicketWallet({ preferredConcertId }: { preferredConcertId: string | nul
       {error ? (
         <BuyerState
           tone="error"
-          className="wallet-state"
           title={t('customer:myTicketsPage_ticketsUnavailable')}
-          actions={
-            <button className="button button-secondary" type="button" onClick={reload}>
-              {t('customer:myTicketsPage_thuLai')}
-            </button>
-          }
+          actions={<Button onClick={reload}>{t('customer:myTicketsPage_thuLai')}</Button>}
         >
           {t(
             tickets
@@ -167,12 +187,11 @@ function TicketWallet({ preferredConcertId }: { preferredConcertId: string | nul
       {tickets?.length === 0 ? (
         <BuyerState
           tone="empty"
-          className="wallet-state"
           title={t('customer:myTicketsPage_empty')}
           actions={
-            <Link className="button button-primary" to="/">
+            <ButtonLink variant="primary" to="/">
               {t('customer:myTicketsPage_browseEvents')}
-            </Link>
+            </ButtonLink>
           }
         >
           {t('customer:myTicketsPage_tatCaETicketCuaBanSe')}
@@ -181,239 +200,233 @@ function TicketWallet({ preferredConcertId }: { preferredConcertId: string | nul
 
       {tickets?.length ? (
         <>
-          <div className="wallet-tabs" role="group" aria-label={t('customer:wallet_tabs')}>
-            {(['upcoming', 'past'] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={tab === value}
-                onClick={() => setChosenTab(value)}
-              >
-                {t(value === 'upcoming' ? 'customer:wallet_upcoming' : 'customer:wallet_past')}
-                <span className="wallet-tab-count">
-                  {(value === 'upcoming' ? upcoming : past).length}
-                </span>
-              </button>
-            ))}
+          <div className="wl-filters" ref={filterGroup}>
+            <SegmentedControl<TicketFilter>
+              appearance="chips"
+              label={t('customer:myTicketsPage_trangThaiVe')}
+              value={filter}
+              onChange={setFilter}
+              options={filters.map(([value, key]) => ({ value, label: t(key) }))}
+            />
+            <Button
+              icon={<RefreshCw size={17} aria-hidden="true" />}
+              aria-disabled={loading}
+              onClick={reload}
+            >
+              {t('customer:myTicketsPage_lamMoi')}
+            </Button>
           </div>
 
-          <div
-            className="buyer-filters wallet-status-filter"
-            role="group"
-            aria-label={t('customer:myTicketsPage_trangThaiVe')}
-          >
-            {filters.map(([value, key]) => (
-              <button
-                id={value === 'all' ? 'wallet-filter-all' : undefined}
-                key={value}
-                type="button"
-                aria-pressed={filter === value}
-                onClick={() => setFilter(value)}
-              >
-                {t(key)}
-              </button>
-            ))}
-          </div>
-
-          {(() => {
-            const cards = inTab
-              .map((group) => ({
-                group,
-                visible: group.tickets.filter(
-                  (ticket) => filter === 'all' || ticket.status === filter,
-                ),
-              }))
-              .filter(({ visible }) => visible.length > 0);
-            if (cards.length === 0) {
-              return (
-                <BuyerState
-                  tone="empty"
-                  className="wallet-state"
-                  title={t(
-                    filter !== 'all'
-                      ? 'customer:myTicketsPage_chuaCoVePhuHop'
-                      : tab === 'upcoming'
-                        ? 'customer:wallet_noUpcoming'
-                        : 'customer:wallet_noPast',
-                  )}
-                  actions={
-                    filter !== 'all' ? (
-                      <button
-                        className="button button-secondary"
-                        type="button"
-                        onClick={() => {
-                          setFilter('all');
-                          document.getElementById('wallet-filter-all')?.focus();
-                        }}
-                      >
-                        {t('customer:myTicketsPage_clearFilter')}
-                      </button>
-                    ) : tab === 'upcoming' ? (
-                      <Link className="button button-primary" to="/">
-                        {t('customer:myTicketsPage_browseEvents')}
-                      </Link>
-                    ) : undefined
-                  }
+          {cards.length === 0 ? (
+            <BuyerState
+              tone="empty"
+              title={t(
+                filter !== 'all'
+                  ? 'customer:myTicketsPage_chuaCoVePhuHop'
+                  : tab === 'upcoming'
+                    ? 'customer:wallet_noUpcoming'
+                    : 'customer:wallet_noPast',
+              )}
+              actions={
+                filter !== 'all' ? (
+                  <Button
+                    onClick={() => {
+                      setFilter('all');
+                      queueMicrotask(() =>
+                        filterGroup.current
+                          ?.querySelector<HTMLElement>('[data-value="all"]')
+                          ?.focus(),
+                      );
+                    }}
+                  >
+                    {t('customer:myTicketsPage_clearFilter')}
+                  </Button>
+                ) : tab === 'upcoming' ? (
+                  <ButtonLink variant="primary" to="/">
+                    {t('customer:myTicketsPage_browseEvents')}
+                  </ButtonLink>
+                ) : undefined
+              }
+            />
+          ) : (
+            <div className="wl-groups">
+              {cards.map(({ group, visible }) => (
+                <ConcertTicketCard
+                  group={group}
+                  tickets={visible}
+                  poster={group.event.image ?? posterFor(group.event.eventId ?? group.id)}
+                  key={group.id}
                 />
-              );
-            }
-            return (
-              <div className="wallet-groups">
-                {cards.map(({ group, visible }) => (
-                  <ConcertTicketCard group={group} tickets={visible} key={group.id} />
-                ))}
-              </div>
-            );
-          })()}
+              ))}
+            </div>
+          )}
         </>
       ) : null}
     </div>
   );
 }
 
-function ConcertTicketCard({ group, tickets }: { group: ConcertTicketGroup; tickets: Ticket[] }) {
+function ConcertTicketCard({
+  group,
+  tickets,
+  poster,
+}: {
+  group: ConcertTicketGroup;
+  tickets: Ticket[];
+  poster: string | null;
+}) {
   const { t } = useTranslation();
   const name = concertTitle(group.event);
   const timestamp = eventTimestamp(group.event);
   const headingId = `wallet-event-${encodeURIComponent(group.id)}`;
+  const listId = `wallet-list-${encodeURIComponent(group.id)}`;
+  const collapsible = tickets.length > 2;
+  const [expanded, setExpanded] = useState(false);
+  const [viewer, setViewer] = useState<{ startId?: string } | null>(null);
+  const valid = tickets.filter((ticket) => ticket.status === 'VALID');
+  const showList = !collapsible || expanded;
 
   return (
-    <article className="wallet-group" aria-labelledby={headingId}>
-      <div className="wallet-group-summary">
-        {timestamp !== null ? (
-          <time className="wallet-date-block" dateTime={group.event.date} aria-hidden="true">
-            <span>{monthFormat.format(timestamp)}</span>
-            <strong>{dayFormat.format(timestamp)}</strong>
-          </time>
-        ) : null}
-        <div className="wallet-event-art">
-          <TicketIcon size={28} aria-hidden="true" />
-          {group.event.image ? (
-            <EventPoster key={group.event.image} src={group.event.image} />
-          ) : null}
+    <article className="wl-card wl-group" aria-labelledby={headingId}>
+      <Poster wide src={poster} title={name} />
+      <div className="wl-group-body">
+        <div className="wl-group-tags">
+          <StatusTag tone="info">
+            {t('customer:myTicketsPage_ticketCount', { count: tickets.length })}
+          </StatusTag>
+          {summarizeStatuses(tickets).map(({ status, count }) => (
+            <StatusTag key={status} tone={ticketStatusTones[status]}>
+              {t(`wallet:summary_${status}`, { count })}
+            </StatusTag>
+          ))}
         </div>
-        <div className="wallet-event">
-          <h2 id={headingId}>{name}</h2>
-          <div className="wallet-event-meta">
+        <h2 className="wl-group-title" id={headingId}>
+          {name}
+        </h2>
+        {timestamp !== null || group.event.venue ? (
+          <p className="wl-group-line">
             {timestamp !== null ? (
-              <span>
-                <CalendarDays size={16} aria-hidden="true" />
-                {eventDateTime.format(timestamp)}
-              </span>
+              <time dateTime={group.event.date}>{eventDateTime.format(timestamp)}</time>
             ) : null}
-            {group.event.venue ? (
-              <span>
-                <MapPin size={16} aria-hidden="true" />
-                {group.event.venue}
-              </span>
-            ) : null}
-            <span>{t('customer:myTicketsPage_ticketCount', { count: group.tickets.length })}</span>
-          </div>
-        </div>
+            {timestamp !== null && group.event.venue ? ' · ' : null}
+            {group.event.venue}
+          </p>
+        ) : null}
       </div>
-
-      <ul className="wallet-ticket-list">
-        {tickets.map((ticket) => (
-          <TicketRow key={ticket.id} ticket={ticket} position={group.tickets.indexOf(ticket) + 1} />
-        ))}
-      </ul>
+      {valid.length ? (
+        <div className="wl-group-action">
+          <Button
+            variant="primary"
+            icon={<QrCode size={18} aria-hidden="true" />}
+            aria-label={t('wallet:group_actionNamed', {
+              action: t(valid.length === 1 ? 'wallet:group_showQr' : 'wallet:group_viewTickets'),
+              name,
+            })}
+            onClick={() => setViewer({})}
+          >
+            {t(valid.length === 1 ? 'wallet:group_showQr' : 'wallet:group_viewTickets')}
+          </Button>
+        </div>
+      ) : null}
+      <div className="wl-group-list">
+        {collapsible ? (
+          <button
+            type="button"
+            className="wl-text-action"
+            aria-expanded={expanded}
+            aria-controls={listId}
+            onClick={() => setExpanded((value) => !value)}
+          >
+            <ChevronDown size={16} aria-hidden="true" data-open={expanded ? '' : undefined} />
+            {t(expanded ? 'wallet:group_hideList' : 'wallet:group_showList', {
+              count: tickets.length,
+            })}
+          </button>
+        ) : null}
+        {showList ? (
+          <ul className="wl-tickets" id={listId}>
+            {tickets.map((ticket) => (
+              <TicketRow
+                key={ticket.id}
+                ticket={ticket}
+                position={group.tickets.indexOf(ticket) + 1}
+                onShowQr={() => setViewer({ startId: ticket.id })}
+              />
+            ))}
+          </ul>
+        ) : null}
+      </div>
+      {viewer && valid.length ? (
+        <TicketPassViewer
+          tickets={valid}
+          startId={viewer.startId}
+          eventTitle={name}
+          onClose={() => setViewer(null)}
+        />
+      ) : null}
     </article>
   );
 }
 
-function EventPoster({ src }: { src: string }) {
-  const [ready, setReady] = useState(false);
-
-  return (
-    <RemoteImage
-      className={ready ? 'wallet-poster-ready' : undefined}
-      src={src}
-      alt=""
-      width={160}
-      height={160}
-      loading="lazy"
-      onLoad={() => setReady(true)}
-    />
-  );
-}
-
-function TicketRow({ ticket, position }: { ticket: Ticket; position: number }) {
+function TicketRow({
+  ticket,
+  position,
+  onShowQr,
+}: {
+  ticket: Ticket;
+  position: number;
+  onShowQr: () => void;
+}) {
   const { t } = useTranslation();
-  const action = t(
-    ticket.status === 'VALID'
-      ? 'customer:myTicketsPage_openQr'
-      : 'customer:myTicketsPage_viewDetails',
-  );
-  const description =
-    ticket.referenceCode ||
-    seatDescription(ticket) ||
-    t('customer:myTicketsPage_ticketNumber', { position });
-  const name = ticket.referenceCode || [ticket.ticketTypeName, description].join(' · ');
+  const seat = seatDescription(ticket);
+  const detail = `/my-tickets/${encodeURIComponent(ticket.id)}`;
+  const name = [
+    ticket.ticketTypeName,
+    seat || (ticket.referenceCode ? '' : t('customer:myTicketsPage_ticketNumber', { position })),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const label = ticket.referenceCode || name;
+  const valid = ticket.status === 'VALID';
   return (
-    <li className="wallet-ticket-row">
-      <div className="wallet-ticket-info">
-        <strong>{ticket.ticketTypeName}</strong>
-        <span>
-          {ticket.referenceCode
-            ? t('customer:myTicketsPage_maVe') + ' ' + description
-            : description}
-        </span>
-      </div>
-      <span className={`wallet-ticket-status wallet-status-${ticket.status.toLowerCase()}`}>
+    <li className="wl-ticket">
+      <StatusTag tone={ticketStatusTones[ticket.status]}>
         {t(ticketStatusKeys[ticket.status])}
+      </StatusTag>
+      <span className="wl-ticket-seat">{name}</span>
+      {ticket.referenceCode ? (
+        <span className="wl-mono wl-ticket-code">
+          <span className="sr-only">{t('customer:myTicketsPage_maVe')} </span>
+          {ticket.referenceCode}
+        </span>
+      ) : (
+        <span />
+      )}
+      <span className="wl-ticket-actions">
+        {valid ? (
+          <button
+            type="button"
+            className="wl-text-action"
+            aria-label={t('customer:myTicketsPage_namedAction', {
+              action: t('wallet:row_showQr'),
+              name: label,
+            })}
+            onClick={onShowQr}
+          >
+            {t('wallet:row_showQr')}
+          </button>
+        ) : null}
+        <Link
+          className="wl-text-action"
+          to={detail}
+          aria-label={t('customer:myTicketsPage_namedAction', {
+            action: t('wallet:row_details'),
+            name: label,
+          })}
+        >
+          {t('wallet:row_details')}
+        </Link>
       </span>
-      <Link
-        className={`button ${ticket.status === 'VALID' ? 'button-primary' : 'button-secondary'}`}
-        to={`/my-tickets/${encodeURIComponent(ticket.id)}`}
-        aria-label={t('customer:myTicketsPage_namedAction', { action, name })}
-      >
-        {action}
-      </Link>
     </li>
   );
-}
-
-function eventTimestamp(event: EventView) {
-  const timestamp = Date.parse(event.date);
-  return Number.isFinite(timestamp) ? timestamp : null;
-}
-
-function groupTickets(
-  tickets: Ticket[],
-  concerts: Map<string, EventView>,
-  preferredConcertId: string | null,
-) {
-  const groups = new Map<string, ConcertTicketGroup & { upcoming: boolean }>();
-  for (const ticket of tickets) {
-    const current = groups.get(ticket.concertId);
-    if (current) current.tickets.push(ticket);
-    else
-      groups.set(ticket.concertId, {
-        id: ticket.concertId,
-        event: ticketView(ticket, concerts.get(ticket.concertId)),
-        tickets: [ticket],
-        upcoming: false,
-      });
-  }
-
-  const now = Date.now();
-  const list = [...groups.values()];
-  for (const group of list) {
-    group.upcoming = isUpcomingEvent(
-      eventTimestamp(group.event),
-      group.tickets.map((ticket) => ticket.status),
-      now,
-    );
-  }
-
-  return list.sort((left, right) => {
-    if (left.id === preferredConcertId) return -1;
-    if (right.id === preferredConcertId) return 1;
-    const leftDate = eventTimestamp(left.event);
-    const rightDate = eventTimestamp(right.event);
-    if (leftDate === rightDate) return 0;
-    // Upcoming events: soonest first. Past events: most recent first.
-    if (left.upcoming) return (leftDate ?? Infinity) - (rightDate ?? Infinity);
-    return (rightDate ?? -Infinity) - (leftDate ?? -Infinity);
-  });
 }

@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+import { ButtonLink } from '../../components/audience';
 import { useAuth } from '../../features/auth/AuthContext';
 import { getRoleHome, getRoleHomeLabel } from '../../features/auth/roleRoutes';
-import '../../components/feedback/buyerFeedback.css';
+import './audience-discover.css';
 
 /** Shown for any URL that matches no route, keeping the address so it can be reported or fixed. */
 export function NotFoundPage() {
@@ -19,24 +20,22 @@ export function NotFoundPage() {
   }, []);
 
   return (
-    <section className="buyer-page page-width not-found-page" aria-labelledby="not-found-title">
-      <div className="buyer-state" data-tone="empty">
-        <p className="not-found-code" aria-hidden="true">
-          404
+    <section className="dc-page" aria-labelledby="not-found-title">
+      <div className="dc-notfound">
+        <p className="dc-notfound-code" aria-hidden="true">
+          {t('shared:notFound_code')}
         </p>
         <h1 id="not-found-title" ref={heading} tabIndex={-1}>
           {t('shared:notFound_title')}
         </h1>
-        <p>{t('shared:notFound_body')}</p>
-        <p className="not-found-path">{t('shared:notFound_path', { path: pathname })}</p>
-        <div className="buyer-state-actions">
-          <Link className="button button-primary" to={home}>
+        <p className="dc-muted">{t('shared:notFound_body')}</p>
+        <p className="dc-notfound-path">{t('shared:notFound_path', { path: pathname })}</p>
+        <div className="dc-notfound-actions">
+          <ButtonLink variant="primary" to={home}>
             {getRoleHomeLabel(user?.role)}
-          </Link>
+          </ButtonLink>
           {canBrowse && home !== '/events' ? (
-            <Link className="button button-secondary" to="/events">
-              {t('shared:notFound_browse')}
-            </Link>
+            <ButtonLink to="/events">{t('shared:notFound_browse')}</ButtonLink>
           ) : null}
         </div>
       </div>

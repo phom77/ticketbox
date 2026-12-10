@@ -55,6 +55,21 @@ async function fixture(user) {
     }
     if (path === '/api/notifications/unread-count') return reply({ count: 0 });
     if (path === '/api/organizations') return reply([{ id: 'riverside-arts', name: 'Riverside Arts', grants: ['EVENTS'] }]);
+    if (path === `/api/organizer/manage/v2/events/${eventId}/preview`) {
+      assert.equal(route.request().headers()['x-organization-id'], 'riverside-arts');
+      // Same shape as the real EventDetails response; the single date links to the legacy concert preview below.
+      return reply({
+        id: eventId, title: eventTitle, description: state.event.description, currency: 'VND', city: 'Ho Chi Minh City',
+        segment: 'concerts', primaryGenre: 'classical', genres: [], performanceCount: 1, posterUrl: null,
+        artistBio: null, ageRating: null, refundPolicy: null,
+        performances: [{
+          id: 'preview-date', eventId, venueName: state.event.venueName, venueAddress: state.event.venueAddress,
+          spaceName: null, doorsOpenAt: null, maxPerAccount: 4, startsAt: state.event.eventDate, endsAt: null,
+          timezone: 'Asia/Ho_Chi_Minh', status: 'ON_SALE', salesSuspended: false, saleStartAt: state.event.saleStartAt,
+          saleEndAt: state.event.saleEndAt, saleVersion: 1, layoutVersion: 1, legacyConcertId: eventId,
+        }],
+      });
+    }
     if (path === `/api/organizer/manage/concerts/${eventId}/preview`) {
       assert.equal(route.request().headers()['x-organization-id'], 'riverside-arts');
       state.previews++;

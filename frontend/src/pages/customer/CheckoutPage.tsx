@@ -1,8 +1,8 @@
 import { translate } from '../../i18n';
 import { useTranslation } from 'react-i18next';
 import { concertTitle } from '../../features/concert/concertText';
-import { useEffect, useId, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiClientError } from '../../api/client';
 import { checkoutPresentation } from '../../features/performance/checkoutPresentation';
 import {
@@ -15,10 +15,11 @@ import {
 } from '../../api/orders';
 import { clearStoredQueueAdmission, getStoredQueueAdmission, leaveQueue } from '../../api/queue';
 import { BuyerInformationLinks } from '../../components/BuyerInformationLinks';
-import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
-import { useOrderPoster } from '../../features/performance/useOrderPoster';
+import { checkoutSummaryLines } from '../../features/performance/checkoutPresentation';
+import { useOrderEventInfo } from '../../features/performance/useOrderPoster';
 import { useBuyerLinks } from '../../features/ticket/buyerInformation';
 import {
+  awaitPaymentSession,
   clearPendingPayment,
   orderWindowExpired,
   readPendingPayment,
@@ -31,10 +32,18 @@ import {
   createOrRecoverOrder,
 } from '../../features/ticket/checkoutRecovery';
 import { useCountdown } from '../../hooks/useCountdown';
-import { HoldTimer } from '../../components/purchase/HoldTimer';
-import { PurchaseProgress } from '../../components/purchase/PurchaseProgress';
+import {
+  Button,
+  ButtonLink,
+  Callout,
+  Card,
+  ConfirmDialog,
+  HoldTimer,
+  OrderSummary,
+  StickyActionBar,
+} from '../../components/audience';
+import { BookingHeader } from './BookingHeader';
 import { purchasePaths } from '../../features/event/eventView';
-import { AllInPriceNote } from '../../features/price/AllInPrice';
 import { formatPrice } from '../../features/price/price';
 import {
   confirmationPath,
@@ -42,12 +51,12 @@ import {
   readOrderSnapshot,
   type OrderOutcomeKind,
 } from '../../features/ticket/orderOutcome';
-import { CheckoutOrderLines, CheckoutOrderReference, CheckoutStatusPanel } from './CheckoutDetails';
+import { CheckoutEventTime, CheckoutOrderReference, CheckoutStatusPanel } from './CheckoutDetails';
 import {
   ContactSection,
   PaymentFailedBanner,
   PaymentMethodCards,
-  SummaryEvent,
+  RefundPolicySection,
   TermsConsent,
 } from './CheckoutParts';
 import type { CheckoutSelection } from '../../features/ticketSelection/selection';
@@ -109,8 +118,6 @@ export function CheckoutPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const methodTitleId = useId();
-  const contactTitleId = useId();
   const state = location.state as CheckoutState | null;
   const resumeOrderId = searchParams.get('orderId');
   const [event, setEvent] = useState<CheckoutEvent | null>(state?.event ?? null);
@@ -146,7 +153,7 @@ export function CheckoutPage() {
   const idempotencyKey = useRef<string | null>(null);
   const creationStarted = useRef(false);
   const paymentCountdown = useCountdown(createdOrder?.expiresAt, 180);
-  const poster = useOrderPoster(createdOrder, event?.image);
+  const { refundPolicy } = useOrderEventInfo(createdOrder, event?.image);
   const displayedTotal =
     createdOrder?.totalAmount ??
     selection.reduce((total, item) => total + item.price * item.quantity, 0);
@@ -330,7 +337,6 @@ export function CheckoutPage() {
   if (restoringOrder) {
     return (
       <CheckoutStatusPanel
-        step="checkout"
         announce
         title={translate('customer:checkoutPage_dangKhoiPhucDonThanhToan')}
         body={translate('customer:checkoutPage_ticketboxDangKiemTraTrangThaiMoi')}
@@ -358,36 +364,29 @@ export function CheckoutPage() {
 
     return (
       <CheckoutStatusPanel
-        step="checkout"
+        tone={expired ? 'warning' : pending ? 'info' : 'danger'}
         title={title}
         body={body}
         referenceCode={createdOrder?.referenceCode}
       >
-        <div className="purchase-status-actions">
+        <>
           {resumeUnavailable === 'pending' && (
-            <Link
-              className="button button-primary"
+            <ButtonLink
+              variant="primary"
               to={`/payment/result?orderId=${encodeURIComponent(resumeOrderId ?? '')}`}
             >
               {translate('customer:orderOutcome_checkStatus')}
-            </Link>
+            </ButtonLink>
           )}
           {resumeUnavailable === 'unavailable' && (
-            <button
-              className="button button-secondary"
-              type="button"
-              onClick={() => setResumeRefreshKey((value) => value + 1)}
-            >
+            <Button variant="secondary" onClick={() => setResumeRefreshKey((value) => value + 1)}>
               {translate('customer:orderOutcome_checkStatus')}
-            </button>
+            </Button>
           )}
-          <Link
-            className={`button ${pending && !expired ? 'button-secondary' : 'button-primary'}`}
-            to="/account/orders"
-          >
+          <ButtonLink variant={pending && !expired ? 'secondary' : 'primary'} to="/account/orders">
             {translate('customer:orderOutcome_viewOrderHistory')}
-          </Link>
-        </div>
+          </ButtonLink>
+        </>
       </CheckoutStatusPanel>
     );
   }
@@ -395,15 +394,14 @@ export function CheckoutPage() {
   if (!event || !selection.length) {
     return (
       <CheckoutStatusPanel
-        step="tickets"
         title={translate('customer:checkoutPage_chuaChonVe')}
         body={translate('customer:checkoutPage_chonKhuVeVaSoLuongTruoc')}
       >
-        <div className="purchase-status-actions">
-          <Link className="button button-primary" to="/">
+        <>
+          <ButtonLink variant="primary" to="/">
             {translate('customer:checkoutPage_duyetConcert')}
-          </Link>
-        </div>
+          </ButtonLink>
+        </>
       </CheckoutStatusPanel>
     );
   }
@@ -475,7 +473,8 @@ export function CheckoutPage() {
     try {
       rememberPendingPayment(createdOrder.id, provider);
 
-      const payment = await initiatePayment(createdOrder.id, provider);
+      const initiated = await initiatePayment(createdOrder.id, provider);
+      const payment = { ...initiated, ...(await awaitPaymentSession(createdOrder.id, initiated)) };
       if (payment.attemptState === 'FAILED') {
         setPaymentFailed(true);
         setProcessing(false);
@@ -603,109 +602,109 @@ export function CheckoutPage() {
   const busy = processing || cancelling || creatingOrder;
 
   return (
-    <section
-      className="buyer-page purchase-page page-width purchase-checkout"
-      aria-labelledby="checkout-title"
-    >
-      <header className="purchase-header">
-        <div>
-          <PurchaseProgress current="checkout" />
-          <h1 id="checkout-title">{translate('customer:checkoutPage_thanhToan')}</h1>
-        </div>
-        {createdOrder && !paymentFailed && (
-          <HoldTimer
-            expiresAt={createdOrder.expiresAt}
-            label={translate('customer:checkoutPage_thoiGianThanhToan')}
-            // The page announces expiry with its own alert and next action.
-            expiredMessage=""
-          />
-        )}
-      </header>
+    <section className="co-page" aria-label={translate('customer:checkoutPage_thanhToan')}>
+      <BookingHeader
+        variant="title"
+        title={translate('customer:checkoutPage_thanhToan')}
+        timer={
+          createdOrder && !paymentFailed ? (
+            <HoldTimer
+              expiresAt={createdOrder.expiresAt}
+              label={translate('customer:checkoutPage_thoiGianThanhToan')}
+              // The page announces expiry with its own alert and next action.
+              expiredMessage=""
+            />
+          ) : null
+        }
+      />
 
       {paymentFailed && createdOrder && (
         <PaymentFailedBanner provider={lockedProvider ?? provider}>
-          <div className="purchase-status-actions">
-            <button
-              className="button button-primary"
-              type="button"
-              disabled={busy}
-              onClick={() => setCancelDialog('restart')}
-            >
+          <>
+            <Button variant="primary" disabled={busy} onClick={() => setCancelDialog('restart')}>
               {translate(
                 cancelling
                   ? 'customer:checkoutPage_dangHuyDon'
                   : 'customer:checkoutPage_huyDonVaChonVeLai',
               )}
-            </button>
-            <button
-              className="button button-secondary"
-              type="button"
-              disabled={busy}
-              onClick={() => setResumeRefreshKey((value) => value + 1)}
-            >
+            </Button>
+            <Button disabled={busy} onClick={() => setResumeRefreshKey((value) => value + 1)}>
               {translate('customer:orderOutcome_checkStatus')}
-            </button>
-            <Link className="button button-secondary" to="/account/orders">
+            </Button>
+            <ButtonLink to="/account/orders">
               {translate('customer:orderOutcome_viewOrderHistory')}
-            </Link>
-          </div>
+            </ButtonLink>
+          </>
         </PaymentFailedBanner>
       )}
       {paymentCountdown.isExpired && (
-        <div className="purchase-panel purchase-checkout-notice">
-          <p role="alert">{translate('customer:checkoutPage_thoiGianThanhToanDaHetVui')}</p>
-          <Link className="button button-secondary" to="/account/orders">
-            {translate('customer:orderOutcome_viewOrderHistory')}
-          </Link>
-        </div>
+        <Callout
+          tone="danger"
+          role="alert"
+          title={translate('purchase:checkoutExpiredTitle')}
+          description={translate('customer:checkoutPage_thoiGianThanhToanDaHetVui')}
+          actions={
+            <ButtonLink to="/account/orders">
+              {translate('customer:orderOutcome_viewOrderHistory')}
+            </ButtonLink>
+          }
+        />
       )}
       {error && (
-        <div className="purchase-panel purchase-checkout-notice">
-          <p role="alert">{error}</p>
-          {creationNeedsRecovery && (
-            <div className="purchase-status-actions">
-              <button
-                className="button button-secondary"
-                type="button"
-                disabled={creatingOrder}
-                onClick={() => setCreationRetry((value) => value + 1)}
-              >
-                {translate('customer:checkoutPage_kiemTraLaiDon')}
-              </button>
-              <Link className="button button-secondary" to="/account/orders">
-                {translate('customer:orderOutcome_viewOrderHistory')}
-              </Link>
-            </div>
-          )}
-        </div>
+        <Callout
+          tone="danger"
+          role="alert"
+          title={translate('purchase:checkoutErrorTitle')}
+          description={error}
+          actions={
+            creationNeedsRecovery ? (
+              <>
+                <Button
+                  disabled={creatingOrder}
+                  onClick={() => setCreationRetry((value) => value + 1)}
+                >
+                  {translate('customer:checkoutPage_kiemTraLaiDon')}
+                </Button>
+                <ButtonLink to="/account/orders">
+                  {translate('customer:orderOutcome_viewOrderHistory')}
+                </ButtonLink>
+              </>
+            ) : undefined
+          }
+        />
       )}
 
-      <form className="purchase-columns" onSubmit={submitPayment}>
-        <div className="purchase-checkout-main">
-          <ContactSection titleId={contactTitleId} />
-          <section
-            className="purchase-panel purchase-payment-method"
-            aria-labelledby={methodTitleId}
-          >
-            <h2 id={methodTitleId}>{translate('customer:checkoutPage_phuongThucThanhToan')}</h2>
+      <form className="co-layout" onSubmit={submitPayment}>
+        <div className="co-main">
+          <ContactSection />
+          <Card title={translate('customer:checkoutPage_phuongThucThanhToan')} className="co-card">
             {creatingOrder && (
-              <p role="status">{translate('customer:checkoutPage_donHangCuaBanVanDangDuoc')}</p>
+              <p className="co-note" role="status">
+                {translate('customer:checkoutPage_donHangCuaBanVanDangDuoc')}
+              </p>
             )}
             {providers === null && !providerError && (
-              <p role="status">{translate('customer:checkoutPage_dangTaiCongThanhToan')}</p>
+              <div className="co-skeleton" role="status">
+                <span className="sr-only">
+                  {translate('customer:checkoutPage_dangTaiCongThanhToan')}
+                </span>
+              </div>
             )}
             {providerIssue && (
-              <div className="purchase-provider-error">
-                <p role="alert">{providerIssue}</p>
-                <button
-                  className="button button-secondary"
-                  type="button"
-                  disabled={paymentCountdown.isExpired}
-                  onClick={() => setProviderReload((value) => value + 1)}
-                >
-                  {translate('customer:checkoutPage_thuLai')}
-                </button>
-              </div>
+              <Callout
+                tone="warning"
+                role="alert"
+                title={translate('purchase:checkoutProviderTitle')}
+                description={providerIssue}
+                actions={
+                  <Button
+                    disabled={paymentCountdown.isExpired}
+                    onClick={() => setProviderReload((value) => value + 1)}
+                  >
+                    {translate('customer:checkoutPage_thuLai')}
+                  </Button>
+                }
+              />
             )}
             {allowed.length > 0 && (
               <PaymentMethodCards
@@ -713,70 +712,81 @@ export function CheckoutPage() {
                 selected={provider}
                 locked={lockedProvider}
                 disabled={paymentDisabled}
-                labelledBy={methodTitleId}
+                label={translate('customer:checkoutPage_phuongThucThanhToan')}
                 onSelect={setProvider}
               />
             )}
-            <TermsConsent
-              accepted={termsAccepted}
-              invalid={termsInvalid && !termsAccepted}
-              onChange={(value) => {
-                setTermsAccepted(value);
-                if (value) setTermsInvalid(false);
-              }}
-            />
-            {!paymentCountdown.isExpired && (
-              <button
-                className="button button-secondary purchase-checkout-back"
-                type="button"
-                disabled={busy || creationNeedsRecovery}
-                onClick={() => (createdOrder ? setCancelDialog('leave') : void leaveCheckout())}
-              >
-                {translate(
-                  createdOrder
-                    ? 'customer:checkoutPage_cancelAndReturn'
-                    : 'customer:checkoutPage_chiTietSuKien',
-                )}
-              </button>
-            )}
-          </section>
+          </Card>
+          <RefundPolicySection policy={refundPolicy} />
         </div>
 
         <aside
-          className="purchase-panel purchase-order-summary"
-          aria-labelledby="checkout-summary-title"
+          className="co-aside"
+          aria-label={translate('customer:checkoutPage_orderSummary')}
+          data-has-action-bar
         >
-          <h2 id="checkout-summary-title">{translate('customer:checkoutPage_orderSummary')}</h2>
-          <SummaryEvent
-            title={concertTitle(event)}
-            poster={poster}
-            date={event.date || undefined}
-            venue={event.venue || undefined}
-          />
-          <CheckoutOrderReference code={createdOrder?.referenceCode} />
-          <CheckoutOrderLines order={createdOrder} selection={selection} />
-          <div className="purchase-action-bar">
-            <div className="purchase-order-total">
-              <span>
-                {translate(
-                  createdOrder
-                    ? 'customer:checkoutPage_orderTotal'
-                    : 'customer:checkoutPage_tongTamTinh',
-                )}
-              </span>
-              <strong>{formatPrice(displayedTotal)}</strong>
-            </div>
-            <AllInPriceNote />
-            <button className="button button-primary" type="submit" disabled={paymentDisabled}>
-              {actionLabel}
-            </button>
+          <div className="co-event">
+            <strong>{concertTitle(event)}</strong>
+            <span>
+              <CheckoutEventTime date={event.date || undefined} venue={event.venue || undefined} />
+            </span>
           </div>
+          <CheckoutOrderReference code={createdOrder?.referenceCode} />
+          <OrderSummary
+            title={translate('customer:checkoutPage_orderSummary')}
+            lines={checkoutSummaryLines({ order: createdOrder, selection })}
+            total={displayedTotal}
+            totalLabel={translate(
+              createdOrder
+                ? 'customer:checkoutPage_orderTotal'
+                : 'customer:checkoutPage_tongTamTinh',
+            )}
+            allInNote={translate('shared:price_feesIncluded')}
+            currency={(createdOrder ? createdOrder.currency : selection[0]?.currency) ?? undefined}
+          />
+          <TermsConsent
+            accepted={termsAccepted}
+            invalid={termsInvalid && !termsAccepted}
+            onChange={(value) => {
+              setTermsAccepted(value);
+              if (value) setTermsInvalid(false);
+            }}
+          />
+          <StickyActionBar
+            className="co-action"
+            label={translate(
+              createdOrder
+                ? 'customer:checkoutPage_orderTotal'
+                : 'customer:checkoutPage_tongTamTinh',
+            )}
+            total={formatPrice(
+              displayedTotal,
+              createdOrder ? createdOrder.currency : selection[0]?.currency,
+            )}
+          >
+            <Button variant="primary" type="submit" disabled={paymentDisabled} loading={processing}>
+              {actionLabel}
+            </Button>
+          </StickyActionBar>
+          {!paymentCountdown.isExpired && (
+            <Button
+              variant="ghost"
+              disabled={busy || creationNeedsRecovery}
+              onClick={() => (createdOrder ? setCancelDialog('leave') : void leaveCheckout())}
+            >
+              {translate(
+                createdOrder
+                  ? 'customer:checkoutPage_cancelAndReturn'
+                  : 'customer:checkoutPage_chiTietSuKien',
+              )}
+            </Button>
+          )}
           <BuyerInformationLinks />
         </aside>
       </form>
 
       {cancelDialog && (
-        <AdminConfirmDialog
+        <ConfirmDialog
           title={translate('customer:checkout2_cancelDialogTitle')}
           description={translate('customer:checkout2_cancelDialogBody')}
           confirmLabel={translate('customer:checkout2_cancelOrder')}

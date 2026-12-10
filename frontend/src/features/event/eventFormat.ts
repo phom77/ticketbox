@@ -12,26 +12,43 @@ export const stateLabels: Record<DateSaleState, string> = {
   closed: 'state_closed',
 };
 
+export const stateTones: Record<
+  DateSaleState,
+  'success' | 'info' | 'warning' | 'danger' | 'neutral'
+> = {
+  'on-sale': 'success',
+  'waiting-room': 'info',
+  upcoming: 'info',
+  'sold-out': 'warning',
+  cancelled: 'danger',
+  paused: 'warning',
+  closed: 'neutral',
+};
+
 export function formatInZone(
   value: string,
   timezone: string | null,
-  kind: 'day' | 'time' | 'full',
+  kind: 'day' | 'time' | 'full' | 'month' | 'dayNumber',
 ) {
   const zone = timezone ?? concertTimeZone;
   const options: Intl.DateTimeFormatOptions =
-    kind === 'day'
-      ? { weekday: 'short', day: 'numeric', month: 'short', timeZone: zone }
-      : kind === 'time'
-        ? { hour: 'numeric', minute: '2-digit', timeZone: zone }
-        : {
-            weekday: 'short',
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-            hour: 'numeric',
-            minute: '2-digit',
-            timeZone: zone,
-          };
+    kind === 'month'
+      ? { month: 'short', timeZone: zone }
+      : kind === 'dayNumber'
+        ? { day: 'numeric', timeZone: zone }
+        : kind === 'day'
+          ? { weekday: 'short', day: 'numeric', month: 'short', timeZone: zone }
+          : kind === 'time'
+            ? { hour: 'numeric', minute: '2-digit', timeZone: zone }
+            : {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+                timeZone: zone,
+              };
   return new Intl.DateTimeFormat(formatLanguage(), options).format(new Date(value));
 }
 const palette = [

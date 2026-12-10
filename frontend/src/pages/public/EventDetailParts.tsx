@@ -1,13 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import { Minus, Plus } from 'lucide-react';
 import DOMPurify from 'dompurify';
 import { isRequestCanceled } from '../../api/client';
 import { getDiscoveryEvents, getLayout, type Layout } from '../../api/performances';
-import { EventCard } from '../../components/EventCard';
-import { BuyerState } from '../../components/feedback/BuyerState';
-import { concertSaleState } from '../../features/concert/concertSale';
+import {
+  Badge,
+  Button,
+  ButtonLink,
+  BuyerState,
+  Callout,
+  EventCard,
+  SectionHeading,
+} from '../../components/audience';
+import { concertSaleState, type ConcertSaleState } from '../../features/concert/concertSale';
 import {
   canPurchase,
   groupByMonth,
@@ -19,7 +25,7 @@ import { AllInPriceNote, PriceFrom } from '../../features/price/AllInPrice';
 import { formatPrice } from '../../features/price/price';
 import { useCountdown } from '../../hooks/useCountdown';
 import { formatLanguage } from '../../i18n';
-import { formatInZone, stateLabels, zoneColor } from '../../features/event/eventFormat';
+import { formatInZone, stateLabels, stateTones, zoneColor } from '../../features/event/eventFormat';
 
 export function DateCards({
   dates,
@@ -39,11 +45,11 @@ export function DateCards({
   const groups =
     dates.length > 6 ? groupByMonth(dates, formatLanguage()) : [{ key: 'all', label: '', dates }];
   return (
-    <div className="ed-date-groups">
+    <div className="evd-date-groups">
       {groups.map((group) => (
         <div key={group.key} role="group" aria-label={group.label || t('event-detail:datesTitle')}>
-          {group.label ? <h3 className="ed-month">{group.label}</h3> : null}
-          <ul className="ed-dates">
+          {group.label ? <h3 className="evd-month">{group.label}</h3> : null}
+          <ul className="evd-dates">
             {group.dates.map((date) => {
               const state = states[date.id];
               const info = infos[date.id];
@@ -52,28 +58,48 @@ export function DateCards({
                 <li key={date.id}>
                   <button
                     type="button"
-                    className="ed-date"
+                    className="evd-date"
                     aria-pressed={selected}
                     data-selected={selected || undefined}
                     data-state={state}
                     onClick={() => onSelect(date.id)}
                   >
-                    <span className="ed-date-day">
-                      {formatInZone(date.startsAt, date.timezone, 'day')}
+                    <span className="evd-date-block" aria-hidden="true">
+                      <span>{formatInZone(date.startsAt, date.timezone, 'month')}</span>
+                      <strong>{formatInZone(date.startsAt, date.timezone, 'dayNumber')}</strong>
                     </span>
-                    <span className="ed-date-time">
-                      {formatInZone(date.startsAt, date.timezone, 'time')}
-                    </span>
-                    <span className="ed-date-venue">{date.venueName}</span>
-                    {info?.minPrice != null ? (
-                      <PriceFrom amount={info.minPrice} className="ed-date-price" />
-                    ) : null}
-                    <span className="ed-chip" data-state={state}>
-                      {state === 'upcoming'
-                        ? t('event-detail:state_upcoming', {
-                            time: formatInZone(date.saleStartAt, date.timezone, 'full'),
-                          })
-                        : t(stateLabels[state])}
+                    <span className="evd-date-text">
+                      <span className="evd-date-day">
+                        {formatInZone(date.startsAt, date.timezone, 'day')}
+                        {' · '}
+                        {formatInZone(date.startsAt, date.timezone, 'time')}
+                      </span>
+                      <span className="evd-date-venue">
+                        {[
+                          date.venueName,
+                          date.doorsOpenAt
+                            ? t('event-detail:doors', {
+                                time: formatInZone(date.doorsOpenAt, date.timezone, 'time'),
+                              })
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                      {info?.minPrice != null ? (
+                        <PriceFrom
+                          amount={info.minPrice}
+                          currency={info.currency}
+                          className="evd-date-price"
+                        />
+                      ) : null}
+                      <span className="evd-date-state" data-tone={stateTones[state]}>
+                        {state === 'upcoming'
+                          ? t('event-detail:state_upcoming', {
+                              time: formatInZone(date.saleStartAt, date.timezone, 'full'),
+                            })
+                          : t(stateLabels[state])}
+                      </span>
                     </span>
                   </button>
                 </li>
@@ -100,16 +126,22 @@ export function TicketList({
   onRetry: () => void;
 }) {
   const { t } = useTranslation('event-detail');
-  if (loading) return <BuyerState tone="loading">{t('event-detail:ticketsLoading')}</BuyerState>;
+  if (loading)
+    return (
+      <div role="status">
+        <span className="sr-only">{t('event-detail:ticketsLoading')}</span>
+        <div className="aud-skeleton-rows" aria-hidden="true">
+          <span className="aud-skeleton" />
+          <span className="aud-skeleton" />
+          <span className="aud-skeleton" />
+        </div>
+      </div>
+    );
   if (failed)
     return (
       <BuyerState
         tone="error"
-        actions={
-          <button type="button" className="button button-secondary" onClick={onRetry}>
-            {t('event-detail:retry')}
-          </button>
-        }
+        actions={<Button onClick={onRetry}>{t('event-detail:retry')}</Button>}
       >
         {t('event-detail:ticketsFailed')}
       </BuyerState>
@@ -118,7 +150,7 @@ export function TicketList({
   const sellable = state === 'on-sale' || state === 'waiting-room' || state === 'upcoming';
   return (
     <>
-      <ul className="ed-tickets">
+      <ul className="evd-tickets">
         {rows.map((row) => {
           const label =
             row.available <= 0
@@ -131,25 +163,33 @@ export function TicketList({
           const limit = row.maxPerAccount
             ? t('event-detail:limit', { count: row.maxPerAccount })
             : null;
+          const tone =
+            row.available <= 0
+              ? 'neutral'
+              : !sellable
+                ? 'neutral'
+                : row.available <= 10
+                  ? 'warning'
+                  : 'success';
           return (
-            <li key={row.id} className="ed-ticket" data-soldout={row.available <= 0 || undefined}>
-              <span
-                className="ed-swatch"
-                style={{ background: row.color ?? zoneColor(row.group ?? row.name) }}
-                aria-hidden="true"
-              />
-              <div className="ed-ticket-body">
-                <strong>{row.name}</strong>
-                <span className="ed-muted">
-                  {[row.group, label, limit].filter(Boolean).join(' · ')}
+            <li key={row.id} className="evd-ticket" data-soldout={row.available <= 0 || undefined}>
+              <span className="evd-dot" data-tone={tone} aria-hidden="true" />
+              <div className="evd-ticket-body">
+                <span className="evd-ticket-name">
+                  <strong>{row.name}</strong>
+                  <Badge tone={tone}>{label}</Badge>
                 </span>
+                <span className="evd-muted">{[row.group, limit].filter(Boolean).join(' · ')}</span>
               </div>
-              <strong className="ed-ticket-price">{formatPrice(row.price)}</strong>
+              <span className="evd-ticket-price">
+                <strong>{formatPrice(row.price, row.currency)}</strong>
+                <small>{t('event-detail:allInShort')}</small>
+              </span>
             </li>
           );
         })}
       </ul>
-      <AllInPriceNote />
+      <p className="sr-only">{t('shared:price_feesIncluded')}</p>
     </>
   );
 }
@@ -181,19 +221,19 @@ export function VenueMap({ date, svg }: { date: DetailDate; svg: string | null }
   if (!clean && !current?.sections.length) return null;
   const label = t('event-detail:mapLabel', { venue: date.venueName });
   return (
-    <section className="ed-section" aria-labelledby="ed-map-title">
-      <h2 id="ed-map-title">{t('event-detail:mapTitle')}</h2>
+    <section className="evd-section" aria-labelledby="evd-map-title">
+      <SectionHeading id="evd-map-title" title={t('event-detail:mapTitle')} />
       {clean ? (
         <div
-          className="ed-map"
+          className="evd-map"
           role="img"
           aria-label={label}
           dangerouslySetInnerHTML={{ __html: clean }}
         />
       ) : current ? (
-        <div className="ed-map-layout">
+        <div className="evd-map-layout">
           <svg
-            className="ed-map"
+            className="evd-map"
             viewBox={`0 0 ${current.width} ${current.height}`}
             role="img"
             aria-label={label}
@@ -209,7 +249,7 @@ export function VenueMap({ date, svg }: { date: DetailDate; svg: string | null }
             {current.shapes.map((shape, index) => (
               <polygon
                 key={index}
-                className="ed-map-shape"
+                className="evd-map-shape"
                 points={shape.points.map((point) => point.x + ',' + point.y).join(' ')}
               />
             ))}
@@ -224,17 +264,17 @@ export function VenueMap({ date, svg }: { date: DetailDate; svg: string | null }
               />
             ))}
           </svg>
-          <ul className="ed-legend" aria-label={t('event-detail:mapLegend')}>
+          <ul className="evd-legend" aria-label={t('event-detail:mapLegend')}>
             {current.sections.map((section) => (
               <li key={section.id}>
                 <span
-                  className="ed-swatch"
+                  className="evd-swatch"
                   style={{ background: zoneColor(section.label) }}
                   aria-hidden="true"
                 />
                 <span>
                   <strong>{section.label}</strong>
-                  <span className="ed-muted">
+                  <span className="evd-muted">
                     {' · '}
                     {section.kind === 'GA'
                       ? t('event-detail:mapKindGeneral')
@@ -246,7 +286,7 @@ export function VenueMap({ date, svg }: { date: DetailDate; svg: string | null }
           </ul>
         </div>
       ) : null}
-      <p className="ed-muted">{t('event-detail:mapNote')}</p>
+      <p className="evd-muted">{t('event-detail:mapNote')}</p>
     </section>
   );
 }
@@ -256,7 +296,7 @@ function OpensCountdown({ at }: { at: string }) {
   const countdown = useCountdown(at);
   if (countdown.isExpired || countdown.remainingMs <= 0 || countdown.remainingMs > 86_400_000)
     return null;
-  return <p className="ed-muted">{t('event-detail:opensIn', { time: countdown.formatted })}</p>;
+  return <p className="evd-muted">{t('event-detail:opensIn', { time: countdown.formatted })}</p>;
 }
 
 export type PanelRole = 'guest' | 'buyer' | 'staff' | 'loading';
@@ -265,6 +305,7 @@ export function TicketPanel({
   date,
   state,
   minPrice,
+  currency,
   role,
   preview,
   quantity,
@@ -275,6 +316,7 @@ export function TicketPanel({
   date: DetailDate | undefined;
   state: DateSaleState;
   minPrice: number | null;
+  currency?: string | null;
   role: PanelRole;
   preview: boolean;
   quantity: number;
@@ -303,70 +345,67 @@ export function TicketPanel({
   else if (buyable && role === 'staff') action = null;
   else if (buyable && role === 'guest')
     action = (
-      <Link
-        className="button button-primary"
+      <ButtonLink
+        variant="primary"
         to="/login"
         state={{ from: { pathname: purchasePath + '/waiting-room', search } }}
       >
         {t('event-detail:ctaSignIn')}
-      </Link>
+      </ButtonLink>
     );
   else if (buyable)
     action =
       role === 'loading' ? (
-        <button type="button" className="button button-primary" disabled>
+        <Button variant="primary" disabled>
           {t('event-detail:ctaBuy')}
-        </button>
+        </Button>
       ) : (
-        <Link className="button button-primary" to={purchasePath + '/waiting-room' + search}>
+        <ButtonLink variant="primary" to={purchasePath + '/waiting-room' + search}>
           {t(state === 'waiting-room' ? 'ctaWaitingRoom' : 'ctaBuy')}
-        </Link>
+        </ButtonLink>
       );
   else if (state === 'upcoming')
     action = (
-      <button type="button" className="button button-secondary" disabled>
+      <Button disabled>
         {t('event-detail:ctaOpens', {
           time: formatInZone(date.saleStartAt, date.timezone, 'full'),
         })}
-      </button>
+      </Button>
     );
-  else
-    action = (
-      <button type="button" className="button button-secondary" disabled>
-        {t(ctaLabels[state] ?? 'ctaClosed')}
-      </button>
-    );
+  else action = <Button disabled>{t(ctaLabels[state] ?? 'ctaClosed')}</Button>;
 
   return (
-    <aside className="ed-panel" aria-labelledby="ed-panel-title">
-      <h2 id="ed-panel-title">{t('event-detail:panelTitle')}</h2>
+    <aside className="evd-panel" aria-labelledby="evd-panel-title">
+      <h2 id="evd-panel-title">{t('event-detail:panelTitle')}</h2>
       {date ? (
-        <p className="ed-panel-date">
+        <p className="evd-panel-date">
           <strong>{formatInZone(date.startsAt, date.timezone, 'full')}</strong>
-          <span className="ed-muted">{date.venueName}</span>
+          <span className="evd-muted">{date.venueName}</span>
         </p>
       ) : null}
-      <p className="ed-chip" data-state={state} role="status">
-        {state === 'upcoming' && date
-          ? t('event-detail:state_upcoming', {
-              time: formatInZone(date.saleStartAt, date.timezone, 'full'),
-            })
-          : t(stateLabels[state])}
+      <p className="evd-chip" role="status">
+        <Badge tone={stateTones[state]} dot={state === 'on-sale'}>
+          {state === 'upcoming' && date
+            ? t('event-detail:state_upcoming', {
+                time: formatInZone(date.saleStartAt, date.timezone, 'full'),
+              })
+            : t(stateLabels[state])}
+        </Badge>
       </p>
       {state === 'upcoming' && date ? <OpensCountdown at={date.saleStartAt} /> : null}
       {minPrice != null ? (
-        <div className="ed-panel-price">
-          <PriceFrom amount={minPrice} />
+        <div className="evd-panel-price">
+          <PriceFrom amount={minPrice} currency={currency} />
           <AllInPriceNote />
         </div>
       ) : null}
       {buyable && role !== 'staff' ? (
-        <div className="ed-qty">
-          <span id="ed-qty-label">{t('event-detail:quantity')}</span>
-          <div className="ed-qty-controls" role="group" aria-labelledby="ed-qty-label">
+        <div className="evd-qty">
+          <span id="evd-qty-label">{t('event-detail:quantity')}</span>
+          <div className="evd-qty-controls" role="group" aria-labelledby="evd-qty-label">
             <button
               type="button"
-              className="ed-qty-button"
+              className="evd-qty-button"
               aria-label={t('event-detail:quantityDecrease')}
               disabled={quantity <= 1}
               onClick={() => onQuantity(quantity - 1)}
@@ -376,7 +415,7 @@ export function TicketPanel({
             <output aria-live="polite">{quantity}</output>
             <button
               type="button"
-              className="ed-qty-button"
+              className="evd-qty-button"
               aria-label={t('event-detail:quantityIncrease')}
               disabled={quantity >= limit}
               onClick={() => onQuantity(quantity + 1)}
@@ -384,20 +423,32 @@ export function TicketPanel({
               <Plus size={18} aria-hidden="true" />
             </button>
           </div>
-          <span className="ed-muted">{t('event-detail:quantityLimit', { count: limit })}</span>
+          <span className="evd-muted">{t('event-detail:quantityLimit', { count: limit })}</span>
         </div>
       ) : null}
-      {action}
-      {preview ? <p className="ed-muted">{t('event-detail:previewPanel')}</p> : null}
+      <div className="evd-panel-action">{action}</div>
+      {preview ? <p className="evd-muted">{t('event-detail:previewPanel')}</p> : null}
       {buyable && role === 'guest' ? (
-        <p className="ed-muted">{t('event-detail:signInHint')}</p>
+        <p className="evd-muted">{t('event-detail:signInHint')}</p>
       ) : null}
       {buyable && role === 'staff' ? (
-        <p className="ed-muted">{t('event-detail:staffNotice')}</p>
+        <Callout tone="info" title={t('event-detail:staffNotice')} />
       ) : null}
-      {!buyable && !preview && hints[state] ? <p className="ed-muted">{t(hints[state]!)}</p> : null}
+      {!buyable && !preview && hints[state] ? (
+        <p className="evd-muted">{t(hints[state]!)}</p>
+      ) : null}
     </aside>
   );
+}
+
+function relatedState(
+  item: Parameters<typeof concertSaleState>[0] & { salesSuspended?: boolean },
+  now: number,
+): ConcertSaleState {
+  const state = concertSaleState(item, now);
+  return item.salesSuspended && (state === 'on-sale' || state === 'waiting-room')
+    ? 'paused'
+    : state;
 }
 
 export function RelatedEvents({ excludeIds }: { excludeIds: string[] }) {
@@ -420,14 +471,22 @@ export function RelatedEvents({ excludeIds }: { excludeIds: string[] }) {
   const now = Date.now();
   const related = (items ?? [])
     .filter((item) => !excludeIds.includes(item.id) && !excludeIds.includes(item.eventId ?? ''))
-    .filter((item) => ['on-sale', 'upcoming', 'waiting-room'].includes(concertSaleState(item, now)))
+    .filter((item) => ['on-sale', 'upcoming', 'waiting-room'].includes(relatedState(item, now)))
     .slice(0, 3);
   if (items && !related.length) return null;
   return (
-    <section className="ed-section" aria-labelledby="ed-related-title">
-      <h2 id="ed-related-title">{t('event-detail:relatedTitle')}</h2>
+    <section className="evd-section" aria-labelledby="evd-related-title">
+      <SectionHeading
+        id="evd-related-title"
+        title={t('event-detail:relatedTitle')}
+        action={
+          <ButtonLink to="/events" variant="secondary">
+            {t('event-detail:seeAll')}
+          </ButtonLink>
+        }
+      />
       {items ? (
-        <div className="event-grid event-grid-three">
+        <div className="dc-grid" data-columns="3">
           {related.map((item) => (
             <EventCard
               key={item.id}
@@ -442,14 +501,25 @@ export function RelatedEvents({ excludeIds }: { excludeIds: string[] }) {
                     encodeURIComponent(item.id)
                   : '/events/' + encodeURIComponent(item.id),
                 eventDate: item.eventDate,
-                status: concertSaleState(item, now),
+                status: relatedState(item, now),
                 image: item.posterUrl,
               }}
             />
           ))}
         </div>
       ) : (
-        <BuyerState tone="loading">{t('event-detail:relatedLoading')}</BuyerState>
+        <div role="status">
+          <span className="sr-only">{t('event-detail:relatedLoading')}</span>
+          <div className="dc-grid" data-columns="3" aria-hidden="true">
+            {[0, 1, 2].map((index) => (
+              <div className="dc-skeleton-card" key={index}>
+                <span className="aud-skeleton" />
+                <span className="aud-skeleton" />
+                <span className="aud-skeleton" />
+              </div>
+            ))}
+          </div>
+        </div>
       )}
     </section>
   );

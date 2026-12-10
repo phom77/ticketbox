@@ -1,31 +1,15 @@
-.performance-list {
-  display: grid;
-  gap: 0.85rem;
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.performance-list > li,
 .performance-panel {
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: var(--aud-surface-container-lowest);
+  border: 1px solid var(--aud-outline-variant);
   border-radius: 1rem;
   padding: 1rem;
 }
-.performance-show,
 .performance-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 1rem;
-}
-.performance-show p {
-  margin-top: 0.35rem;
-}
-.performance-list > .performance-show[data-selected] {
-  border-color: var(--coral);
-  scroll-margin-block-start: 6rem;
 }
 .performance-panel {
   display: grid;
@@ -35,7 +19,7 @@
 .performance-map {
   width: 100%;
   max-height: 33rem;
-  background: var(--ink);
+  background: var(--aud-surface);
   border-radius: 0.75rem;
 }
 .performance-map-area {
@@ -61,8 +45,8 @@
   gap: 0.5rem;
 }
 .performance-options button[aria-pressed='true'] {
-  border-color: var(--coral);
-  color: var(--violet);
+  border-color: var(--aud-primary);
+  color: var(--aud-primary);
   background: #edf3fc;
 }
 .performance-rows {
@@ -74,8 +58,4 @@
 }
 .performance-options span {
   align-self: center;
-}
-.checkout-seat-location {
-  display: block;
-  margin-top: 0.25rem;
 }

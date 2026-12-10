@@ -60,12 +60,20 @@ export function useThemePreference() {
 }
 
 /**
- * Applies the preference to <html> while a buyer layout is mounted, so portals such as
- * dialogs and toasts share the palette. The workspace shell scopes its own palette.
+ * Marks <html> as the Audience surface and applies the light/dark preference while a buyer layout is
+ * mounted, so the --aud-* tokens (src/app/audience.css) also reach portalled dialogs and toasts.
+ * Workspaces never set data-surface on <html>; the workspace shell scopes its own palette.
  */
-export function useDocumentTheme() {
+export function useAudienceSurface() {
   const { theme } = useThemePreference();
-  // A layout effect applies the theme before the first paint, avoiding a light flash.
+  // A layout effect applies the surface before the first paint, avoiding a flash of the wrong palette.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.surface = 'audience';
+    return () => {
+      delete root.dataset.surface;
+    };
+  }, []);
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = theme;

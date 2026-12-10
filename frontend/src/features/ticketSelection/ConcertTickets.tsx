@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Button } from '../../components/audience';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiClientError, isRequestCanceled } from '../../api/client';
@@ -11,10 +12,10 @@ import {
   reserveTicket,
 } from '../../api/reservations';
 import { ConcertSeatMap } from '../../components/ConcertSeatMap';
-import { BuyerState } from '../../components/feedback/BuyerState';
-import { PanelSkeleton } from '../../components/feedback/Skeleton';
+import { BuyerState } from '../../components/audience';
+import { PanelSkeleton } from '../../components/audience';
 import { useToast } from '../../components/feedback/toast-context';
-import { HoldTimer } from '../../components/purchase/HoldTimer';
+import { HoldTimer } from '../../components/audience';
 import { dateFormatter } from '../../data/formatters';
 import { formatPrice } from '../price/price';
 import { concertTitle } from '../concert/concertText';
@@ -408,6 +409,7 @@ export function ConcertTickets({ id }: { id: string }) {
     offerId: type.id,
     offerName: type.name,
     price: type.price,
+    currency: type.currency,
     available: type.availableQty,
     kind: 'ZONE',
     maxPerAccount: type.maxPerAccount,
@@ -425,7 +427,7 @@ export function ConcertTickets({ id }: { id: string }) {
     holdsStatus === 'loading'
   ) {
     return (
-      <div className="buyer-page purchase-page page-width">
+      <div className="ts-state-page">
         <BuyerState
           tone="loading"
           headingLevel={1}
@@ -439,28 +441,19 @@ export function ConcertTickets({ id }: { id: string }) {
 
   if (!concert || concertStatus === 'failed' || initialLoadFailed || holdsStatus === 'failed') {
     return (
-      <div className="buyer-page purchase-page page-width">
+      <div className="ts-state-page">
         <BuyerState
           tone="error"
           headingLevel={1}
           title={translate('customer:seatSelectionPage_loadFailed')}
           actions={
             <>
-              <button
-                className="button button-primary"
-                type="button"
-                onClick={() => setReloadKey((value) => value + 1)}
-              >
+              <Button variant="primary" onClick={() => setReloadKey((value) => value + 1)}>
                 {translate('customer:seatSelectionPage_thuLai')}
-              </button>
-              <button
-                className="button button-secondary"
-                type="button"
-                disabled={leaving}
-                onClick={() => void leaveSelection()}
-              >
+              </Button>
+              <Button variant="secondary" disabled={leaving} onClick={() => void leaveSelection()}>
                 {translate('customer:seatSelectionPage_chiTietSuKien')}
-              </button>
+              </Button>
             </>
           }
         >
@@ -475,13 +468,14 @@ export function ConcertTickets({ id }: { id: string }) {
     title: item.name,
     detail: '× ' + item.quantity,
     price: item.price * item.quantity,
+    currency: pickerTypes.find((type) => type.id === item.id)?.currency,
   }));
   const updating = Object.keys(zoneLoading).length > 0;
   const zoneTip = (typeId: string | null) => {
     const type = typeId ? pickerTypes.find((entry) => entry.id === typeId) : null;
     setTip(
       type
-        ? `${type.name} · ${formatPrice(type.price)} · ${
+        ? `${type.name} · ${formatPrice(type.price, type.currency)} · ${
             type.availableQty > 0
               ? translate('customer:seatSelectionPage_conVe')
               : translate('customer:seatSelectionPage_hetVe')
@@ -505,6 +499,13 @@ export function ConcertTickets({ id }: { id: string }) {
       backLabel={translate('customer:seatSelectionPage_chiTietSuKien')}
       backDisabled={leaving || updating}
       onBack={() => void leaveSelection()}
+      timer={
+        <HoldTimer
+          expiresAt={admission.sessionExpiresAt}
+          label={translate('customer:seatSelectionPage_thoiGianChonVe')}
+          warningMessage={translate('customer:seatSelectionPage_phienMuaVe10PhutCuaBan')}
+        />
+      }
       map={
         <>
           <div className="ts-pane-head">
@@ -568,14 +569,13 @@ export function ConcertTickets({ id }: { id: string }) {
                         >
                           {note.message}
                           {note.kind === 'unverified' ? (
-                            <button
-                              className="button button-secondary"
-                              type="button"
+                            <Button
+                              variant="secondary"
                               disabled={leaving}
                               onClick={() => void retryVerify(type)}
                             >
                               {translate('customer:seatSelectionPage_holdRetry')}
-                            </button>
+                            </Button>
                           ) : null}
                         </small>
                       ) : null
@@ -623,13 +623,6 @@ export function ConcertTickets({ id }: { id: string }) {
           continueDisabled={checkoutDisabled}
           onContinue={continueToCheckout}
           onLeave={() => void leaveSelection()}
-          timer={
-            <HoldTimer
-              expiresAt={admission.sessionExpiresAt}
-              label={translate('customer:seatSelectionPage_thoiGianChonVe')}
-              warningMessage={translate('customer:seatSelectionPage_phienMuaVe10PhutCuaBan')}
-            />
-          }
         />
       }
     />

@@ -1,0 +1,189 @@
+/* Shared purchase progress and hold timer (see DESIGN_SYSTEM.md). */
+
+.purchase-progress {
+  min-inline-size: 0;
+}
+.purchase-progress ol {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.purchase-progress-label {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Dots on the dark waiting-room stage: a hairline, a dot and an uppercase label per step. */
+.purchase-progress[data-variant='dots'] {
+  inline-size: min(100%, 720px);
+  margin-inline: auto;
+}
+.purchase-progress[data-variant='dots'] ol {
+  position: relative;
+  justify-content: space-between;
+  gap: var(--aud-gutter-sm);
+}
+.purchase-progress[data-variant='dots'] ol::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline: 24px;
+  block-size: 1px;
+  background: color-mix(in srgb, var(--aud-on-brand) 25%, transparent);
+}
+.purchase-progress[data-variant='dots'] li {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--aud-gutter-sm);
+  min-inline-size: 0;
+  color: var(--aud-on-brand);
+  font: var(--aud-text-label-sm-weight) var(--aud-text-label-sm-size) /
+    var(--aud-text-label-sm-line) var(--aud-font-body);
+  letter-spacing: var(--aud-text-label-sm-tracking);
+  text-align: center;
+  text-transform: uppercase;
+}
+.purchase-progress[data-variant='dots'] .purchase-progress-marker {
+  inline-size: 20px;
+  block-size: 20px;
+  border: 4px solid var(--aud-hero-dark);
+  border-radius: 50%;
+  background: var(--aud-on-brand);
+}
+.purchase-progress[data-variant='dots'] li[data-state='current'] {
+  font-weight: 800;
+}
+.purchase-progress[data-variant='dots'] li[data-state='current'] .purchase-progress-marker {
+  background: var(--aud-brand-blue);
+}
+.purchase-progress[data-variant='dots'] li[data-state='upcoming'] {
+  color: color-mix(in srgb, var(--aud-on-brand) 70%, transparent);
+}
+.purchase-progress[data-variant='dots'] li[data-state='upcoming'] .purchase-progress-marker {
+  background: var(--aud-outline);
+}
+
+/* Pills in the cobalt bar: a numbered or ticked circle and a label, an arrow between steps. */
+.purchase-progress[data-variant='bar'] ol {
+  align-items: center;
+  gap: var(--aud-gutter-md);
+}
+.purchase-progress[data-variant='bar'] li {
+  display: flex;
+  align-items: center;
+  gap: var(--aud-gutter-sm);
+  color: var(--aud-on-brand);
+  font: var(--aud-text-label-md-weight) var(--aud-text-label-md-size) /
+    var(--aud-text-label-md-line) var(--aud-font-body);
+  letter-spacing: var(--aud-text-label-md-tracking);
+}
+.purchase-progress[data-variant='bar'] li + li::before {
+  content: '→';
+  margin-inline-end: var(--aud-gutter-sm);
+  opacity: 0.6;
+}
+.purchase-progress[data-variant='bar'] .purchase-progress-marker {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 50%;
+  background: var(--aud-hero-dark);
+  color: var(--aud-on-brand);
+  font-size: var(--aud-text-label-md-size);
+  font-variant-numeric: tabular-nums;
+}
+.purchase-progress[data-variant='bar'] li[data-state='complete'] .purchase-progress-marker {
+  background: var(--aud-success);
+}
+.purchase-progress[data-variant='bar'] li[data-state='current'] .purchase-progress-marker {
+  background: var(--aud-on-brand);
+  color: var(--aud-brand-blue);
+}
+.purchase-progress[data-variant='bar'] li[data-state='upcoming'] .purchase-progress-marker {
+  background: var(--aud-brand-blue-hover);
+}
+@media (max-width: 520px) {
+  .purchase-progress[data-variant='bar'] ol {
+    gap: var(--aud-gutter-sm);
+  }
+  .purchase-progress[data-variant='bar'] li + li::before {
+    display: none;
+  }
+  .purchase-progress[data-variant='bar'] li[data-state='upcoming'] .purchase-progress-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+}
+
+.purchase-hold-timer {
+  display: grid;
+  justify-items: start;
+  gap: 0.375rem;
+  min-inline-size: 0;
+}
+
+.purchase-hold-timer .purchase-deadline {
+  border: 1px solid transparent;
+}
+
+.purchase-hold-timer .purchase-deadline strong {
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.purchase-hold-timer .purchase-deadline[data-state='warning'] {
+  border-color: var(--aud-warning);
+  background: var(--aud-warning-container);
+  color: var(--aud-on-warning-container);
+}
+
+.purchase-hold-timer .purchase-deadline[data-state='expired'] {
+  border-color: var(--aud-error);
+  background: var(--aud-error-container);
+  color: var(--aud-on-error-container);
+}
+
+.purchase-hold-timer-message {
+  margin: 0;
+  max-inline-size: 32ch;
+  font-size: var(--aud-text-body-sm-size);
+}
+.purchase-hold-timer-message:empty {
+  display: none;
+}
+.purchase-hold-timer[data-state='warning'] .purchase-hold-timer-message {
+  color: var(--aud-on-warning-container);
+}
+.purchase-hold-timer[data-state='expired'] .purchase-hold-timer-message {
+  color: var(--aud-on-error-container);
+}
+
+.all-in-price-note {
+  margin: 0.25rem 0 0;
+  color: var(--aud-on-surface-variant);
+  font-size: var(--aud-text-body-sm-size);
+  font-weight: 600;
+}
+
+.price-from {
+  font-variant-numeric: tabular-nums;
+}
+
+.purchase-deadline strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Touch targets: every button on the purchase and account pages is at least 44px tall. */
+:is(.ts-page, .co-page, .wr-page, .pr-page, .bc-page, .wl-page)
+  :is(.aud-button, .aud-segmented > button) {
+  min-block-size: 44px;
+}

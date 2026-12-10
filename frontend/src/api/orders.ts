@@ -37,9 +37,9 @@ export type Order = {
   expiresAt: string;
   createdAt: string;
   items: OrderItem[];
-  /** ISO 4217 code. Admin responses only; older backends omit it, so default to VND. */
+  /** ISO 4217 code. Older backends omit it, so default to VND. */
   currency?: string;
-  /** Admin responses only. */
+  /** Null until paid; buyer and admin responses carry it, as does provider (null before a payment attempt). */
   paidAt?: string | null;
   provider?: PaymentProvider | null;
   buyerId?: string | null;

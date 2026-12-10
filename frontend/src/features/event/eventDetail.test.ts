@@ -29,10 +29,11 @@ describe('dateSaleState', () => {
     expect(dateSaleState({ ...base, saleStartAt: '2026-08-01T00:00:00Z' }, now)).toBe('upcoming');
   });
 
-  it('opens the waiting room early only for the legacy flow', () => {
+  it('opens the waiting room an hour before the sale for every event', () => {
     const soon = { ...base, saleStartAt: '2026-06-01T00:30:00Z' };
-    expect(dateSaleState(soon, now)).toBe('upcoming');
+    expect(dateSaleState(soon, now)).toBe('waiting-room');
     expect(dateSaleState({ ...soon, legacyConcertId: 'c' }, now)).toBe('waiting-room');
+    expect(dateSaleState({ ...soon, saleStartAt: '2026-06-01T05:00:00Z' }, now)).toBe('upcoming');
   });
 });
 

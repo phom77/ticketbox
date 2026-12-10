@@ -51,7 +51,6 @@
   "bulk_selected_other": "{{count}} selected",
   "bulk_clear": "Clear selection",
   "shell_organizerLabel": "Organizer",
-  "shell_organization": "Active organization",
   "nav_refunds": "Refunds",
   "nav_members": "Members",
   "access_needs": "Needs: {{grants}}",

@@ -37,10 +37,19 @@ describe('homeRows', () => {
     expect(rows.thisWeek.map(({ id }) => id)).toEqual(['tonight', 'sold']);
     expect(rows.onSale.map(({ id }) => id)).toEqual(['tonight', 'later', 'plain']);
     expect(rows.comingSoon.map(({ id }) => id)).toEqual(['soon']);
+    expect(rows.soldOut.map(({ id }) => id)).toEqual(['sold']);
   });
 });
 
 describe('eventCard', () => {
+  it('marks an event whose sales the organizer paused as paused, not ended', () => {
+    const card = eventCard(
+      concert('p', { performance: { eventId: 'e', salesSuspended: true } }),
+      now,
+    );
+    expect(card.status).toBe('paused');
+  });
+
   it('carries price, city, date count and a relative day badge', () => {
     const card = eventCard(
       concert('a', { eventDate: day(1), city: 'Hanoi', minPrice: 300_000, performanceCount: 3 }),

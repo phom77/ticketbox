@@ -1,8 +1,15 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useAudienceSurface } from '../../hooks/useThemePreference';
+import { AuthCard } from '../audience';
 import { LanguageSelect } from '../LanguageSelect';
-import { Logo } from './PublicLayout';
+import { ThemeToggle, Wordmark } from './PublicLayout';
 import './AuthLayout.css';
 
+/**
+ * Sign-in, registration and recovery: no site header. A centred split card (dark welcome panel, white form panel)
+ * on a plain page; language and theme sit small in the top-right corner and the wordmark links home.
+ */
 export function AuthLayout({
   title,
   description,
@@ -12,22 +19,27 @@ export function AuthLayout({
   description?: ReactNode;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
+  useAudienceSurface();
   return (
-    <div className="buyer-auth">
-      <header className="buyer-auth-top">
-        <div className="page-width">
-          <Logo />
-          <LanguageSelect />
-        </div>
-      </header>
+    <div className="buyer-auth aud-shell">
+      <div className="buyer-auth-tools">
+        <LanguageSelect compact />
+        <ThemeToggle />
+      </div>
       <main className="buyer-auth-main">
-        <section className="buyer-auth-card" aria-labelledby="auth-title">
-          <header className="buyer-auth-heading">
-            <h1 id="auth-title">{title}</h1>
-            {description}
-          </header>
-          {children}
-        </section>
+        <div className="buyer-auth-split">
+          <aside className="buyer-auth-aside">
+            <div className="buyer-auth-welcome">
+              <p className="buyer-auth-welcome-title">{t('shared:authLayout_welcome')}</p>
+              <p className="buyer-auth-welcome-text">{t('shared:authLayout_pitch')}</p>
+            </div>
+            <Wordmark />
+          </aside>
+          <AuthCard title={title} description={description}>
+            {children}
+          </AuthCard>
+        </div>
       </main>
     </div>
   );

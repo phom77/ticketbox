@@ -20,12 +20,14 @@ export function VenueMap({
   selectedSection,
   onSelect,
   onTip,
+  currency,
 }: {
   layout: Layout;
   stats: ReadonlyMap<string, SectionStats>;
   selectedSection: string | null;
   onSelect: (sectionId: string) => void;
   onTip: (tip: string | null) => void;
+  currency?: string | null;
 }) {
   const { t } = useTranslation('customer');
   return (
@@ -39,9 +41,22 @@ export function VenueMap({
         <image href={layout.backgroundUrl} width={layout.width} height={layout.height} />
       )}
       {layout.shapes.map((shape, index) => (
-        <polygon key={index} className="ts-map-shape" points={points(shape.points)}>
-          <title>{shape.label}</title>
-        </polygon>
+        <g key={index}>
+          <polygon className="ts-map-shape" points={points(shape.points)}>
+            <title>{shape.label}</title>
+          </polygon>
+          {shape.label ? (
+            <text
+              className="ts-map-shape-label"
+              aria-hidden="true"
+              x={mapBounds(shape.points).x + mapBounds(shape.points).width / 2}
+              y={mapBounds(shape.points).y + mapBounds(shape.points).height / 2}
+              fontSize={Math.min(layout.width / 45, mapBounds(shape.points).height / 2.5)}
+            >
+              {shape.label}
+            </text>
+          ) : null}
+        </g>
       ))}
       {layout.sections.map((section) => {
         const area = mapBounds(section.points);
@@ -55,7 +70,9 @@ export function VenueMap({
         const description = [
           section.label,
           info.fromPrice != null
-            ? t('customer:ticketSelection_fromPrice', { price: formatPrice(info.fromPrice) })
+            ? t('customer:ticketSelection_fromPrice', {
+                price: formatPrice(info.fromPrice, currency),
+              })
             : null,
           level === 'sold'
             ? t('customer:ticketSelection_soldOut')

@@ -128,8 +128,8 @@ try {
   await page.getByRole('heading', { name: payment.subject, exact: true }).first().waitFor();
   assert.equal(await page.getByRole('heading', { name: payment.subject, exact: true }).count(), 1, 'APP and EMAIL counterparts must appear once');
   assert.equal(await page.getByText('Email was created.').count(), 0);
-  assert.equal(await notice(page, payment).getByRole('link', { name: 'My Tickets' }).getAttribute('href'), '/my-tickets');
-  assert.equal(await notice(page, cancellation).getByRole('link', { name: 'My Tickets' }).getAttribute('href'), '/my-tickets');
+  assert.equal(await notice(page, payment).getByRole('link', { name: 'My tickets' }).getAttribute('href'), '/my-tickets');
+  assert.equal(await notice(page, cancellation).getByRole('link', { name: 'My tickets' }).getAttribute('href'), '/my-tickets');
   await page.getByRole('region', { name: 'Earlier' }).getByRole('heading', { name: payment.subject, exact: true }).waitFor();
   assert.equal(await page.getByRole('heading', { name: 'Today', exact: true }).count(), 0, 'Older notices are grouped under Earlier only');
   await unreadBadge(page, 6).waitFor();
@@ -165,7 +165,7 @@ try {
   await page.locator('select[data-language-select]').selectOption('en');
   await accountMenu(page).press('Escape');
 
-  await page.getByRole('button', { name: 'Unread', exact: true }).click();
+  await page.getByRole('radio', { name: 'Unread', exact: true }).click();
   const originalPatch = state.patch;
   state.patch = async () => 503;
   await notice(page, payment).getByRole('button', { name: 'Mark as read' }).click();
@@ -191,9 +191,9 @@ try {
   assert(await nextRead.evaluate((button) => document.activeElement === button), 'Focus must follow the removed notification');
   refreshResponse.resolve();
   await notice(page, unknown).waitFor({ state: 'detached' });
-  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await page.getByRole('radio', { name: 'All', exact: true }).click();
   await notice(page, payment).getByText('Read', { exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Unread', exact: true }).click();
+  await page.getByRole('radio', { name: 'Unread', exact: true }).click();
   assert.equal(await notice(page, payment).count(), 0, 'A late refresh must not undo a confirmed read');
 
   state.list = async () => 503;
@@ -215,12 +215,12 @@ try {
   empty.state.list = async () => pageData(0, [email], false);
   await empty.page.getByRole('button', { name: 'Try again' }).click();
   await empty.page.getByText('There are no matching notifications in the pages loaded so far.').waitFor();
-  await empty.page.getByRole('button', { name: 'Unread', exact: true }).click();
+  await empty.page.getByRole('radio', { name: 'Unread', exact: true }).click();
   await empty.page.getByRole('button', { name: 'Load older notifications' }).waitFor();
   empty.state.list = async () => pageData(1, [email], true);
   await empty.page.getByRole('button', { name: 'Load older notifications' }).click();
   await empty.page.getByRole('heading', { name: 'No unread notifications' }).waitFor();
-  await empty.page.getByRole('button', { name: 'All', exact: true }).click();
+  await empty.page.getByRole('radio', { name: 'All', exact: true }).click();
   await empty.page.getByRole('heading', { name: 'No notifications yet' }).waitFor();
   await empty.close();
 
@@ -250,7 +250,7 @@ try {
     predicate: (request) => request.method() === 'PATCH' && new URL(request.url()).pathname === '/api/notifications/payment/read',
   });
   await accountMenu(session.page).click();
-  await session.page.getByRole('button', { name: 'Sign out' }).click();
+  await session.page.locator('#public-account-panel').getByRole('button', { name: 'Sign out' }).click();
   await session.page.waitForURL('**/login');
   await cancelledPatch;
   await session.page.locator('input[name=email]').fill(secondBuyer.email);

@@ -113,6 +113,7 @@ export function saleDraftRows(sale: SaleDraft): TicketRow[] {
         name: offer.name,
         group: group?.sectionLabel ?? null,
         price: offer.price,
+        currency: offer.currency,
         available: group?.capacity ?? 0,
         color: null,
         maxPerAccount: null,
@@ -241,6 +242,7 @@ export type TicketRow = {
   name: string;
   group: string | null;
   price: number;
+  currency?: string | null;
   available: number;
   color: string | null;
   maxPerAccount: number | null;
@@ -251,6 +253,7 @@ const typeRow = (type: TicketType): TicketRow => ({
   name: type.name,
   group: null,
   price: type.price,
+  currency: type.currency,
   available: type.availableQty,
   color: type.zoneColor || null,
   maxPerAccount: type.maxPerAccount || null,
@@ -265,6 +268,7 @@ export function availabilityRows(availability: Availability): TicketRow[] {
         name: offer.name,
         group: group.sectionLabel,
         price: offer.price,
+        currency: offer.currency ?? availability.currency,
         available: group.available,
         color: null,
         maxPerAccount: null,
@@ -366,7 +370,7 @@ export function useTicketRows(
   }, [preview, source, date, legacyId, live, perf, performanceId, retry]);
 }
 
-export type DateInfo = { minPrice: number | null; soldOut: boolean };
+export type DateInfo = { minPrice: number | null; currency?: string | null; soldOut: boolean };
 
 /** From-prices and sold-out flags for the date cards, loaded once per date. */
 export function useDateInfos(source: DetailSource | null, preview: boolean) {
@@ -378,7 +382,11 @@ export function useDateInfos(source: DetailSource | null, preview: boolean) {
       const done = (rows: TicketRow[]) => {
         const open = rows.filter((row) => row.available > 0);
         const prices = (open.length ? open : rows).map((row) => row.price);
-        return { minPrice: prices.length ? Math.min(...prices) : null, soldOut: isSoldOut(rows) };
+        return {
+          minPrice: prices.length ? Math.min(...prices) : null,
+          currency: rows[0]?.currency,
+          soldOut: isSoldOut(rows),
+        };
       };
       return date.legacyConcertId
         ? getConcertTicketTypes(date.legacyConcertId, controller.signal).then((types) =>

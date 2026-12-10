@@ -94,11 +94,13 @@ drawer lists are unchanged: `navigation`, then a second group of `promote` and `
 
 ## Components
 
+> This library is for the workspaces only. Audience (buyer) pages have their own tokens (`--aud-*`) and components (`src/components/audience`), documented in [frontend/DESIGN_SYSTEM.md](frontend/DESIGN_SYSTEM.md). Do not use `components/ui` there.
+
 Import from `components/ui` (`import { Button, Card } from '../../components/ui'`).
 
 | Component | Use it for | Not for |
 | --- | --- | --- |
-| `AppShell` (+ `AdminShell` in `components/layout`) | The workspace frame: top pill bar or sidebar (user setting), drawer under 1024px, account menu, portal root | Public buyer pages (`PublicLayout`) |
+| `AppShell` (+ `AdminShell` in `components/layout`) | The workspace frame: top pill bar or sidebar (user setting), drawer under 1024px, account menu, portal root | Audience pages (`PublicLayout`) |
 | `DisplayPreferences` | Theme and navigation layout controls (account menu, Settings page) | — |
 | `Page`, `PageHeader` | Page width and the title/description/actions row; `variant="entity"` with `media`, `badges`, `meta`, `back` for detail pages | Section titles inside a page (use `Card` titles) |
 | `Card` | Any grouped surface with an optional title, description and action; `inset` for nested panels | Full-page backgrounds |

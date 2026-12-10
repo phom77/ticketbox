@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Check, Loader2 } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { isRequestCanceled } from '../../api/client';
 import type { Order } from '../../api/orders';
-import { PurchaseProgress } from '../../components/purchase/PurchaseProgress';
+import { ButtonLink, ResultPanel, type BadgeTone } from '../../components/audience';
+import { formatMoney } from '../../data/formatters';
+import { BookingHeader } from './BookingHeader';
+import { providerName } from './providerName';
 import { useBuyerLinks } from '../../features/ticket/buyerInformation';
 import { clearPendingPayment } from '../../features/ticket/checkoutPayment';
 import {
@@ -11,7 +15,7 @@ import {
   pollOrderOutcome,
   type OrderSnapshot,
 } from '../../features/ticket/orderOutcome';
-import { CheckoutStatusPanel } from './CheckoutDetails';
+import './PurchaseCheckout.css';
 
 const resultCopy = {
   checking: {
@@ -113,7 +117,7 @@ function PaymentResult({
   const { supportUrl } = useBuyerLinks();
   const navigate = useNavigate();
   const [result, setResult] = useState<Result>(orderId ? 'checking' : 'missing');
-  const [verifiedOrder, setVerifiedOrder] = useState<Pick<Order, 'id' | 'referenceCode'>>();
+  const [verifiedOrder, setVerifiedOrder] = useState<Order>();
 
   useEffect(() => {
     if (!orderId) return;
@@ -129,8 +133,7 @@ function PaymentResult({
           attempts: 15,
           intervalMs: 2_000,
           signal,
-          onSnapshot: ({ order }) =>
-            setVerifiedOrder({ id: order.id, referenceCode: order.referenceCode }),
+          onSnapshot: ({ order }) => setVerifiedOrder(order),
           isFinal: (snapshot) => {
             const step = resultStep(snapshot, awaitingSession);
             if (step.kind === 'wait') setResult(step.result);
@@ -167,91 +170,123 @@ function PaymentResult({
   const needsSupport =
     result === 'review' || result === 'unavailable' || result === 'expiredPending';
 
-  if (inProgress) {
-    // checking and verifying: the payment is not confirmed yet; waiting: the gateway answered.
-    const current = result === 'waiting' ? 1 : 0;
-    const steps = [
-      t('customer:checkout2_stepPayment'),
-      t('customer:checkout2_stepOrder'),
-      t('customer:checkout2_stepTickets'),
-    ];
-    return (
-      <section
-        className="buyer-page purchase-page page-width purchase-feedback"
-        aria-labelledby="purchase-status-title"
-      >
-        <div className="purchase-status-progress">
-          <PurchaseProgress current="checkout" />
-        </div>
-        <div className="purchase-panel purchase-status-panel purchase-processing">
-          <span className="purchase-spinner" aria-hidden="true" />
-          <div role="status">
-            <h1 id="purchase-status-title">{t(copy.title)}</h1>
-            <p>{t(copy.body)}</p>
-            <p className="purchase-support-note">{t('customer:checkout2_processingLead')}</p>
-          </div>
-          <ol className="purchase-steps" aria-label={t('customer:checkout2_stepsLabel')}>
-            {steps.map((label, index) => (
-              <li
-                key={label}
-                data-state={index < current ? 'done' : index === current ? 'current' : undefined}
-              >
-                {label}
-                {index < current && (
-                  <span className="sr-only"> {t('customer:checkout2_stepDone')}</span>
-                )}
-                {index === current && (
-                  <span className="sr-only"> {t('customer:checkout2_stepCurrent')}</span>
-                )}
-              </li>
-            ))}
-          </ol>
-          {verifiedOrder?.referenceCode && (
-            <p className="purchase-order-reference">
-              <span>{t('customer:checkoutPage_orderReference')}</span>{' '}
-              <b>{verifiedOrder.referenceCode}</b>
-            </p>
-          )}
-          <p className="purchase-support-note">{t('customer:checkout2_emailLater')}</p>
-        </div>
-      </section>
-    );
-  }
+  const tone: BadgeTone = inProgress
+    ? 'info'
+    : result === 'expired' ||
+        result === 'expiredPending' ||
+        result === 'review' ||
+        result === 'unavailable'
+      ? 'warning'
+      : 'neutral';
+  const current = result === 'waiting' ? 1 : 0;
+  const steps = [
+    t('customer:checkout2_stepPayment'),
+    t('customer:checkout2_stepOrder'),
+    t('customer:checkout2_stepTickets'),
+  ];
 
   return (
-    <CheckoutStatusPanel
-      announce
-      title={t(copy.title)}
-      body={t(copy.body)}
-      referenceCode={verifiedOrder?.referenceCode}
-      step="checkout"
-    >
-      {needsSupport && (
-        <p className="purchase-support-note">
-          {t('customer:checkout2_emailLater')}{' '}
-          {verifiedOrder?.referenceCode
-            ? t('customer:checkout2_supportHelp', { reference: verifiedOrder.referenceCode })
-            : t('customer:checkout2_supportHelpNoRef')}{' '}
-          {supportUrl && (
-            <a href={supportUrl} target="_blank" rel="noreferrer">
-              {t('customer:checkout2_supportLink')}
-            </a>
-          )}
-        </p>
-      )}
-      <div className="purchase-status-actions">
-        {canCheckOrder && (
-          <Link className="button button-primary" to={checkOrderPath}>
-            {t('customer:orderOutcome_returnToPayment')}
-          </Link>
-        )}
-        <Link
-          className={canCheckOrder ? 'button button-secondary' : 'button button-primary'}
-          to="/account/orders"
+    <section className="pr-page">
+      <BookingHeader variant="title" titleAs="p" title={t('purchase:paymentStatusTitle')} />
+      {/* Announce only the outcome as it changes, not the whole panel with its steps and links. */}
+      <p className="sr-only" role="status">
+        {t(copy.title)} {t(copy.body)}
+      </p>
+      <div>
+        <ResultPanel
+          tone={tone}
+          icon={inProgress ? <Loader2 className="aud-spin" aria-hidden="true" /> : undefined}
+          title={t(copy.title)}
+          facts={
+            verifiedOrder
+              ? [
+                  ...(verifiedOrder.referenceCode
+                    ? [
+                        {
+                          label: t('customer:checkoutPage_orderReference'),
+                          value: <span className="aud-mono-md">{verifiedOrder.referenceCode}</span>,
+                        },
+                      ]
+                    : []),
+                  {
+                    label: t('purchase:resultEvent'),
+                    value: verifiedOrder.performanceTitle ?? verifiedOrder.concertTitle,
+                  },
+                  ...(verifiedOrder.provider
+                    ? [
+                        {
+                          label: t('purchase:resultMethod'),
+                          value: providerName(verifiedOrder.provider),
+                        },
+                      ]
+                    : []),
+                  {
+                    label: t('purchase:resultAmount'),
+                    value: formatMoney(verifiedOrder.totalAmount, verifiedOrder.currency),
+                  },
+                ]
+              : undefined
+          }
+          actions={
+            inProgress ? undefined : (
+              <>
+                {canCheckOrder && (
+                  <ButtonLink variant="primary" to={checkOrderPath}>
+                    {t('customer:orderOutcome_returnToPayment')}
+                  </ButtonLink>
+                )}
+                <ButtonLink variant={canCheckOrder ? 'secondary' : 'primary'} to="/account/orders">
+                  {t('customer:orderOutcome_viewOrderHistory')}
+                </ButtonLink>
+              </>
+            )
+          }
         >
-          {t('customer:orderOutcome_viewOrderHistory')}
-        </Link>
+          <>
+            <p>{t(copy.body)}</p>
+            {inProgress ? (
+              <>
+                <p className="pr-note">{t('customer:checkout2_processingLead')}</p>
+                <ol className="pr-steps" aria-label={t('customer:checkout2_stepsLabel')}>
+                  {steps.map((label, index) => (
+                    <li
+                      key={label}
+                      data-state={
+                        index < current ? 'done' : index === current ? 'current' : undefined
+                      }
+                    >
+                      <span className="pr-step-marker" aria-hidden="true">
+                        {index < current ? <Check size={14} strokeWidth={3} /> : index + 1}
+                      </span>
+                      <span>{label}</span>
+                      {index < current && (
+                        <span className="sr-only"> {t('customer:checkout2_stepDone')}</span>
+                      )}
+                      {index === current && (
+                        <span className="sr-only"> {t('customer:checkout2_stepCurrent')}</span>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+                <p className="pr-note">{t('customer:checkout2_emailLater')}</p>
+              </>
+            ) : null}
+            {needsSupport && (
+              <p className="pr-note">
+                {t('customer:checkout2_emailLater')}{' '}
+                {verifiedOrder?.referenceCode
+                  ? t('customer:checkout2_supportHelp', { reference: verifiedOrder.referenceCode })
+                  : t('customer:checkout2_supportHelpNoRef')}{' '}
+                {supportUrl && (
+                  <a href={supportUrl} target="_blank" rel="noreferrer">
+                    {t('customer:checkout2_supportLink')}
+                  </a>
+                )}
+              </p>
+            )}
+          </>
+        </ResultPanel>
       </div>
-    </CheckoutStatusPanel>
+    </section>
   );
 }

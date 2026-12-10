@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, RefreshCw, X } from 'lucide-react';
+import { useParams } from 'react-router-dom';
+import { Check, RefreshCw, X } from 'lucide-react';
 import { ApiClientError, isRequestCanceled } from '../../api/client';
 import {
   decideTransfer,
@@ -9,16 +9,32 @@ import {
   type TicketTransfer,
   type TransferAction,
 } from '../../api/tickets';
-import { BuyerState } from '../../components/feedback/BuyerState';
-import { DetailSkeleton } from '../../components/feedback/Skeleton';
+import { BuyerState } from '../../components/audience';
+import { DetailSkeleton } from '../../components/audience';
+import { Button, ButtonLink, type BadgeTone } from '../../components/audience';
 import { dateFormatter } from '../../data/formatters';
 import { useAuth } from '../../features/auth/AuthContext';
+import { useEventPosters } from '../../features/event/useEventPosters';
 import { seatDescription } from '../../features/performance/checkoutPresentation';
-import './TicketDetailPage.css';
-import './TicketTransfer.css';
+import { Note, Poster, StatusTag, WalletHeader } from './WalletParts';
+import './wallet.css';
 
-const eventDateTime = dateFormatter({ dateStyle: 'full', timeStyle: 'short' });
+const eventDateTime = dateFormatter({
+  weekday: 'short',
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
 const dateTime = dateFormatter({ dateStyle: 'medium', timeStyle: 'short' });
+
+const finalTones: Record<string, BadgeTone> = {
+  ACCEPTED: 'success',
+  DECLINED: 'neutral',
+  CANCELLED: 'neutral',
+  EXPIRED: 'warning',
+};
 
 export function TransferOfferPage() {
   const { user } = useAuth();
@@ -33,6 +49,7 @@ function TransferOffer({ transferId }: { transferId: string }) {
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState<TransferAction | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const posterFor = useEventPosters([transfer?.concertId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -67,17 +84,12 @@ function TransferOffer({ transferId }: { transferId: string }) {
     [busy, t, transferId],
   );
 
-  const back = (
-    <Link className="ticket-detail-back" to="/my-tickets">
-      <ArrowLeft size={18} aria-hidden="true" />
-      {t('customer:ticketDetail_back')}
-    </Link>
-  );
+  const backLink = { to: '/my-tickets', label: t('customer:ticketDetail_back') };
 
   if (failure) {
     return (
-      <div className="buyer-page page-width ticket-detail">
-        {back}
+      <div className="wl-page" data-width="offer">
+        <WalletHeader back={backLink} title={t('customer:transferOffer_title')} />
         <BuyerState
           tone={failure === 'error' ? 'error' : 'empty'}
           title={t(
@@ -87,21 +99,19 @@ function TransferOffer({ transferId }: { transferId: string }) {
           )}
           actions={
             failure === 'error' ? (
-              <button
-                className="button button-secondary"
-                type="button"
+              <Button
+                icon={<RefreshCw size={17} aria-hidden="true" />}
                 onClick={() => {
                   setFailure(null);
                   setAttempt((value) => value + 1);
                 }}
               >
-                <RefreshCw size={17} aria-hidden="true" />
                 {t('customer:myTicketsPage_thuLai')}
-              </button>
+              </Button>
             ) : (
-              <Link className="button button-primary" to="/my-tickets">
+              <ButtonLink variant="primary" to="/my-tickets">
                 {t('customer:ticketDetail_back')}
-              </Link>
+              </ButtonLink>
             )
           }
         >
@@ -117,8 +127,8 @@ function TransferOffer({ transferId }: { transferId: string }) {
 
   if (!transfer) {
     return (
-      <div className="buyer-page page-width ticket-detail">
-        {back}
+      <div className="wl-page" data-width="offer">
+        <WalletHeader back={backLink} title={t('customer:transferOffer_title')} />
         <DetailSkeleton rows={4} label={t('customer:transferOffer_loading')} />
       </div>
     );
@@ -129,130 +139,125 @@ function TransferOffer({ transferId }: { transferId: string }) {
   const received = transfer.role === 'RECEIVED';
   const pending = transfer.status === 'PENDING';
 
+  const status = transfer.status;
+  const tag = pending
+    ? t(received ? 'wallet:offer_tagReceived' : 'wallet:offer_tagSent')
+    : t(`wallet:offer_status_${status}`);
+  const ticketLine = [transfer.ticketTypeName, seat].filter(Boolean).join(' · ');
+  const when = Number.isFinite(startsAt)
+    ? [eventDateTime.format(startsAt), transfer.venueName].filter(Boolean).join(' · ')
+    : (transfer.venueName ?? '');
+
   return (
-    <div className="buyer-page page-width ticket-detail">
-      {back}
-      <header className="ticket-detail-header">
-        <h1>{t('customer:transferOffer_title')}</h1>
-      </header>
-
-      <section className="ticket-transfer" aria-labelledby="transfer-offer-event">
-        <h2 id="transfer-offer-event">{transfer.concertTitle}</h2>
-        <dl className="wallet-ticket-facts transfer-offer-facts">
-          {Number.isFinite(startsAt) ? (
-            <div>
-              <dt>{t('customer:myTicketsPage_eventDate')}</dt>
-              <dd>
-                <time dateTime={transfer.eventDate ?? undefined}>
-                  {eventDateTime.format(startsAt)}
-                </time>
-              </dd>
-            </div>
-          ) : null}
-          {transfer.venueName ? (
-            <div>
-              <dt>{t('customer:myTicketsPage_venue')}</dt>
-              <dd>{transfer.venueName}</dd>
-            </div>
-          ) : null}
-          {transfer.ticketTypeName ? (
-            <div>
-              <dt>{t('customer:ticketDetail_ticketType')}</dt>
-              <dd>{transfer.ticketTypeName}</dd>
-            </div>
-          ) : null}
-          {seat ? (
-            <div>
-              <dt>{t('customer:ticketDetail_seat')}</dt>
-              <dd>{seat}</dd>
-            </div>
-          ) : null}
-          <div>
-            <dt>
-              {t(received ? 'customer:transferOffer_fromLabel' : 'customer:transferOffer_toLabel')}
-            </dt>
-            <dd>{transfer.otherPartyName}</dd>
-          </div>
-        </dl>
-
-        {problem ? (
-          <p className="ticket-transfer-notice" data-tone="error" role="alert">
-            {problem}
-          </p>
-        ) : null}
-
-        {pending && received ? (
-          <>
-            <p>
-              {t('customer:transferOffer_expires', {
-                date: dateTime.format(new Date(transfer.expiresAt)),
-              })}
+    <div className="wl-page" data-width="offer">
+      <section className="wl-offer" aria-labelledby="transfer-offer-title">
+        <Poster wide src={posterFor(transfer.concertId)} title={transfer.concertTitle} />
+        <div className="wl-offer-body">
+          <StatusTag tone={pending ? 'info' : (finalTones[status] ?? 'neutral')}>{tag}</StatusTag>
+          <h1 id="transfer-offer-title">
+            {t(received ? 'wallet:offer_headlineReceived' : 'wallet:offer_headlineSent', {
+              name: transfer.otherPartyName,
+            })}
+          </h1>
+          {pending ? (
+            <p className="wl-offer-lede">
+              {received
+                ? t('wallet:offer_bodyReceived')
+                : t('customer:transferOffer_sentPending', { name: transfer.otherPartyName })}
+              {received ? (
+                <>
+                  {' '}
+                  {t('customer:transferOffer_expires', {
+                    date: dateTime.format(new Date(transfer.expiresAt)),
+                  })}
+                </>
+              ) : null}
             </p>
-            <div className="transfer-offer-actions">
-              <button
-                className="button button-primary"
-                type="button"
-                aria-disabled={busy !== null}
+          ) : null}
+
+          <div className="wl-offer-event">
+            <h2>{transfer.concertTitle}</h2>
+            {when ? (
+              <span>
+                {Number.isFinite(startsAt) ? (
+                  <time dateTime={transfer.eventDate ?? undefined}>
+                    {eventDateTime.format(startsAt)}
+                  </time>
+                ) : null}
+                {Number.isFinite(startsAt) && transfer.venueName ? ' · ' : null}
+                {transfer.venueName}
+              </span>
+            ) : null}
+            {ticketLine ? <strong>{ticketLine}</strong> : null}
+          </div>
+
+          {problem ? (
+            <Note tone="danger" role="alert">
+              {problem}
+            </Note>
+          ) : null}
+
+          {pending && received ? (
+            <div className="wl-offer-actions">
+              <Button
+                variant="primary"
+                icon={<Check size={18} aria-hidden="true" />}
+                loading={busy === 'accept'}
+                disabled={busy !== null}
                 onClick={() => void decide('accept')}
               >
-                <Check size={18} aria-hidden="true" />
                 {busy === 'accept'
                   ? t('customer:transferOffer_accepting')
                   : t('customer:transferOffer_accept')}
-              </button>
-              <button
-                className="button button-secondary"
-                type="button"
-                aria-disabled={busy !== null}
+              </Button>
+              <Button
+                icon={<X size={18} aria-hidden="true" />}
+                loading={busy === 'decline'}
+                disabled={busy !== null}
                 onClick={() => void decide('decline')}
               >
-                <X size={18} aria-hidden="true" />
                 {busy === 'decline'
                   ? t('customer:transferOffer_declining')
                   : t('customer:transferOffer_decline')}
-              </button>
+              </Button>
             </div>
-          </>
-        ) : null}
+          ) : null}
 
-        {pending && !received ? (
-          <>
-            <p>{t('customer:transferOffer_sentPending', { name: transfer.otherPartyName })}</p>
-            <div className="transfer-offer-actions">
-              <button
-                className="button button-secondary"
-                type="button"
-                aria-disabled={busy !== null}
+          {pending && !received ? (
+            <div className="wl-offer-actions">
+              <Button
+                loading={busy === 'cancel'}
+                disabled={busy !== null}
                 onClick={() => void decide('cancel')}
               >
                 {busy === 'cancel'
                   ? t('customer:transfer_cancelling')
                   : t('customer:transfer_cancelAction')}
-              </button>
+              </Button>
             </div>
-          </>
-        ) : null}
+          ) : null}
 
-        {!pending ? (
-          <p role="status">
-            <strong>
-              {t(`customer:transferOffer_final_${transfer.status}_${transfer.role}`, {
-                name: transfer.otherPartyName,
-              })}
-            </strong>
-          </p>
-        ) : null}
+          {!pending ? (
+            <Note tone={finalTones[status] ?? 'neutral'} role="status">
+              <strong>
+                {t(`customer:transferOffer_final_${status}_${transfer.role}`, {
+                  name: transfer.otherPartyName,
+                })}
+              </strong>
+            </Note>
+          ) : null}
 
-        {transfer.status === 'ACCEPTED' && received && transfer.newTicketId ? (
-          <div className="transfer-offer-actions">
-            <Link
-              className="button button-primary"
-              to={`/my-tickets/${encodeURIComponent(transfer.newTicketId)}`}
-            >
-              {t('customer:transferOffer_viewTicket')}
-            </Link>
-          </div>
-        ) : null}
+          {status === 'ACCEPTED' && received && transfer.newTicketId ? (
+            <div className="wl-offer-actions">
+              <ButtonLink
+                variant="primary"
+                to={`/my-tickets/${encodeURIComponent(transfer.newTicketId)}`}
+              >
+                {t('customer:transferOffer_viewTicket')}
+              </ButtonLink>
+            </div>
+          ) : null}
+        </div>
       </section>
     </div>
   );

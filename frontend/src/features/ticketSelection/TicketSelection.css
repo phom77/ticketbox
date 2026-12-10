@@ -1,88 +1,64 @@
+/* Choose tickets: sticky booking header, map and list panes, and the selection summary. Tokens only. */
 .ts-page {
   display: grid;
-  gap: var(--purchase-space);
-  padding-block: clamp(1rem, 3vw, 2rem);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--aud-gutter-lg);
+  inline-size: var(--aud-content-width);
+  margin-inline: auto;
+  padding-block: var(--aud-gutter-lg) var(--aud-section);
+  color: var(--aud-on-surface);
 }
-.ts-page h1,
-.ts-page h2,
-.ts-page h3,
-.ts-page p {
+.ts-page :is(h1, h2, h3, p) {
   margin: 0;
 }
-/* Sticky context bar: back link, event and progress stay visible while choosing. */
-.ts-bar {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 30;
-  display: grid;
-  gap: 0.875rem;
-  margin-inline: calc(-1 * var(--purchase-space));
-  padding: 0.75rem var(--purchase-space) 0.875rem;
-  border-block-end: 1px solid var(--line);
-  background: var(--ink);
+.ts-state-page {
+  inline-size: min(100% - 2 * var(--aud-page-margin), 48rem);
+  margin: var(--aud-section) auto;
 }
-.ts-bar-context {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1.25rem;
-  min-inline-size: 0;
-}
-.ts-bar .back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-block-size: 44px;
-  flex: none;
-}
-.ts-bar-event {
-  display: grid;
-  gap: 0.125rem;
-  min-inline-size: 0;
-  padding-inline-start: 1.25rem;
-  border-inline-start: 1px solid var(--line);
-}
-.ts-event-title {
-  font-size: 1.125rem;
-  font-weight: 750;
-}
-.ts-subtitle {
-  color: var(--muted);
-}
+/* The page heading for assistive technology; the cobalt bar already names the event and step. */
 .ts-title {
-  font-size: clamp(1.5rem, 1.2rem + 1vw, 2.125rem);
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+.ts-top {
+  display: flex;
+  margin-block-end: calc(var(--aud-gutter-sm) * -1);
 }
 .ts-toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: var(--aud-gutter-sm) var(--aud-gutter-md);
 }
 .ts-check {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--aud-gutter-sm);
   min-block-size: 2.75rem;
+  cursor: pointer;
 }
 .ts-check input {
   inline-size: 1.25rem;
   block-size: 1.25rem;
+  accent-color: var(--aud-primary);
 }
-@media (max-width: 640px) {
-  .ts-bar {
-    gap: 0.5rem;
-    padding-block: 0.5rem 0.625rem;
-  }
-  .ts-bar-event {
-    padding-inline-start: 0;
-    border-inline-start: 0;
-  }
-  .ts-bar .ts-subtitle,
-  .ts-bar .purchase-step {
-    display: none;
-  }
-  .ts-bar .back-link {
-    min-block-size: 2.75rem;
-  }
+.ts-check input:focus-visible,
+.ts-seat-button:focus-visible,
+.ts-stepper-controls button:focus-visible,
+.ts-tabs button:focus-visible,
+.ts-zoom button:focus-visible,
+.ts-section:focus-visible,
+.ts-viewport .concert-seat-map [data-ticket-type-id]:focus-visible {
+  outline: 3px solid var(--aud-focus-ring);
+  outline-offset: 2px;
+}
+
+/* The cobalt bar lines up with the page columns on this page. */
+.aud-shell:has(.ts-page) .aud-bar-inner {
+  max-inline-size: var(--aud-page-outer);
 }
 
 /* Layout: map | list on wide screens, tabs below */
@@ -96,12 +72,20 @@
     'map list'
     'map summary';
   align-items: start;
-  gap: var(--purchase-space);
+  gap: var(--aud-gutter-lg);
+}
+.ts-card {
+  min-inline-size: 0;
+  padding: var(--aud-gutter-lg);
+  border: 1px solid var(--aud-card-border);
+  border-radius: var(--aud-radius);
+  background: var(--aud-surface-container-lowest);
+  box-shadow: var(--aud-shadow-card);
 }
 .ts-map-pane {
   grid-area: map;
   position: sticky;
-  inset-block-start: calc(var(--ts-bar-height, 8rem) + 1rem);
+  inset-block-start: var(--aud-gutter-md);
 }
 .ts-list-pane {
   grid-area: list;
@@ -111,38 +95,53 @@
 }
 .ts-pane {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--aud-gutter-md);
 }
 .ts-pane-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: var(--aud-gutter-sm);
+}
+.ts-pane-head h2,
+.ts-summary h2 {
+  font-family: var(--aud-font-display);
+  font-size: var(--aud-text-title-lg-size);
+  line-height: var(--aud-text-title-lg-line);
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
 }
 .ts-pane-head span {
-  color: var(--muted);
-  font-size: var(--buyer-meta-size);
+  color: var(--aud-on-surface-variant);
+  font-size: var(--aud-text-body-sm-size);
 }
 @media (max-width: 1023px) {
   .ts-tabs {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    border: 1px solid var(--line);
-    border-radius: var(--purchase-radius);
-    overflow: hidden;
+    gap: var(--aud-gutter-xs);
+    padding: var(--aud-gutter-xs);
+    border: 1px solid var(--aud-outline-variant);
+    border-radius: var(--aud-radius);
+    background: var(--aud-surface-container-low);
   }
   .ts-tabs button {
     min-block-size: 2.75rem;
     border: 0;
-    background: var(--surface);
-    color: inherit;
-    font-weight: 700;
+    border-radius: var(--aud-radius);
+    background: transparent;
+    color: var(--aud-on-surface-variant);
+    font: inherit;
+    font-weight: 600;
     cursor: pointer;
   }
   .ts-tabs button[aria-selected='true'] {
-    background: var(--buyer-primary);
-    color: var(--buyer-on-primary);
+    background: var(--aud-surface-container-lowest);
+    box-shadow: inset 0 0 0 1px var(--aud-outline-variant);
+    color: var(--aud-on-surface);
+    font-weight: 700;
   }
   .ts-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -159,13 +158,17 @@
   .ts-page[data-tab='list'] .ts-map-pane {
     display: none;
   }
+  .ts-card {
+    padding: var(--aud-gutter-md);
+  }
 }
 
 /* Map */
 .ts-viewport {
   position: relative;
-  border-radius: var(--purchase-radius);
-  background: var(--surface-2);
+  border: 1px solid var(--aud-outline-variant);
+  border-radius: var(--aud-radius);
+  background: var(--aud-surface-container-low);
   overflow: hidden;
 }
 .ts-viewport-stage {
@@ -191,21 +194,26 @@
 }
 .ts-viewport .concert-seat-map {
   min-block-size: 0;
-  padding: 0.5rem;
+  padding: var(--aud-gutter-sm);
 }
 .ts-viewport .concert-seat-map [data-ticket-type-id] text {
-  fill: #fff;
+  fill: var(--aud-on-primary);
   stroke: none;
 }
-.ts-viewport .concert-seat-map [data-ticket-type-id]:focus-visible,
-.ts-section:focus-visible {
-  outline: 3px solid var(--buyer-primary);
-  outline-offset: 2px;
-}
+/* The stage is a black bar with a tracked white label. */
 .ts-map-shape {
-  fill: var(--buyer-skeleton);
-  stroke: var(--line);
+  fill: var(--aud-hero-dark);
+  stroke: var(--aud-outline-variant);
   stroke-width: 0.5;
+}
+.ts-map-shape-label {
+  fill: var(--aud-on-brand);
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  text-anchor: middle;
+  dominant-baseline: central;
+  text-transform: uppercase;
+  pointer-events: none;
 }
 .ts-section {
   cursor: pointer;
@@ -214,65 +222,71 @@
   cursor: not-allowed;
 }
 .ts-section-area {
-  fill: color-mix(in srgb, var(--buyer-primary) 30%, var(--surface));
-  stroke: var(--buyer-primary);
+  fill: var(--aud-success-container);
+  stroke: var(--aud-success);
   stroke-width: 1;
 }
 .ts-section[data-stock='few'] .ts-section-area {
-  fill: var(--buyer-warning-bg);
-  stroke: var(--buyer-warning-line);
+  fill: var(--aud-warning-container);
+  stroke: var(--aud-warning);
 }
 .ts-section[data-stock='sold'] .ts-section-area {
-  fill: var(--buyer-skeleton);
-  stroke: var(--line);
+  fill: var(--aud-surface-container-high);
+  stroke: var(--aud-outline-variant);
 }
 .ts-section[data-stock='selected'] .ts-section-area,
 .ts-section[data-selected='true'] .ts-section-area {
-  fill: var(--buyer-primary);
-  stroke: var(--buyer-on-primary);
+  fill: var(--aud-tertiary-container);
+  stroke: var(--aud-primary);
   stroke-width: 2;
 }
 .ts-section:hover .ts-section-area {
-  filter: brightness(1.12);
+  filter: brightness(1.08);
 }
 .ts-section[data-dim='true'] {
   opacity: 0.45;
 }
 .ts-section-label {
-  fill: currentColor;
-  font-weight: 700;
+  fill: var(--aud-on-success-container);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   text-anchor: middle;
   dominant-baseline: central;
   pointer-events: none;
 }
+.ts-section[data-stock='few'] .ts-section-label {
+  fill: var(--aud-on-warning-container);
+}
+.ts-section[data-stock='sold'] .ts-section-label {
+  fill: var(--aud-on-surface-variant);
+}
 .ts-section[data-stock='selected'] .ts-section-label,
 .ts-section[data-selected='true'] .ts-section-label {
-  fill: var(--buyer-on-primary);
+  fill: var(--aud-on-tertiary-container);
 }
 .ts-seat circle {
-  fill: color-mix(in srgb, var(--buyer-primary) 35%, var(--surface));
-  stroke: var(--buyer-primary);
-  stroke-width: 0.4;
+  fill: var(--aud-success);
+  stroke: none;
   cursor: pointer;
 }
 .ts-seat[data-state='sold'] circle {
-  fill: var(--buyer-skeleton);
-  stroke: var(--line);
+  fill: var(--aud-outline);
   cursor: not-allowed;
 }
 .ts-seat[data-state='selected'] circle {
-  fill: var(--buyer-primary);
-  stroke: var(--buyer-on-primary);
-  stroke-width: 0.8;
+  fill: var(--aud-primary);
+  stroke: var(--aud-on-tertiary-container);
+  stroke-width: 0.6;
 }
 .ts-seat[data-state='pending'] circle {
-  fill: var(--surface);
-  stroke: var(--buyer-primary);
+  fill: var(--aud-surface-container-lowest);
+  stroke: var(--aud-primary);
   stroke-width: 0.8;
   stroke-dasharray: 1.2 0.8;
 }
 .ts-seat[data-accessible='true'] circle {
-  stroke: var(--buyer-success-text);
+  stroke: var(--aud-accent-blue);
   stroke-width: 1;
 }
 .ts-seat[data-restricted='true'] circle {
@@ -280,144 +294,166 @@
 }
 .ts-seat path {
   fill: none;
-  stroke: var(--buyer-on-primary);
+  stroke: var(--aud-on-primary);
   stroke-width: 0.8;
   pointer-events: none;
 }
 .ts-tip {
   position: absolute;
-  inset-block-end: 0.5rem;
-  inset-inline: 0.5rem 4rem;
+  inset-block-end: var(--aud-gutter-sm);
+  inset-inline: var(--aud-gutter-sm) 4rem;
   inline-size: fit-content;
   max-inline-size: calc(100% - 4.5rem);
-  padding: 0.375rem 0.625rem;
-  border-radius: 0.5rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  font-size: var(--buyer-meta-size);
+  padding: var(--aud-gutter-xs) var(--aud-gutter-sm);
+  border: 1px solid var(--aud-outline-variant);
+  border-radius: var(--aud-radius);
+  background: var(--aud-surface-container-lowest);
+  font-size: var(--aud-text-body-sm-size);
   pointer-events: none;
 }
 .ts-zoom {
   position: absolute;
-  inset-block-start: 0.5rem;
-  inset-inline-end: 0.5rem;
+  inset-block-start: var(--aud-gutter-sm);
+  inset-inline-end: var(--aud-gutter-sm);
   display: grid;
-  gap: 0.25rem;
+  gap: var(--aud-gutter-xs);
 }
 .ts-zoom button {
   display: grid;
   place-items: center;
   inline-size: 2.75rem;
   block-size: 2.75rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  background: var(--surface);
-  color: inherit;
+  border: 1px solid var(--aud-outline-variant);
+  border-radius: var(--aud-radius);
+  background: var(--aud-surface-container-lowest);
+  color: var(--aud-on-surface);
   cursor: pointer;
 }
+.ts-zoom button:hover:not(:disabled) {
+  background: var(--aud-hover-bg);
+}
 .ts-zoom button:disabled {
-  opacity: 0.5;
+  opacity: var(--aud-disabled-opacity);
   cursor: default;
 }
 .ts-hint {
-  color: var(--muted);
-  font-size: var(--buyer-meta-size);
+  color: var(--aud-on-surface-variant);
+  font-size: var(--aud-text-body-sm-size);
 }
 
 /* Legend */
 .ts-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem 1rem;
+  gap: var(--aud-gutter-xs) var(--aud-gutter-md);
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--buyer-meta-size);
+  font-size: var(--aud-text-body-sm-size);
 }
 .ts-legend li {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--aud-gutter-xs);
 }
+/* Legend keys are filled dots, as in the mockup. */
 .ts-swatch {
-  display: inline-grid;
-  place-items: center;
-  inline-size: 1.125rem;
-  block-size: 1.125rem;
-  border: 2px solid var(--buyer-primary);
-  border-radius: 0.25rem;
-  background: color-mix(in srgb, var(--buyer-primary) 30%, var(--surface));
+  display: inline-block;
+  inline-size: 12px;
+  block-size: 12px;
+  border: 2px solid var(--aud-success);
+  border-radius: 50%;
+  background: var(--aud-success);
 }
 .ts-swatch[data-kind='few'] {
-  border-color: var(--buyer-warning-line);
-  background: var(--buyer-warning-bg);
+  border-color: var(--aud-warning);
+  background: var(--aud-warning);
 }
 .ts-swatch[data-kind='selected'] {
-  background: var(--buyer-primary);
-  color: var(--buyer-on-primary);
+  border-color: var(--aud-primary);
+  background: var(--aud-primary);
 }
 .ts-swatch[data-kind='pending'] {
   border-style: dashed;
-  border-color: var(--buyer-primary);
-  background: var(--surface);
+  border-color: var(--aud-primary);
+  background: var(--aud-surface-container-lowest);
 }
 .ts-swatch[data-kind='sold'] {
-  border-color: var(--line);
-  background: var(--buyer-skeleton);
+  border-color: var(--aud-outline);
+  background: var(--aud-outline);
 }
 .ts-swatch[data-kind='accessible'] {
-  border-color: var(--buyer-success-text);
+  border-color: var(--aud-accent-blue);
+  background: var(--aud-surface-container-lowest);
 }
 .ts-swatch[data-kind='restricted'] {
   border-style: dashed;
+  border-color: var(--aud-success);
+  background: var(--aud-surface-container-lowest);
 }
 
 /* List */
 .ts-rows,
 .ts-held {
   display: grid;
-  gap: 0.625rem;
+  gap: var(--aud-gutter-sm);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+/* Offers read as one bordered list with hairline dividers. */
+.ts-rows {
+  gap: 0;
+  border: 1px solid var(--aud-outline-variant);
+  border-radius: var(--aud-radius);
+  overflow: hidden;
 }
 .ts-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 0.625rem;
+  gap: var(--aud-gutter-sm) var(--aud-gutter-md);
+  padding: var(--aud-gutter-md);
+  background: var(--aud-surface-container-lowest);
+}
+.ts-row + .ts-row {
+  border-block-start: 1px solid var(--aud-outline-variant);
 }
 .ts-row[data-selected='true'] {
-  border-color: var(--buyer-primary);
-  background: var(--buyer-selected-bg);
+  background: var(--aud-selected-bg);
 }
 .ts-row[data-stock='sold'] {
   opacity: 0.7;
 }
 .ts-row-info {
   display: grid;
-  gap: 0.125rem;
+  gap: 2px;
   min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.ts-row-description,
+.ts-row-minimum {
+  color: var(--aud-on-surface-variant);
+  font-size: var(--aud-text-body-sm-size);
 }
 .ts-row-price {
-  font-weight: 800;
+  font-family: var(--aud-font-body);
+  font-size: var(--aud-text-title-md-size);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .ts-row-stock {
-  color: var(--muted);
-  font-size: var(--buyer-meta-size);
+  color: var(--aud-on-surface-variant);
+  font-size: var(--aud-text-body-sm-size);
 }
 .ts-row-stock[data-stock='few'] {
-  color: var(--buyer-warning-text);
+  color: var(--aud-on-warning-container);
   font-weight: 700;
 }
 .ts-row-action {
   display: grid;
   justify-items: end;
-  gap: 0.25rem;
+  gap: var(--aud-gutter-xs);
 }
 .ts-row-note {
   grid-column: 1 / -1;
@@ -427,49 +463,48 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.8125rem;
-  color: var(--muted);
+  gap: var(--aud-gutter-sm);
+  font-size: var(--aud-text-body-sm-size);
+  color: var(--aud-on-surface-variant);
 }
 .ts-row-note .ts-reason {
-  color: var(--buyer-warning-text);
-}
-.ts-row-action .button {
-  min-block-size: 2.75rem;
+  color: var(--aud-on-warning-container);
 }
 .ts-stepper {
   display: grid;
   justify-items: end;
-  gap: 0.125rem;
+  gap: 2px;
   text-align: end;
 }
-.ts-stepper small,
-.ts-row-action small {
-  color: var(--muted);
-  font-size: 0.8125rem;
+.ts-stepper small {
+  color: var(--aud-on-surface-variant);
+  font-size: var(--aud-text-body-sm-size);
 }
 .ts-stepper .ts-reason,
 .ts-reason {
-  color: var(--buyer-warning-text);
+  color: var(--aud-on-warning-container);
 }
 .ts-stepper-controls {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--aud-gutter-xs);
 }
 .ts-stepper-controls button {
   display: grid;
   place-items: center;
   inline-size: 2.75rem;
   block-size: 2.75rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  background: var(--surface);
-  color: inherit;
+  border: 1px solid var(--aud-outline-variant);
+  border-radius: var(--aud-radius);
+  background: var(--aud-surface-container-lowest);
+  color: var(--aud-on-surface);
   cursor: pointer;
 }
+.ts-stepper-controls button:hover:not([aria-disabled='true']) {
+  background: var(--aud-hover-bg);
+}
 .ts-stepper-controls button[aria-disabled='true'] {
-  opacity: 0.45;
+  opacity: var(--aud-disabled-opacity);
   cursor: not-allowed;
 }
 .ts-stepper-controls output {
@@ -479,25 +514,44 @@
   font-variant-numeric: tabular-nums;
 }
 .ts-notice {
-  padding: 0.625rem 0.75rem;
-  border: 1px solid var(--buyer-warning-line);
-  border-radius: 0.5rem;
-  background: var(--buyer-warning-bg);
-  color: var(--buyer-warning-text);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--aud-gutter-sm) var(--aud-gutter-md);
+  padding: var(--aud-gutter-md);
+  border: 1px solid var(--aud-warning);
+  border-radius: var(--aud-radius-md);
+  background: var(--aud-warning-container);
+  color: var(--aud-on-warning-container);
+  overflow-wrap: anywhere;
 }
 .ts-seats {
   display: grid;
-  gap: 0.625rem;
-  padding-block-start: 0.75rem;
-  border-block-start: 1px solid var(--line);
+  gap: var(--aud-gutter-md);
+  padding-block-start: var(--aud-gutter-md);
+  border-block-start: 1px solid var(--aud-divider);
+}
+.ts-seats h3 {
+  font-family: var(--aud-font-display);
+  font-size: var(--aud-text-title-md-size);
 }
 .ts-seats label {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--aud-gutter-xs);
+  font-weight: 600;
+}
+.ts-seats select {
+  min-block-size: var(--aud-control-height);
+  padding-inline: var(--aud-gutter-sm);
+  border: 1px solid var(--aud-outline);
+  border-radius: var(--aud-radius);
+  background: var(--aud-surface-container-lowest);
+  color: var(--aud-on-surface);
+  font: inherit;
 }
 .ts-seat-rows {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--aud-gutter-sm);
   max-block-size: 22rem;
   overflow: auto;
 }
@@ -505,7 +559,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--aud-gutter-xs);
 }
 .ts-seat-row strong {
   min-inline-size: 2rem;
@@ -513,25 +567,27 @@
 .ts-seat-button {
   min-inline-size: 2.75rem;
   min-block-size: 2.75rem;
-  border: 1px solid var(--buyer-primary);
-  border-radius: 0.5rem;
-  background: color-mix(in srgb, var(--buyer-primary) 18%, var(--surface));
-  color: inherit;
+  border: 1px solid var(--aud-success);
+  border-radius: var(--aud-radius);
+  background: var(--aud-success-container);
+  color: var(--aud-on-success-container);
+  font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
 .ts-seat-button[aria-pressed='true'] {
-  background: var(--buyer-primary);
-  color: var(--buyer-on-primary);
+  border-color: var(--aud-primary);
+  background: var(--aud-primary);
+  color: var(--aud-on-primary);
 }
 .ts-seat-button:disabled:not([aria-pressed='true']) {
-  border-color: var(--line);
-  background: var(--buyer-skeleton);
-  color: var(--muted);
+  border-color: var(--aud-outline-variant);
+  background: var(--aud-surface-container-high);
+  color: var(--aud-on-surface-variant);
   cursor: not-allowed;
 }
 .ts-seat-button[data-accessible='true'] {
-  border-color: var(--buyer-success-text);
+  border-color: var(--aud-accent-blue);
 }
 .ts-seat-button[data-restricted='true'] {
   border-style: dashed;
@@ -540,50 +596,100 @@
 /* Summary */
 .ts-summary {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--aud-gutter-md);
+}
+.ts-summary-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--aud-gutter-xs) var(--aud-gutter-md);
+  padding-block-end: var(--aud-gutter-md);
+  border-block-end: 1px solid var(--aud-divider);
+}
+.ts-summary-head .ts-wanted {
+  color: var(--aud-primary);
+  font-weight: 600;
 }
 .ts-held li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--aud-gutter-sm);
+  padding-block: var(--aud-gutter-xs);
+}
+.ts-remove {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 0;
+  border-radius: var(--aud-radius);
+  background: transparent;
+  color: var(--aud-on-surface-variant);
+  cursor: pointer;
+}
+.ts-remove:hover:not(:disabled) {
+  background: var(--aud-hover-bg);
+  color: var(--aud-on-surface);
+}
+.ts-remove:disabled {
+  opacity: var(--aud-disabled-opacity);
+  cursor: default;
+}
+.ts-remove:focus-visible {
+  outline: 3px solid var(--aud-focus-ring);
+  outline-offset: 2px;
+}
+/* Subtotal beside its label, the green action below and a quiet way out. */
+@media (min-width: 768px) {
+  .ts-summary .aud-action-bar-total {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+  }
+  .ts-summary .aud-action-bar-total > strong {
+    grid-column: 2;
+    grid-row: 1;
+    font-family: var(--aud-font-display);
+    font-size: var(--aud-text-headline-sm-size);
+  }
+  .ts-summary .aud-action-bar-total > small {
+    grid-column: 1 / -1;
+  }
+}
+.ts-summary .aud-action-bar-action .aud-button-primary {
+  border-color: var(--aud-success);
+  background: var(--aud-success);
+  color: var(--aud-on-success);
+}
+.ts-summary .aud-action-bar-action .aud-button-primary:hover:not(:disabled) {
+  border-color: var(--aud-on-success-container);
+  background: var(--aud-on-success-container);
+}
+.ts-summary > .aud-button-ghost {
+  justify-self: center;
+  color: var(--aud-on-surface-variant);
+}
+.ts-held li + li {
+  border-block-start: 1px solid var(--aud-divider);
 }
 .ts-held li > div {
   display: grid;
   min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 .ts-held li span {
-  color: var(--muted);
-  font-size: var(--buyer-meta-size);
+  color: var(--aud-on-surface-variant);
+  font-size: var(--aud-text-body-sm-size);
 }
 .ts-held .ts-held-price {
-  color: inherit;
+  color: var(--aud-on-surface);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.ts-held .button {
-  min-block-size: 2.75rem;
-}
 .ts-held-until,
-.ts-wanted {
-  color: var(--muted);
-  font-size: var(--buyer-meta-size);
-}
-.ts-summary .purchase-action-bar .button,
-.ts-leave {
-  min-block-size: 2.75rem;
-}
-.ts-summary .purchase-seat-total {
-  display: grid;
-  gap: 0.125rem;
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-}
-.ts-summary .purchase-seat-total span {
-  color: var(--muted);
-  font-size: var(--buyer-meta-size);
-}
-.ts-summary .purchase-seat-total strong {
-  font-size: 1.375rem;
-  font-variant-numeric: tabular-nums;
+.ts-wanted,
+.ts-empty {
+  color: var(--aud-on-surface-variant);
+  font-size: var(--aud-text-body-sm-size);
 }

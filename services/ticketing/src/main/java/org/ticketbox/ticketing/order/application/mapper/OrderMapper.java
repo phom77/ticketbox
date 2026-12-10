@@ -17,10 +17,10 @@ public interface OrderMapper {
     @Mapping(target = "createdAt", source = "order.createdAt")
     @Mapping(target = "eventId", source = "order.performanceEventId")
     @Mapping(target = "items", source = "items")
-    @Mapping(target = "paidAt", ignore = true)
-    @Mapping(target = "provider", ignore = true)
+    @Mapping(target = "paidAt", source = "order.paidAt")
+    @Mapping(target = "provider", expression = "java(order.getPaymentProvider() == null ? null : order.getPaymentProvider().name())")
     @Mapping(target = "buyerId", ignore = true)
-    @Mapping(target = "currency", ignore = true)
+    @Mapping(target = "currency", expression = "java(OrderResponse.CURRENCY)")
     OrderResponse toResponse(Order order, List<OrderItemResponse> items, String concertTitle);
 
     @Mapping(target = "id", source = "item.id")

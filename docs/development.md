@@ -80,7 +80,7 @@ docker compose --profile demo run --rm seed          # or: node scripts/seed/dem
 
 It creates the Riverside Arts and Saigon Live organizations when missing and eleven events across them and TicketBox. Together they cover every lifecycle badge (Draft, In review, Scheduled, Live, Ended, Cancelled) and the sales badges Not on sale, On sale and Sales closed, with GA and seated examples, MOCK-paid orders by `audience@ticketbox.com` and one refund request. Re-running skips events whose title already exists for the organization. Pass `--skip-timed` to leave out Live, Ended and Sales closed.
 
-Known limits: Catalog never stores a sold-out state for a native performance (stock lives in Ticketing, which sends no sold-out signal), so the Sold out badge cannot appear from API-created data; Indie Rooftop Night still sells its whole stock and the gap needs its own change. A release can only open a sale window in the future, so those three events use windows of a few minutes and the run takes about four minutes; the badges then age by themselves, so a stack that is seeded and left alone moves from Live to Ended without any action. Partially created events are not repaired on re-run: remove the volumes (`docker compose down -v`) to start again.
+The Sold out badge is real: Indie Rooftop Night sells its whole stock through MOCK checkout, Ticketing sends the availability signal (`contracts/ticketing.performance-availability.v1.json`) and Catalog moves the performance from ON_SALE to SOLD_OUT within seconds (verified on a local stack). Known limits: a release can only open a sale window in the future, so those three events use windows of a few minutes and the run takes about four minutes; the badges then age by themselves, so a stack that is seeded and left alone moves from Live to Ended without any action. Partially created events are not repaired on re-run: remove the volumes (`docker compose down -v`) to start again.
 
 ### Bulk seed for UI, pagination and reports
 
@@ -105,7 +105,47 @@ Sign in with the password `password123` (`TICKETBOX_DEMO_PASSWORD`): `manager@ho
 
 It covers events in every lifecycle and sales state (draft with and without performances, in review, changes requested with a reason, a content change in review, scheduled release, on sale, paused with a reason, sold out, sales closed, live, ended, cancelled, a pending postponement request), a five-date event with mixed states, general admission, zones and a reserved-seating map, orders over the last 90 days, refund requests in every reachable status (REQUESTED, APPROVED, REJECTED, WITHDRAWN, REFUNDED, FAILED), settlement statements (issued, re-issued as revision 2, out of date after a refund, and ended performances not yet issued), guest lists with some guests checked in, ticket check-ins at three gates, members for each grant combination and pending email invitations. `--scale=0.5` halves the order counts.
 
-Like `bulk.mjs`, it uses SQL through `docker compose exec` only for what has no API, and only on local stacks: promoting accounts to the ORGANIZER or ADMIN role, moving schedules, orders and refunds back in time, and reading the id of the refund case that an approved refund request opened. Pass `--project=NAME` (or `TICKETBOX_COMPOSE_PROJECT`, `TICKETBOX_COMPOSE_ENV_FILE`, and `TICKETBOX_COMPOSE_FILES` for extra Compose files) so that the SQL reaches the same Compose project as the base URL; `bulk.mjs` honours `--project` and `TICKETBOX_COMPOSE_PROJECT` too. Re-running skips what exists; a run that failed halfway is not repaired, so remove the volumes and start again. The manifest is written to `.artifacts/seed/organizer-manifest.json`. Known limits: the organization logo needs the logo store (Cloudinary) to be configured, otherwise the upload is skipped with a warning; event posters are not seeded for the same reason; the Sold out badge depends on the known Catalog gap described above.
+Like `bulk.mjs`, it uses SQL through `docker compose exec` only for what has no API, and only on local stacks: promoting accounts to the ORGANIZER or ADMIN role, moving schedules, orders and refunds back in time, and reading the id of the refund case that an approved refund request opened. Pass `--project=NAME` (or `TICKETBOX_COMPOSE_PROJECT`, `TICKETBOX_COMPOSE_ENV_FILE`, and `TICKETBOX_COMPOSE_FILES` for extra Compose files) so that the SQL reaches the same Compose project as the base URL; `bulk.mjs` honours `--project` and `TICKETBOX_COMPOSE_PROJECT` too. Re-running skips what exists; a run that failed halfway is not repaired, so remove the volumes and start again. The manifest is written to `.artifacts/seed/organizer-manifest.json`. Known limits: the organization logo needs the logo store (Cloudinary) to be configured, otherwise the upload is skipped with a warning; event posters are not seeded for the same reason; Sold out shows for Demo: Indie Rooftop Night and for the show that `buyer.mjs` sells out.
+
+### Buyer showcase seed
+
+`scripts/seed/buyer.mjs` runs after `demo.mjs` (`bulk.mjs` and `organizer.mjs` are optional) and makes every buyer-facing state demonstrable through the real APIs. It creates the organization **Sao Việt Live** (managed by `organizer@ticketbox.com`) with nine events and three buyer accounts:
+
+```sh
+node scripts/seed/buyer.mjs                                   # about 15 minutes; http://localhost:18091
+node scripts/seed/buyer.mjs http://localhost:18160 --project=ticketbox-audience --env-file=PATH   # isolated Compose project
+```
+
+Sign in with `TICKETBOX_DEMO_PASSWORD` (default `password123`):
+
+| Login | Purpose |
+| --- | --- |
+| `lan@buyer.seed.ticketbox.test` | Main buyer: orders (paid, awaiting payment, expired, buyer-cancelled, refunded), tickets (valid, used, cancelled, transferred, received), transfers (sent and received, pending and accepted), a refund request in every reachable status, notifications of every type, some read and some unread |
+| `khang@buyer.seed.ticketbox.test` | Counterpart in the transfers, bought out the sold-out show, waits in the open waiting room |
+| `ha@buyer.seed.ticketbox.test` | No orders, tickets or notifications (empty states) |
+| `organizer@ticketbox.com` | Opens the preview of **Đêm Thơ và Nhạc**, which waits in release review (`/organizer/events/<id>/preview`, the id is in the manifest) |
+
+Events: **Sài Gòn Âm Sắc 2027** (on sale, three dates: zones, a reserved-seating map and general admission), **Phố Cổ Acoustic Night** (really sold out through MOCK checkout; the script waits until Catalog shows SOLD_OUT), **Jazz Trên Sông** (sales paused by the organizer with a reason), **Gala Nhạc Phim: Ký Ức Điện Ảnh** (postponed, paid order plus a postponement refund request), **Hội Chợ Âm Nhạc Mùa Đông** (cancelled, paid order), **Đêm Nhạc Mở Bán Sớm** (sale opens in about six hours: waiting room not open yet), **Live Concert: Phòng Chờ Mở** (sale opens in about 45 minutes: waiting room open, with one buyer in it), **Ánh Sao Concert** (the main buyer's order set) and **Đêm Thơ và Nhạc** (in review). The two waiting-room events age with the clock: once their sale opens, remove the volumes and reseed to see the waiting room again.
+
+Notes and limits:
+
+- **Posters.** Cloudinary is not configured locally, so the script writes `poster_url` of every event without a poster through SQL (local stacks only) to one of ten original SVG placeholders in `frontend/public/seed-posters/`, which the web image serves at `/seed-posters/<name>.svg`. Rebuild the web image after changing them. The buyer image component accepts relative URLs.
+- **Payment failed.** A failed MOCK payment (`POST /api/mock-payments/{orderId}/fail`) leaves the order `AWAITING_PAYMENT` with a `FAILED` payment attempt (retry is offered); Ticketing has no transition to `PAYMENT_FAILED`, so the order status never appears. The seeded failed attempt is that state.
+- **Awaiting payment** is a real order inside its 15-minute window. Re-running the script creates a new one when none is left. **Expired** is one order whose window the script ends through SQL, because the setting cannot go below five minutes; the expiry worker then expires it through the normal path.
+- **Used** tickets are set through the admin ticket-status API, not a gate scan. **Event reminder** notifications come from `POST /api/admin/concerts/{id}/reminders/send`, because the scheduled reminder only looks at shows starting in 23 to 25 hours.
+- SQL (through `docker compose exec`, local stacks only) is used for posters, the expired order and the refund case id. Pass `--project=NAME` as for the other seeds. Re-running skips what exists and repairs buyer orders only when the main buyer has no order on the showcase show; a run that failed halfway is otherwise not repaired. The manifest, with ids and a summary read back from the API, is `.artifacts/seed/buyer-manifest.json`.
+
+
+### Real-stack journey
+
+`scripts/e2e/buyer-real-journey.mjs` walks the whole buyer journey in headless Chromium against a seeded stack, with real APIs and no mocks: anonymous browsing (home, catalogue filters, every event state, sign in, register, forgot password, 404, language and theme), the main buyer's account (notifications, tickets, ticket detail, profile, orders and refunds), the empty account, and purchases by fresh accounts (queue, ticket selection by list and seat grid, hold and release, quota, checkout, MOCK payment, confirmation, ticket and notification, refusals for the sold-out, paused and cancelled shows). Every page is also checked for console and API errors, horizontal overflow, text under 14px, targets under 44px and missing labels or alt text; screenshots go to `.artifacts/journey/`.
+
+```sh
+npm ci --prefix scripts/e2e && npx --prefix scripts/e2e playwright install chromium
+node scripts/e2e/buyer-real-journey.mjs http://localhost:18160 [--only=anon-home,purchase-waiting-room] [--no-shots]
+```
+
+Run it after `scripts/seed/demo.mjs` and `scripts/seed/buyer.mjs`, against the stack's gateway. It exits non-zero on a failed section or any finding, and writes `report.json` next to the screenshots. Sections that create state use fresh accounts, so the script can be repeated; the main buyer's unread notifications and the refund request it submits are used up by the first run. The waiting-room event opens its sale about 45 minutes after seeding: before that the script checks the queue and leaves, after that it also reaches admission. To test a web build that is not in the stack's image, serve it with `vite preview` and a proxy of `/api` to the gateway (the proxy must rewrite `Origin`), and set `JOURNEY_CHROMIUM_ARGS=--disable-web-security` so the page can call the stack's absolute MOCK payment URL.
 
 ### File storage
 

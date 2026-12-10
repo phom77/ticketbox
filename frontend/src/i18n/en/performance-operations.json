@@ -20,7 +20,6 @@
   "noActions": "There are no actions available for the current status.",
   "impactFailed": "Could not load affected orders. Try again.",
   "impactHelp": "These orders are checked when this performance is rescheduled or cancelled.",
-  "loadingImpact": "Loading order impact…",
   "noOrders": "There are no affected orders.",
   "order": "Order",
   "payment": "Payment",

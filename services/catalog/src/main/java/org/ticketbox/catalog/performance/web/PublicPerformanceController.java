@@ -1,6 +1,8 @@
 package org.ticketbox.catalog.performance.web;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.UUID;
@@ -27,6 +29,7 @@ import org.ticketbox.catalog.web.ApiResponse;
 @RequestMapping("/api/v2")
 public class PublicPerformanceController {
     private static final CacheControl LAYOUT_CACHE = CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic();
+    private static final int MAX_SUMMARY_IDS = 50;
     private final PerformanceCatalog catalog;
 
     public PublicPerformanceController(PerformanceCatalog catalog) {
@@ -121,6 +124,23 @@ public class PublicPerformanceController {
             }
         }
         throw new AppException(ErrorCode.INVALID_REQUEST, "error.invalid-date");
+    }
+
+    @GetMapping("/events/summaries")
+    public ApiResponse<List<EventSummary>> summaries(@RequestParam(defaultValue = "") String ids) {
+        var parts = ids.isBlank() ? new String[0] : ids.split(",", -1);
+        if (parts.length > MAX_SUMMARY_IDS) {
+            throw new AppException(ErrorCode.INVALID_REQUEST, "error.invalid-value");
+        }
+        var parsed = new ArrayList<UUID>(parts.length);
+        for (var part : parts) {
+            try {
+                parsed.add(UUID.fromString(part.strip()));
+            } catch (IllegalArgumentException failure) {
+                throw new AppException(ErrorCode.INVALID_REQUEST, "error.invalid-value");
+            }
+        }
+        return ApiResponse.success(catalog.eventSummaries(parsed));
     }
 
     @GetMapping("/events/{id}")

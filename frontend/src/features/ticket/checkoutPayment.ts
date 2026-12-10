@@ -1,4 +1,10 @@
-import type { Order, PaymentProvider, PaymentStatus } from '../../api/orders';
+import {
+  getPaymentStatus,
+  type Order,
+  type PaymentInitiation,
+  type PaymentProvider,
+  type PaymentStatus,
+} from '../../api/orders';
 import type { EventView } from '../event/eventView';
 
 /** The event context carried through checkout. */
@@ -46,4 +52,33 @@ export function paymentStillVerifying(state: PaymentStatus['attemptState']) {
     state === 'SUCCEEDED' ||
     paymentNeedsReview(state)
   );
+}
+
+/**
+ * Payment dispatch is asynchronous: the first answer to "initiate" can be pending with no
+ * payment URL yet. Wait a few seconds for the session to become ready before sending the buyer
+ * to the verification page, so one click is enough in the usual case.
+ */
+export async function awaitPaymentSession(
+  orderId: string,
+  first: Pick<PaymentInitiation, 'attemptState' | 'paymentUrl'>,
+  { attempts = 10, intervalMs = 1000 }: { attempts?: number; intervalMs?: number } = {},
+): Promise<Pick<PaymentInitiation, 'attemptState' | 'paymentUrl'>> {
+  const waiting = (state: PaymentInitiation['attemptState'] | null) =>
+    state === 'CREATED' || state === 'PROCESSING' || state === 'UNKNOWN';
+  let latest = first;
+  for (
+    let attempt = 0;
+    attempt < attempts && !latest.paymentUrl && waiting(latest.attemptState);
+    attempt += 1
+  ) {
+    await new Promise((resolve) => window.setTimeout(resolve, intervalMs));
+    try {
+      const status = await getPaymentStatus(orderId);
+      latest = { attemptState: status.attemptState ?? 'UNKNOWN', paymentUrl: status.paymentUrl };
+    } catch {
+      return latest;
+    }
+  }
+  return latest;
 }
